@@ -6563,7 +6563,7 @@ function renderControles(){
     const maxV = Math.max(1, ...vacs.map(v => v.pose)), autresC = par('conges').length - vacs.length;
     h += '<section class="bx-t bx-vac" tabindex="0" onclick="ctlFam(\'conges\')"><div class="bx-hd"><span class="bx-nom">Congés</span><span class="bx-nb">' + par('conges').length + '</span></div>'
       + '<div class="bx-jauges">' + vacs.slice(0, 5).map(v => '<div class="bx-j"><b>' + _escHtml(v.x.init) + '</b><div class="rail"><i style="width:' + (v.droit / maxV * 100) + '%"></i><u style="left:' + (v.droit / maxV * 100) + '%;width:' + ((v.pose - v.droit) / maxV * 100) + '%"></u></div><em>+' + String(v.pose - v.droit).replace('.', ',') + '</em></div>').join('') + '</div>'
-      + '<p class="bx-txt" style="margin-top:14px">' + (vacs.length ? 'Jours de vacances posés au-delà du droit de l\'année.' : '') + (autresC ? ' ' + _ctlPl(autresC, 'écart', 'écarts') + ' entre indispos, planning et contrat.' : '') + '</p></section>';
+      + '<p class="bx-txt" style="margin-top:14px">' + (vacs.length ? 'Jours de vacances posés au-delà du droit de l\'année.' : '') + (autresC ? ' ' + _ctlPl(autresC, 'code', 'codes') + ' hors période de contrat.' : '') + '</p></section>';
   }
 
   /* (18/11/2026) Présence : la heatmap de l'année, en pleine largeur ; un clic ouvre le panneau */
@@ -10387,7 +10387,26 @@ function renderWizRStep() {
 
 function wizRSelectGroupe(g) { wizRGroupe = g; renderWizRStep(); }
 
+/* (28/11/2026) L'IDENTIFIANT D'UN NOUVEAU MAR EST SON NOM DE FAMILLE, comme pour tous les autres.
+   Le portail fabrique « Dr X » à partir de l'identifiant (accueil, notifications, mails, liste
+   des statuts) : l'ancien identifiant « initiales + suite de chiffres » aurait donné
+   « Bonjour Dr Nv_1764364800000 ». Titre, accents, espaces et tirets sont retirés. */
+function wizRIdDepuisNom(nom) {
+  return String(nom || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/^\s*(DR|PR|DOCTEUR|PROFESSEUR)\b\.?\s*/, '').replace(/[^A-Z]/g, '');
+}
+/* Ce qui empêche de créer la fiche, en clair ; '' si rien ne s'y oppose. */
+function wizRRefusId(nom, equipe) {
+  const id = wizRIdDepuisNom(nom);
+  if (!id) return 'Saisissez le nom de famille du médecin (ex. DR MARTIN).';
+  if ((equipe || []).some(function (x) { return String(x.id || '').trim().toUpperCase() === id; }))
+    return 'Un médecin porte déjà l\'identifiant ' + id + '. Ajoutez l\'initiale du prénom au nom (ex. DR MARTIN L).';
+  return '';
+}
+
 async function launchWizardRecrue() {
+  const _refus = wizRRefusId(wizRData.nom, marData);
+  if (_refus) { toast(_refus, 'error'); return; }
   const nb = document.getElementById('wizRNextBtn');
   nb.disabled = true;
   document.getElementById('wizRBackBtn').style.visibility = 'hidden';
@@ -10407,7 +10426,7 @@ async function launchWizardRecrue() {
   }
   const newMAR = {
     ...wizRData,
-    id: wizRData.initiales.toUpperCase().replace(/[^A-Z]/g,'') + '_' + Date.now(),
+    id: wizRIdDepuisNom(wizRData.nom),
     actif: true,
   };
   const steps = [

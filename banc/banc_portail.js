@@ -409,6 +409,34 @@ function fenetre(opts) {
     if (!av) V('version d\'avant lisible dans l\'historique (clone complet requis)', false);
     else V('contre-preuve : avant, la carte lisait var(--white) (bleu nuit en sombre) et la barre gardait ses marges négatives', /\.tonight-chip\.hero \.tc-name\{color:var\(--white\)\}/.test(av.pl) && /\.plan-toolbar \{[^}]*margin:-24px -32px 20px; \}/.test(av.ad) && !/#panel-planning \.plan-toolbar \{[^}]*margin:0/.test(av.ad));
   }
+  console.log('\n═══ Arrivée d\'un MAR : son identifiant est son nom (28/11/2026) ═══');
+  /* DÉFAUT VU en rejouant l'arrivée d'un MAR : l'assistant fabriquait un identifiant « initiales +
+     suite de chiffres », et le portail fabrique « Dr X » à partir de l'identifiant — l'accueil
+     disait « Bonjour Dr Nv_1764364800000 », les notifications et les mails aussi. Les 25 fiches
+     existantes ont leur nom de famille pour identifiant : l'assistant fait désormais pareil. */
+  {
+    const racine = path.join(__dirname, '..'), ad = fs.readFileSync(path.join(racine, 'admin.html'), 'utf8');
+    const fn = n => { const m = ad.match(new RegExp('\\nfunction ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}')); return m ? m[0] : ''; };
+    const bac = vm.createContext({}); vm.runInContext(fn('wizRIdDepuisNom') + '\n' + fn('wizRRefusId'), bac);
+    const id = n => vm.runInContext('wizRIdDepuisNom(' + JSON.stringify(n) + ')', bac);
+    const refus = (n, eq) => vm.runInContext('wizRRefusId(' + JSON.stringify(n) + ', ' + JSON.stringify(eq) + ')', bac);
+    V('« DR MARTIN » → MARTIN', id('DR MARTIN') === 'MARTIN', id('DR MARTIN'));
+    V('titre, accents, minuscules, tiret et espaces retirés', id('  dr. Lefèvre-Dupont ') === 'LEFEVREDUPONT' && id('Pr Müller') === 'MULLER' && id('Docteur d\'Ornano') === 'DORNANO', [id('  dr. Lefèvre-Dupont '), id('Pr Müller'), id('Docteur d\'Ornano')]);
+    V('un nom qui commence par « Dr » sans être un titre n\'est pas amputé', id('DRAGON') === 'DRAGON' && id('PRADEL') === 'PRADEL', [id('DRAGON'), id('PRADEL')]);
+    V('jamais de chiffre ni de tiret bas dans l\'identifiant', ['DR MARTIN', 'Dr Nv 2', 'DR O\'NEIL'].every(n => /^[A-Z]+$/.test(id(n))));
+    V('nom vide ou réduit au titre : création refusée, avec un message clair', /nom de famille/.test(refus('', [])) && /nom de famille/.test(refus('DR', [])));
+    V('identifiant déjà pris : création refusée, la fiche existante n\'est pas écrasée', /déjà l'identifiant MARTIN/.test(refus('DR MARTIN', [{ id: 'MARTIN' }])) && /déjà/.test(refus('dr martin', [{ id: 'martin ' }])));
+    V('nom libre : rien ne s\'y oppose', refus('DR MARTIN', [{ id: 'DURAND' }]) === '');
+    V('l\'assistant crée la fiche sous cet identifiant, après le contrôle', /id: wizRIdDepuisNom\(wizRData\.nom\),/.test(ad) && /async function launchWizardRecrue\(\) \{\n  const _refus = wizRRefusId\(wizRData\.nom, marData\);\n  if \(_refus\) \{ toast\(_refus, 'error'\); return; \}/.test(ad) && !/\+ '_' \+ Date\.now\(\)/.test(ad));
+    /* Bout en bout : ce que l'accueil affichera pour cet identifiant (vrai code de index.html). */
+    const idx = fs.readFileSync(path.join(racine, 'index.html'), 'utf8');
+    const meName = (idx.match(/\nfunction _meName\(id\)\{[^\n]*\}/) || [''])[0];
+    const b2 = vm.createContext({}); vm.runInContext('function _tit(){ return "Dr "; }\n' + meName, b2);
+    V('accueil : « Bonjour Dr Martin » pour le nouveau venu', vm.runInContext('_meName(' + JSON.stringify(id('DR MARTIN')) + ')', b2) === 'Dr Martin', meName.slice(0, 80));
+    const { execSync } = require('child_process'); let av = null; try { av = execSync('git show 86d446d:admin.html', { cwd: racine, encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+    if (!av) V('version d\'avant lisible dans l\'historique (clone complet requis)', false);
+    else V('contre-preuve : avant, l\'identifiant était « initiales + date en chiffres », d\'où « Dr Nv_1764… »', /id: wizRData\.initiales\.toUpperCase\(\)\.replace\(\/\[\^A-Z\]\/g,''\) \+ '_' \+ Date\.now\(\),/.test(av) && vm.runInContext('_meName("NV_1764364800000")', b2) === 'Dr Nv_1764364800000');
+  }
   console.log('\n═══ Une seule police : DM Sans partout (décision du responsable, 14/09) ═══');
   {
     for (const page of ['index.html', 'planning.html', 'indispos.html', 'absences.html', 'suivi-liberal.html', 'staff.html', 'admin.html', 'crh.html']) {

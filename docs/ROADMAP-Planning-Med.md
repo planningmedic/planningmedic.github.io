@@ -634,7 +634,19 @@ les cases valant exactement `CL`.
   bouton retour (page de PC) ; staff vacances — formation en jaune, « proche du seuil » en orange ;
   accueil — le prochain 18 h de la carte « Prochaine garde » en orange ; congé long gardé en gris
   ardoise. Reste ouvert : une déconnexion dans l'admin (accord donné, à faire).
-  CHANTIER SUIVANT (demande du 28/11) : revue de fond, pas seulement visuelle — suivre tous les
+  Puis v2.15.3 : deux premiers constats de la revue de fond (document du projet Claude
+  `claude/revue-de-fond-2026-11-28.md`, 11 groupes de constats, 6 parcours rejoués).
+  (1) Le contrôle « Indispos et planning concordent » est RETIRÉ (gardes.gs 2026-11-28.1) :
+  décision du responsable, il était faux par construction — les indisponibilités servent à
+  générer les gardes puis sont figées, le planning vit toute l'année ; chaque jour de vacances
+  posé par un MAR allumait une alerte chez le comité. Les indisponibilités restent lues pour le
+  contrôle « garde posée sur une indispo ». (2) L'assistant d'arrivée d'un MAR fabrique
+  l'identifiant à partir du nom de famille, comme les 25 fiches existantes, et refuse un nom
+  déjà pris : l'ancien identifiant « initiales + chiffres » aurait donné « Bonjour Dr Nv_1764… »
+  partout (accueil, notifications, mails). Restent de la revue : code du comité sur l'accueil,
+  compteurs de l'écran des indisponibilités, indisponibilités verrouillées, notifications au
+  comité, redondances, vocabulaire.
+  CHANTIER (demande du 28/11) : revue de fond, pas seulement visuelle — suivre tous les
   parcours de bout en bout (vacances, TP, bourse, placement et publication, récupérations,
   consultations, arrivée d'un MAR) et dire si chaque information est dans le bon onglet, si la
   présentation est logique, ce qui est redondant. Livrable : un document classé, aucun code avant

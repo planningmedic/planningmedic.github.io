@@ -322,18 +322,26 @@ console.log('\n═══ GA · les gardes ═══');
   V('ce qui est en ordre est listé par famille', Array.isArray(r.oks.h18) || Array.isArray(r.oks.tp), Object.keys(r.oks));
 }
 
-console.log('\n═══ CO · indispos et planning concordent ═══');
+console.log('\n═══ CO · indispos et planning ne sont plus comparés (28/11/2026) ═══');
+/* Décision du responsable : le contrôle était faux par construction. Les indisponibilités
+   servent à générer les gardes puis sont figées ; le planning vit toute l'année. DÉFAUT VU
+   en rejouant une pose de vacances : chaque jour posé par un MAR allumait « Planning : « V »,
+   absent des indispos » chez le comité. */
 {
-  const b = monde({ indispos: [['P05', '2027-06-01', 'VAC'], ['P06', '2027-06-02', 'VAC']], cases: [['P06', '2027-06-02', 'G'], ['P06', '2027-06-03', 'RG']] });
-  const c = cles(b.points());
-  V('vacances aux indispos, case vide au planning : signalé', c.includes('concord|P05|2027-06-01'));
-  V('vacances écrasées par une garde (un don) : normal, rien', !c.includes('concord|P06|2027-06-02'));
-  /* (25/11/2026) V de week-end et de férié retirés du planning, VAC gardés aux indispos : pas un écart. */
-  const w = monde({ indispos: [['P07', '2027-06-05', 'VAC'], ['P07', '2027-06-06', 'VAC'], ['P07', '2027-06-07', 'VAC'], ['P08', '2027-06-08', 'VAC']] });
-  const cw = cles(w.points());
-  V('VAC aux indispos un samedi, un dimanche, un férié, case vide au planning : rien', !cw.some(x => /^concord\|P07\|/.test(x)), cw.filter(x => /^concord/.test(x)));
-  V('VAC aux indispos un jour ouvré, case vide au planning : toujours signalé', cw.includes('concord|P08|2027-06-08'));
-  V('une clé de nouvelle famille est acceptée par « Prévenu »', b.cocher('concord|P05|2027-06-01', true).success === true);
+  const b = monde({ indispos: [['P05', '2027-06-01', 'VAC'], ['P06', '2027-06-02', 'VAC']], cases: [['P06', '2027-06-02', 'G'], ['P06', '2027-06-03', 'RG'], ['P07', '2027-06-08', 'V'], ['P08', '2027-06-09', 'F']] });
+  const r = b.points(), c = cles(r);
+  V('un jour de vacances posé au planning, absent des indispos (pose libre) : rien', !c.some(x => /\|P07\|2027-06-08/.test(x)), c.filter(x => /P07/.test(x)));
+  V('une formation posée au planning, absente des indispos : rien', !c.some(x => /\|P08\|2027-06-09/.test(x)));
+  V('des vacances aux indispos, case vide au planning (jour retiré depuis) : rien', !c.some(x => /\|P05\|2027-06-01/.test(x)));
+  V('aucun point de cette famille, nulle part', !c.some(x => /^concord\|/.test(x)), c.filter(x => /^concord/.test(x)));
+  V('la ligne « Indispos et planning concordent » n\'est plus annoncée', !JSON.stringify(r.oks || {}).includes('concordent'));
+  V('les deux autres contrôles des congés restent', /au-delà de son droit de vacances/.test(JSON.stringify(r.oks || {})) && /hors période de contrat/.test(JSON.stringify(r.oks || {})), r.oks && r.oks.conges);
+  const fs = require('fs'), path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'gas', 'gardes.gs'), 'utf8');
+  V('le serveur ne fabrique plus ce point', !/ajouter\('conges', 'concord'/.test(src) && !/ok\('conges', \['concord'\]/.test(src));
+  let av = null; try { av = require('child_process').execSync('git show 86d446d:gas/gardes.gs', { cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+  if (!av) V('version d\'avant lisible dans l\'historique (clone complet requis)', false);
+  else V('contre-preuve : la version d\'avant signalait « Planning : « V », absent des indispos »', /'Planning : « ' \+ gv \+ ' », absent des indispos\.'/.test(av) && /ok\('conges', \['concord'\], 'Indispos et planning concordent'\)/.test(av));
 }
 
 console.log('\n═══ PS · la présence jour par jour (heatmap de l\'onglet Contrôles, 18/11/2026) ═══');
