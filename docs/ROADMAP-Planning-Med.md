@@ -633,7 +633,7 @@ les cases valant exactement `CL`.
   pages à des révisions différentes). Décisions du responsable le même jour : l'admin n'a PAS de
   bouton retour (page de PC) ; staff vacances — formation en jaune, « proche du seuil » en orange ;
   accueil — le prochain 18 h de la carte « Prochaine garde » en orange ; congé long gardé en gris
-  ardoise. Reste ouvert : une déconnexion dans l'admin (accord donné, à faire).
+  ardoise. (Déconnexion dans l'admin : abandonnée le 29/11.)
   Puis v2.15.3 : deux premiers constats de la revue de fond (document du projet Claude
   `claude/revue-de-fond-2026-11-28.md`, 11 groupes de constats, 6 parcours rejoués).
   (1) Le contrôle « Indispos et planning concordent » est RETIRÉ (gardes.gs 2026-11-28.1) :
@@ -699,9 +699,14 @@ les cases valant exactement `CL`.
   publié n'est visible que sur l'appareil qui l'a fait ; un autre appareil voit « À jour ✓ » et
   peut le publier sans l'avoir vu — rare. Ne pas reproposer sans demande. Piste notée : les
   placements enregistrés arrivent déjà à l'ouverture de la page du comité, sans appel de plus.
-  LA REVUE DE FOND DU 28/11 EST TERMINÉE côté constats ; restent des parcours non joués (patient
-  lib, refus d'un TP vu par le MAR, clics dans l'admin, écran de la bourse) et une déconnexion
-  dans l'admin (accord donné, non fait).
+  Puis v2.17.3 (29/11) : la tuile de la campagne « Mes indisponibilités » dit « Déclarez vos
+  indisponibilités et vos souhaits » (elle annonçait des congés, qui ne se déclarent pas là) ;
+  même phrase corrigée dans le mail du code d'accès envoyé pendant la campagne (equipe.gs
+  2026-11-29.1).
+  CLASSÉ par le responsable : pas de déconnexion dans l'admin (« on ferme la page et basta »),
+  ne pas reproposer.
+  LA REVUE DE FOND DU 28/11 EST TERMINÉE : constats et parcours traités ou classés (suivi dans
+  le projet Claude, `claude/revue-de-fond-suivi.md`).
   CHANTIER (demande du 28/11) : revue de fond, pas seulement visuelle — suivre tous les
   parcours de bout en bout (vacances, TP, bourse, placement et publication, récupérations,
   consultations, arrivée d'un MAR) et dire si chaque information est dans le bon onglet, si la

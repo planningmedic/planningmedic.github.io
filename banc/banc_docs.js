@@ -630,6 +630,10 @@ console.log('\n═══ VOC. Un seul mot par chose (29/11/2026, revue de fond) 
     trouve(['index.html', 'admin.html', 'staff.html', 'maintenance.html', 'docs/guide-mar.html', 'docs/guide-comite.html'], /(^|[^A-Za-z_])MARs(?![A-Za-z_])/).length === 0, trouve(['index.html', 'admin.html', 'staff.html', 'maintenance.html', 'docs/guide-mar.html', 'docs/guide-comite.html'], /(^|[^A-Za-z_])MARs(?![A-Za-z_])/));
   V('admin (page PC) : « Cliquez », plus de « Tap »', !/\bTap (une|fin|début)|tap un nom/.test(lire('admin.html')) && /Cliquez une case/.test(lire('admin.html')));
   V('la carte de version vouvoie', !/\b(tu|tes|ton|toi)\b/.test(sansCom(lire('partage/annonce_version.js')).replace(/[a-zA-Z_$]+\s*[=(:]/g, '')) && /vous posez vos vacances/.test(lire('partage/annonce_version.js')));
+  V('la tuile de la campagne dit ce qu\'on y déclare : indisponibilités et souhaits (les vacances viennent du staff)',
+    /sub:'Déclarez vos indisponibilités et vos souhaits \{AN\}\.'/.test(lire('index.html')) && !/vos souhaits et vos congés \{AN\}/.test(lire('index.html')));
+  V('…et le mail du code d\'accès dit la même chose, dans ses deux versions (habillée et texte)',
+    (lire('gas/equipe.gs').match(/déclarer vos indisponibilités et vos souhaits/g) || []).length === 2 && !/déclarer vos souhaits et vos congés/.test(lire('gas/equipe.gs')));
   V('l\'onglet du comité s\'appelle « Secteurs », comme côté MAR', /id="tab-affectations">📋 Secteurs </.test(lire('admin.html')) && /id="btnAffect">🔄 Secteurs</.test(lire('planning.html')));
 }
 

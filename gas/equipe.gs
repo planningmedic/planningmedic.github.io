@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_EQUIPE = '2026-11-27.1';   // (27/11/2026) .1 : action declinerBourse (bourse, offre réservée) · (26/11/2026) .1 : action paieModeEmploi (page Maintenance) · (25/11/2026) .3 : action republierPlanning (page Maintenance) · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse) · (25/11/2026) .1 : le bootstrap du comité porte la semaine type des salles (sallesType) · (20/11/2026) _droitResponsable_ : opérations annuelles réservées au responsable · (18/11/2026) action miroirSyncMaintenant (page Maintenance) · (17/11/2026) getMedecins : champ horsEffectif (colonne HORS_EFFECTIF) pour la bande de présence · (11/11/2026) action annulerEchange · (02/11/2026) commentaire : identifiants d'exemple fictifs · (01/11/2026) outils de maintenance réservés à la tuile `maintenance` · (27/10/2026) ordreMc renvoyé au login et au bootstrap
+const GAS_VERSION_EQUIPE = '2026-11-29.1';   // (29/11/2026) .1 : mail du code d'accès pendant la campagne — indisponibilités et souhaits, plus « congés » (les vacances ne se déclarent pas là) · (27/11/2026) .1 : action declinerBourse (bourse, offre réservée) · (26/11/2026) .1 : action paieModeEmploi (page Maintenance) · (25/11/2026) .3 : action republierPlanning (page Maintenance) · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse) · (25/11/2026) .1 : le bootstrap du comité porte la semaine type des salles (sallesType) · (20/11/2026) _droitResponsable_ : opérations annuelles réservées au responsable · (18/11/2026) action miroirSyncMaintenant (page Maintenance) · (17/11/2026) getMedecins : champ horsEffectif (colonne HORS_EFFECTIF) pour la bande de présence · (11/11/2026) action annulerEchange · (02/11/2026) commentaire : identifiants d'exemple fictifs · (01/11/2026) outils de maintenance réservés à la tuile `maintenance` · (27/10/2026) ordreMc renvoyé au login et au bootstrap
 
 // ── Sonde : les interrupteurs des mails sont-ils cohérents ? ──
 function _sondeInterrupteursMails_(check, R, info) {
@@ -141,7 +141,7 @@ function _mailCodeAcces_(nom, code, renouvele) {
     ? '<p style="margin:0 0 14px;font-size:13px;color:#3a4759">Il vous ouvre le portail du service : planning, gardes, congés, protocoles et annuaire.</p>'
       + '<div style="background:#fff8e6;border:1px solid #f3e0b0;border-radius:10px;padding:13px 16px;margin-bottom:16px">'
         + '<div style="font-size:13px;font-weight:700;color:#8a5a00;margin-bottom:4px">Saisie des indisponibilités ' + an + ' ouverte</div>'
-        + '<div style="font-size:12.5px;color:#6b5320">C\'est le moment de déclarer vos souhaits et vos congés.</div>'
+        + '<div style="font-size:12.5px;color:#6b5320">C\'est le moment de déclarer vos indisponibilités et vos souhaits.</div>'
       + '</div>'
       + btn(saisie, 'Saisir mes indisponibilités')
       + '<p style="margin:16px 0 0;font-size:12.5px;color:#697789">Portail du service : <a href="' + portail + '" style="color:#1d4ed8">' + portail + '</a></p>'
@@ -174,7 +174,7 @@ function _mailCodeAcces_(nom, code, renouvele) {
   const corpsText = ouvert
     ? 'Il vous ouvre le portail du service : planning, gardes, congés, protocoles et annuaire.\n\n'
       + 'SAISIE DES INDISPONIBILITÉS ' + an + ' OUVERTE\n'
-      + 'C\'est le moment de déclarer vos souhaits et vos congés :\n' + saisie + '\n\n'
+      + 'C\'est le moment de déclarer vos indisponibilités et vos souhaits :\n' + saisie + '\n\n'
       + 'Portail du service : ' + portail + '\n'
     : 'Il vous ouvre le portail du service : planning, gardes, congés, protocoles et annuaire.\n\n'
       + portail + '\n';

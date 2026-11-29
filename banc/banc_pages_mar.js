@@ -857,7 +857,7 @@ const dodo = ms => new Promise(r => setTimeout(r, ms));
     /* (11/10/2026) saisieIndisposClose dépend de l'heure : doublée ici pour que le
        test ne change pas de verdict avec la date (banc_fin_saisie.js teste la vraie). */
     const derive = (figees, close) => {
-      const bac = { t: { key: 'indispos', icon: 'clock', tint: 'viol', sub: 'Déclarez vos souhaits et vos congés {AN}.' },
+      const bac = { t: { key: 'indispos', icon: 'clock', tint: 'viol', sub: 'Déclarez vos indisponibilités et vos souhaits {AN}.' },
                     INDISPOS_FIGEES: figees, INDISPOS_YEAR: 2027, PHASE_TP: null,
                     FIN_SAISIE: null, saisieIndisposClose: () => !!close };
       bac.globalThis = bac; vm.createContext(bac);
