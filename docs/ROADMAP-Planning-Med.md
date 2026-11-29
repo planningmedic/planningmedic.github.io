@@ -657,8 +657,16 @@ les cases valant exactement `CL`.
   vacances et Mon récapitulatif, barre d'outils retirée, compteurs Congés / Formation / Temps
   partiel retirés (figés, donc faux). Saisie close avant la répartition : écran inchangé.
   Bancs `banc_code_comite.js` (nouveau) et `banc_indispos_verrou.js`.
-  Restent de la revue : notifications au comité (écartées pour le compte comité), publication
-  de la semaine sans notification aux MAR, redondances, vocabulaire.
+  Puis v2.16.1 (29/11) : le contrôle « De garde un jour posé en indispo » est retiré
+  (gardes.gs 2026-11-29.1) — décision du responsable : les indisponibilités ne comptent plus
+  une fois les gardes publiées. Les contrôles ne lisent plus du tout l'onglet des
+  indisponibilités. Banc GI.
+  Constat 7 de la revue CLASSÉ : la publication prévient déjà par mail (« Votre planning a
+  changé », 10 min après, par MAR concerné), mais la colonne des adresses de MEDECINS est vide
+  pour les MAR — état VOULU par le responsable (« ne pas polluer les MAR » : 14 mails en 3 jours
+  d'après LOGS, la plupart annonçant au MAR son propre geste). Ne pas remettre les adresses, ne
+  pas proposer de notification de publication sans demande.
+  Restent de la revue : redondances, vocabulaire.
   CHANTIER (demande du 28/11) : revue de fond, pas seulement visuelle — suivre tous les
   parcours de bout en bout (vacances, TP, bourse, placement et publication, récupérations,
   consultations, arrivée d'un MAR) et dire si chaque information est dans le bon onglet, si la

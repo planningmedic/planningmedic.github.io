@@ -344,6 +344,24 @@ console.log('\n═══ CO · indispos et planning ne sont plus comparés (28/1
   else V('contre-preuve : la version d\'avant signalait « Planning : « V », absent des indispos »', /'Planning : « ' \+ gv \+ ' », absent des indispos\.'/.test(av) && /ok\('conges', \['concord'\], 'Indispos et planning concordent'\)/.test(av));
 }
 
+console.log('\n═══ GI · « de garde un jour posé en indispo » n\'est plus signalé (29/11/2026) ═══');
+/* Décision du responsable : « les indispos, c'est terminé une fois les gardes publiées ». */
+{
+  const b = monde({ indispos: [['P06', '2027-06-02', 'INDISPO']], cases: [['P06', '2027-06-02', 'G'], ['P06', '2027-06-03', 'RG']] });
+  const r = b.points(), c = cles(r);
+  V('une garde sur un jour déclaré en indispo : aucun point', !c.some(x => /^indispo\|/.test(x)) && !c.some(x => /\|P06\|2027-06-02/.test(x) && /indispo/.test(x)), c.filter(x => /P06/.test(x)));
+  V('la ligne « Aucune garde posée sur une indispo » n\'est plus annoncée', !/posée sur une indispo/.test(JSON.stringify(r.oks || {})));
+  V('les autres contrôles des gardes restent', /suivie de son repos/.test(JSON.stringify(r.oks || {})) && /Jamais 4 gardes en 7 jours/.test(JSON.stringify(r.oks || {})), r.oks && r.oks.gardes);
+  const fs = require('fs'), path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'gas', 'gardes.gs'), 'utf8');
+  const corps = src.slice(src.indexOf('function computePointsVerif'), src.indexOf("const RANG = { rouge: 0, orange: 1, info: 2 };"));
+  V('le serveur ne fabrique plus ce point', !/ajouter\('gardes', 'indispo'/.test(src) && !/ok\('gardes', \['indispo'\]/.test(src));
+  V('les contrôles ne lisent plus l\'onglet des indisponibilités', corps.length > 500 && !/getSheetByName\('INDISPOS_' \+ year\)/.test(corps), corps.length);
+  let av = null; try { av = require('child_process').execSync('git show 13c82a2:gas/gardes.gs', { cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+  if (!av) V('version d\'avant lisible dans l\'historique (clone complet requis)', false);
+  else V('contre-preuve : la version d\'avant signalait « De garde un jour posé en indispo »', /ajouter\('gardes', 'indispo', 'info'/.test(av));
+}
+
 console.log('\n═══ PS · la présence jour par jour (heatmap de l\'onglet Contrôles, 18/11/2026) ═══');
 {
   const b = monde({ cases: [
