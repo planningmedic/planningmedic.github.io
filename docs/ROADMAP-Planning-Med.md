@@ -643,9 +643,22 @@ les cases valant exactement `CL`.
   contrôle « garde posée sur une indispo ». (2) L'assistant d'arrivée d'un MAR fabrique
   l'identifiant à partir du nom de famille, comme les 25 fiches existantes, et refuse un nom
   déjà pris : l'ancien identifiant « initiales + chiffres » aurait donné « Bonjour Dr Nv_1764… »
-  partout (accueil, notifications, mails). Restent de la revue : code du comité sur l'accueil,
-  compteurs de l'écran des indisponibilités, indisponibilités verrouillées, notifications au
-  comité, redondances, vocabulaire.
+  partout (accueil, notifications, mails).
+  Puis v2.16.0 (29/11) : constats 3, 4 et 5 de la revue. (a) Le code du comité est REFUSÉ sur
+  le portail — accueil, planning, indisponibilités, pose des vacances et du temps partiel,
+  consultations — avec le motif et un lien vers la page du comité ; il reste valable sur
+  l'admin, le staff vacances et le planning des absences. Règle unique dans
+  `partage/session.js` (`SessionPortail.refusComite`), filtrage côté page : le serveur n'a pas
+  changé. La carte de notifications du compte comité est retirée de l'accueil (décision : le
+  comité ne reçoit pas de notifications). Conséquence acceptée à confirmer : le filtre « Tout
+  voir » de la bourse aux gardes, réservé au comité, n'est plus atteignable (code laissé en
+  place). (b) Écran des indisponibilités une fois le planning établi : bandeau en tête « Ce
+  que vous aviez déclaré pour la répartition des gardes », renvois vers Bourse aux gardes, Mes
+  vacances et Mon récapitulatif, barre d'outils retirée, compteurs Congés / Formation / Temps
+  partiel retirés (figés, donc faux). Saisie close avant la répartition : écran inchangé.
+  Bancs `banc_code_comite.js` (nouveau) et `banc_indispos_verrou.js`.
+  Restent de la revue : notifications au comité (écartées pour le compte comité), publication
+  de la semaine sans notification aux MAR, redondances, vocabulaire.
   CHANTIER (demande du 28/11) : revue de fond, pas seulement visuelle — suivre tous les
   parcours de bout en bout (vacances, TP, bourse, placement et publication, récupérations,
   consultations, arrivée d'un MAR) et dire si chaque information est dans le bon onglet, si la

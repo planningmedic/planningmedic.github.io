@@ -1353,6 +1353,9 @@ async function miroirBootDash() {
      Hors phase, le serveur répond { ferme:true } : rien à afficher, coût nul. */
   const m = await miroirRead(['annees', 'planning_' + devine, 'planning_' + (devine + 1), 'ordre_vac', 'echanges', 'notifs', 'staffs', 'pose_tp_' + devine, 'pose_tp_' + (devine + 1)]);
   if (!m || !m.success) return m;
+  /* (29/11/2026) Le code du comité n'ouvre pas le portail : on s'arrête avant
+     d'avoir rien affiché ni rien inscrit au registre des connexions. */
+  if (m.identite && m.identite.role === 'admin') return 'comite';
   [devine, devine + 1].forEach(function (yK) { const k = m.data && m.data['pose_tp_' + yK]; if (k && k.success && !k.ferme) POSE_CLES[yK] = k; });
   const active = (m.data && m.data.annees && Number(m.data.annees.active)) || devine;
   let plan = m.data['planning_' + active];
@@ -1446,7 +1449,8 @@ function applyUserBadge(r){
      admin toujours, pilotes pendant le test, les 23 à l'ouverture — le
      serveur decide (il refuse l'abonnement aux autres de toute façon). */
   try {
-    if (r.role === 'admin') _notifCarteSiPossible();
+    /* (29/11/2026) Le code du comité n'entre plus sur le portail : sa carte
+       de notifications n'a plus lieu d'être (décision du responsable). */
   } catch(e) {}
   MY_ID = (r.role==='mar') ? r.id : null;
   // État de la campagne de saisie (pilote la tuile « Mes indisponibilités »).
@@ -5123,13 +5127,16 @@ async function viewLogin(){
     VIEW_CODE = code;
     /* (miroir, 03/08/2026) Miroir d'abord ; tout autre resultat → login GAS,
        seul juge de la validite d'un code. */
-    if (await miroirBootDash() === true) {
+    const _mb = await miroirBootDash();
+    if (_mb === 'comite') { _refusComite(); }
+    else if (_mb === true) {
       SessionPortail.memoriser(code);
       try { if (window.PERF) PERF.jalon('ouverture via miroir'); } catch(e) {}
       showPortal();
     } else {
       const r = await apiPost({action:'login'});
-      if(r && r.success){
+      if (r && r.success && r.role === 'admin') { _refusComite(); }
+      else if(r && r.success){
         SessionPortail.memoriser(code);
         seedActiveYear(r.year);   // (perf) évite un getActiveYear ultérieur
         applyUserBadge(r);
@@ -5143,6 +5150,14 @@ async function viewLogin(){
   } catch(e){ VIEW_CODE=''; _authErr('Erreur réseau — réessayez'); }
   btn.disabled = false; btn.textContent = 'Accéder →';
 }
+/* (29/11/2026) Le code du comité est refusé sur le portail : l'écran de code
+   revient, avec le motif et le lien vers la page du comité. */
+function _refusComite(){
+  VIEW_CODE = '';
+  SessionPortail.refusComite({ role: 'admin' }, document.getElementById('viewAuthErr'));
+  document.getElementById('viewAuthOverlay').style.display = 'flex';
+  document.getElementById('portal').style.display = 'none';
+}
 async function viewAutoLogin(){
   let saved=''; saved = SessionPortail.lire();
   if(!saved) return; // pas de code en cache → écran de connexion affiché
@@ -5153,14 +5168,17 @@ async function viewAutoLogin(){
     /* (miroir, 03/08/2026) Revalidation par le miroir (~150 ms) : identite,
        annee active et planning arrivent d'un coup ; le bandeau « Mes
        gardes » se remplit sans attendre le login GAS. Echec → login GAS. */
-    if (await miroirBootDash() === true) {
+    const _mb = await miroirBootDash();
+    if (_mb === 'comite') { _refusComite(); return; }
+    if (_mb === true) {
       try { if (window.PERF) PERF.jalon('ouverture via miroir'); } catch(e) {}
       showPortal();
       return;
     }
     const r = await apiPost({action:'login'});
     try { if (window.PERF) PERF.jalon('reponse serveur recue'); } catch(e) {}
-    if(r && r.success){ seedActiveYear(r.year); applyUserBadge(r); showPortal(); _poseDepuisServeur(); }
+    if (r && r.success && r.role === 'admin') { _refusComite(); }
+    else if(r && r.success){ seedActiveYear(r.year); applyUserBadge(r); showPortal(); _poseDepuisServeur(); }
     else {
       VIEW_CODE=''; SessionPortail.oublier();
       document.getElementById('viewAuthOverlay').style.display='flex';

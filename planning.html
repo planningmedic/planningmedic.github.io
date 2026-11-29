@@ -1092,6 +1092,8 @@ async function miroirBoot() {
   const devine = new Date().getFullYear();
   const m = await miroirRead(['annees', 'secteurs', 'planning_' + devine, 'affectations_' + devine]);
   if (!m || !m.success) return m;
+  /* (29/11/2026) Le code du comité n'ouvre pas le portail. */
+  if (m.identite && m.identite.role === 'admin') return 'comite';
   const vraieActive = (m.data && m.data.annees && Number(m.data.annees.active)) || devine;
   /* (27/11/2026) L'année suivante, si c'est celle du jour ET qu'elle est publiée, passe devant
      l'année active (clôture pas encore faite). Dans tous les autres cas : l'année active. */
@@ -1207,12 +1209,15 @@ async function viewLogin() {
        les donnees en ~150 ms. Tout autre resultat → login GAS historique,
        seul juge de la validite d'un code (un code change il y a moins d'une
        heure peut manquer au miroir : le GAS tranche). */
-    if (await miroirBoot() === true) {
+    const _mb = await miroirBoot();
+    if (_mb === 'comite') { _refusComite(); }
+    else if (_mb === true) {
       SessionPortail.memoriser(code);
       try { if (window.PERF) PERF.jalon('ouverture via miroir'); } catch(e) {}
     } else {
       const r = await apiPost({action: 'login'});
-      if (r && r.success) {
+      if (r && r.success && r.role === 'admin') { _refusComite(); }
+      else if (r && r.success) {
         SessionPortail.memoriser(code);
         try { if (window.PERF) PERF.jalon('reponse serveur recue'); } catch(e) {}
         applyUserBadge(r);
@@ -1227,6 +1232,13 @@ async function viewLogin() {
   btn.disabled = false; btn.textContent = 'Accéder →';
 }
 
+/* (29/11/2026) Le code du comité est refusé sur le portail : l'écran de code
+   revient, avec le motif et le lien vers la page du comité. */
+function _refusComite() {
+  VIEW_CODE = '';
+  SessionPortail.refusComite({ role: 'admin' }, document.getElementById('viewAuthErr'));
+  document.getElementById('viewAuthOverlay').style.display = 'flex';
+}
 async function viewAutoLogin() {
   const saved = SessionPortail.lire();
   if (!saved) return; // pas de code en cache → écran de connexion affiché
@@ -1234,9 +1246,12 @@ async function viewAutoLogin() {
   document.getElementById('viewAuthOverlay').style.display = 'none'; // masqué tout de suite (code en cache) → plus de clignotement
   try {
     /* (miroir, 03/08/2026) Ouverture par le miroir ; tout echec → circuit GAS. */
-    if (await miroirBoot() === true) return;
+    const _mb = await miroirBoot();
+    if (_mb === 'comite') { _refusComite(); return; }
+    if (_mb === true) return;
     const r = await apiPost({action: 'login'});
-    if (r && r.success) {
+    if (r && r.success && r.role === 'admin') { _refusComite(); }
+    else if (r && r.success) {
       applyUserBadge(r);
       init(r.year);   // (perf) idem : année fournie par le login
     } else {

@@ -162,8 +162,11 @@
     window._authErr = function _authErr(msg) {
       const el = document.getElementById('viewAuthErr');
       if (!el) return;
+      el.removeAttribute('data-comite');
       el.textContent = msg; el.style.display = 'block';
-      setTimeout(function () { el.style.display = 'none'; }, 4000);
+      /* (29/11/2026) Le refus du code du comité reste affiché (il dit où aller) :
+         la minuterie d'un message précédent ne doit pas l'effacer. */
+      setTimeout(function () { if (!el.getAttribute('data-comite')) el.style.display = 'none'; }, 4000);
     };
   }
 })();

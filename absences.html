@@ -351,8 +351,9 @@ async function _apiPostDirect(payload){
 /* ══ AUTH ══════════════════════════════════════════════════════════════ */
 function authErr(m){
   const el = document.getElementById('authErr');
+  el.removeAttribute('data-comite');
   el.textContent = m; el.style.display='block';
-  setTimeout(()=>{ el.style.display='none'; }, 4000);
+  setTimeout(()=>{ if (!el.getAttribute('data-comite')) el.style.display='none'; }, 4000);   // (29/11/2026) le refus du code du comité reste affiché
 }
 async function doLogin(code){
   VIEW_CODE = code;
@@ -364,6 +365,12 @@ async function doLogin(code){
      motifs === false ⇔ secretariat (avecMotifs = role !== 'secretariat'). */
   const r = await apiPost({action:'getConsultAbsences'});
   if(!(r && r.success)){ VIEW_CODE=''; return r; }
+  /* (29/11/2026) Le code du comité n'ouvre pas le portail : le motif et le lien
+     vers la page du comité s'écrivent à la place du message d'erreur. */
+  if (SessionPortail.refusComite && SessionPortail.refusComite(r, document.getElementById('authErr'))) {
+    VIEW_CODE = '';
+    return { success: false, comite: true };
+  }
   SessionPortail.memoriser(code);          // session commune du portail (30 j dans l'app installée)
   ROLE = r.role || (r.motifs ? 'mar' : 'secretariat');
   MOI  = (ROLE === 'mar') ? (r.moi || null) : null;
@@ -394,7 +401,8 @@ document.getElementById('authBtn').addEventListener('click', async function(){
   const b = this; b.disabled = true; b.textContent = 'Vérification…';
   try{
     const r = await doLogin(code);
-    if(!(r && r.success)) authErr(r && r.error ? r.error : 'Code incorrect');
+    if(r && r.comite){ /* motif déjà affiché, avec le lien */ }
+    else if(!(r && r.success)) authErr(r && r.error ? r.error : 'Code incorrect');
   }catch(e){ VIEW_CODE=''; authErr('Erreur réseau — réessayez'); }
   b.disabled = false; b.textContent = 'Accéder →';
 });
@@ -428,7 +436,7 @@ document.getElementById('btnOut').addEventListener('click', ()=>{
     document.getElementById('authOverlay').style.display='flex';
     document.getElementById('hdr').style.display='none';
     document.getElementById('main').style.display='none';
-    authErr((r && r.error) || 'Session expirée — retapez votre code.');
+    if(!(r && r.comite)) authErr((r && r.error) || 'Session expirée — retapez votre code.');
   }catch(e){
     SessionPortail.oublier();
     document.getElementById('authOverlay').style.display='flex';

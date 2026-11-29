@@ -978,7 +978,7 @@ console.log('\n═══ PT27 · CORRECTIF : le portail s\'ouvre par le relais �
   // Le consommateur : le portail ouvre par le relais, PAS par la connexion GAS
   const dash = fs.readFileSync('../index.html', 'utf8');
   V('témoin du défaut : le portail s\'ouvre par le relais, qui pose l\'identité',
-    /applyUserBadge\(m\.identite/.test(dash) && /await miroirBootDash\(\) === true/.test(dash));
+    /applyUserBadge\(m\.identite/.test(dash) && /const _mb = await miroirBootDash\(\);/.test(dash) && /_mb === true/.test(dash));   // (29/11/2026) le résultat est gardé : 'comite' = code du comité, refusé
   V('applyUserBadge lit les trois champs de l\'identité reçue',
     /PHASE_TP = \(r\.phaseTp && r\.phaseTp\.actif\)/.test(dash) && /MY_QUOTITE = Number\(r\.quotite\)/.test(dash) && /MY_TPFIXE = !!r\.tpFixe/.test(dash));
 

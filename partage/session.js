@@ -95,8 +95,29 @@
     } catch (e) { return null; }
   }
 
+  /* (29/11/2026) LE CODE DU COMITÉ N'OUVRE QUE LA PAGE DU COMITÉ.
+     Décision du responsable : ce code sert à préparer et publier le planning,
+     pas à consulter le portail — l'accueil lui proposait « Mes vacances » et la
+     bourse aux gardes, qui n'ont de sens que pour un médecin.
+     Rend false pour tout autre code. Pour celui du comité : efface la session
+     du portail, écrit le motif dans `zone` (l'emplacement d'erreur de l'écran
+     de code) avec le lien vers la page du comité, et rend true — à la page de
+     remettre son écran de code. Le message reste affiché : il explique où aller. */
+  function refusComite(identite, zone) {
+    if (!identite || identite.role !== 'admin') return false;
+    oublier();
+    if (zone) {
+      zone.innerHTML = 'Ce code ouvre la page du comité, pas le portail.<br>'
+        + '<a href="admin.html" style="font-weight:700;text-decoration:underline;color:inherit">Ouvrir la page du comité</a>';
+      zone.style.display = 'block';
+      zone.setAttribute('data-comite', '1');
+    }
+    return true;
+  }
+
   global.SessionPortail = {
     lire: lire,
+    refusComite: refusComite,
     memoriser: memoriser,
     oublier: oublier,
     estInstallee: estInstallee,

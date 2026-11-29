@@ -925,6 +925,13 @@ document.getElementById('codeInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') doLogin();
 });
 
+/* (29/11/2026) LE CODE DU COMITÉ N'OUVRE PAS LE PORTAIL — ni cet écran, ni la
+   pose des vacances, ni celle du temps partiel. Le motif s'écrit à la place du
+   message d'erreur, avec le lien vers la page du comité (partage/session.js). */
+function _refusComite(identite) {
+  if (!(window.SessionPortail && SessionPortail.refusComite)) return false;
+  return SessionPortail.refusComite(identite, document.getElementById('loginError'));
+}
 async function doLogin(codeAuto, silencieux) {
   /* codeAuto  : code repris de la session du portail (pmViewCode).
      silencieux: tentative automatique — elle ne doit JAMAIS toucher au bouton ni
@@ -933,6 +940,10 @@ async function doLogin(codeAuto, silencieux) {
      reveil d'Apps Script), rendant l'ecran inutilisable. */
   const code = (codeAuto || document.getElementById('codeInput').value).trim().toUpperCase();
   if (code.length < 4) return false;
+  /* (29/11/2026) Nouvel essai après un refus du code du comité : l'emplacement
+     d'erreur retrouve son texte ordinaire. */
+  const _ze = document.getElementById('loginError');
+  if (_ze && _ze.getAttribute('data-comite')) { _ze.removeAttribute('data-comite'); _ze.textContent = 'Code invalide. Vérifiez et réessayez.'; _ze.style.display = 'none'; }
 
   /* (LOT 3 · 22/08/2026) Mode POSE DES TP (?tp=1) : même code, même session,
      mais un circuit de démarrage dédié — la clé pose_tp_{Y} de la copie
@@ -969,6 +980,10 @@ async function doLogin(codeAuto, silencieux) {
        reste au GAS et n'est PLUS attendue : le quota se glisse 2-3 s plus
        tard. Tout autre resultat miroir → login GAS historique inchange. */
     const mb = await miroirBootIndispos(code);
+    if (mb && mb.identite && _refusComite(mb.identite)) {
+      if (!silencieux) { btn.textContent = 'Accéder →'; btn.disabled = false; }
+      return false;
+    }
     if (mb && mb.identite) {
       currentUser = mb.identite;
       YEAR = mb.annee || mb.identite.indisposYear || YEAR;
@@ -1000,6 +1015,10 @@ async function doLogin(codeAuto, silencieux) {
       return true;
     } else {
       const res = await apiCall('login', {code});
+      if (res.success && _refusComite(res)) {
+        if (!silencieux) { btn.textContent = 'Accéder →'; btn.disabled = false; }
+        return false;
+      }
       if (res.success) {
         currentUser = res;
         YEAR = res.indisposYear || res.year || YEAR;
@@ -1270,12 +1289,27 @@ function verrouillerEcran(annee, motif) {
     ? '<b>La saisie ' + annee + ' est close</b> depuis le ' + libelleFinSaisie((vacConfig && vacConfig.finSaisie) || FIN_SAISIE_MIROIR) + ' à minuit.<br>'
       + 'Vos indisponibilités et vos souhaits restent visibles, mais ne peuvent plus être modifiés : '
       + 'les gardes sont en cours de répartition. Pour un cas urgent, contactez le comité.'
-    : '<b>Le planning ' + annee + ' est établi.</b><br>'
-    + 'Vos indisponibilités restent visibles, mais elles ne peuvent plus être modifiées : '
-    + 'les gardes sont déjà réparties. Pour changer une garde, passez par <b>Mes échanges</b> '
-    + 'depuis le portail.';
-  const hote = document.querySelector('.legend') || document.querySelector('.container') || document.body;
+    /* (29/11/2026) PLANNING ÉTABLI : L'ÉCRAN DIT CE QU'IL EST. Décision du
+       responsable : les indisponibilités servent à répartir les gardes, puis
+       sont gardées telles quelles ; la suite de l'année se lit au planning.
+       L'écran affichait encore des compteurs de congés figés (donc faux dès
+       qu'un jour de vacances bougeait), une barre d'outils qui invitait à
+       toucher un jour, et un renvoi vers « Mes échanges », qui n'existe plus. */
+    : '<b>Ce que vous aviez déclaré pour la répartition des gardes ' + annee + '.</b><br>'
+    + 'Le planning est établi : ces jours ne se modifient plus, et ils ne suivent pas ce que vous avez changé depuis.<br>'
+    + 'Pour la suite : <a href="index.html#echanges">Bourse aux gardes</a> · '
+    + '<a href="indispos.html?vac=1">Mes vacances</a> · '
+    + '<a href="index.html#conges">Mon récapitulatif</a>';
+  if (!close) {
+    bandeau.querySelectorAll('a').forEach(function (a) { a.style.cssText = 'color:inherit;font-weight:700;text-decoration:underline'; });
+    /* Plus rien à poser : les outils et leur ligne d'aide s'effacent. */
+    ['toolHint', 'legend'].forEach(function (id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+  }
+  /* Planning établi : le bandeau sert de titre, il passe en tête d'écran. */
+  const hote = (!close && document.getElementById('statsBar')) || document.querySelector('.legend') || document.querySelector('.container') || document.body;
   hote.parentNode ? hote.parentNode.insertBefore(bandeau, hote) : hote.appendChild(bandeau);
+  /* Les compteurs se redessinent sans les congés, la formation ni le temps partiel. */
+  if (!close) { try { updateStats(); } catch (e) {} }
 }
 /* (06/09/2026) LE BOUTON DIT L'ÉTAT RÉEL. Après une sauvegarde réussie, il
    redevenait « 💾 Sauvegarder », rouge, comme s'il restait du travail — alors
@@ -1743,6 +1777,22 @@ function updateStats() {
     `<div class="compte-item"><span class="compte-point" style="background:${coul}"></span>` +
     `<span class="compte-val">${n}</span><span class="compte-nom">${nom}</span></div>`;
 
+  /* (29/11/2026) Planning établi : congés, formation et temps partiel se posent
+     désormais au planning. Les compter ici, sur la déclaration d'origine,
+     donnait un chiffre faux (0 / 26 ici, 1 / 26 dans « Mes vacances »). Restent
+     les indisponibilités, les week-ends bloqués et les gardes souhaitées. */
+  const figePlanning = (typeof ECRAN_FIGE !== 'undefined' && ECRAN_FIGE && ECRAN_MOTIF === 'fige');
+  if (figePlanning) {
+    document.getElementById('statsBar').innerHTML = `
+    <div class="jauge-ligne">
+      ${jauge('Indisponibilités', counts.INDISPO, quotaInd, 'var(--indispo-fg)', 'jours')}
+      ${jauge('Week-ends bloqués', weBloques, quotaIndWe, 'var(--indispo-fg)', 'week-ends')}
+    </div>
+    <div class="compte-ligne">
+      ${compte('gardes souhaitées', counts.SOUHAIT, 'var(--souhait-fg)')}
+    </div>`;
+    return;
+  }
   document.getElementById('statsBar').innerHTML = `
     <div class="jauge-ligne">
       ${jauge('Congés', vacOuvres, quotaVac, 'var(--vac-fg)', quotaVac ? 'j. ouvrés' : 'jours ouvrés')}
@@ -2144,6 +2194,7 @@ async function tpxBoot(code, silencieux) {
     }
     identite = res;
   }
+  if (_refusComite(identite)) { tpxSquelette(false); document.getElementById('loginScreen').style.display = ''; return false; }
   currentUser = identite; currentCode = code; SessionPortail.memoriser(code);
   document.getElementById('loginScreen').style.display = 'none';
   const ht = document.querySelector('.header-title');
@@ -2847,6 +2898,7 @@ async function vcxBoot(code, silencieux) {
     if (!res || !res.success) { document.getElementById('loginScreen').style.display = ''; return false; }
     identite = res;
   }
+  if (_refusComite(identite)) { document.getElementById('loginScreen').style.display = ''; return false; }
   currentUser = identite; currentCode = code; SessionPortail.memoriser(code);
   document.getElementById('loginScreen').style.display = 'none';
   const ht = document.querySelector('.header-title'); if (ht) ht.textContent = 'Mes vacances';

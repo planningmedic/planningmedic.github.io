@@ -74,14 +74,32 @@ const BASE = { id: 'MOI', role: 'mar', name: 'Dr Moi', initials: 'DM', indisposY
     V('le calendrier est affiché par la copie rapide', e.affiche === 'block', e);
     V('le serveur n\'a pas encore répondu (on le fait attendre)', p.appels.includes('serveur:getVacConfig'), p.appels);
     V('l\'écran est DÉJÀ verrouillé, motif « planning établi »', e.fige === true && e.motif === 'fige', e);
-    V('le bandeau le dit', /Le planning 2027 est établi/.test(e.bandeau), e.bandeau);
+    V('le bandeau dit ce qu\'est l\'écran : la déclaration faite pour la répartition', /Ce que vous aviez déclaré pour la répartition des gardes 2027/.test(e.bandeau) && /Le planning est établi/.test(e.bandeau), e.bandeau);
+    /* (29/11/2026) Planning établi : l'écran ne trompe plus. */
+    {
+      const D = p.w.document, b = D.getElementById('figeBanner'), stats = D.getElementById('statsBar');
+      V('le bandeau est en tête, avant les compteurs', b.nextElementSibling === stats);
+      V('il renvoie vers la bourse aux gardes, Mes vacances et Mon récapitulatif',
+        !!b.querySelector('a[href="index.html#echanges"]') && !!b.querySelector('a[href="indispos.html?vac=1"]') && !!b.querySelector('a[href="index.html#conges"]'));
+      V('il ne parle plus de « Mes échanges »', !/Mes échanges/.test(e.bandeau), e.bandeau);
+      V('la barre d\'outils et « Outil actif » ont disparu', D.getElementById('legend').style.display === 'none' && D.getElementById('toolHint').style.display === 'none');
+      V('plus de compteur Congés, Formation ni Temps partiel', !/Congés|Formation|Temps partiel/.test(stats.textContent), stats.textContent.replace(/\s+/g, ' '));
+      V('restent Indisponibilités, Week-ends bloqués et gardes souhaitées', /Indisponibilités/.test(stats.textContent) && /Week-ends bloqués/.test(stats.textContent) && /gardes souhaitées/.test(stats.textContent));
+      V('l\'indisponibilité déclarée est comptée (1)', /Indisponibilités\s*1/.test(stats.textContent.replace(/\s+/g, ' ')), stats.textContent.replace(/\s+/g, ' '));
+    }
     p.w.applyTool('2027-03-10');
     V('un appui sur un jour ne change RIEN', p.etat().jour === '', p.etat());
     V('« Sauvegarder » est inactif', p.w.document.getElementById('saveBtn').disabled === true);
-    p.liberer();
+    p.liberer({ success: true, periodes: [], quotaVac: 26, quotaForm: 8, quotaCtp: 3, quotaIndispo: 40, quotaIndispoWe: 5,
+      joursFeries: [], genere: true, anneeCampagne: 2027, finSaisie: '2026-11-06', saisieClose: true });
     await dodo(80);
     V('le serveur répond ensuite : toujours verrouillé, un seul bandeau',
       p.etat().fige === true && p.w.document.querySelectorAll('#figeBanner').length === 1);
+    {
+      const t = p.w.document.getElementById('statsBar').textContent.replace(/\s+/g, ' ');
+      V('les quotas arrivés du serveur ne ramènent ni Congés, ni Formation, ni Temps partiel', !/Congés|Formation|Temps partiel/.test(t) && /1 \/ 40/.test(t), t);
+      V('l\'outil Temps partiel reste invisible', p.w.document.getElementById('legend').style.display === 'none');
+    }
     V('aucune erreur de page', p.erreurs.length === 0, p.erreurs);
   }
 
@@ -94,6 +112,8 @@ const BASE = { id: 'MOI', role: 'mar', name: 'Dr Moi', initials: 'DM', indisposY
     p.w.applyTool('2027-03-10');
     V('un appui ne change rien', p.etat().jour === '');
     V('le message parle de saisie close, pas de planning établi', /saisie est close/.test(p.w.document.body.textContent));
+    V('saisie close (gardes pas encore réparties) : outils et compteur Congés inchangés',
+      p.w.document.getElementById('legend').style.display !== 'none' && /Congés/.test(p.w.document.getElementById('statsBar').textContent));
     p.liberer();
   }
 
