@@ -42,7 +42,7 @@
    depuis l'éditeur : installerDeclencheurEchanges().
    ═══════════════════════════════════════════════════════════════════════ */
 
-const GAS_VERSION_ECHANGES = '2026-11-29.1';   // (29/11/2026) .1 : notification de la bourse — la ligne et le jour de la semaine (« sa garde de Réa du mardi 2 mars ») · (27/11/2026) .3 : le preneur doit pouvoir tenir ce qu'il reçoit (sans garde, hors contrat : refus avec message) ; preneur de 18 h prévenu avant de prendre ([18P]) ; demande de temps partiel retirée quand son jour est pris · .2 : la confirmation d'un don (garde ou 18 h, ciblé ou bourse) s'intitule « Don confirmé », plus « Échange confirmé » · (27/11/2026) .1 : BOURSE — offre RÉSERVÉE à un collègue (deposerBourse avec `reserve`, écrit dans RECEVEUR) : lui seul la voit et peut la prendre ou proposer un échange, elle reste réservée jusqu'à ce que le donneur la retire ; le collègue peut la décliner (declinerBourse), le donneur est prévenu · (25/11/2026) .2 : (25/11/2026) .2 : PAIRE À ÉVITER — celui qui prend une garde ou un 18 h la nuit où son binôme de la paire (CONFIG / PAIRES_A_EVITER) est de garde ou de 18 h est prévenu et confirme ([COUPLE], accepteCouple), sans blocage · (25/11/2026) .1 : BOURSE AUX GARDES — on met sa garde ou son 18 h en vitrine (deposerBourse), le premier qui la prend l'obtient (prendreBourse), un échange se propose sur l'offre (creerEchange avec offre) et le donneur choisit (repondreEchange) ; retirerBourse ; colonnes OFFRE, MODE, SOUHAIT · (23/11/2026) .1 : les vacances scolaires n'excluent plus une récupération — seule la présence du jour compte (jour vert), comme au calcul des gardes ; décision du responsable : « l'important c'est la présence du jour » · (20/11/2026) .1 : récupération seulement sur un jour qui RESTE VERT après la pose (seuil de confort de l'onglet SEUILS, 15) — décision du responsable : « un jour de récup ne peut être mis que sur des jours verts » ; sans jour vert possible, aucun R n'est posé · (19/11/2026) .2 : INVERSION des rôles d'un jour — le MAR de 18 h propose au collègue de garde ce jour-là (don de 18 h → [INV], accepteInversion) ; jouée comme le don de la garde du collègue au demandeur, le 18 h repris par le collègue · (19/11/2026) .1 : échange de gardes avec un 18 h sur la garde reçue — permis, le 18 h passe à l'autre MAR ; celui qui propose confirme ([18]), le collègue le lit dans la proposition · (18/11/2026) .3 : fin du dépôt — la cloche seule ici, le téléphone est prévenu par le Worker à la minute (1 h avant et à l'heure) · (18/11/2026) .2 : celui qui envoie est prévenu quand la garde ou le 18 h tombe dans la semaine Réa 1 du collègue ([REA1L], accepteRea1Lui), sans blocage · (18/11/2026) semaine Réa 1 : une garde entre MAR n'est plus bloquante, le MAR est prévenu et confirme ([REA1], accepteRea1), comme un 18 h · (17/11/2026) récupération recalée : plancher = seuil d'alerte de l'onglet SEUILS, effectif compté comme partout (hors effectif exclu, demi-journée de vacances présente) · (16/11/2026) semaine Réa 1 : garde BLOQUANTE entre MAR (envoi et acceptation), 18 h sur confirmation, confirmation gardée pour le comité · (16/11/2026) ouverture programmée mercredi 18/11 10 h, réponses vendredi 20/11 10 h ; notification d'ouverture au passage horaire · (16/11/2026) réponses le mercredi 18/11 à 10 h, notification à tous à l'ouverture du dépôt · (15/11/2026) dépôt sans course : seconde heure ECHANGES_REPONSES — avant elle on propose, refuse, annule, on n'accepte pas ; 48 h et rappel comptés depuis elle ; une notification à chacun à la fin du dépôt · (15/11/2026) annonce sans date : annoncerOuvertureEchanges, tuile verrouillée « Ouverture prochainement » (ECHANGES_ANNONCE) · (14/11/2026) ouverture programmée : ECHANGES_OUVERTURE, fermé avant l'instant, ouvert à tous ensuite à la seconde, sans déclencheur (programmerOuvertureEchanges) ; ouvrirEchanges note l'instant, fermerEchanges l'efface · (12/11/2026) les gardes ET les 18 h d'une année sans suivi des récupérations (2026) ne se donnent ni ne s'échangent plus entre MAR (_echangesFermee_) : refus à l'envoi, demande en attente fermée « sans objet » ; le comité n'est pas concerné · (12/11/2026) don d'un 18 h entre MAR (type don18, demande de l'équipe) : le receveur doit être libre ce jour-là ; 18 h reçu la veille, le lendemain ou la même semaine qu'un autre 18 h : dit au MAR, qui confirme ([18H], accepte18h) · (12/11/2026) semaine Réa 1 : une garde ou un 18 h pris dans sa propre semaine Réa 1 est dit au MAR, qui confirme ([REA1], accepteRea1) ; le comité en est averti dans les suites de son geste · (12/11/2026) demandes « sans objet » fermées toutes seules quand la garde a changé de mains ou est passée (_echangesSansObjet_), doublon refusé à l'envoi, garde passée refusée à l'envoi et à l'acceptation · (11/11/2026) échange samedi ↔ samedi : les R gardent leur date, les liens LIENS_R suivent le samedi tenu ; « Réparer » recolle de même un échange passé au lieu de déplacer les R · (11/11/2026) annulerEchange : le demandeur annule sa proposition en attente, le collègue est prévenu · (11/11/2026) don et échange sur un jour d'absence : le MAR concerné confirme ([ABS], accepteAbsence) et ses jours d'absence sont écrasés par la garde et son repos · (11/11/2026) gestes du comité (don, échange) : mêmes suites que entre MAR (_gesteSuites_, appliquerGesteComite_) · (11/11/2026) échange de deux 18 h entre MAR (type echange18) · (11/11/2026) un 18 h écrasé par un don passe au donneur, prévenu avant d'envoyer (accepte18) · (11/11/2026) récupérations automatiques : R neuf quand il ne peut pas suivre son samedi, R écrasé reposé, bouton Réparer (recupsReparer), lien recollé à la pose manuelle · (10/11/2026) l'historique dit qui a accepté (onglet HISTORIQUE)
+const GAS_VERSION_ECHANGES = '2026-11-29.2';   // (29/11/2026) .2 : ÉCHANGE ENTRE DEUX ANNÉES (gardes ou 18 h, entre MAR, dans la bourse et par le comité) — joué comme deux dons croisés, chacun dans son année, vérifiés à blanc avant d'écrire ; une année sans suivi des récupérations (2026) en est exclue · (29/11/2026) .1 : notification de la bourse — la ligne et le jour de la semaine (« sa garde de Réa du mardi 2 mars ») · (27/11/2026) .3 : le preneur doit pouvoir tenir ce qu'il reçoit (sans garde, hors contrat : refus avec message) ; preneur de 18 h prévenu avant de prendre ([18P]) ; demande de temps partiel retirée quand son jour est pris · .2 : la confirmation d'un don (garde ou 18 h, ciblé ou bourse) s'intitule « Don confirmé », plus « Échange confirmé » · (27/11/2026) .1 : BOURSE — offre RÉSERVÉE à un collègue (deposerBourse avec `reserve`, écrit dans RECEVEUR) : lui seul la voit et peut la prendre ou proposer un échange, elle reste réservée jusqu'à ce que le donneur la retire ; le collègue peut la décliner (declinerBourse), le donneur est prévenu · (25/11/2026) .2 : (25/11/2026) .2 : PAIRE À ÉVITER — celui qui prend une garde ou un 18 h la nuit où son binôme de la paire (CONFIG / PAIRES_A_EVITER) est de garde ou de 18 h est prévenu et confirme ([COUPLE], accepteCouple), sans blocage · (25/11/2026) .1 : BOURSE AUX GARDES — on met sa garde ou son 18 h en vitrine (deposerBourse), le premier qui la prend l'obtient (prendreBourse), un échange se propose sur l'offre (creerEchange avec offre) et le donneur choisit (repondreEchange) ; retirerBourse ; colonnes OFFRE, MODE, SOUHAIT · (23/11/2026) .1 : les vacances scolaires n'excluent plus une récupération — seule la présence du jour compte (jour vert), comme au calcul des gardes ; décision du responsable : « l'important c'est la présence du jour » · (20/11/2026) .1 : récupération seulement sur un jour qui RESTE VERT après la pose (seuil de confort de l'onglet SEUILS, 15) — décision du responsable : « un jour de récup ne peut être mis que sur des jours verts » ; sans jour vert possible, aucun R n'est posé · (19/11/2026) .2 : INVERSION des rôles d'un jour — le MAR de 18 h propose au collègue de garde ce jour-là (don de 18 h → [INV], accepteInversion) ; jouée comme le don de la garde du collègue au demandeur, le 18 h repris par le collègue · (19/11/2026) .1 : échange de gardes avec un 18 h sur la garde reçue — permis, le 18 h passe à l'autre MAR ; celui qui propose confirme ([18]), le collègue le lit dans la proposition · (18/11/2026) .3 : fin du dépôt — la cloche seule ici, le téléphone est prévenu par le Worker à la minute (1 h avant et à l'heure) · (18/11/2026) .2 : celui qui envoie est prévenu quand la garde ou le 18 h tombe dans la semaine Réa 1 du collègue ([REA1L], accepteRea1Lui), sans blocage · (18/11/2026) semaine Réa 1 : une garde entre MAR n'est plus bloquante, le MAR est prévenu et confirme ([REA1], accepteRea1), comme un 18 h · (17/11/2026) récupération recalée : plancher = seuil d'alerte de l'onglet SEUILS, effectif compté comme partout (hors effectif exclu, demi-journée de vacances présente) · (16/11/2026) semaine Réa 1 : garde BLOQUANTE entre MAR (envoi et acceptation), 18 h sur confirmation, confirmation gardée pour le comité · (16/11/2026) ouverture programmée mercredi 18/11 10 h, réponses vendredi 20/11 10 h ; notification d'ouverture au passage horaire · (16/11/2026) réponses le mercredi 18/11 à 10 h, notification à tous à l'ouverture du dépôt · (15/11/2026) dépôt sans course : seconde heure ECHANGES_REPONSES — avant elle on propose, refuse, annule, on n'accepte pas ; 48 h et rappel comptés depuis elle ; une notification à chacun à la fin du dépôt · (15/11/2026) annonce sans date : annoncerOuvertureEchanges, tuile verrouillée « Ouverture prochainement » (ECHANGES_ANNONCE) · (14/11/2026) ouverture programmée : ECHANGES_OUVERTURE, fermé avant l'instant, ouvert à tous ensuite à la seconde, sans déclencheur (programmerOuvertureEchanges) ; ouvrirEchanges note l'instant, fermerEchanges l'efface · (12/11/2026) les gardes ET les 18 h d'une année sans suivi des récupérations (2026) ne se donnent ni ne s'échangent plus entre MAR (_echangesFermee_) : refus à l'envoi, demande en attente fermée « sans objet » ; le comité n'est pas concerné · (12/11/2026) don d'un 18 h entre MAR (type don18, demande de l'équipe) : le receveur doit être libre ce jour-là ; 18 h reçu la veille, le lendemain ou la même semaine qu'un autre 18 h : dit au MAR, qui confirme ([18H], accepte18h) · (12/11/2026) semaine Réa 1 : une garde ou un 18 h pris dans sa propre semaine Réa 1 est dit au MAR, qui confirme ([REA1], accepteRea1) ; le comité en est averti dans les suites de son geste · (12/11/2026) demandes « sans objet » fermées toutes seules quand la garde a changé de mains ou est passée (_echangesSansObjet_), doublon refusé à l'envoi, garde passée refusée à l'envoi et à l'acceptation · (11/11/2026) échange samedi ↔ samedi : les R gardent leur date, les liens LIENS_R suivent le samedi tenu ; « Réparer » recolle de même un échange passé au lieu de déplacer les R · (11/11/2026) annulerEchange : le demandeur annule sa proposition en attente, le collègue est prévenu · (11/11/2026) don et échange sur un jour d'absence : le MAR concerné confirme ([ABS], accepteAbsence) et ses jours d'absence sont écrasés par la garde et son repos · (11/11/2026) gestes du comité (don, échange) : mêmes suites que entre MAR (_gesteSuites_, appliquerGesteComite_) · (11/11/2026) échange de deux 18 h entre MAR (type echange18) · (11/11/2026) un 18 h écrasé par un don passe au donneur, prévenu avant d'envoyer (accepte18) · (11/11/2026) récupérations automatiques : R neuf quand il ne peut pas suivre son samedi, R écrasé reposé, bouton Réparer (recupsReparer), lien recollé à la pose manuelle · (10/11/2026) l'historique dit qui a accepté (onglet HISTORIQUE)
 
 const ECHANGES_ONGLET = 'ECHANGES';
 const ECHANGES_ENTETE = ['ID', 'CREE_LE', 'TYPE', 'ANNEE', 'DATE', 'DATE2',
@@ -380,6 +380,99 @@ function _echangesVersMod_(d) {
   throw new Error('Type de demande inconnu : ' + d.TYPE);
 }
 
+/* ── (29/11/2026) ÉCHANGE ENTRE DEUX ANNÉES ─────────────────────────────
+   Demande du responsable : échanger une garde de fin d'année contre une garde de
+   l'année suivante (possible quand les deux onglets GARDES existent : entre la
+   génération de N+1 et la clôture de N). Une demande ne porte qu'une ANNEE et le
+   juge des gardes ne lit qu'un onglet : un tel échange était refusé.
+   Il est joué comme DEUX DONS CROISÉS, chacun dans son année — le don sait déjà
+   tout faire chez lui (repos du lendemain, récupération du samedi, 18 h écrasé,
+   Réa 1, absences). Les deux sont vérifiés à blanc avant la première écriture.
+   L'année d'une date est celle de l'onglet qui la contient : les premiers jours
+   de janvier appartiennent à l'année d'avant (même géométrie que _recupsContexte_).
+   Un échange dans une seule année ne passe par rien de tout cela. */
+function _echangesAnneeDe_(ds) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ds || ''));
+  if (!m) return 0;
+  const y = Number(m[1]);
+  const dw = new Date(y, 0, 1).getDay();
+  const off = dw === 1 ? 7 : dw === 0 ? 1 : 8 - dw;
+  const debut = y + '-01-' + String(1 + off).padStart(2, '0');
+  return String(ds).slice(0, 10) >= debut ? y : y - 1;
+}
+/* Une demande → ce qu'il faut jouer. Échange (gardes ou 18 h) à cheval sur deux
+   années : deux dons, chacun avec son année. Tout le reste : la demande elle-même. */
+function _echangesParts_(d) {
+  const t = String(d.TYPE);
+  if (t !== 'echange' && t !== 'echange18') return [d];
+  const y1 = _echangesAnneeDe_(d.DATE), y2 = _echangesAnneeDe_(d.DATE2);
+  if (!y1 || !y2 || y1 === y2) return [d];
+  const don = t === 'echange18' ? 'don18' : 'don';
+  return [{ TYPE: don, ANNEE: y1, DATE: String(d.DATE), DATE2: '', DEMANDEUR: String(d.DEMANDEUR), RECEVEUR: String(d.RECEVEUR) },
+          { TYPE: don, ANNEE: y2, DATE: String(d.DATE2), DATE2: '', DEMANDEUR: String(d.RECEVEUR), RECEVEUR: String(d.DEMANDEUR) }];
+}
+/* Joue une demande par le juge habituel (applyModification), à blanc ou pour de bon.
+   Rend l'objet du geste (dont _absencesEcrasees). Lève si le geste est refusé.
+   Deux années : les deux dons sont d'abord joués à blanc — si l'un est refusé, rien
+   n'est écrit. Si le second échoue malgré tout à l'écriture (panne), le premier est
+   rendu à son titulaire ; si même cela échoue, le motif le dit au comité. */
+function _echangesJouer_(d, opts) {
+  const parts = _echangesParts_(d);
+  if (parts.length === 1) {
+    const mod = Object.assign({}, opts || {}, _echangesVersMod_(d));
+    applyModification(mod);
+    return mod;
+  }
+  const jouer = function (p, plus) {
+    const m = Object.assign({}, opts || {}, plus || {}, _echangesVersMod_(p));
+    applyModification(m);
+    return m;
+  };
+  const absences = function (liste) {
+    return liste.reduce(function (acc, m) { return acc.concat(m._absencesEcrasees || []); }, []);
+  };
+  const blancs = parts.map(function (p) { return jouer(p, { dryRun: true }); });
+  if (opts && opts.dryRun) return { dryRun: true, _absencesEcrasees: absences(blancs) };
+  const faits = [];
+  try {
+    parts.forEach(function (p) { faits.push(jouer(p)); });
+  } catch (err) {
+    if (faits.length) {
+      const p0 = parts[0], quoi = p0.TYPE === 'don18' ? 'le 18 h' : 'la garde', e = p0.TYPE === 'don18' ? '' : 'e';
+      let rendu = true;
+      try {
+        applyModification(Object.assign({}, _echangesVersMod_({ TYPE: p0.TYPE, ANNEE: p0.ANNEE, DATE: p0.DATE, DATE2: '',
+          DEMANDEUR: p0.RECEVEUR, RECEVEUR: p0.DEMANDEUR }), { par: 'annulation automatique (échange entre deux années interrompu)', ecraserAbsences: [p0.DEMANDEUR] }));
+      } catch (e2) { rendu = false; }
+      const suite = rendu
+        ? ' — rien n\'a changé : ' + quoi + ' du ' + _echangesJoli_(p0.DATE) + ' est revenu' + e + ' au ' + _echangesDr_(p0.DEMANDEUR)
+        : ' — ATTENTION : ' + quoi + ' du ' + _echangesJoli_(p0.DATE) + ' est resté' + e + ' au ' + _echangesDr_(p0.RECEVEUR) + ', à corriger par le comité';
+      /* Une absence confirmée, effacée par le premier don, ne revient pas avec la garde : on le dit. */
+      const perdues = (faits[0]._absencesEcrasees || []).map(function (a) { return a.code + ' du ' + _echangesJoli_(a.jour) + ' (' + a.who + ')'; });
+      const reste = perdues.length ? ' — à reposer par le comité : ' + perdues.join(', ') : '';
+      try { logAction('échange entre deux années interrompu — ' + p0.DATE + ' / ' + parts[1].DATE + ' : ' + err.message + suite + reste); } catch (e3) {}
+      throw new Error(String(err.message) + suite + reste);
+    }
+    throw err;
+  }
+  return { _absencesEcrasees: absences(faits) };
+}
+/* Les relevés d'avant le geste (R et 18 h des deux MAR), année par année. */
+function _echangesReleves_(d) {
+  const ids = [String(d.DEMANDEUR), String(d.RECEVEUR)];
+  return _echangesParts_(d).map(function (p) {
+    return { part: p, r: _recupsReleve_(Number(p.ANNEE), ids), h: _echanges18Releve_(Number(p.ANNEE), ids) };
+  });
+}
+/* Les suites d'après le geste, année par année, rendues comme une seule. */
+function _echangesSuites_(releves, par) {
+  const tout = releves.map(function (x) { return _gesteSuites_(x.part, x.r, x.h, par); });
+  if (tout.length === 1) return tout[0];
+  const s = { rInfos: [], reposes: [], reports18: [], infos: [], rea1: [] };
+  tout.forEach(function (x) { Object.keys(s).forEach(function (k) { s[k] = s[k].concat(x[k] || []); }); });
+  return s;
+}
+
 /* ── (11/11/2026) ABSENCES CONFIRMÉES PAR LE MAR ───────────────────────
    Décision du responsable : responsabiliser chacun. Un MAR noté absent un jour
    qu'un don ou un échange lui ferait prendre (la garde ou son repos) n'est plus
@@ -515,6 +608,7 @@ function _echangesTraceRea1_(x) {
    la notification de proposition le dit déjà. Préfixe [18H], renvoi accepte18h.
    Le 18 h qu'on rend dans le même geste (échange) ne compte pas. */
 function _echanges18Proches_(d) {
+  { const ps = _echangesParts_(d); if (ps.length > 1) return ps.reduce(function (acc, p) { return acc.concat(_echanges18Proches_(p)); }, []); }   // (29/11/2026) deux années
   const dem = String(d.DEMANDEUR), rec = String(d.RECEVEUR);
   let prises = [];
   if (d.TYPE === 'don18' || d.TYPE === 'inversion') prises = [{ who: rec, jour: String(d.DATE), sauf: '' }];   // (19/11/2026) l'inversion donne le 18 h au receveur
@@ -628,8 +722,7 @@ function creerEchange(user, p) {
   /* (11/11/2026) Les absences des deux MAR ne bloquent plus à l'envoi : celles
      du demandeur lui sont demandées ici, celles du receveur le seront quand il
      acceptera. Tous les autres contrôles jouent comme avant. */
-  const essai = Object.assign({ dryRun: true, ecraserAbsences: [user.id, receveur] }, _echangesVersMod_(demande));
-  applyModification(essai);
+  const essai = _echangesJouer_(demande, { dryRun: true, ecraserAbsences: [user.id, receveur] });   // (29/11/2026) deux années : deux dons croisés
   const absMoi = _echangesAbsencesDe_(essai, user.id);
   const absLui = _echangesAbsencesDe_(essai, receveur);
   if (absMoi.length && p.accepteAbsence !== true) throw new Error(_echangesQuestionAbsence_(absMoi));
@@ -642,7 +735,7 @@ function creerEchange(user, p) {
      propose ; le 18 h de celui qui propose sur la garde qu'il reçoit passe au
      collègue, qui le lit dans la proposition. */
   const menaces18 = (type === 'don' || type === 'echange') ? _echanges18Menaces_(year, date, receveur) : [];
-  const menaces18Lui = type === 'echange' ? _echanges18Menaces_(year, demande.DATE2, user.id) : [];
+  const menaces18Lui = type === 'echange' ? _echanges18Menaces_(_echangesParts_(demande).length > 1 ? _echangesAnneeDe_(demande.DATE2) : year, demande.DATE2, user.id) : [];
   if (menaces18.length && p.accepte18 !== true) {
     throw new Error('[18] Le ' + _echangesDr_(receveur) + ' est de 18 h le ' + menaces18.map(_echangesJoli_).join(' et le ')
       + (type === 'echange' ? ' : en échangeant, c\'est vous qui ferez ce 18 h.' : ' : en lui donnant cette garde, c\'est vous qui ferez ce 18 h.')
@@ -760,10 +853,9 @@ function repondreEchange(user, p) {
   { const inapte = _echangesInapteDemande_(d, user.id); if (inapte) throw new Error(inapte); }
   const ecraser = [String(d.RECEVEUR)].concat(/\[ABS-OK\]/.test(String(d.INFO)) ? [String(d.DEMANDEUR)] : []);
   if (p.accepteAbsence !== true) {
-    const essai = Object.assign({ dryRun: true, ecraserAbsences: ecraser }, _echangesVersMod_(d));
-    let essaiOk = true;
-    try { applyModification(essai); } catch (e) { essaiOk = false; }   // le refus est rejoué et tracé juste en dessous
-    const absLui = essaiOk ? _echangesAbsencesDe_(essai, d.RECEVEUR) : [];
+    let essai = null;
+    try { essai = _echangesJouer_(d, { dryRun: true, ecraserAbsences: ecraser }); } catch (e) { essai = null; }   // le refus est rejoué et tracé juste en dessous
+    const absLui = essai ? _echangesAbsencesDe_(essai, d.RECEVEUR) : [];
     if (absLui.length) throw new Error(_echangesQuestionAbsence_(absLui));
   }
   /* (12/11/2026) Semaine Réa 1 du receveur : même principe, préfixe [REA1],
@@ -775,7 +867,7 @@ function repondreEchange(user, p) {
     const r1 = _echangesRea1Prises_(d, []).filter(x => x.who === String(d.RECEVEUR));
     if (r1.length && p.accepteRea1 !== true) {
       let passe = true;
-      try { applyModification(Object.assign({ dryRun: true, ecraserAbsences: ecraser }, _echangesVersMod_(d))); } catch (e) { passe = false; }
+      try { _echangesJouer_(d, { dryRun: true, ecraserAbsences: ecraser }); } catch (e) { passe = false; }
       if (passe) throw new Error(_echangesQuestionRea1_(r1));
     }
   }
@@ -787,7 +879,7 @@ function repondreEchange(user, p) {
     const p18 = proches18.filter(x => x.who === String(d.RECEVEUR));
     if (p18.length) {
       let passe = true;
-      try { applyModification(Object.assign({ dryRun: true, ecraserAbsences: ecraser }, _echangesVersMod_(d))); } catch (e) { passe = false; }
+      try { _echangesJouer_(d, { dryRun: true, ecraserAbsences: ecraser }); } catch (e) { passe = false; }
       if (passe) throw new Error(_echangesQuestion18Proches_(p18));
     }
   }
@@ -796,15 +888,14 @@ function repondreEchange(user, p) {
     const cp = _echangesCouple_(d).filter(x => x.who === String(d.RECEVEUR));
     if (cp.length) {
       let passe = true;
-      try { applyModification(Object.assign({ dryRun: true, ecraserAbsences: ecraser }, _echangesVersMod_(d))); } catch (e) { passe = false; }
+      try { _echangesJouer_(d, { dryRun: true, ecraserAbsences: ecraser }); } catch (e) { passe = false; }
       if (passe) throw new Error(_echangesQuestionCouple_(cp));
     }
   }
-  const releveR = _recupsReleve_(Number(d.ANNEE), [String(d.DEMANDEUR), String(d.RECEVEUR)]);
-  const releve18 = _echanges18Releve_(Number(d.ANNEE), [String(d.DEMANDEUR), String(d.RECEVEUR)]);
-  const geste = Object.assign({ par: String(d.RECEVEUR) + ' (accepte la demande de ' + String(d.DEMANDEUR) + ')', ecraserAbsences: ecraser }, _echangesVersMod_(d));
+  const releves = _echangesReleves_(d);   // (29/11/2026) une année, ou les deux
+  let geste = null;
   try {
-    applyModification(geste);
+    geste = _echangesJouer_(d, { par: String(d.RECEVEUR) + ' (accepte la demande de ' + String(d.DEMANDEUR) + ')', ecraserAbsences: ecraser });
   } catch (err) {
     sh.getRange(d._row, colEtat).setValue('impossible');
     sh.getRange(d._row, colRep).setValue(_echangesMaintenant_());
@@ -819,7 +910,7 @@ function repondreEchange(user, p) {
 
   // (11/11/2026) Récupérations et 18 h : mêmes suites pour un geste du comité
   // (appliquerGesteComite_) — une seule source, _gesteSuites_.
-  const suites = _gesteSuites_(d, releveR, releve18, String(d.RECEVEUR) + ' (accepte ' + d.ID + ')');
+  const suites = _echangesSuites_(releves, String(d.RECEVEUR) + ' (accepte ' + d.ID + ')');
   const rInfos = suites.rInfos;
 
   sh.getRange(d._row, colEtat).setValue('acceptee');
@@ -834,7 +925,7 @@ function repondreEchange(user, p) {
   // (12/11/2026) Les autres demandes en attente sur une garde qui vient de bouger se ferment seules.
   _echangesSansObjet_();
   // (27/11/2026) Une demande de temps partiel en attente sur un jour que ce geste vient d'occuper est retirée.
-  try { if (typeof tpDemandesCaduques_ === 'function') tpDemandesCaduques_(Number(d.ANNEE)); } catch (eTp) {}
+  releves.forEach(function (x) { try { if (typeof tpDemandesCaduques_ === 'function') tpDemandesCaduques_(Number(x.part.ANNEE)); } catch (eTp) {} });
   _echangesVersKV_();
 
   let corps = (d.TYPE === 'inversion')
@@ -921,13 +1012,18 @@ function _echangesPassee_(d, auj) {
    Renvoie le motif en clair, ou '' si l'année est ouverte. Classeur illisible :
    on ne ferme rien. */
 function _echangesFermee_(d) {
-  const y = Number(d.ANNEE);
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    if (!ss.getSheetByName('GARDES_' + y)) return '';            // année absente ou archivée : d'autres contrôles le disent
-    if (ss.getSheetByName('LIENS_R_' + y)) return '';
-  } catch (e) { return ''; }
-  return 'Les gardes et les 18 h de ' + y + ' ne s\'échangent pas dans l\'application';
+  /* (29/11/2026) Échange entre deux années : les DEUX doivent être ouvertes. */
+  const annees = _echangesParts_(d).map(function (p) { return Number(p.ANNEE); });
+  for (let i = 0; i < annees.length; i++) {
+    const y = annees[i];
+    try {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      if (!ss.getSheetByName('GARDES_' + y)) continue;            // année absente ou archivée : d'autres contrôles le disent
+      if (ss.getSheetByName('LIENS_R_' + y)) continue;
+    } catch (e) { continue; }
+    return 'Les gardes et les 18 h de ' + y + ' ne s\'échangent pas dans l\'application';
+  }
+  return '';
 }
 function _echangesMotifSansObjet_(d, cx, auj) {
   const passee = _echangesPassee_(d, auj) || _echangesFermee_(d);
@@ -968,7 +1064,11 @@ function _echangesSansObjet_() {
     const colRep  = ECHANGES_ENTETE.indexOf('REPONDU_LE') + 1;
     const colInfo = ECHANGES_ENTETE.indexOf('INFO') + 1;
     attente.forEach(function (d) {
-      const motif = _echangesMotifSansObjet_(d, grille(Number(d.ANNEE)), auj);
+      /* (29/11/2026) Échange entre deux années : chaque garde est cherchée dans son année. */
+      let motif = '';
+      const morceaux = _echangesParts_(d);
+      if (morceaux.length === 1) motif = _echangesMotifSansObjet_(d, grille(Number(d.ANNEE)), auj);
+      else morceaux.some(function (p) { motif = _echangesMotifSansObjet_(p, grille(Number(p.ANNEE)), auj); return !!motif; });
       if (!motif) return;
       sh.getRange(d._row, colEtat).setValue('sansobjet');
       sh.getRange(d._row, colRep).setValue(_echangesMaintenant_());
@@ -988,6 +1088,7 @@ function _echangesSansObjet_() {
    paire est de garde ou de 18 h. L'autre partie du geste n'est jamais comptée : elle quitte
    cette nuit-là. Sans paire configurée, ou classeur illisible : rien. */
 function _echangesCouple_(d) {
+  { const ps = _echangesParts_(d); if (ps.length > 1) return ps.reduce(function (acc, p) { return acc.concat(_echangesCouple_(p)); }, []); }   // (29/11/2026) deux années
   if (typeof getPairesEvitees !== 'function') return [];
   let m = null;
   try { m = getPairesEvitees(); } catch (e) { return []; }
@@ -2042,6 +2143,27 @@ function appliquerGesteComite_(mod) {
   const TYPES = { donGarde: 'don', echangeGardeJours: 'echange' };
   const d = { TYPE: TYPES[mod.type], ANNEE: Number(mod.year) || TEST_YEAR, DATE: mod.date, DATE2: mod.date2 || '',
               DEMANDEUR: String(mod.doctorId), RECEVEUR: String(mod.doctorId2) };
+  /* (29/11/2026) Échange entre deux années : deux dons croisés, comme entre MAR. Une année
+     sans suivi des récupérations (2026) en est exclue, pour le comité aussi. */
+  /* Deux dates d'un même onglet à cheval sur le 1er janvier (fin décembre ↔ premiers jours de
+     janvier) : un échange ordinaire, dans l'année de l'onglet. */
+  if (mod.type === 'echangeGardeJours' && String(mod.date).slice(0, 4) !== String(mod.date2 || '').slice(0, 4)
+      && _echangesAnneeDe_(mod.date) && _echangesAnneeDe_(mod.date) === _echangesAnneeDe_(mod.date2)) {
+    mod.year = _echangesAnneeDe_(mod.date); d.ANNEE = mod.year;
+  }
+  if (_echangesParts_(d).length > 1) {
+    const fermee = _echangesFermee_(d);
+    if (fermee) throw new Error(fermee + ' avec une autre année');
+    const opts = Object.assign({}, mod);
+    ['type', 'year', 'date', 'date2', 'doctorId', 'doctorId2'].forEach(function (k) { delete opts[k]; });
+    if (mod.dryRun) { _echangesJouer_(d, opts); return { rInfos: [], reposes: [], reports18: [], infos: [], rea1: [] }; }
+    const releves2 = _echangesReleves_(d);
+    _echangesJouer_(d, opts);
+    const s2 = _echangesSuites_(releves2, mod.par || 'comité');
+    if (s2.infos.length) logAction('geste du comité ' + mod.type + ' ' + d.DATE + ' / ' + d.DATE2 + ' — ' + s2.infos.join(' · '));
+    if (_echangesSansObjet_()) _echangesVersKV_();
+    return s2;
+  }
   const releveR = _recupsReleve_(d.ANNEE, [d.DEMANDEUR, d.RECEVEUR]);
   const releve18 = _echanges18Releve_(d.ANNEE, [d.DEMANDEUR, d.RECEVEUR]);
   applyModification(mod);

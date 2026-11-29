@@ -707,10 +707,18 @@ les cases valant exactement `CL`.
   main republie le planning de l'année une minute après la dernière saisie et arme les mails de
   changement (dont celui des secrétaires) — même file que la pose des vacances et du TP. Garde-fou :
   rien pour une année jamais publiée. Banc : scénario 38 de banc_google.js.
-  CHANTIER NOTÉ (demande du 29/11, pas commencé) : échanges et dons ENTRE DEUX ANNÉES, à partir de
-  2027 seulement (2026 reste hors appli). Aujourd'hui un échange ne connaît qu'une année ; le
-  principe retenu serait deux dons liés, acceptés ensemble. À cadrer avant l'automne 2027
-  (2027 ↔ 2028). D'ici là : deux dons croisés par le comité dans l'admin.
+  Puis v2.18.0 (29/11) : ÉCHANGE ENTRE DEUX ANNÉES (demande du responsable), gardes ou 18 h, dans la
+  bourse et par le comité. Une demande ne porte qu'une année et le juge ne lit qu'un onglet : un
+  tel échange est joué comme DEUX DONS CROISÉS, chacun dans son année (`_echangesParts_`,
+  `_echangesJouer_`, echanges.gs 2026-11-29.2 ; gardes.gs .3 pour l'aiguillage du comité). Les deux
+  sont vérifiés à blanc avant d'écrire ; si la seconde écriture tombe en panne, la première est
+  rendue, sinon le motif le dit au comité. Chaque récupération de samedi suit son samedi dans son
+  année. Une année sans suivi des récupérations (2026) est exclue, pour le comité aussi. L'équité
+  n'est pas touchée (dette calculée sur l'attribution). Servira en novembre-décembre, quand les
+  deux onglets GARDES coexistent : première fois fin 2027 — AUCUN essai réel possible avant.
+  Banc : banc_echanges_deux_annees.js. L'HISTORIQUE garde deux lignes « don », pas une « échange ».
+  VU AU PASSAGE, non corrigé : sous « Mes offres », une proposition d'échange reçue n'affiche que
+  le jour (« jeu 16 »), sans le mois.
   DÉCISIONS du 29/11 : écran des indisponibilités et `date_fin` — oui, pas urgent (aucun départ
   prochain) ; éteindre le calcul des mails de changement aux MAR — voir avec le responsable
   (propriété NOTIF_ACTIVE, gain faible).

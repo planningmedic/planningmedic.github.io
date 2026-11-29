@@ -6231,7 +6231,9 @@ function pickEch1(id){ const h=_holdersFor(GD.d1).find(x=>x.id===id); GD.p1=id; 
 function pickEch2(id){ const h=_holdersFor(GD.d2).find(x=>x.id===id); GD.p2=id; GD.role2=h?h.role:''; renderEch(); }
 function _updateEchRecap(){
   const ha=_holdersFor(GD.d1).find(x=>x.id===GD.p1), hb=_holdersFor(GD.d2).find(x=>x.id===GD.p2);
-  if(ha&&hb) _setRecap('<b>'+_nm(GD.p1)+'</b> ('+_roleTxt(ha.role)+', '+_fmtDate(GD.d1)+') <span style="color:#0d9488;font-weight:800">\u21c4</span> <b>'+_nm(GD.p2)+'</b> ('+_roleTxt(hb.role)+', '+_fmtDate(GD.d2)+').<br><span style="color:var(--ink-3)">Chacun r\u00e9cup\u00e8re la garde de l\'autre, repos du lendemain inclus.</span>');
+  // (29/11/2026) Échange entre deux années : chaque date porte son millésime.
+  const _an2 = (GD.d1 && GD.d2 && GD.d1.slice(0,4)!==GD.d2.slice(0,4)) ? '/'+GD.d1.slice(0,4) : '';
+  if(ha&&hb) _setRecap('<b>'+_nm(GD.p1)+'</b> ('+_roleTxt(ha.role)+', '+_fmtDate(GD.d1)+_an2+') <span style="color:#0d9488;font-weight:800">\u21c4</span> <b>'+_nm(GD.p2)+'</b> ('+_roleTxt(hb.role)+', '+_fmtDate(GD.d2)+(_an2?'/'+GD.d2.slice(0,4):'')+').<br><span style="color:var(--ink-3)">Chacun r\u00e9cup\u00e8re la garde de l\'autre, repos du lendemain inclus.</span>');
   else _setRecap('');
   // Un seul des deux jours est un samedi → il change de mains. Samedi contre
   // samedi : les comptes sont inchangés, on n'affiche RIEN (un avertissement qui
@@ -6279,7 +6281,6 @@ async function submitPanel(){
       } else {
         if(!GD.d1||!GD.p1||!GD.d2||!GD.p2) throw new Error('Choisissez les deux dates et les deux gardes concernées');
         if(GD.d1===GD.d2) throw new Error('Les deux dates doivent être différentes');
-        if(GD.d1.slice(0,4)!==GD.d2.slice(0,4)) throw new Error('Échange entre deux années non géré');
         mod={type:'echangeGardeJours', date:GD.d1, doctorId:GD.p1, date2:GD.d2, doctorId2:GD.p2};
       }
     }

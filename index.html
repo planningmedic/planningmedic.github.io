@@ -3355,6 +3355,8 @@ function _echStatutPlanning(annee, id, date){
   return '';
 }
 function _echCourt(date){ const d=_echJour(date); return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0'); }
+/* (29/11/2026) Échange entre deux années : la date de l'autre année porte son millésime. */
+function _echCourtAn(date, autre){ return _echCourt(date) + (String(date).slice(0,4) !== String(autre||date).slice(0,4) ? '/' + String(date).slice(0,4) : ''); }
 function _echCarteDemande(e, recue){
   if (e.type==='inversion') return _echCarteInversion(e, recue);   // (19/11/2026) rôles d'un jour inversés
   const est18 = e.type==='don18' || e.type==='echange18';
@@ -3366,9 +3368,9 @@ function _echCarteDemande(e, recue){
   const quoi = est18 ? '18 h' : 'garde';
   let ligne;
   if (recue) ligne = don ? 'Don de <strong>' + esc(_echDrLisible(e.demandeur)) + '</strong>'
-    : 'Échange : <strong>' + esc(_echDrLisible(e.demandeur)) + '</strong> prend votre ' + quoi + ' du ' + esc(_echCourt(e.date2));
+    : 'Échange : <strong>' + esc(_echDrLisible(e.demandeur)) + '</strong> prend votre ' + quoi + ' du ' + esc(_echCourtAn(e.date2, e.date));
   else ligne = don ? 'Don proposé à <strong>' + esc(_echDrLisible(e.receveur)) + '</strong>'
-    : 'Échange proposé à <strong>' + esc(_echDrLisible(e.receveur)) + '</strong>, contre ' + (est18 ? 'son 18 h' : 'sa garde') + ' du ' + esc(_echCourt(e.date2));
+    : 'Échange proposé à <strong>' + esc(_echDrLisible(e.receveur)) + '</strong>, contre ' + (est18 ? 'son 18 h' : 'sa garde') + ' du ' + esc(_echCourtAn(e.date2, e.date));
   const attente = e.etat==='attente', depot = _echDepot();
   const etiquette = (attente && recue) ? ''
     : '<span class="ech-etat ' + esc(e.etat) + '">' + (attente && depot ? 'Déposée' : (_ECH_ETATS[e.etat]||esc(e.etat))) + '</span>';
@@ -4008,7 +4010,7 @@ function _bxCarteOffre(e){
   const bloque = _bxBloque(e, kind);
   if (info && !ma && !bloque) h += '<div class="ech-avert">' + esc(info) + ' Vous confirmerez en la prenant.</div>';
   if (ma) {
-    h += '<div class="ech-detail">Vous avez proposé votre ' + (ma.type==='echange18' ? '18 h' : 'garde') + ' du <b>' + esc(_echCourt(ma.date)) + '</b>. '
+    h += '<div class="ech-detail">Vous avez proposé votre ' + (ma.type==='echange18' ? '18 h' : 'garde') + ' du <b>' + esc(_echCourtAn(ma.date, e.date)) + '</b>. '
       + esc(_echDrLisible(e.demandeur)) + ' choisit parmi les échanges reçus.</div>'
       + '<div class="ech-actions"><button class="ech-refuser ech-annuler" onclick="annulerEch(\'' + esc(ma.id) + '\',this)">Annuler ma proposition</button></div>'
       + '<div class="ech-msg" id="echMsg-' + esc(ma.id) + '" style="display:none"></div>';
@@ -4032,7 +4034,7 @@ function _bxCarteMienne(e){
       const k = p.type==='echange18' ? '18' : (_echStatutPlanning(p.annee, p.demandeur, p.date) || 'G');
       const info = _bxInfoMoi(p.date);
       h += '<div class="ech-card" style="margin:8px 0 0;box-shadow:none">'
-        + _bxLigne(p.date, k, '<strong>' + esc(_echDrLisible(p.demandeur)) + '</strong> vous donne ' + (k==='18' ? 'son 18 h' : 'sa garde'))
+        + _bxLigne(p.date, k, '<strong>' + esc(_echDrLisible(p.demandeur)) + '</strong> vous donne ' + (k==='18' ? 'son 18 h' : 'sa garde') + (String(p.date).slice(0,4) !== String(e.date).slice(0,4) ? ' du ' + esc(_echCourtAn(p.date, e.date)) : ''))
         + (info ? '<div class="ech-avert">' + esc(info) + '</div>' : '')
         + '<div class="ech-actions"><button class="ech-accepter" onclick="repondreEch(\'' + esc(p.id) + '\',\'accepter\',this)">Choisir cet échange</button></div>'
         + '<div class="ech-msg" id="echMsg-' + esc(p.id) + '" style="display:none"></div></div>';
@@ -4180,7 +4182,7 @@ async function bxProposer(id){
     const g = gardes.find(function(x){ return x.date===v; }); if (!g) return;
     const info = _bxInfoMoi(e.date);
     _bxFeuille('Proposer cet échange ?',
-      '<div class="ech-detail">Vous prenez ' + esc(_bxQuoi(e)) + ' du <strong>' + esc(_echDrLisible(e.demandeur)) + '</strong>, il prend votre ' + (est18 ? '18 h' : 'garde') + ' du <b>' + esc(_echCourt(g.date)) + '</b>. Il choisit parmi les échanges reçus.</div>'
+      '<div class="ech-detail">Vous prenez ' + esc(_bxQuoi(e)) + ' du <strong>' + esc(_echDrLisible(e.demandeur)) + '</strong>, il prend votre ' + (est18 ? '18 h' : 'garde') + ' du <b>' + esc(_echCourtAn(g.date, e.date)) + '</b>. Il choisit parmi les échanges reçus.</div>'
         + (info ? '<div class="ech-avert">' + esc(info) + '</div>' : ''),
       'Envoyer', function(btn, msg){
         const charge = { action:'creerEchange', type: est18 ? 'echange18' : 'echange', year:g.annee, date:g.date, date2:e.date, receveur:e.demandeur, offre:id };
