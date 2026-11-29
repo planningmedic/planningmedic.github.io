@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_MIROIR = '2026-11-29.1';   // (29/11/2026) .1 : une saisie à la main dans GARDES_{Y} republie le planning de l'année (déjà publiée) et arme les mails de changement · (27/11/2026) .4 : vacances_admin porte janvierSuivant · .3 : declinerBourse repousse les échanges (offre réservée déclinée), année lue dans l'offre · (27/11/2026) .2 : une saisie dans JANVIER_SUIVANT rafraîchit l'écran de pose et les compteurs · .1 : vacances_admin porte les reliquats (onglet Récap du comité) · (26/11/2026) .1 : une saisie dans RELIQUATS rafraîchit les compteurs et l'écran de pose · (25/11/2026) .3 : bourse aux gardes — déposer et retirer repoussent les échanges, prendre comme une acceptation ; année lue dans l'offre · (25/11/2026) .2 : la clé ordre_vac porte trois années (y, y+1, y+2) — rang au prochain staff vacances dans le récapitulatif · (25/11/2026) .1 : semaine type des salles (onglet SALLES_TYPE) dans config_admin, repoussée sur édition manuelle · (20/11/2026) .1 : poussée différée par année — chaque famille n'est repoussée que pour ses années, les familles sans année une seule fois avec l'année active (≈ 3 écritures Cloudflare de moins par échange accepté, config_admin ne bascule plus sur 2027) · (19/11/2026) .1 : notes du planning (PLANNING_NOTES) dans config_admin, poussées après savePlanningNotes et sur édition manuelle · (12/11/2026) copie des statistiques : V, WE = samedis + dimanches et sa part (champsWeStats_) · (11/11/2026) accepter ou annuler un échange repousse le planning de l'année DE LA DEMANDE (lue dans ECHANGES), plus l'année active · (11/11/2026) annulerEchange rafraîchit les échanges · (11/11/2026) recupsReparer rafraîchit planning et gardes · (06/11/2026) retrait d'annonceFinSaisie (envoyée) · (02/11/2026) commentaire : identifiants d'exemple fictifs · (27/10/2026) champ ordreMc dans acces · (20/10/2026) clé etablissement (nom et adresse du devis) · (21/10) setVeilleAbo → veille_marques
+const GAS_VERSION_MIROIR = '2026-11-29.2';   // (29/11/2026) .2 : une modification faite depuis la page admin rafraîchit l'année de la garde (lue dans la modification), plus l'année active ; « Vérifier » les récupérations n'écrit rien et ne repousse plus rien ; l'alerte « année absente » ne vise plus que les familles rangées par année · (29/11/2026) .1 : une saisie à la main dans GARDES_{Y} republie le planning de l'année (déjà publiée) et arme les mails de changement · (27/11/2026) .4 : vacances_admin porte janvierSuivant · .3 : declinerBourse repousse les échanges (offre réservée déclinée), année lue dans l'offre · (27/11/2026) .2 : une saisie dans JANVIER_SUIVANT rafraîchit l'écran de pose et les compteurs · .1 : vacances_admin porte les reliquats (onglet Récap du comité) · (26/11/2026) .1 : une saisie dans RELIQUATS rafraîchit les compteurs et l'écran de pose · (25/11/2026) .3 : bourse aux gardes — déposer et retirer repoussent les échanges, prendre comme une acceptation ; année lue dans l'offre · (25/11/2026) .2 : la clé ordre_vac porte trois années (y, y+1, y+2) — rang au prochain staff vacances dans le récapitulatif · (25/11/2026) .1 : semaine type des salles (onglet SALLES_TYPE) dans config_admin, repoussée sur édition manuelle · (20/11/2026) .1 : poussée différée par année — chaque famille n'est repoussée que pour ses années, les familles sans année une seule fois avec l'année active (≈ 3 écritures Cloudflare de moins par échange accepté, config_admin ne bascule plus sur 2027) · (19/11/2026) .1 : notes du planning (PLANNING_NOTES) dans config_admin, poussées après savePlanningNotes et sur édition manuelle · (12/11/2026) copie des statistiques : V, WE = samedis + dimanches et sa part (champsWeStats_) · (11/11/2026) accepter ou annuler un échange repousse le planning de l'année DE LA DEMANDE (lue dans ECHANGES), plus l'année active · (11/11/2026) annulerEchange rafraîchit les échanges · (11/11/2026) recupsReparer rafraîchit planning et gardes · (06/11/2026) retrait d'annonceFinSaisie (envoyée) · (02/11/2026) commentaire : identifiants d'exemple fictifs · (27/10/2026) champ ordreMc dans acces · (20/10/2026) clé etablissement (nom et adresse du devis) · (21/10) setVeilleAbo → veille_marques
 
 /* ═══════════════════════════════════════════════════════════════════════
    MIROIR.GS — alimentation du miroir de lecture Cloudflare
@@ -127,6 +127,9 @@ const MIROIR_APRES_ECRITURE = {
    Coût pour les LECTURES : un lookup d'objet, ~0 ms. */
 /* (2026-08-05.6) ACCROCHE DIFFEREE — récit : docs/JOURNAL-Planning-Med.md §131 */
 const MIROIR_CLE_ATTENTE = 'MIROIR_POUSSEES_EN_ATTENTE';
+/* (29/11/2026) Les familles dont la clé porte l'année (planning_2027, gardes_2027…) :
+   pour elles seules, une année absente de la requête est un vrai risque. */
+const MIROIR_FAMILLES_PAR_ANNEE = ['planning', 'affectations', 'gardes', 'joursferies', 'stats', 'liberal', 'indispos'];
 
 /* (11/11/2026 — vu en réel) L'ANNÉE D'UN ÉCHANGE SE LIT DANS LA DEMANDE.
    Accepter ou annuler n'envoie que l'identifiant de la demande, sans année :
@@ -136,6 +139,9 @@ const MIROIR_CLE_ATTENTE = 'MIROIR_POUSSEES_EN_ATTENTE';
    (mails de changement, environ 10 min plus tard) ou la synchro horaire. */
 function _miroirAnneeDuPayload_(payload) {
   if (Number(payload.year)) return Number(payload.year);
+  /* (29/11/2026) La page admin range l'année DANS la modification (gardes.gs la lit
+     là) : l'accroche ne la voyait pas et repoussait l'année active. */
+  if (payload.modification && Number(payload.modification.year)) return Number(payload.modification.year);
   if (payload.id && (payload.action === 'repondreEchange' || payload.action === 'annulerEchange' || payload.action === 'prendreBourse' || payload.action === 'retirerBourse' || payload.action === 'declinerBourse')) {
     try {
       const d = _echangesLignes_().lignes.find(function (l) { return String(l.ID) === String(payload.id); });
@@ -151,12 +157,17 @@ function miroirApresRequete_(e, outTexte) {
     const familles = MIROIR_APRES_ECRITURE[payload.action];
     if (!familles) return;
     if (String(outTexte || '').indexOf('"success":true') === -1) return;
+    /* (29/11/2026) « Vérifier » les récupérations (sans appliquer) n'écrit rien : rien à repousser. */
+    if (payload.action === 'recupsReparer' && payload.appliquer !== true) return;
     const anneeLue = _miroirAnneeDuPayload_(payload);
     const annee = anneeLue || getActiveYear();
     _miroirNoterPoussee_(familles, annee);
     /* (23/08/2026) TRACE — récit : docs/JOURNAL-Planning-Med.md §132 */
+    /* (29/11/2026) L'alerte ne vise que les familles rangées par année : config_admin
+       (notes, placements) est une seule clé, l'année active y est la bonne. */
+    const parAnnee = familles.some(function (f) { return MIROIR_FAMILLES_PAR_ANNEE.indexOf(f) > -1; });
     logAction('miroir : ' + payload.action + ' → familles [' + familles.join(',') + '] année ' + annee
-              + (anneeLue ? '' : ' (ANNÉE ABSENTE du payload — repli sur l\'année active)'));
+              + (anneeLue || !parAnnee ? '' : ' (ANNÉE ABSENTE du payload — repli sur l\'année active)'));
   } catch (err) { /* jamais bloquant */ }
 }
 

@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_INDISPOS = '2026-11-27.4';   // (27/11/2026) .4 : action solveurRecaps (récapitulatifs depuis la page Maintenance) · .3 : deciderJourTp, deciderJourTpLot et solveurAppliquer sous verrou d'écriture · .2 : action declinerBourse (bourse, offre réservée), sous verrou · (27/11/2026) .1 : initYear recopie les jours de JANVIER_SUIVANT dans la nouvelle grille · (26/11/2026) .3 : action importCpa (droit maintenance), sous verrou · .2 : action patientsLib (mar, droit patlib), sous verrou · .1 : action paieModeEmploi (rôle maintenance) · (25/11/2026) .3 : action republierPlanning (rôle maintenance), sous verrou · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse), sous verrou · (25/11/2026) .1 : action getRecapPdf (mar seulement) dans la table · (20/11/2026) .1 : initYear réservé au responsable · (19/11/2026) .1 : action savePlanningNotes (notes du planning : interne en réa, infos du jour), sous verrou · (18/11/2026) .2 : actions solveurLancer, solveurEtat, solveurAppliquer (rôle maintenance, solveur.gs) · (18/11/2026) action miroirSyncMaintenant (rôle maintenance) · (17/11/2026) actions getPointsVerif et marquerPrevenu (comité) · (15/11/2026) .2 : clôture, répétition, changement d'année et fermeture de campagne réservés au droit Maintenance (code comité refusé) · (15/11/2026) clôture d'année : archiveYear délègue à la clôture complète en un appel (cloturerAnnee_), actions cloturerAnnee et clotureVerifier (répétition à blanc) ; setActiveYear relit la case et échoue si rien n'a été écrit · (11/11/2026) action annulerEchange (tout code valide, le demandeur seul — contrôlé dans echanges.gs) · (11/11/2026) action recupsReparer (rôle maintenance) · (01/11/2026) rôle `maintenance` (diagComplet, viderCacheConfig, sendCodes) · (27/10/2026) demi-journées de vacances VM/VA (CODES_DEMI_VAC) · (27/10/2026) champ ordreMc (colonne ORDRE_MC) · (24/10/2026) action journalAppliquerMaintenant (journal.gs) · (18/10/2026) rôle « paie » (code partagé des secrétaires de paie) + refus par défaut de tout rôle autre que admin/mar hors de sa liste blanche
+const GAS_VERSION_INDISPOS = '2026-11-29.1';   // (29/11/2026) .1 : une écriture sous verrou est envoyée au classeur AVANT que le verrou ne se libère (la requête suivante ne lit plus l'état d'avant) · (27/11/2026) .4 : action solveurRecaps (récapitulatifs depuis la page Maintenance) · .3 : deciderJourTp, deciderJourTpLot et solveurAppliquer sous verrou d'écriture · .2 : action declinerBourse (bourse, offre réservée), sous verrou · (27/11/2026) .1 : initYear recopie les jours de JANVIER_SUIVANT dans la nouvelle grille · (26/11/2026) .3 : action importCpa (droit maintenance), sous verrou · .2 : action patientsLib (mar, droit patlib), sous verrou · .1 : action paieModeEmploi (rôle maintenance) · (25/11/2026) .3 : action republierPlanning (rôle maintenance), sous verrou · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse), sous verrou · (25/11/2026) .1 : action getRecapPdf (mar seulement) dans la table · (20/11/2026) .1 : initYear réservé au responsable · (19/11/2026) .1 : action savePlanningNotes (notes du planning : interne en réa, infos du jour), sous verrou · (18/11/2026) .2 : actions solveurLancer, solveurEtat, solveurAppliquer (rôle maintenance, solveur.gs) · (18/11/2026) action miroirSyncMaintenant (rôle maintenance) · (17/11/2026) actions getPointsVerif et marquerPrevenu (comité) · (15/11/2026) .2 : clôture, répétition, changement d'année et fermeture de campagne réservés au droit Maintenance (code comité refusé) · (15/11/2026) clôture d'année : archiveYear délègue à la clôture complète en un appel (cloturerAnnee_), actions cloturerAnnee et clotureVerifier (répétition à blanc) ; setActiveYear relit la case et échoue si rien n'a été écrit · (11/11/2026) action annulerEchange (tout code valide, le demandeur seul — contrôlé dans echanges.gs) · (11/11/2026) action recupsReparer (rôle maintenance) · (01/11/2026) rôle `maintenance` (diagComplet, viderCacheConfig, sendCodes) · (27/10/2026) demi-journées de vacances VM/VA (CODES_DEMI_VAC) · (27/10/2026) champ ordreMc (colonne ORDRE_MC) · (24/10/2026) action journalAppliquerMaintenant (journal.gs) · (18/10/2026) rôle « paie » (code partagé des secrétaires de paie) + refus par défaut de tout rôle autre que admin/mar hors de sa liste blanche
 
 /* ── (01/08/2026) MARQUEUR DE TEMPS GLOBAL — mesure, ne change rien ───────
    `_srv_ms` chronometre l'INTERIEUR de doGet. Or avant que doGet soit appele,
@@ -479,6 +479,7 @@ function _routeRequete_(e) {
       try { _statsActionIncr_(SpreadsheetApp.getActiveSpreadsheet(), user.role, action); } catch (e) {}
       try { viderCacheConfig(); } catch (e) {}
       const _wl = LockService.getScriptLock();
+      _ECRITURE_SOUS_VERROU_ = true;   // (29/11/2026) doGet videra les écritures avant la fin de l'exécution
       if (!_wl.tryLock(20000)) {
         return ContentService.createTextOutput(JSON.stringify({ success: false,
           error: 'Une autre opération d\'écriture est en cours — réessayez dans quelques secondes.' }))
@@ -520,9 +521,16 @@ function _error(msg) {
 // divergeaient et l'ordre des fichiers du projet decidait silencieusement
 // laquelle tournait. La version conservee (portail.gs) est la plus stricte.
 
+/* (29/11/2026 — vu en réel le 20/11) Le verrou d'écriture se libère à la fin de
+   l'exécution, et rien ne garantissait que les dernières écritures soient déjà
+   parties dans le classeur à cet instant : la requête suivante, qui attendait le
+   verrou, pouvait relire l'état d'avant (une demande encore « en attente » alors
+   qu'elle venait d'être acceptée). On vide les écritures ici, avant de rendre la main. */
+var _ECRITURE_SOUS_VERROU_ = false;
 function doGet(e) {
   const _t0 = Date.now();
   const out = _routeRequete_(e);
+  if (_ECRITURE_SOUS_VERROU_) { try { SpreadsheetApp.flush(); } catch (_f) {} }
   // (03/08/2026, miroir) Après une ÉCRITURE réussie, déposer les données à
   // jour au miroir Cloudflare (miroir.gs). Coût nul pour les lectures (un
   // simple lookup) ; jamais bloquant : une panne du miroir n'affecte

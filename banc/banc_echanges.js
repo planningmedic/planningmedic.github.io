@@ -1051,5 +1051,66 @@ console.log('\n═══ RÉA 1 · entre MAR, une GARDE ou un 18 h dans SA semai
   V('G. …et le journal aussi', b.journal.some(l => /geste du comité donGarde .*semaine Réa 1 de BRAVO/.test(l)), b.journal.slice(-2));
 }
 
+console.log('\n═══ 6 quater. Acceptation reçue deux fois — vu en réel le 20/11/2026 ═══');
+{
+  /* Le 20/11, un don accepté (garde, récupération, trace : tout fait) a fini
+     « impossible » dans ECHANGES : une seconde exécution de la même réponse
+     avait trouvé le donneur sans garde, écrit « impossible » par-dessus
+     « acceptée » et prévenu les deux MAR d'un échec qui n'en était pas un. */
+  const repondre = (b, qui, id) => vm.runInContext(`repondreEchange(${JSON.stringify(user(qui))}, { id:${JSON.stringify(id)}, reponse:'accepter' })`, b.ctx);
+  // A. La même réponse, deux fois de suite.
+  let b = monde(2027);
+  let j = b.dates[9];
+  b.poser('ALPHA', j, 'G'); b.poser('ALPHA', b.dates[10], 'RG');
+  let r = vm.runInContext(`creerEchange(${JSON.stringify(user('ALPHA'))}, { type:'don', year:2027, date:${JSON.stringify(j)}, receveur:'BRAVO' })`, b.ctx);
+  const r1 = repondre(b, 'BRAVO', r.id);
+  const grille = JSON.stringify(b.cl.getSheetByName('GARDES_2027').lignes);
+  const nNotifs = b.notifs.length;
+  let r2 = null, e2 = null;
+  try { r2 = repondre(b, 'BRAVO', r.id); } catch (e) { e2 = e.message; }
+  V('A. première réponse : acceptée', r1.etat === 'acceptee', r1);
+  V('A. seconde réponse identique : pas d\'erreur, « déjà acceptée »', !e2 && r2 && r2.etat === 'acceptee' && r2.deja === true, e2 || r2);
+  V('A. …rien n\'est rejoué : grille identique, aucune notification de plus', JSON.stringify(b.cl.getSheetByName('GARDES_2027').lignes) === grille && b.notifs.length === nNotifs, b.notifs.slice(nNotifs));
+  V('A. …la demande reste acceptée, le journal le dit', b.echanges()[0][COL.ETAT] === 'acceptee' && b.journal.some(l => /déjà acceptée, réponse reçue une seconde fois/.test(l)));
+  let e3 = null;
+  b = monde(2027); b.poser('ALPHA', j, 'G'); b.poser('ALPHA', b.dates[10], 'RG');
+  r = vm.runInContext(`creerEchange(${JSON.stringify(user('ALPHA'))}, { type:'don', year:2027, date:${JSON.stringify(j)}, receveur:'BRAVO' })`, b.ctx);
+  vm.runInContext(`repondreEchange(${JSON.stringify(user('BRAVO'))}, { id:${JSON.stringify(r.id)}, reponse:'refuser' })`, b.ctx);
+  try { repondre(b, 'BRAVO', r.id); } catch (e) { e3 = e.message; }
+  V('A. CONTRE-PREUVE : une demande REFUSÉE ne s\'accepte toujours pas', /déjà refusee/.test(e3 || '') && b.echanges()[0][COL.ETAT] === 'refusee', e3);
+
+  // B. La seconde exécution échoue parce que la première vient de tout faire.
+  b = monde(2027); b.poser('ALPHA', j, 'G'); b.poser('ALPHA', b.dates[10], 'RG');
+  r = vm.runInContext(`creerEchange(${JSON.stringify(user('ALPHA'))}, { type:'don', year:2027, date:${JSON.stringify(j)}, receveur:'BRAVO' })`, b.ctx);
+  vm.runInContext(`(function () { const vrai = _echangesJouer_;
+    _echangesJouer_ = function (d, o) { if (o && o.dryRun) return vrai(d, o);
+      const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('ECHANGES');
+      sh.lignes[1][ECHANGES_ENTETE.indexOf('ETAT')] = 'acceptee';   // l'autre exécution a fini entre-temps
+      throw new Error("ALPHA n'a pas de garde le ${j} — rien a donner"); }; })()`, b.ctx);
+  const n0 = b.notifs.length;
+  let rB = null, eB = null;
+  try { rB = repondre(b, 'BRAVO', r.id); } catch (e) { eB = e.message; }
+  V('B. demande close entre-temps : réponse « acceptée », pas « impossible »', !eB && rB && rB.etat === 'acceptee', eB || rB);
+  V('B. …ECHANGES n\'est pas réécrit « impossible »', b.echanges()[0][COL.ETAT] === 'acceptee', b.echanges()[0]);
+  V('B. …aucun « Échange impossible » envoyé aux deux MAR', !b.notifs.slice(n0).some(n => /impossible/i.test(n.titre)), b.notifs.slice(n0));
+
+  // C. Le serveur vide ses écritures avant que le verrou ne se libère.
+  const I = fs.readFileSync(path.join(__dirname, '..', 'gas', 'Indispos.gs'), 'utf8');
+  V('C. une écriture sous verrou lève le drapeau', /_ECRITURE_SOUS_VERROU_ = true;[^\n]*\n\s*if \(!_wl\.tryLock\(20000\)\)/.test(I));
+  V('C. …et doGet vide les écritures avant de rendre la main', /const out = _routeRequete_\(e\);\n\s*if \(_ECRITURE_SOUS_VERROU_\) \{ try \{ SpreadsheetApp\.flush\(\); \}/.test(I));
+
+  // D. L'année d'une modification faite depuis la page admin (point 3 de la revue du 29/11).
+  vm.runInContext(extraireFonction('../gas/miroir.gs', '_miroirAnneeDuPayload_'), b.ctx);
+  const an = p => vm.runInContext('_miroirAnneeDuPayload_(' + JSON.stringify(p) + ')', b.ctx);
+  V('D. modification de la page admin : l\'année est lue dans la modification', an({ action:'applyModification', modification:{ type:'donGarde', year:2026, date:'2026-12-18' } }) === 2026);
+  V('D. …une année en tête de requête reste prioritaire', an({ action:'applyModification', year:2027, modification:{ year:2026 } }) === 2027);
+  V('D. CONTRE-PREUVE : modification sans année → 0 (repli, comme avant)', an({ action:'applyModification', modification:{ type:'donGarde' } }) === 0);
+  const M = fs.readFileSync(path.join(__dirname, '..', 'gas', 'miroir.gs'), 'utf8');
+  V('D. « Vérifier » les récupérations ne repousse rien', /if \(payload\.action === 'recupsReparer' && payload\.appliquer !== true\) return;/.test(M));
+  V('D. l\'alerte « année absente » ne vise que les familles rangées par année', /\(anneeLue \|\| !parAnnee \? '' : ' \(ANNÉE ABSENTE/.test(M) && /MIROIR_FAMILLES_PAR_ANNEE = \['planning', 'affectations', 'gardes', 'joursferies', 'stats', 'liberal', 'indispos'\]/.test(M) && !/MIROIR_FAMILLES_PAR_ANNEE = \[[^\]]*config_admin/.test(M));
+  const adm = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
+  V('D. témoin : la page admin range bien l\'année dans la modification', /mod\.year = \(panelType==='garde' && GD\.d1\)/.test(adm) && /api\(\{action:'applyModification',modification:mod\}\)/.test(adm));
+}
+
 console.log('\n' + ok + ' OK · ' + ko + ' en échec');
 if (ko) process.exit(1);
