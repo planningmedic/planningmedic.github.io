@@ -112,8 +112,8 @@ const BASE = { id: 'MOI', role: 'mar', name: 'Dr Moi', initials: 'DM', indisposY
     p.w.applyTool('2027-03-10');
     V('un appui ne change rien', p.etat().jour === '');
     V('le message parle de saisie close, pas de planning établi', /saisie est close/.test(p.w.document.body.textContent));
-    V('saisie close (gardes pas encore réparties) : outils et compteur Congés inchangés',
-      p.w.document.getElementById('legend').style.display !== 'none' && /Congés/.test(p.w.document.getElementById('statsBar').textContent));
+    V('saisie close (gardes pas encore réparties) : outils et compteur des vacances inchangés',
+      p.w.document.getElementById('legend').style.display !== 'none' && /Vacances/.test(p.w.document.getElementById('statsBar').textContent));
     p.liberer();
   }
 

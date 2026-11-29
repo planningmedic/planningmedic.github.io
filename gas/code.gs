@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_CODE = '2026-11-26.1';   // (26/11/2026) .1 : mail « mode d'emploi » aux secrétaires (paieEnvoyerModeEmploi_, bouton de la page Maintenance) · (25/11/2026) .4 : V de week-end et de férié retirés du planning (décision du responsable) — ni le mail des absences ni le mail aux MAR ne les annoncent, la page des absences ne les affiche plus · (25/11/2026) .3 : mail des absences — plus le mot « paie » ; au-delà de 40 changements, forme courte par médecin ; mail trop gros → mail minimal (plus de blocage, défaut du 20/11 : ~500 changements 2027 refusés en boucle) · (25/11/2026) .2 : mail paie — objet « À saisir : quoi · qui », aperçu de la boîte de réception = résumé des changements (_paieApercu_) · (25/11/2026) .1 : mail paie — vacances, TP et formation toujours, gardes seulement jusqu'au dimanche de la semaine prochaine (passé compris) ; formation (F) servie à la page paie · (19/11/2026) .1 : planning_{Y}.json porte les notes du planning (interne en réa, infos du jour) · (17/11/2026) .2 : seuilsPresence_() — LES seuils d'effectif de tout le portail, lus dans l'onglet SEUILS (alerte, confort) · (17/11/2026) colonne HORS_EFFECTIF de MEDECINS (repérée par son titre) : MAR jamais compté dans l'effectif présent (getMedecinFlags().horsEffectif) · (15/11/2026) instantané d'équité : un jeudi férié compte comme férié, plus comme jeudi (même règle que le calcul) · (15/11/2026) instantané d'équité : à partir de 2028, Noël et le Jour de l'An (et leur jour couplé) restent dans le total mais sortent des compteurs fins, comme dans le calcul · (14/11/2026) écran d'équité : la part de chaque compteur (PART VISEE) et le nombre de week-ends servis à l'écran, pour afficher la fourchette (champsWeStats_, computeStatsLive) · (12/11/2026) week-ends : V (vendredis), WE = samedis + dimanches et sa part, lus dans l'onglet de statistiques (champsWeStats_) · (11/11/2026) vue paie : jours de TP (TP, CTP, semaine off du rythme 2/2) affichés, sans mail · (11/11/2026) mail paie lisible sur téléphone (une carte par changement) · (02/11/2026) commentaire sans initiales réelles · (27/10/2026) demi-journées de vacances VM/VA (planning, paie, notifications) · (27/10/2026) journée mobile 2027 (lundi 7 juin) ajoutée aux fériés · (18/10/2026) vue paie : tri G/G2/V (_planningPaie_) et mail aux secrétaires de paie (_paieEnvoyerAnnee_)
+const GAS_VERSION_CODE = '2026-11-29.1';   // (29/11/2026) .1 : vocabulaire — « garde Mater/Bloc » dans les mails (plus « garde maternité » ni « garde mater ») · (26/11/2026) .1 : mail « mode d'emploi » aux secrétaires (paieEnvoyerModeEmploi_, bouton de la page Maintenance) · (25/11/2026) .4 : V de week-end et de férié retirés du planning (décision du responsable) — ni le mail des absences ni le mail aux MAR ne les annoncent, la page des absences ne les affiche plus · (25/11/2026) .3 : mail des absences — plus le mot « paie » ; au-delà de 40 changements, forme courte par médecin ; mail trop gros → mail minimal (plus de blocage, défaut du 20/11 : ~500 changements 2027 refusés en boucle) · (25/11/2026) .2 : mail paie — objet « À saisir : quoi · qui », aperçu de la boîte de réception = résumé des changements (_paieApercu_) · (25/11/2026) .1 : mail paie — vacances, TP et formation toujours, gardes seulement jusqu'au dimanche de la semaine prochaine (passé compris) ; formation (F) servie à la page paie · (19/11/2026) .1 : planning_{Y}.json porte les notes du planning (interne en réa, infos du jour) · (17/11/2026) .2 : seuilsPresence_() — LES seuils d'effectif de tout le portail, lus dans l'onglet SEUILS (alerte, confort) · (17/11/2026) colonne HORS_EFFECTIF de MEDECINS (repérée par son titre) : MAR jamais compté dans l'effectif présent (getMedecinFlags().horsEffectif) · (15/11/2026) instantané d'équité : un jeudi férié compte comme férié, plus comme jeudi (même règle que le calcul) · (15/11/2026) instantané d'équité : à partir de 2028, Noël et le Jour de l'An (et leur jour couplé) restent dans le total mais sortent des compteurs fins, comme dans le calcul · (14/11/2026) écran d'équité : la part de chaque compteur (PART VISEE) et le nombre de week-ends servis à l'écran, pour afficher la fourchette (champsWeStats_, computeStatsLive) · (12/11/2026) week-ends : V (vendredis), WE = samedis + dimanches et sa part, lus dans l'onglet de statistiques (champsWeStats_) · (11/11/2026) vue paie : jours de TP (TP, CTP, semaine off du rythme 2/2) affichés, sans mail · (11/11/2026) mail paie lisible sur téléphone (une carte par changement) · (02/11/2026) commentaire sans initiales réelles · (27/10/2026) demi-journées de vacances VM/VA (planning, paie, notifications) · (27/10/2026) journée mobile 2027 (lundi 7 juin) ajoutée aux fériés · (18/10/2026) vue paie : tri G/G2/V (_planningPaie_) et mail aux secrétaires de paie (_paieEnvoyerAnnee_)
 
 // ── Reconstruire STATS_GARDES_2026 depuis GARDES_2026 (année reconstruite) ──
 // Renvoie le classeur contenant l'onglet demandé : classeur actif si présent,
@@ -1647,7 +1647,7 @@ const NOTIF_SITE        = 'https://planningmedic.github.io/index.html';
 // un secteur (bloc, consultation…) et non comme un statut.
 const NOTIF_STATUTS = {
   'G':   'garde réanimation',
-  'G2':  'garde maternité',
+  'G2':  'garde Mater/Bloc',
   'RG':  'repos de garde',
   'R':   'récupération de samedi',
   '18':  '18h',
@@ -2174,7 +2174,7 @@ function _notifHtml(nom, chgs, year, LIB) {
 // Les adresses ne sont JAMAIS dans le dépôt : CONFIG / PAIE_EMAILS.
 // ──────────────────────────────────────────────────────────────────────
 
-const PAIE_LIB = { G: 'garde réanimation', G2: 'garde maternité', V: 'vacances',
+const PAIE_LIB = { G: 'garde réanimation', G2: 'garde Mater/Bloc', V: 'vacances',
                    VM: 'demi-journée de vacances (matin)', VA: 'demi-journée de vacances (après-midi)',
                    TP: 'jour de temps partiel', F: 'formation' };
 // (25/11/2026) Absences à la journée envoyées par mail : vacances, TP, formation.
@@ -2459,7 +2459,7 @@ function _paieApercu_(items) {
   if (items.length === 1) return _paieGestes_(items[0]).join(' ');
   return items.map(function (it) {
     if (it.type === 'garde') {
-      return (it.code === 'G2' ? 'Garde mater ' : 'Garde réa ') + _paieCourt_(it.date) + ' : '
+      return (it.code === 'G2' ? 'Garde Mater/Bloc ' : 'Garde Réa ') + _paieCourt_(it.date) + ' : '
         + _paieListe_(it.de) + ' → ' + _paieListe_(it.a);
     }
     const lib = _paieAbsLib_(it);
@@ -2531,7 +2531,7 @@ function _paieLignesCourtes_(items) {
   const out = [];
   items.forEach(function (it) {
     if (it.type === 'garde') {
-      const lib = (it.code === 'G2' ? 'garde mater ' : 'garde réa ') + _paieCourt_(it.date);
+      const lib = (it.code === 'G2' ? 'garde Mater/Bloc ' : 'garde Réa ') + _paieCourt_(it.date);
       it.de.forEach(function (id) { out.push([id, '−', lib]); });
       it.a.forEach(function (id) { out.push([id, '+', lib]); });
     } else {
@@ -2742,7 +2742,7 @@ function _paieModeEmploiTexte_() {
     + '  Ajoutez la page à vos favoris : elle reste ensuite ouverte sur votre ordinateur.\n\n'
     + 'LIRE LA PAGE\n'
     + '  Un médecin par ligne, un jour par colonne. Les flèches à côté du mois changent de mois.\n'
-    + '  G = garde réanimation · G2 = garde maternité · V = vacances (VM / VA : demi-journée, matin / après-midi)\n'
+    + '  G = garde réanimation · G2 = garde Mater/Bloc · V = vacances (VM / VA : demi-journée, matin / après-midi)\n'
     + '  TP = temps partiel · F = formation. Les week-ends et jours fériés sont sur fond rose.\n'
     + '  À droite, les totaux du mois pour chaque médecin.\n'
     + '  « Gardes jour par jour » : les deux médecins de garde chaque jour, pratique pour la saisie du vendredi.\n'
@@ -2793,7 +2793,7 @@ function _paieModeEmploiHtml_() {
   +   p('Un médecin par ligne, un jour par colonne. Les flèches à côté du mois changent de mois.')
   +   '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 10px">'
   +     code('G', '#E4ECFF', '#3D5BA9', 'garde réanimation')
-  +     code('G2', '#FFE3EE', '#B83C6E', 'garde maternité')
+  +     code('G2', '#FFE3EE', '#B83C6E', 'garde Mater/Bloc')
   +     code('V', '#DDF4E8', '#2E7553', 'vacances (VM / VA : demi-journée, matin / après-midi)')
   +     code('TP', '#FFEADB', '#A85A26', 'temps partiel')
   +     code('F', '#EFE5FF', '#7A4BB8', 'formation')

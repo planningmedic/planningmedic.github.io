@@ -175,7 +175,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
   <div class="sbar-item"><div class="sbar-dot" style="background:#3B82F6;"></div><span class="sbar-lbl">Seuil</span><span class="sbar-val" id="sbSeuil">—</span></div>
   <div class="sbar-item"><div class="sbar-dot" style="background:#F59E0B;"></div><span class="sbar-lbl">Proche seuil</span><span class="sbar-val" id="sbWarn">—</span></div>
   <div class="sbar-item"><div class="sbar-dot" style="background:#EF4444;"></div><span class="sbar-lbl">Saturés</span><span class="sbar-val" id="sbHot">—</span></div>
-  <div class="sbar-item" style="margin-left:auto;"><div class="sbar-dot" style="background:#6B7280;"></div><span class="sbar-lbl">MARs actifs</span><span class="sbar-val" id="sbMars">—</span></div>
+  <div class="sbar-item" style="margin-left:auto;"><div class="sbar-dot" style="background:#6B7280;"></div><span class="sbar-lbl">MAR actifs</span><span class="sbar-val" id="sbMars">—</span></div>
 </div>
 
 <div class="toolbar" id="appToolbar" style="display:none;">
@@ -191,7 +191,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
     <button class="vtbtn active" id="vtGrille" onclick="setView('grille')">📅 Grille</button>
     <button class="vtbtn" id="vtRecap" onclick="setView('recap')">📊 Récap</button>
   </div>
-  <span class="seuil-info">Seuil : <strong id="seuilVal">—</strong> MARs/j</span>
+  <span class="seuil-info">Seuil : <strong id="seuilVal">—</strong> MAR/j</span>
 </div>
 
 <div class="main" id="appMain" style="display:none;">
@@ -725,7 +725,7 @@ function buildPeriodeTabs(){
     if(p.seuil){
       document.getElementById('seuilVal').textContent=p.seuil;
       document.getElementById('sbPeriode').textContent=p.nom;
-      document.getElementById('sbSeuil').textContent=p.seuil+' MARs/j';
+      document.getElementById('sbSeuil').textContent=p.seuil+' MAR/j';
     }
   }
 }
@@ -736,7 +736,7 @@ function setCurrentPeriode(idx){
   const p=periodes[idx];
   document.getElementById('seuilVal').textContent=p.seuil;
   document.getElementById('sbPeriode').textContent=p.nom;
-  document.getElementById('sbSeuil').textContent=p.seuil+' MARs/j';
+  document.getElementById('sbSeuil').textContent=p.seuil+' MAR/j';
   // Calculer l'ordre inter-groupes pour cette période
   const nomNorm=(periodes[idx]?.nom||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
   const base=ORDRE_BASE_STAFF[nomNorm]||'ABC';
@@ -1074,9 +1074,9 @@ function updateStatsBar(){
 }
 
 async function doValidate(){
-  if(!confirm('Valider et verrouiller toutes les saisies ?\n\nLes MARs ne pourront plus modifier leurs VAC/FORM.'))return;
+  if(!confirm('Valider et verrouiller toutes les saisies ?\n\nLes MAR ne pourront plus modifier leurs VAC/FORM.'))return;
   const btn=document.getElementById('btnValidate');
-  btn.disabled=true;btn.textContent='⏳ Enregistrement des '+medecins.length+' MARs…';
+  btn.disabled=true;btn.textContent='⏳ Enregistrement des '+medecins.length+' MAR…';
   // UN SEUL appel : la boucle d'avant faisait un aller-retour PAR MAR, soit 23
   // executions serialisees par Apps Script (~3 min, au point de passer pour un
   // plantage). saveIndisposBatch lit l'onglet une fois et ecrit un bloc.
@@ -1090,7 +1090,7 @@ async function doValidate(){
       Object.keys(saisies[m.id]||{}).forEach(date=>{locked[m.id][date]=true;});
     });
     const manquants=(res.inconnus||[]).length;
-    showToast('✅ '+(res.saved||0)+' MARs enregistrés'+(res.janvierSuivant?' · '+res.janvierSuivant+' jour(s) de janvier '+(currentYear+1):'')+(manquants?' · ⚠️ '+manquants+' introuvable(s) : '+res.inconnus.join(', '):''));
+    showToast('✅ '+(res.saved||0)+' MAR enregistrés'+(res.janvierSuivant?' · '+res.janvierSuivant+' jour(s) de janvier '+(currentYear+1):'')+(manquants?' · ⚠️ '+manquants+' introuvable(s) : '+res.inconnus.join(', '):''));
   }catch(e){
     showToast('⚠️ Enregistrement échoué — rien n\'a été modifié. Réessayez.');
     btn.disabled=false;btn.textContent='✅ Valider et verrouiller';

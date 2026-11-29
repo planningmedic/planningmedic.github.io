@@ -25,9 +25,9 @@
   /* Les nouveautés annoncées, par version majeure. Texte simple, sans nom. */
   var NOUVEAUTES = {
     2: [
-      ['Mes vacances', 'tu poses tes vacances toi-même, comme tes TP'],
-      ['Mon récapitulatif', 'ton année entière sur un seul écran'],
-      ['Bourse aux gardes', 'l\'arrivée de la bourse : mets une garde en vitrine, prends celle d\'un collègue']
+      ['Mes vacances', 'vous posez vos vacances vous-même, comme vos TP'],
+      ['Mon récapitulatif', 'votre année entière sur un seul écran'],
+      ['Bourse aux gardes', 'l\'arrivée de la bourse : mettez une garde en vitrine, prenez celle d\'un collègue']
     ]
   };
 
@@ -129,7 +129,7 @@
     fond.innerHTML = '<div class="av-carte">'
       + '<div class="av-scene"><div class="av-ciel">' + feux() + '<div class="av-num"><small>v</small>' + n + '.0</div></div>' + scene + '</div>'
       + '<div class="av-corps"><p class="av-titre">Planning-Med passe en version ' + n + '.0</p>'
-      + '<p class="av-sous">Le portail du service fait peau neuve. Ce qui change pour toi :</p>'
+      + '<p class="av-sous">Le portail du service fait peau neuve. Ce qui change pour vous :</p>'
       + (items ? '<ul class="av-liste">' + items + '</ul>' : '')
       + '<button type="button" class="av-btn">Découvrir</button></div></div>';
     document.body.appendChild(fond);

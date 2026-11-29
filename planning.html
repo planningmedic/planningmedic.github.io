@@ -2135,8 +2135,8 @@ function renderBottom(month,daySlots,week){
   let html=`<div class="bt-card">
     <div class="bt-card-header">Gardes &amp; fonctions</div>
     <div class="bt-scroll"><table class="bt-table"><tbody>`;
-  html+=buildRow('Garde 24h',dow=>guards[dow].length?guards[dow].slice().sort((a,b)=>(a.st==='G'?0:1)-(b.st==='G'?0:1)).map(g=>`<span class="name-tag ${g.st==='G2'?'guard2':'guard'}" title="${g.st==='G2'?'Garde Mater-Bloc':'Garde Réa'}">${g.i}</span>`).join(''):'<span class="bt-dash">—</span>');
-  html+=buildRow('8h – 18h',dow=>h18[dow]?`<span class="name-tag h18">${h18[dow]}</span>`:'<span class="bt-dash">—</span>');
+  html+=buildRow('Garde 24h',dow=>guards[dow].length?guards[dow].slice().sort((a,b)=>(a.st==='G'?0:1)-(b.st==='G'?0:1)).map(g=>`<span class="name-tag ${g.st==='G2'?'guard2':'guard'}" title="${g.st==='G2'?'Garde Mater/Bloc':'Garde Réa'}">${g.i}</span>`).join(''):'<span class="bt-dash">—</span>');
+  html+=buildRow('18 h',dow=>h18[dow]?`<span class="name-tag h18">${h18[dow]}</span>`:'<span class="bt-dash">—</span>');
   html+=buildRow('Sortie de garde',dow=>sorties[dow].length?sorties[dow].map(i=>`<span class="name-tag rg">${i}</span>`).join(''):'<span class="bt-dash">—</span>');
   html+=buildRow('Absences / CP / F',dow=>{
     if(!absents[dow].length) return '<span class="bt-dash">—</span>';
@@ -2299,7 +2299,7 @@ function renderMedecins(){
       <span class="med-sector-badge" style="background:${sc.bg};color:${sc.fg}">${s.sector}</span>
       <div class="med-statline">
         <span><b>${s.counts.G+s.counts.G2}</b> garde${(s.counts.G+s.counts.G2)>1?'s':''}</span>
-        ${s.counts['18']?`<span><b>${s.counts['18']}</b> 18h</span>`:''}
+        ${s.counts['18']?`<span><b>${s.counts['18']}</b> 18 h</span>`:''}
         ${s.counts.RG?`<span><b>${s.counts.RG}</b> RG</span>`:''}
         ${absTotal?`<span><b>${absTotal}</b> abs.</span>`:''}
       </div>
@@ -2415,7 +2415,7 @@ function renderDocPanel(){
     let tags=[];
 
     if(st==='G'||st==='G2'){ stClass=`dc-${st}`; tags.push(`<div class="doc-cal-tag dc-tag-st">${st}</div>`); }
-    else if(st==='18'){ stClass='dc-18'; tags.push(`<div class="doc-cal-tag dc-tag-st">18h</div>`); }
+    else if(st==='18'){ stClass='dc-18'; tags.push(`<div class="doc-cal-tag dc-tag-st">18 h</div>`); }
     else if(st==='RG'){ stClass='dc-RG'; tags.push(`<div class="doc-cal-tag dc-tag-st">RG</div>`); }
     else if(['A','CP','F'].includes(st)){ stClass=`dc-${st}`; tags.push(`<div class="doc-cal-tag" style="background:var(--line-light);color:var(--ink-3)">${st}</div>`); }
     else if(st==='R'){ stClass='dc-R'; tags.push(`<div class="doc-cal-tag dc-tag-st">R</div>`); }
@@ -2482,7 +2482,7 @@ function renderDocPanel(){
       </div>
       <div class="doc-stat-card">
         <div class="doc-stat-num" style="color:var(--st-18)">${counts['18']||'0'}</div>
-        <div class="doc-stat-lbl">18h</div>
+        <div class="doc-stat-lbl">18 h</div>
       </div>
       <div class="doc-stat-card">
         <div class="doc-stat-num">${absTotal||'0'}</div>

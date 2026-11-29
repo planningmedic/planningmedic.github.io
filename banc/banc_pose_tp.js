@@ -704,7 +704,7 @@ console.log('\n═══ PT20 · l\'écran : mêmes seuils que le serveur, extra
   V('ma garde et mes congés → gris avec le bon badge',
     et('2027-03-04').badge.b === 'GARDE' && et('2027-03-15').badge.b === 'VAC.');
   T.jours['2027-03-16'] = '18'; regle(T);
-  V('ma garde de 18h → gris, badge 18 H (on est au travail)', et('2027-03-16').s === 'bloque' && et('2027-03-16').badge.b === '18 H', et('2027-03-16'));
+  V('ma garde de 18h → gris, badge 18 h (on est au travail)', et('2027-03-16').s === 'bloque' && et('2027-03-16').badge.b === '18 h', et('2027-03-16'));
   V('un jour fermé par le comité → NOIR pour moi, même à 18 présents (lot 4)', et('2027-03-17').s === 'ferme', et('2027-03-17'));
   T.retire.add('2027-03-09'); T.presents['2027-03-09'] = 16; regle(T);
   V('un TP retiré localement redevient un jour jugé par sa bande', et('2027-03-09').s === 'libre');

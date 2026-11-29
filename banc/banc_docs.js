@@ -344,7 +344,7 @@ console.log('\n═══ 11. Le guide du comité décrit l\'interface RÉELLE �
      (17/11/2026) Six : l'onglet Contrôles, le tableau de bord des soucis du planning. */
   V('admin.html porte bien six onglets', onglets.length === 6, onglets);
   V('l\'onglet Maintenance n\'est plus dans l\'écran du comité', !onglets.includes('maintenance'), onglets);
-  const NOM = { planning:'Planning', equipe:'Équipe', affectations:'Affectations',
+  const NOM = { planning:'Planning', equipe:'Équipe', affectations:'Secteurs',   // (29/11/2026) l'onglet s'appelle « Secteurs », comme côté MAR
                 equite:'Équité', statuts:'Statuts', controles:'Contrôles', maintenance:'Maintenance' };
   /* Dans les TITRES de section, pas dans le sommaire : renommer une section
      sans toucher au sommaire passerait sinon inaperçu. */
@@ -456,7 +456,7 @@ console.log('\n═══ 13. Chaque scénario du banc est lancé par lancer.sh �
   /* (14/11/2026) LA FOURCHETTE (générateur 2026-11-14.1) : la part n'est plus arrondie en une cible
      entière propre à chacun ; le guide doit l'expliquer, et ne plus promettre « pile sa cible ». */
   V('le guide explique la part et sa fourchette, sans plus annoncer de cible entière',
-    /Votre part, et sa fourchette/.test(mar) && /Tous les MARs de même part ont la même fourchette/.test(mar)
+    /Votre part, et sa fourchette/.test(mar) && /Tous les MAR de même part ont la même fourchette/.test(mar)
     && /jamais à plus d'une garde l'un de l'autre/.test(mar) && !/Votre cible est un nombre entier/.test(mar) && !/[Ff]aire pile sa cible/.test(mar));
   /* (11/09/2026) Deux week-ends d'affilée ne sont PAS un interdit absolu : le
      calcul se l'autorise quand une journée resterait sans personne. Le guide les
@@ -607,6 +607,30 @@ console.log('\n═══ 14. Le guide MAR liste toutes les tuiles ouvertes à to
     { guide, portail: attendues });
   V('une tuile ajoutée sans le guide serait signalée',
     attendues.concat(['Tuile fictive']).filter(t => !guide.includes(t)).length === 1);
+}
+
+console.log('\n═══ VOC. Un seul mot par chose (29/11/2026, revue de fond) ═══');
+/* Décisions du responsable : « Mater/Bloc » (y compris côté secrétaires), « 18 h », « Vacances »
+   pour les jours V, « Comité », « MAR » invariable, « Cliquez » dans l'admin (page PC), vouvoiement,
+   onglet « Secteurs » des deux côtés. Les anciennes écritures ne doivent pas revenir. */
+{
+  const PAGES_VOC = ['index.html', 'planning.html', 'admin.html', 'indispos.html', 'paie.html', 'absences.html', 'staff.html', 'maintenance.html'];
+  const GAS_VOC = ['gas/code.gs', 'gas/gardes.gs', 'gas/indisponibilites.gs', 'gas/temps_partiel.gs', 'gas/echanges.gs'];
+  const sansCom = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1');
+  const trouve = (fichiers, re) => fichiers.filter(f => re.test(sansCom(lire(f))));
+  V('garde de maternité : plus de « Garde MAT », « garde maternité », « garde mater » ni « Garde Mater » seul',
+    trouve(PAGES_VOC.concat(GAS_VOC), /Garde MAT\b|[Gg]arde maternité|[Gg]arde mater |Garde Mater'|Garde Mater-Bloc/).length === 0, trouve(PAGES_VOC.concat(GAS_VOC), /Garde MAT\b|[Gg]arde maternité|[Gg]arde mater |Garde Mater'|Garde Mater-Bloc/));
+  V('…les secrétaires lisent « garde Mater/Bloc » (page et mail)', /G2:'garde Mater\/Bloc'/.test(lire('paie.html')) && /G2: 'garde Mater\/Bloc'/.test(lire('gas/code.gs')));
+  V('18 h : plus de « 8h–18h », « 8h – 18h », « 18 H » ni « 18h » affichés dans les pages',
+    trouve(PAGES_VOC, /8 ?h ?[–-] ?18 ?h|'18 H'|>18h<|[> ]18h<\/|Seulement 18h|garde de 18h/).length === 0, trouve(PAGES_VOC, /8 ?h ?[–-] ?18 ?h|'18 H'|>18h<|[> ]18h<\/|Seulement 18h|garde de 18h/));
+  V('vacances : la jauge de la campagne et la tuile des Contrôles disent « Vacances »', /jauge\('Vacances', vacOuvres/.test(lire('indispos.html')) && /conges:\['Vacances'/.test(lire('admin.html')) && !/<span class="bx-nom">Congés<\/span>/.test(lire('admin.html')));
+  V('comité : plus de « aux admins », la page du comité ne s\'appelle plus « Administration »',
+    trouve(PAGES_VOC.concat(GAS_VOC, ['docs/guide-mar.html', 'docs/guide-comite.html']), /aux admins/).length === 0 && /<div class="header-title">Comité<\/div>/.test(lire('admin.html')) && !/Administration/.test(sansCom(lire('admin.html'))));
+  V('« MAR » est invariable dans les pages et les deux guides',
+    trouve(['index.html', 'admin.html', 'staff.html', 'maintenance.html', 'docs/guide-mar.html', 'docs/guide-comite.html'], /(^|[^A-Za-z_])MARs(?![A-Za-z_])/).length === 0, trouve(['index.html', 'admin.html', 'staff.html', 'maintenance.html', 'docs/guide-mar.html', 'docs/guide-comite.html'], /(^|[^A-Za-z_])MARs(?![A-Za-z_])/));
+  V('admin (page PC) : « Cliquez », plus de « Tap »', !/\bTap (une|fin|début)|tap un nom/.test(lire('admin.html')) && /Cliquez une case/.test(lire('admin.html')));
+  V('la carte de version vouvoie', !/\b(tu|tes|ton|toi)\b/.test(sansCom(lire('partage/annonce_version.js')).replace(/[a-zA-Z_$]+\s*[=(:]/g, '')) && /vous posez vos vacances/.test(lire('partage/annonce_version.js')));
+  V('l\'onglet du comité s\'appelle « Secteurs », comme côté MAR', /id="tab-affectations">📋 Secteurs </.test(lire('admin.html')) && /id="btnAffect">🔄 Secteurs</.test(lire('planning.html')));
 }
 
 console.log(`\n${ok} OK · ${ko} en échec`);

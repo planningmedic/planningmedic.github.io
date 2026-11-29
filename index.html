@@ -4425,7 +4425,7 @@ let V_ABO = { actif:false, email:'', etat:'', msg:'' };
 const _VABO_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 function renderVAbo(){
   const box=document.getElementById('vAbo'); if(!box) return;
-  if(!MY_ID){ box.innerHTML=''; return; }   // l'abonnement est personnel : réservé aux MARs connectés
+  if(!MY_ID){ box.innerHTML=''; return; }   // l'abonnement est personnel : réservé aux MAR connectés
   const a=V_ABO, edit=a.etat==='edit'||a.etat==='envoi', on=a.actif&&!edit;
   const sous = edit ? 'Votre adresse pour la recevoir' : (on ? 'Activée → '+esc(a.email) : '10 articles choisis, chaque lundi matin');
   let h='<div class="vabo'+(on?' on':'')+(edit?' edit':'')+'"><div class="vabo-l"><div class="vabo-ic">'+_VABO_IC+'</div>'
@@ -5555,7 +5555,7 @@ if('serviceWorker' in navigator){
   <div class="ag-poignee"></div>
   <div class="ag-ft">Mes gardes dans mon calendrier</div>
   <div class="ag-fs">Vous vous abonnez une seule fois. Ensuite, votre calendrier se met à jour tout seul.</div>
-  <div class="ag-puce"><b>✓</b><span>Gardes réa, gardes mater et 18h, en « journée entière »</span></div>
+  <div class="ag-puce"><b>✓</b><span>Gardes réa, gardes Mater/Bloc et 18 h, en « journée entière »</span></div>
   <div class="ag-puce"><b>✓</b><span>Un don ou un échange accepté ? La garde suit, sans rien faire</span></div>
   <div class="ag-puce"><b>✓</b><span>Lien personnel : il ne montre que vos gardes</span></div>
   <button type="button" class="ag-b1" id="agAbonner" onclick="agendaAbonner()" disabled>S'abonner sur cet iPhone</button>

@@ -677,7 +677,20 @@ les cases valant exactement `CL`.
   REFUSÉ, ne pas reproposer : retirer la liste déroulante des mois du planning (sert à sauter
   à 6 mois) ; retirer la bande de présence d'un des deux onglets (voulue dans Planning ET
   Contrôles). CLASSÉ : deux boutons Publier (même action, deux accès).
-  Restent de la revue : vocabulaire (dont « Affectations » / « Secteurs »).
+  Puis v2.17.1 (29/11) : vocabulaire, dernier lot de la revue — un seul mot par chose.
+  « Mater/Bloc » partout (« Garde MAT », « garde mater », « garde maternité » retirés, y compris
+  page et mail des secrétaires : « garde Mater/Bloc ») ; « 18 h » (plus de « 8h–18h », « 18 H »,
+  « 18h ») ; « Vacances » pour les jours V (jauge de la campagne, tuile des Contrôles) ;
+  « Comité » (titre de la page admin, « demandez au comité ») ; « MAR » invariable dans les pages
+  et les deux guides ; « Cliquez » dans l'admin ; la carte de version vouvoie ; l'onglet
+  « Affectations » de l'admin s'appelle « Secteurs », comme côté MAR. Serveur : code.gs,
+  indisponibilites.gs, temps_partiel.gs 2026-11-29.1, gardes.gs 2026-11-29.2 (textes seulement).
+  Banc : section VOC de banc_docs.js, qui refuse le retour des anciennes écritures.
+  CLASSÉ : « staff » (deux réunions de staff) et « portail » / « accueil » (le site / sa première
+  page). Non touché : les textes du générateur et les noms d'actions du serveur.
+  LA REVUE DE FOND DU 28/11 EST TERMINÉE côté constats ; restent des parcours non joués (patient
+  lib, refus d'un TP vu par le MAR, clics dans l'admin, écran de la bourse) et une déconnexion
+  dans l'admin (accord donné, non fait).
   CHANTIER (demande du 28/11) : revue de fond, pas seulement visuelle — suivre tous les
   parcours de bout en bout (vacances, TP, bourse, placement et publication, récupérations,
   consultations, arrivée d'un MAR) et dire si chaque information est dans le bon onglet, si la

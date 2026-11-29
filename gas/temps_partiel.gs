@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_TP = '2026-11-27.7';   // (27/11/2026) .7 : refus de vacances — le message dit quand les récupérations du jour ne suffisent pas (l'écran les compte présentes) · .6 : tpDemandesCaduques_ — une demande en attente dont le jour est pris (garde, repos, 18 h…) est retirée, le MAR prévenu · .5 : le lot de décisions appelle la décision directement (un seul verrou d'écriture, pris par le routeur) · .4 : janvier N+1 pour le comité (janvierSuivantCampagne_, _janvierSuivantDuComite_) · .3 : janvier N+1 posé pendant N (onglet JANVIER_SUIVANT) — pose libre et clé de pose · (27/11/2026) .2 : reliquatsCampagne_ — reliquats de l'équipe pour l'onglet Récap du comité · (27/11/2026) .1 : reliquatVacDe_ — le reliquat d'un MAR, pour la jauge du staff vacances · (26/11/2026) .3 : exception « toute l'année » du reliquat (ORIGINE de RELIQUATS, retour de congé long) — pose libre et clé de pose · (26/11/2026) .2 : reliquat de vacances de l'année précédente (onglet RELIQUATS, calcul automatique dès 2027) — les vacances de janvier le consomment d'abord : pose libre, clé de pose · (26/11/2026) .1 : LE TP ET LES VACANCES PASSENT AVANT LA RÉCUP DE SAMEDI — un jour qui n'est pas vert à cause de récups devient vert en les déplaçant (_tpLibererRecups_), à la pose d'un TP ou de vacances par le MAR comme à la validation du comité ; jamais une récup à moins de 30 jours ; le MAR concerné est prévenu ; l'écran de pose compte ces récups comme présentes (_tpRecupsCedables_) · (25/11/2026) .1 : POSE LIBRE DES VACANCES après la génération (_poserVac_) — jour vert seulement, 7 jours d'avance, quota de la quotité, jamais sur un jour occupé ; la clé de pose porte le quota de vacances et les jours fixes de chaque MAR ; toute republication différée (TP, vacances, décisions du comité) arme aussi les mails de changement, dont celui du secrétariat · (24/11/2026) .2 : un jour fermé par le comité se rouvre tout seul s'il redevient vert parce que l'équipe s'est étoffée depuis le refus ; les MAR refusés ce jour-là sont prévenus · (24/11/2026) .1 : effectif présent — une fois l'année générée, les absences (V, F, CL, CP, CTP, A) sont lues dans GARDES, plus dans INDISPOS (GARDES fait foi) ; VM/VA comptent présents · (17/11/2026) .2 : seuils de la pose lus dans l'onglet SEUILS (seuilsPresence_), envoyés à l'écran avec l'effectif · (17/11/2026) effectif présent : un MAR marqué HORS_EFFECTIF dans MEDECINS n'est plus compté (pose des TP, points à vérifier) · (16/11/2026) jour de TP dans sa semaine Réa 1 : non bloquant — semaine envoyée à l'écran (grisée, confirmation), signalée au MAR comme au comité · (12/11/2026) plus aucun nom de personne dans le code (effectif présent) · (10/11/2026) chaque jour de TP posé, retiré, demandé ou tranché laisse une ligne dans l'onglet HISTORIQUE
+const GAS_VERSION_TP = '2026-11-29.1';   // (29/11/2026) .1 : vocabulaire — « demandez au comité » (plus « aux admins ») · (27/11/2026) .7 : refus de vacances — le message dit quand les récupérations du jour ne suffisent pas (l'écran les compte présentes) · .6 : tpDemandesCaduques_ — une demande en attente dont le jour est pris (garde, repos, 18 h…) est retirée, le MAR prévenu · .5 : le lot de décisions appelle la décision directement (un seul verrou d'écriture, pris par le routeur) · .4 : janvier N+1 pour le comité (janvierSuivantCampagne_, _janvierSuivantDuComite_) · .3 : janvier N+1 posé pendant N (onglet JANVIER_SUIVANT) — pose libre et clé de pose · (27/11/2026) .2 : reliquatsCampagne_ — reliquats de l'équipe pour l'onglet Récap du comité · (27/11/2026) .1 : reliquatVacDe_ — le reliquat d'un MAR, pour la jauge du staff vacances · (26/11/2026) .3 : exception « toute l'année » du reliquat (ORIGINE de RELIQUATS, retour de congé long) — pose libre et clé de pose · (26/11/2026) .2 : reliquat de vacances de l'année précédente (onglet RELIQUATS, calcul automatique dès 2027) — les vacances de janvier le consomment d'abord : pose libre, clé de pose · (26/11/2026) .1 : LE TP ET LES VACANCES PASSENT AVANT LA RÉCUP DE SAMEDI — un jour qui n'est pas vert à cause de récups devient vert en les déplaçant (_tpLibererRecups_), à la pose d'un TP ou de vacances par le MAR comme à la validation du comité ; jamais une récup à moins de 30 jours ; le MAR concerné est prévenu ; l'écran de pose compte ces récups comme présentes (_tpRecupsCedables_) · (25/11/2026) .1 : POSE LIBRE DES VACANCES après la génération (_poserVac_) — jour vert seulement, 7 jours d'avance, quota de la quotité, jamais sur un jour occupé ; la clé de pose porte le quota de vacances et les jours fixes de chaque MAR ; toute republication différée (TP, vacances, décisions du comité) arme aussi les mails de changement, dont celui du secrétariat · (24/11/2026) .2 : un jour fermé par le comité se rouvre tout seul s'il redevient vert parce que l'équipe s'est étoffée depuis le refus ; les MAR refusés ce jour-là sont prévenus · (24/11/2026) .1 : effectif présent — une fois l'année générée, les absences (V, F, CL, CP, CTP, A) sont lues dans GARDES, plus dans INDISPOS (GARDES fait foi) ; VM/VA comptent présents · (17/11/2026) .2 : seuils de la pose lus dans l'onglet SEUILS (seuilsPresence_), envoyés à l'écran avec l'effectif · (17/11/2026) effectif présent : un MAR marqué HORS_EFFECTIF dans MEDECINS n'est plus compté (pose des TP, points à vérifier) · (16/11/2026) jour de TP dans sa semaine Réa 1 : non bloquant — semaine envoyée à l'écran (grisée, confirmation), signalée au MAR comme au comité · (12/11/2026) plus aucun nom de personne dans le code (effectif présent) · (10/11/2026) chaque jour de TP posé, retiré, demandé ou tranché laisse une ligne dans l'onglet HISTORIQUE
 
 /* ── (POSE TP · 22/08/2026) PHASE DE POSE DES TEMPS PARTIELS — DÉDUITE, JAMAIS ÉCRITE ──
    Les jours de temps partiel se posent APRÈS la génération des gardes (décision
@@ -395,7 +395,7 @@ function _poserTp_(user, targetId, envoye, annee) {
    · un jour NOUVEAU — ou une demi-journée qui devient une journée — se pose
      seulement s'il reste VERT : il resterait au moins le seuil de confort de
      l'onglet SEUILS (15). Pas de jaune, pas de demande au comité : hors vert,
-     le MAR s'adresse aux admins ;
+     le MAR s'adresse au comité ;
    · au moins VAC_PREAVIS_JOURS (7) jours à l'avance, pour poser comme pour
      retirer : le placement quotidien doit pouvoir suivre ;
    · jamais sur un jour déjà occupé : garde, repos de garde, 18 h, formation,
@@ -777,7 +777,7 @@ function _poserVac_(user, targetId, envoye, annee) {
       /* Figé : passé ou à moins de 7 jours. Il reste tel quel ; si l'écran
          demandait autre chose, le récapitulatif le dit. */
       ajoute(c, ds, 1); final[ds] = c;
-      resultat[ds] = 'moins de ' + VAC_PREAVIS_JOURS + ' jours : demandez aux admins';
+      resultat[ds] = 'moins de ' + VAC_PREAVIS_JOURS + ' jours : demandez au comité';
       return;
     }
     if (!v) { ecritures.push({ ds: ds, avant: c, apres: '' }); resultat[ds] = 'retiré'; }
@@ -789,7 +789,7 @@ function _poserVac_(user, targetId, envoye, annee) {
     const v = voulu[ds], c = VAC_CODES_LIBRES[grille[ds]] ? grille[ds] : '';
     if (c === v || (c && ds < limite)) return;              // conservé (passe 1)
     if (!M.datesValides.has(ds) && !jsuiv.has(ds)) { resultat[ds] = 'hors année'; return; }
-    if (ds < limite) { resultat[ds] = 'moins de ' + VAC_PREAVIS_JOURS + ' jours : demandez aux admins'; return; }
+    if (ds < limite) { resultat[ds] = 'moins de ' + VAC_PREAVIS_JOURS + ' jours : demandez au comité'; return; }
     const dow = new Date(ds + 'T12:00:00').getDay();
     if (dow === 0 || dow === 6) { resultat[ds] = 'week-end'; return; }
     if (jf.has(ds)) { resultat[ds] = 'jour férié'; return; }
@@ -816,7 +816,7 @@ function _poserVac_(user, targetId, envoye, annee) {
            aucune autre date pour elles). Le refus le dit, au lieu d'un chiffre qui contredit l'écran. */
         const _ced = typeof _tpRecupsCedables_ === 'function' ? _tpRecupsCedables_(M, ds, auj) : 0;
         resultat[ds] = 'il resterait ' + reste + ' présents (moins de ' + S.confort + ')'
-          + (_ced > 0 ? ', les récupérations de ce jour ne suffisent pas à libérer la place' : '') + ' : demandez aux admins';
+          + (_ced > 0 ? ', les récupérations de ce jour ne suffisent pas à libérer la place' : '') + ' : demandez au comité';
         return;
       }
     }

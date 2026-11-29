@@ -577,7 +577,7 @@ const mcMaj = s => s.charAt(0).toUpperCase()+s.slice(1);
 function mcDate(ds){ const d = dt(ds); return JOURS_FR[d.getDay()]+' '+(d.getDate() === 1 ? '1ᵉʳ' : d.getDate())+' '+MOIS_FR[d.getMonth()]; }
 function mcJour(ds){ const d = dt(ds); return '<div class="mc-j">'+JOURS_FR[d.getDay()].slice(0,3)+'.<b>'+d.getDate()+'</b>'+MOIS_FR[d.getMonth()]+'</div>'; }
 const MC_SERA = {V:'en vacances',CP:'en congé',CTP:'en congé',F:'en formation',RG:'en repos de garde',TP:'en temps partiel',R:'en récupération',OFF:'en semaine off'};
-const MC_COURT = {V:'congé',CP:'congé',CTP:'congé',F:'formation',RG:'repos',TP:'non travaillé',R:'récup.',OFF:'off'};
+const MC_COURT = {V:'vacances',CP:'congé',CTP:'congé',F:'formation',RG:'repos',TP:'non travaillé',R:'récup.',OFF:'off'};
 function mcSera(a){ return (MOTIFS && a && MC_SERA[a.c]) || 'absent'; }
 
 function patCharger(liste){

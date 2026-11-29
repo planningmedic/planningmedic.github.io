@@ -7,7 +7,7 @@
        l'adresse entre normalement, et se heurte au code personnel. -->
   <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Administration · Planning-Med</title>
+<title>Comité · Planning-Med</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/fonts/polices.css">
 <!-- (28/07/2026 perf) ExcelJS N'EST PLUS charge ici : 948 Ko bloquants a CHAQUE ouverture
@@ -836,7 +836,7 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
   color:#B45309; background:#FFFBEB; border:1px solid #FCD34D; border-radius:7px;
   padding:2px 7px; line-height:1.4; cursor:pointer; transition:all .14s; }
 .cs-apourvoir:hover { background:#FEF3C7; box-shadow:0 1px 4px rgba(245,158,11,.22); }
-/* ── Contrôle de complétude : MARs présents non placés ── */
+/* ── Contrôle de complétude : MAR présents non placés ── */
 .np-badge { display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:700;
   color:#B45309; background:#FFFBEB; border:1px solid #FCD34D; border-radius:7px;
   padding:2px 7px; margin-top:4px; line-height:1.4; cursor:pointer; transition:all .14s; }
@@ -1494,7 +1494,7 @@ if (sessionStorage.getItem('adminCode')) {
   <div class="header-brand">
     <div class="header-flag"><img src="assets/logo.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>
     <div class="pm-titre">
-      <div class="header-title">Administration</div>
+      <div class="header-title">Comité</div>
       <div class="header-sub">Planning-Med</div>
     </div>
   </div>
@@ -1541,7 +1541,7 @@ if (sessionStorage.getItem('adminCode')) {
   </div>
   <div class="status-sep"></div>
   <div class="status-item">
-    <span class="status-label">MARs actifs</span>
+    <span class="status-label">MAR actifs</span>
     <span class="status-value" id="statusMars">—</span>
   </div>
   <div class="status-sep"></div>
@@ -1563,7 +1563,7 @@ if (sessionStorage.getItem('adminCode')) {
   <!-- (19/11/2026) Contrôles en 2e position, juste après Planning : c'est là que se valident les TP en attente. -->
   <button class="nav-tab" onclick="showTab('controles')" id="tab-controles">🩺 Contrôles<span id="pastilleCtl" style="display:none;margin-left:7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E04F16;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;vertical-align:1px"></span></button>
   <button class="nav-tab" onclick="showTab('equipe')" id="tab-equipe">👥 Équipe</button>
-  <button class="nav-tab" onclick="showTab('affectations')" id="tab-affectations">📋 Affectations <span id="affPendingDot" style="display:none;width:6px;height:6px;background:#F59E0B;border-radius:50%;margin-left:4px;vertical-align:middle"></span></button>
+  <button class="nav-tab" onclick="showTab('affectations')" id="tab-affectations">📋 Secteurs <span id="affPendingDot" style="display:none;width:6px;height:6px;background:#F59E0B;border-radius:50%;margin-left:4px;vertical-align:middle"></span></button>
   <button class="nav-tab" onclick="showTab('equite')" id="tab-equite">📊 Équité</button>
   <button class="nav-tab" onclick="showTab('statuts')" id="tab-statuts">✏️ Statuts<span id="pastilleRecup" style="display:none;margin-left:7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#CA8A04;color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;vertical-align:1px"></span></button>
   <!-- (13/08/2026) Avancement de la campagne d'indisponibilites. N'apparait QUE
@@ -1675,7 +1675,7 @@ if (sessionStorage.getItem('adminCode')) {
   <div class="page-header">
       <div>
         <div class="section-title">Équipe médicale</div>
-        <div class="section-sub">Gestion des MARs — statuts, quotités, emails</div>
+        <div class="section-sub">Gestion des MAR — statuts, quotités, emails</div>
       </div>
       <div style="display:flex;gap:8px">
         <button class="btn-secondary" onclick="loadEquipe(true)">↻ Actualiser</button>
@@ -1777,7 +1777,7 @@ if (sessionStorage.getItem('adminCode')) {
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
       <div>
         <div style="font-size:16px;font-weight:700">Équité des gardes <span id="gardesYear">—</span></div>
-        <div style="font-size:12px;color:var(--ink-3);margin-top:2px">Vérifiez l'équilibre des gardes entre MARs · Le bouton Générer est désactivé si l'année est figée</div>
+        <div style="font-size:12px;color:var(--ink-3);margin-top:2px">Vérifiez l'équilibre des gardes entre MAR · Le bouton Générer est désactivé si l'année est figée</div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <div class="eqv-switch" id="eqSwitchAdmin">
@@ -1810,7 +1810,7 @@ if (sessionStorage.getItem('adminCode')) {
       <div style="font-size:32px;margin-bottom:12px">📊</div>
       <div style="font-size:14px;font-weight:600;color:var(--ink-2);margin-bottom:6px">Statistiques d'équité</div>
       <div style="font-size:12px;max-width:400px;margin:0 auto;line-height:1.6">
-        Consultez la répartition des gardes entre MARs.<br>
+        Consultez la répartition des gardes entre MAR.<br>
         Cliquez <strong>↻ Stats actuelles</strong> pour charger les données.
       </div>
     </div>
@@ -2185,7 +2185,7 @@ function showPublishReassurance(via) {
   clearTimeout(window._pubReassureT);
   window._pubReassureT = setTimeout(() => { if (el) el.style.display = 'none'; }, 9000);
 }
-let _dispoCache = {};  // cache liste MARs dispos par jour (évite re-fetch à chaque case)
+let _dispoCache = {};  // cache liste MAR dispos par jour (évite re-fetch à chaque case)
 let currentWeekIdx = 0, currentCalMonth = new Date().getMonth();
 let panelType = '';
 let selectedYear = null; // null = utilise ANNEE_ACTIVE, sinon N+1
@@ -3008,7 +3008,7 @@ window.chronoAPI = chronoAPI;
 // (28/07/2026) FILE D'ATTENTE DES ECRITURES.
 // savePlanningOverride prend un verrou de script de 15 s cote serveur (code.gs) :
 // deux poses simultanees se bousculent sur ce verrou et la 2e revient en erreur.
-// Symptome constate : « Erreur API » des que le comite place les MARs rapidement.
+// Symptome constate : « Erreur API » des que le comite place les MAR rapidement.
 // apiSerie enchaine les appels un par un. L'affichage, lui, reste instantane
 // (renderWeek a deja eu lieu quand l'appel part) : rien ne ralentit pour l'utilisateur.
 // A n'utiliser QUE pour les ecritures ; les lectures doivent rester paralleles.
@@ -3351,10 +3351,10 @@ const STAT_META = {
   'TP': {label:'Temps partiel',  bg:'var(--st-tp-bg)', fg:'var(--st-tp-fg)', bd:'#DDD6FE'},
   'CL': {label:'Congé long',     bg:'var(--st-cl-bg)', fg:'var(--st-cl-fg)', bd:'#94A3B8'},
   'A':  {label:'Absent (cycle)', bg:'#F8FAFC', fg:'#94A3B8', bd:'#E5E9F0'},
-  'G':  {label:'Garde REA',      bg:'var(--st-g)', fg:'var(--st-plein)', bd:'var(--st-g)'},
-  'G2': {label:'Garde MAT',      bg:'var(--st-g2)', fg:'var(--st-plein)', bd:'var(--st-g2)'},
+  'G':  {label:'Garde Réa',      bg:'var(--st-g)', fg:'var(--st-plein)', bd:'var(--st-g)'},
+  'G2': {label:'Garde Mater/Bloc',    bg:'var(--st-g2)', fg:'var(--st-plein)', bd:'var(--st-g2)'},
   'RG': {label:'Sortie garde',   bg:'var(--st-rg-bg)', fg:'var(--st-rg-fg)', bd:'#CBD5E1'},
-  '18': {label:'8h–18h',         bg:'var(--st-18)', fg:'var(--st-plein)', bd:'var(--st-18)'},
+  '18': {label:'18 h',           bg:'var(--st-18)', fg:'var(--st-plein)', bd:'var(--st-18)'},
   'R':  {label:'Récup',          bg:'var(--st-r-bg)', fg:'var(--st-r-fg)', bd:'#BBF7D0'},
 };
 const STAT_POSABLES = ['V','F','TP','CL','18','R'];   // (11/11/2026) « R » : « Placer la récup » renvoyait vers un bouton qui n'existait pas
@@ -3614,7 +3614,7 @@ function renderStatCalendar(monthDays, ro){
 function renderStatActions(){
   const n=STAT.selected.size;
   const btn=st=>`<button class="stat-st-btn" onclick="statApply('${st}')" style="--cbg:${statMeta(st).bg};--cfg:${statMeta(st).fg};--cbd:${statMeta(st).bd}">${statMeta(st).label}</button>`;
-  const plageLbl = STAT.plageMode ? (STAT.plageStart?'Tap fin de plage…':'Tap début de plage…') : '↔ Plage';
+  const plageLbl = STAT.plageMode ? (STAT.plageStart?'Cliquez la fin de la plage…':'Cliquez le début de la plage…') : '↔ Plage';
   return `<div class="stat-actions" id="statApplyBar">
     <div class="stat-tools">
       <button class="stat-plage${STAT.plageMode?' on':''}" onclick="statTogglePlage()">${plageLbl}</button>
@@ -3699,7 +3699,7 @@ function renderStatAnnee(ro){
        (familles Gardes et 18 h). Elle reste à un clic ici, pour celui qui corrige sur place. */
     ? `<details class="sa-alert"><summary><strong>⚠️ ${probs.length} jour${probs.length>1?'s':''} à découvert</strong> sur cette période (G, G2 ou 18 h manquant) <span class="sa-alert-det">Détail</span><a class="sa-alert-lien" href="#" onclick="event.preventDefault();event.stopPropagation();showTab('controles')">Voir dans Contrôles →</a></summary><div class="sa-alert-list">${probs.map(d=>`<span class="sa-alert-day">${d.slice(8)}/${d.slice(5,7)} · ${issues[d].join(',')}</span>`).join('')}</div></details>`
     : `<div class="sa-ok">✅ Couverture complète — un G et un G2 chaque jour, un 18 chaque jour ouvré.</div>`;
-  return `${banner}<div class="sa-hint">Tap une case → édition de ce MAR · tap un nom → vue MAR</div>
+  return `${banner}<div class="sa-hint">Cliquez une case → édition de ce MAR · cliquez un nom → vue MAR</div>
     <div class="sa-wrap"><table class="sa-table"><thead>${band}${drow}</thead><tbody>${body}${presentRow}</tbody></table></div>`;
 }
 
@@ -4836,13 +4836,13 @@ function renderWeek() {
         let weContent = '<span class="slot-dash">—</span>';
         if (sec.code==='REA' && gardes[dow].g) {
           weContent = `<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">
-            <span class="slot-name chip-guard" title="Garde REA">${gardes[dow].g}</span>
+            <span class="slot-name chip-guard" title="Garde Réa">${gardes[dow].g}</span>
             <span style="font-size:8px;color:#94A3B8;font-weight:600;">REA</span>
           </div>`;
         }
         if (sec.code==='MAT' && gardes[dow].g2) {
           weContent = `<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">
-            <span class="slot-name chip-guard2" title="Garde MAT">${gardes[dow].g2}</span>
+            <span class="slot-name chip-guard2" title="Garde Mater/Bloc">${gardes[dow].g2}</span>
             <span style="font-size:8px;color:#94A3B8;font-weight:600;">MAT</span>
           </div>`;
         }
@@ -4935,7 +4935,7 @@ function renderWeek() {
     return html + '</div>';
   });
 
-  bottomHtml += btRow('8h – 18h', dow =>
+  bottomHtml += btRow('18 h', dow =>
     h18row[dow]
       ? `<span class="name-tag h18">${h18row[dow]}</span>`
       : '<span class="bt-dash">—</span>'
@@ -5045,7 +5045,7 @@ function _mjConstruire(o) {
   }
   const g = o.gardes[d] || {}, abs = {};
   (o.absentRow[d] || []).forEach(a => { (abs[a.reason] = abs[a.reason] || []).push(a.init); });
-  const pied = [['Garde 24 h', [g.g, g.g2].filter(Boolean).join(' · ') || '—'], ['8 h – 18 h', o.h18row[d] || '—'],
+  const pied = [['Garde 24 h', [g.g, g.g2].filter(Boolean).join(' · ') || '—'], ['18 h', o.h18row[d] || '—'],
     ['Sortie de garde', (o.sortieRow[d] || []).join(' ') || '—'],
     ['Absents', Object.keys(abs).map(m => abs[m].join(' ') + ' (' + m + ')').join(' · ') || '—']];
   h += '<div class="mj-pied">' + pied.map(x => `<div><small>${x[0].toUpperCase()}</small><b>${_mjEsc(x[1])}</b></div>`).join('') + '</div>';
@@ -5578,7 +5578,7 @@ function consultCountsForMonth(ym) {
   });
   return counts;
 }
-// ── Contrôle de complétude : MARs présents mais NON PLACÉS sur un demi-jour ──
+// ── Contrôle de complétude : MAR présents mais NON PLACÉS sur un demi-jour ──
 // Présent = statut hors absents (RG,V,F,CTP,R,A,TP) ; G/G2/18 = présents en journée.
 // Non placé = valeur EFFECTIVE (override de session sinon JSON) vide ou VOLANT.
 // motif : 'volant' (affectation de base VOLANT) ou 'retiré de X' (sectorisé sans poste).
@@ -5592,7 +5592,7 @@ function nonPlacesJour(date) {
   // alors qu'il figurait bien dans la ligne Absences (autre liste, elle correcte).
   // Référence unique : ABSENT_CODES de code.gs = RG V F CTP CP R A TP CL.
   const EXCL = new Set(['RG','V','F','CTP','CP','R','A','TP','CL']);
-  // (01/08/2026 — recette T44) DEUX LISTES, DEUX SOURCES. Le tableau des MARs
+  // (01/08/2026 — recette T44) DEUX LISTES, DEUX SOURCES. Le tableau des MAR
   // proposes filtre sur MEDECINS.ACTIF ; ici on lit le JSON du planning, qui ne
   // porte pas cette colonne : un MAR passe inactif restait reclame par « a placer »
   // jusqu'a la republication. marsData arrive en differe (getMedecins) : tant
@@ -5666,8 +5666,8 @@ function confirmPublishNonPlaces(holesByWeek) {
       return `<div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#92400E;margin:8px 0 3px">Semaine ${wn}</div>${rows}`;
     }).join('');
     ov.innerHTML = `<div style="max-width:450px;width:100%;border:1px solid var(--line);border-radius:14px;background:var(--white);box-shadow:0 10px 34px rgba(15,23,42,.16);padding:20px;max-height:calc(100vh - 40px);display:flex;flex-direction:column">
-      <h3 style="font-size:14px;font-weight:800;margin:0 0 6px">⚠️ Des MARs présents ne sont pas placés</h3>
-      <p style="font-size:12px;color:var(--ink-3);line-height:1.55;margin:0 0 12px">Publier maintenant rendra ce planning visible aux MARs. Des médecins disponibles n'ont pas d'affectation dans les semaines que vous avez modifiées :</p>
+      <h3 style="font-size:14px;font-weight:800;margin:0 0 6px">⚠️ Des MAR présents ne sont pas placés</h3>
+      <p style="font-size:12px;color:var(--ink-3);line-height:1.55;margin:0 0 12px">Publier maintenant rendra ce planning visible aux MAR. Des médecins disponibles n'ont pas d'affectation dans les semaines que vous avez modifiées :</p>
       <div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:10px;padding:8px 12px;margin-bottom:16px;overflow:auto;min-height:0">${body}</div>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-shrink:0">
         <button id="npForce" style="border-radius:9px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid var(--line);background:var(--white);color:var(--ink-3)">Publier quand même</button>
@@ -5711,7 +5711,7 @@ function renderSidePanelContent(dispo, sector) {
   const _mir = _isCS ? _MIRROR[sector] : null;
   const _used = new Set();
   const _take = pred => { const a = (dispo||[]).filter(m => !_used.has(m.id) && pred(m)); a.forEach(m=>_used.add(m.id)); return a; };
-  // MARs sectorisés RETIRÉS de leur poste sur ce demi-jour → section dédiée en tête
+  // MAR sectorisés RETIRÉS de leur poste sur ce demi-jour → section dédiée en tête
   // (sinon ils se noient dans « Présents dans un secteur » et l'oubli est facile)
   const _sc = window._sideCtx || {};
   const _retIds = new Set((nonPlacesJour(_sc.date)[_sc.slotKey] || []).filter(x => !x.volant).map(x => x.id));
@@ -5947,7 +5947,7 @@ function renderLiberalCard(items, date) {
   document.getElementById('libSub').textContent =
     new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
   // ⚠️ SECURITE (audit du 26/07) : les trois valeurs ci-dessous viennent du classeur et
-  // sont ALIMENTEES PAR LES MARs. `chirurgie` est du texte libre (declareLiberal, 80
+  // sont ALIMENTEES PAR LES MAR. `chirurgie` est du texte libre (declareLiberal, 80
   // caracteres) et `secteur` ressort brut de _libSecteurLabel s'il est inconnu de
   // SECTEURS_CFG. Sans echappement, un MAR pouvait faire executer du code DANS CETTE PAGE,
   // ou ADMIN_CODE est une variable vivante — soit l'acces aux 43 actions d'administration.
@@ -6431,7 +6431,7 @@ function recupsEcarts(){
    liste arrive quand on ouvre l'onglet, et « Relancer les contrôles » la recharge.
    Mêmes couleurs que le planning : Réa rouge, TP violet, congés bleu, 18 h orange,
    récups vert d'eau, gardes vert. */
-const CTL_FAM = { rea1:['Semaines Réa 1','var(--rea)'], tp:['Temps partiel','var(--tp)'], conges:['Congés','var(--vac)'],
+const CTL_FAM = { rea1:['Semaines Réa 1','var(--rea)'], tp:['Temps partiel','var(--tp)'], conges:['Vacances','var(--vac)'],
   h18:['18 h','var(--h18)'], recups:['Récupérations','var(--rec)'], gardes:['Gardes','var(--ok)'] };
 const CTL_ORDRE = ['rea1','tp','conges','h18','recups','gardes'];
 const CTL_MC = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
@@ -6535,7 +6535,7 @@ function renderControles(){
   if (!par('conges').length) h += _ctlTuileVerte('conges');
   else {
     const maxV = Math.max(1, ...vacs.map(v => v.pose)), autresC = par('conges').length - vacs.length;
-    h += '<section class="bx-t bx-vac" tabindex="0" onclick="ctlFam(\'conges\')"><div class="bx-hd"><span class="bx-nom">Congés</span><span class="bx-nb">' + par('conges').length + '</span></div>'
+    h += '<section class="bx-t bx-vac" tabindex="0" onclick="ctlFam(\'conges\')"><div class="bx-hd"><span class="bx-nom">Vacances</span><span class="bx-nb">' + par('conges').length + '</span></div>'
       + '<div class="bx-jauges">' + vacs.slice(0, 5).map(v => '<div class="bx-j"><b>' + _escHtml(v.x.init) + '</b><div class="rail"><i style="width:' + (v.droit / maxV * 100) + '%"></i><u style="left:' + (v.droit / maxV * 100) + '%;width:' + ((v.pose - v.droit) / maxV * 100) + '%"></u></div><em>+' + String(v.pose - v.droit).replace('.', ',') + '</em></div>').join('') + '</div>'
       + '<p class="bx-txt" style="margin-top:14px">' + (vacs.length ? 'Jours de vacances posés au-delà du droit de l\'année.' : '') + (autresC ? ' ' + _ctlPl(autresC, 'code', 'codes') + ' hors période de contrat.' : '') + '</p></section>';
   }
@@ -7146,11 +7146,11 @@ async function loadVacances(force) {
 // ── AFFECTATIONS ──────────────────────────────────────────────────────
 let affData = {};
 let affPending = false;
-/* (19/08/2026, après-midi) MARs modifiés depuis le dernier enregistrement
+/* (19/08/2026, après-midi) MAR modifiés depuis le dernier enregistrement
    réussi. C'est la clé de l'ENVOI DIFFÉRENTIEL : Enregistrer n'écrit plus que
-   ces MARs-là — un MAR non touché n'est JAMAIS réécrit, donc une base restée
+   ces MAR-là — un MAR non touché n'est JAMAIS réécrit, donc une base restée
    ouverte (cache de session, onglet d'hier) ne peut plus écraser le travail
-   d'un autre membre du comité que sur les MARs qu'on a soi-même modifiés. */
+   d'un autre membre du comité que sur les MAR qu'on a soi-même modifiés. */
 let _affTouches = new Set();
 let currentAffCell = null;
 
@@ -7290,7 +7290,7 @@ async function saveAllAffectations() {
     _affTouches.clear();   // écrit et prouvé : plus rien de « modifié »
     affPending = false;
     document.getElementById('affPendingMsg').style.display = 'none';
-    toast('✅ Affectations enregistrées — planning republié dans ~30s', 'success');
+    toast('✅ Secteurs enregistrés — planning republié dans ~30s', 'success');
   } catch(e) {
     toast('Erreur : ' + e.message, 'error');
   } finally {
@@ -7756,7 +7756,7 @@ function renderWizLocked(year) {
   document.querySelectorAll('#wizardOverlay .wizard-step').forEach(function(s){ s.classList.remove('active'); s.classList.add('done'); });
   document.getElementById('wizBody').innerHTML = wizardLockedHTML(
     'Année ' + year + ' déjà démarrée',
-    "L'onglet INDISPOS_" + year + " existe déjà : l'année est initialisée et les MARs peuvent saisir leurs indispos. Relancer le démarrage est verrouillé pour ne pas écraser la configuration en place.",
+    "L'onglet INDISPOS_" + year + " existe déjà : l'année est initialisée et les MAR peuvent saisir leurs indispos. Relancer le démarrage est verrouillé pour ne pas écraser la configuration en place.",
     "Pour réinitialiser (rare) : supprimez manuellement l'onglet INDISPOS_" + year + " dans le Google Sheet, puis rouvrez cet assistant."
   );
 }
@@ -7841,7 +7841,7 @@ function renderWizStep() {
         Le Wizard 1 est habituellement lancé en <strong>octobre</strong>. Vous pouvez continuer pour tester.
       </div>`;
     }
-    html += `<div class="wizard-section-title">MARs actifs pour ${nextYear}</div>`;
+    html += `<div class="wizard-section-title">MAR actifs pour ${nextYear}</div>`;
     html += `<div style="margin-bottom:10px;padding:10px 14px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;font-size:12px;color:#1E40AF">📋 <strong>Revue des quotités ${nextYear}</strong> — vérifiez/ajustez la quotité et le % de gardes de chacun (chacun contre-vérifie les siens), puis <strong>enregistrez</strong> avant de continuer. C'est sous ces valeurs que les congés seront calculés.</div>`;
     html += `<div class="wiz-mar-list">`;
     wizMarsData.filter(m => m.actif).forEach(m => {
@@ -7873,7 +7873,7 @@ function renderWizStep() {
   } else if (wizCurrentStep === 1) {
     // ÉTAPE 2 — Périodes vacances
     html += `<div class="wizard-section-title">Périodes de vacances scolaires ${nextYear} — Zone B</div>`;
-    html += `<div style="margin-bottom:12px;font-size:12px;color:var(--ink-3)">Ces périodes définissent les fenêtres de congés MARs et bloquent le placement des récupérations (R).</div>`;
+    html += `<div style="margin-bottom:12px;font-size:12px;color:var(--ink-3)">Ces périodes définissent les fenêtres de vacances des MAR et bloquent le placement des récupérations (R).</div>`;
     if (!wizPeriodes.length) {
       html += `<div style="padding:14px;background:#FEF9C3;border:1px solid #FDE68A;border-radius:10px;font-size:13px;color:#92400E;line-height:1.6">
         ⚠️ Aucune période trouvée pour ${nextYear}, et le calendrier scolaire n'a pas pu être récupéré.
@@ -7948,7 +7948,7 @@ function renderWizStep() {
       </tr>`;
     });
     html += `</tbody></table>`;
-    html += `<div style="margin-top:10px;font-size:11px;color:var(--ink-4)">Le groupe listé en premier obtient ses congés en priorité. Pour changer un MAR de groupe → onglet <strong>Équipe</strong>.</div>`;
+    html += `<div style="margin-top:10px;font-size:11px;color:var(--ink-4)">Le groupe listé en premier obtient ses vacances en priorité. Pour changer un MAR de groupe → onglet <strong>Équipe</strong>.</div>`;
 
   } else if (wizCurrentStep === 3) {
     // ÉTAPE 4 — Initialisation GSheet
@@ -8075,7 +8075,7 @@ async function wizPollStaffProgress() {
     if (res.success && res.data) {
       const meds = Object.keys(res.data);
       const avecSaisie = meds.filter(id => Object.keys(res.data[id]).some(d => ['VAC','FORM'].includes(res.data[id][d])));
-      el.textContent = `📊 ${avecSaisie.length} / ${meds.length} MARs avec VAC/FORM saisis`;
+      el.textContent = `📊 ${avecSaisie.length} / ${meds.length} MAR avec VAC/FORM saisis`;
       el.style.color = avecSaisie.length === meds.length ? '#166534' : 'var(--ink-3)';
     }
   } catch(e) { /* silencieux */ }
@@ -8103,7 +8103,7 @@ function wizFinish() {
         INDISPOS_${nextYear} créé · INDISPOS_ACTIVE → ${nextYear}<br>
         ANNEE_ACTIVE reste sur ${YEAR}
       </div>
-      <div style="margin-top:20px;font-size:12px;color:var(--ink-4)">Les MARs peuvent maintenant saisir leurs indispos — annoncez-le au staff avant de quitter la salle.</div>
+      <div style="margin-top:20px;font-size:12px;color:var(--ink-4)">Les MAR peuvent maintenant saisir leurs indispos — annoncez-le au staff avant de quitter la salle.</div>
       <button class="wizard-next" style="margin:20px auto 0;display:inline-flex" onclick="closeWizard();showTab('planning')">Voir le planning →</button>
     </div>`;
   document.getElementById('wizNextBtn').style.display = 'none';
@@ -8180,7 +8180,7 @@ function renderWizGLocked(year, reason) {
   if (reason !== 'sanctuary' && reason !== 'nocampaign') {
     extra = '<div style="text-align:center;margin-top:18px">'
       + '<button id="wizGRecapBtn" class="btn-primary" onclick="wizGRenvoyerRecaps(' + year + ')">'
-      + '✉️ Renvoyer les récapitulatifs aux MARs</button>'
+      + '✉️ Renvoyer les récapitulatifs aux MAR</button>'
       + '<div style="font-size:12px;color:var(--ink-3);margin-top:8px;line-height:1.6">'
       + 'Renvoie à chacun le mail « Vos gardes ' + year + ' ».<br>'
       + 'Ne modifie ni le planning ni la preuve d\'équité.</div>'
@@ -8203,7 +8203,7 @@ async function wizGRenvoyerRecaps(year) {
     if (r.skipped)               det.push(r.skipped + ' sans adresse');
     if (r.errors && r.errors.length) det.push(r.errors.length + ' échec(s)');
     res.innerHTML = '<span style="color:#166534;font-weight:700">✓ ' + (det.join(' · ') || 'Envoyé') + '</span>';
-    btn.textContent = '✉️ Renvoyer les récapitulatifs aux MARs';
+    btn.textContent = '✉️ Renvoyer les récapitulatifs aux MAR';
     btn.disabled = false;
   } catch (e) {
     res.innerHTML = '<span style="color:#991B1B;font-weight:700">✕ ' + String(e.message || e).replace(/[<>]/g,'') + '</span>';
@@ -8406,7 +8406,7 @@ function tpDesequilibres(actifs, indisposParMar, feries, annee) {
   return alertes;
 }
 
-/* ── (v1.31.2) MARs dans l'année planning ──────────────────────────────────
+/* ── (v1.31.2) MAR dans l'année planning ──────────────────────────────────
    Miroir exact de l'exclusion C2-D2 du générateur (generateur_gardes.gs,
    _horsAnnee) : un MAR dont l'activité se termine AVANT le 1er lundi de
    janvier, ou commence APRÈS le dernier jour de l'année planning, n'existe
@@ -8460,7 +8460,7 @@ async function renderWizGStep() {
         wizGFeries = new Set([..._f1, ..._f2]);
       }
     }
-    const actifs = marsDansAnnee(marsData, INDISPOS_YEAR); // (v1.31.2) exclut les MARs hors année planning (cf. C2-D2)
+    const actifs = marsDansAnnee(marsData, INDISPOS_YEAR); // (v1.31.2) exclut les MAR hors année planning (cf. C2-D2)
     // getAllIndispos renvoie un DICTIONNAIRE par MAR ({date: code}), pas un tableau.
     // L'ancien test `ind.length === 0` valait toujours false sur un objet : le controle
     // ne detectait JAMAIS un MAR sans saisie et affichait « tous ont saisi ». (30/07/2026)
@@ -8517,7 +8517,7 @@ async function renderWizGStep() {
     if (sansIndispo.length > 0) {
       html += '<div class="wizard-warning" style="background:#fee2e2;border-left:3px solid var(--red);color:#991b1b">❌ <strong>' + sansIndispo.length + ' MAR(s) sur ' + actifs.length + ' n\'ont pas encore saisi leurs indispos</strong> : ' + sansIndispo.map(m => m.initiales).join(', ') + '<br><small>La génération est impossible tant que tout le monde n\'a pas rempli.</small></div>';
     } else {
-      html += '<div class="wizard-warning" style="background:#dcfce7;border-left:3px solid var(--green);color:#166534">✅ Les ' + actifs.length + ' MARs actifs ont saisi leurs indispos.</div>';
+      html += '<div class="wizard-warning" style="background:#dcfce7;border-left:3px solid var(--green);color:#166534">✅ Les ' + actifs.length + ' MAR actifs ont saisi leurs indispos.</div>';
     }
 
     // Bloc TP concentrés (v1.31.1)
@@ -8649,7 +8649,7 @@ async function renderWizGStep() {
 
       // ── Audit COUVERTURE jour par jour : jours à risque de trou + leviers ──
       // Calibré sur 400 années simulées : aucun trou n'est jamais survenu un jour à
-      // ≥ 6 MARs statiquement disponibles ; tous les trous sont survenus entre 1 et 5.
+      // ≥ 6 MAR statiquement disponibles ; tous les trous sont survenus entre 1 et 5.
       // 🔴 < 4 = trou quasi certain · 🟠 4-5 = possible (contraintes dynamiques : RG de
       // la veille, binôme VD, combos) · objectif : ≥ 6 partout ⇒ 0 trou.
       {
@@ -8704,10 +8704,10 @@ async function renderWizGStep() {
         }
         html += '<div class="wizard-section-title" style="margin-top:16px">Couverture — jours à risque de trou</div>';
         if (!_dayRisk.length) {
-          html += '<div class="wizard-warning" style="background:#dcfce7;border-left:3px solid var(--green);color:#166534;margin-top:4px">✅ <strong>Aucun jour sous 6 MARs disponibles</strong> — aucun trou de couverture attendu.</div>';
+          html += '<div class="wizard-warning" style="background:#dcfce7;border-left:3px solid var(--green);color:#166534;margin-top:4px">✅ <strong>Aucun jour sous 6 MAR disponibles</strong> — aucun trou de couverture attendu.</div>';
         } else {
           const nbRedJ=_dayRisk.filter(x=>x.red).length;
-          if (nbRedJ) html += '<div class="wizard-warning" style="background:#fee2e2;border-left:3px solid var(--red);color:#991b1b;margin-top:4px">🔴 <strong>'+nbRedJ+' jour(s) à trou quasi certain</strong> (moins de 4 MARs disponibles) — sans libérations ciblées, ces gardes resteront vides.<br><small>Repère (400 années simulées) : aucun trou n\'est jamais survenu un jour à 6 disponibles ou plus. Objectif : remonter chaque jour listé à ≥ 6 en demandant les libérations indiquées. Ceci ne bloque pas la génération.</small></div>';
+          if (nbRedJ) html += '<div class="wizard-warning" style="background:#fee2e2;border-left:3px solid var(--red);color:#991b1b;margin-top:4px">🔴 <strong>'+nbRedJ+' jour(s) à trou quasi certain</strong> (moins de 4 MAR disponibles) — sans libérations ciblées, ces gardes resteront vides.<br><small>Repère (400 années simulées) : aucun trou n\'est jamais survenu un jour à 6 disponibles ou plus. Objectif : remonter chaque jour listé à ≥ 6 en demandant les libérations indiquées. Ceci ne bloque pas la génération.</small></div>';
           else html += '<div class="wizard-warning" style="background:#FEF3C7;border-left:3px solid #F59E0B;color:#92400E;margin-top:4px">🟠 <strong>'+_dayRisk.length+' jour(s) sous la marge de sécurité</strong> (4-5 disponibles : un trou reste possible selon l\'enchaînement des gardes). Objectif : ≥ 6 partout.</div>';
           html += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr>'
             +'<th style="text-align:left;padding:5px 6px;border-bottom:2px solid var(--line);font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3)">Jour</th>'
@@ -8812,7 +8812,7 @@ async function renderWizGStep() {
     });
     let html = '<div class="wizard-section-title">Prêt à générer les gardes ' + (YEAR+1) + '</div>';
     html += '<div style="background:var(--bg);border-radius:12px;padding:16px;margin:12px 0">';
-    html += '<div style="margin-bottom:8px;font-size:13px"><strong>' + actifs.length + '</strong> MARs actifs inclus</div>';
+    html += '<div style="margin-bottom:8px;font-size:13px"><strong>' + actifs.length + '</strong> MAR actifs inclus</div>';
     if (sansIndispo.length) {
       html += '<div style="font-size:12px;color:var(--orange)">⚠️ ' + sansIndispo.length + ' MAR(s) sans indispos : ' + sansIndispo.map(m => m.initiales).join(', ') + '</div>';
     }
@@ -8848,7 +8848,7 @@ async function launchWizardGardes() {
   document.getElementById('wizGBody').innerHTML = '<div class="wiz-progress">'
     + _gItem('wizg-p1', 'Gardes générées', 'Génération des gardes ' + (YEAR+1) + '…')
     + _gItem('wizg-p2', 'Planning publié', 'Publication du planning…')
-    + _gItem('wizg-p3', 'Récapitulatifs envoyés', 'Envoi récapitulatifs aux MARs…')
+    + _gItem('wizg-p3', 'Récapitulatifs envoyés', 'Envoi récapitulatifs aux MAR…')
     + '</div>';
   const _att = _attente(document.getElementById('wizGBody'));   // (17/11/2026) dessin, au-delà d'1 s d'attente
 
@@ -8996,7 +8996,7 @@ async function launchWizardGardes() {
 
   if (allOk) {
     setTimeout(() => {
-      document.getElementById('wizGBody').innerHTML = '<div style="text-align:center;padding:20px 0"><div style="font-size:48px;margin-bottom:12px">🎉</div><div style="font-size:17px;font-weight:700;margin-bottom:8px">Gardes ' + (YEAR+1) + ' générées !</div><div style="font-size:13px;color:var(--ink-3)">Le planning est publié et les MARs ont été notifiés.<br>Vérifiez l\'équité dans l\'onglet Équité.</div><button class=\"btn-primary\" style=\"margin-top:20px\" onclick=\"closeWizardGardes();ADMIN_YEAR=YEAR+1;showTab(\'equite\')\">Voir l\'équité →</button></div>';
+      document.getElementById('wizGBody').innerHTML = '<div style="text-align:center;padding:20px 0"><div style="font-size:48px;margin-bottom:12px">🎉</div><div style="font-size:17px;font-weight:700;margin-bottom:8px">Gardes ' + (YEAR+1) + ' générées !</div><div style="font-size:13px;color:var(--ink-3)">Le planning est publié et les MAR ont été notifiés.<br>Vérifiez l\'équité dans l\'onglet Équité.</div><button class=\"btn-primary\" style=\"margin-top:20px\" onclick=\"closeWizardGardes();ADMIN_YEAR=YEAR+1;showTab(\'equite\')\">Voir l\'équité →</button></div>';
       nextBtn.style.display = 'none';
     }, 600);
   } else {
@@ -9547,7 +9547,7 @@ try {
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px 16px;margin-bottom:14px">
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);cursor:pointer"><input type="checkbox" id="marNoGarde" style="width:16px;height:16px;flex:none"/> Ne fait pas de garde</label>
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);cursor:pointer"><input type="checkbox" id="marOnly18" style="width:16px;height:16px;flex:none"/> Seulement 18h</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);cursor:pointer"><input type="checkbox" id="marOnly18" style="width:16px;height:16px;flex:none"/> Seulement 18 h</label>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);cursor:pointer"><input type="checkbox" id="marNoWeekend" style="width:16px;height:16px;flex:none"/> Pas de week-end</label>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);cursor:pointer"><input type="checkbox" id="marRythme2" style="width:16px;height:16px;flex:none"/> Rythme 2 sem. / 2</label>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);cursor:pointer"><input type="checkbox" id="marSouhaitPlafond" style="width:16px;height:16px;flex:none"/> Plafond de souhaits prioritaire</label>
@@ -9631,7 +9631,7 @@ function marFlagsSummary(m) {
   if (m.dateDebut)      chips.push(chip('▸ ' + m.dateDebut.slice(5), 'Arrivée : ' + m.dateDebut));
   if (m.dateFin)        chips.push(chip('◂ ' + m.dateFin.slice(5),  'Départ : ' + m.dateFin));
   if (m.noGarde)        chips.push(chip('sans garde', 'Ne fait pas de garde'));
-  if (m.only18)         chips.push(chip('18h', 'Seulement 18h'));
+  if (m.only18)         chips.push(chip('18 h', 'Seulement 18 h'));
   if (m.noWeekend)      chips.push(chip('sans WE', 'Pas de week-end'));
   if (m.rythme2sur2)    chips.push(chip('2/2', 'Rythme 2 semaines sur 2'));
   if (m.souhaitPlafond) chips.push(chip('★ souhaits', 'Plafond de souhaits prioritaire'));
@@ -9929,7 +9929,7 @@ function renderGroupes() {
     card.innerHTML = `
       <div class="vac-group-header ${grp}">
         Groupe ${grp}
-        <span style="font-size:10px;opacity:.7">${groupesData[grp].length} MARs</span>
+        <span style="font-size:10px;opacity:.7">${groupesData[grp].length} MAR</span>
       </div>
       <div class="vac-group-body" id="groupBody${grp}"></div>
     `;
@@ -10018,7 +10018,7 @@ async function publishPlanning() {
      publication : le serveur ecrit les placements PUIS reconstruit, en un
      seul aller-retour. Un envoi deja en vol est attendu (jamais de doublon). */
   /* (v1.23) Toute la mecanique lot+publication vit dans _publierCombine. */
-  // Filet de complétude : avant de rendre le planning visible aux MARs, on liste
+  // Filet de complétude : avant de rendre le planning visible aux MAR, on liste
   // les présents non placés dans les SEMAINES MODIFIÉES cette session (regroupé
   // par semaine). Le comité peut corriger ou publier quand même.
   try {
@@ -10339,7 +10339,7 @@ function renderWizRStep() {
   } else if (wizRStep === 2) {
     const rotations = {A:'Priorité 1 en 2027', B:'Priorité 2 en 2027', C:'Priorité 3 en 2027'};
     let html = '<div class="wizard-section-title">Groupe vacances</div>';
-    html += '<div style="font-size:12px;color:var(--ink-3);margin-bottom:14px">Les groupes A/B/C définissent la priorité de choix des congés par rotation annuelle.</div>';
+    html += '<div style="font-size:12px;color:var(--ink-3);margin-bottom:14px">Les groupes A/B/C définissent la priorité de choix des vacances par rotation annuelle.</div>';
     html += '<div style="display:flex;flex-direction:column;gap:8px">';
     ['A','B','C'].forEach(g => {
       const sel = wizRGroupe === g ? 'border-color:var(--red);background:#fff5f5;' : '';
@@ -10751,7 +10751,7 @@ async function tpcEnvoyer() {
       </div>
       <div class="wizard-steps">
         <div class="wizard-step active" id="wizRStep0"><div class="wizard-step-dot" id="wizRDot0">1</div><div class="wizard-step-label">Identité</div></div>
-        <div class="wizard-step" id="wizRStep1"><div class="wizard-step-dot" id="wizRDot1">2</div><div class="wizard-step-label">Affectations</div></div>
+        <div class="wizard-step" id="wizRStep1"><div class="wizard-step-dot" id="wizRDot1">2</div><div class="wizard-step-label">Secteurs</div></div>
         <div class="wizard-step" id="wizRStep2"><div class="wizard-step-dot" id="wizRDot2">3</div><div class="wizard-step-label">Vacances</div></div>
         <div class="wizard-step" id="wizRStep3"><div class="wizard-step-dot" id="wizRDot3">4</div><div class="wizard-step-label">Lancer</div></div>
       </div>

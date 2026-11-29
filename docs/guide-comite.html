@@ -270,7 +270,7 @@
       <li><a href="#a4"><span class="n">04</span>Les gestes de la semaine</a></li>
       <li><a href="#b1"><span class="n">05</span>Onglet Planning</a></li>
       <li><a href="#b2"><span class="n">06</span>Onglet Équipe</a></li>
-      <li><a href="#b3"><span class="n">07</span>Onglet Affectations</a></li>
+      <li><a href="#b3"><span class="n">07</span>Onglet Secteurs</a></li>
       <li><a href="#b4"><span class="n">08</span>Onglet Équité</a></li>
       <li><a href="#b5"><span class="n">09</span>Onglet Statuts</a></li>
       <li><a href="#b5c"><span class="n">10</span>Onglet Contrôles</a></li>
@@ -321,7 +321,7 @@
       <tr><td>📅 Planning</td><td>Placer les MAR dans les secteurs, publier, échanger une garde</td><td>Chaque semaine</td></tr>
       <tr><td>🩺 Contrôles</td><td>Voir tout ce qui cloche dans le planning, noter les MAR prévenus, valider ou refuser les jours de temps partiel en attente (tuile Temps partiel)</td><td>Chaque semaine</td></tr>
       <tr><td>👥 Équipe</td><td>Fiches des MAR (arrivée, départ, code), absences longues, périodes et groupes de vacances</td><td>Ponctuel</td></tr>
-      <tr><td>📋 Affectations</td><td>Quel MAR dans quel secteur, mois par mois</td><td>Quelques fois par an</td></tr>
+      <tr><td>📋 Secteurs</td><td>Quel MAR dans quel secteur, mois par mois</td><td>Quelques fois par an</td></tr>
       <tr><td>📊 Équité</td><td>Vérifier l'équilibre des gardes, répondre à un collègue</td><td>À la demande</td></tr>
       <tr><td>✏️ Statuts</td><td>Poser vacances, formation, temps partiel, congé long, 8 h – 18 h, récupération</td><td>Chaque semaine</td></tr>
     </table>
@@ -435,7 +435,7 @@
     <p>La semaine affichée se change avec <span class="btn-ex">←</span> <span class="btn-ex">→</span>, et <span class="btn-ex">Aujourd'hui</span> ramène à la semaine en cours.</p>
 
     <h3>Lire la semaine d'un coup d'œil</h3>
-    <p>Deux tuiles en haut : les <b>MAR à placer</b> (rouge tant qu'il reste quelqu'un) et les <b>présents</b> de chaque jour avec la ligne du seuil (un clic affiche ou masque la bande de l'année). Les gardes et les sorties de garde sont en bas de la grille, pour chaque jour : réanimation en bleu, maternité – bloc en rouge, 8 h – 18 h en orange, sortie de garde en gris — les mêmes couleurs que sur toutes les pages du portail. Sous chaque jour, le nombre de présents. Les initiales prennent la couleur de leur secteur.</p>
+    <p>Deux tuiles en haut : les <b>MAR à placer</b> (rouge tant qu'il reste quelqu'un) et les <b>présents</b> de chaque jour avec la ligne du seuil (un clic affiche ou masque la bande de l'année). Les gardes et les sorties de garde sont en bas de la grille, pour chaque jour : réanimation en bleu, Mater/Bloc en rouge, 18 h en orange, sortie de garde en gris — les mêmes couleurs que sur toutes les pages du portail. Sous chaque jour, le nombre de présents. Les initiales prennent la couleur de leur secteur.</p>
 
     <h3>Placer, retirer, déplacer</h3>
     <p>Cliquez le <span class="btn-ex">+</span> d'une case pour ouvrir le panneau des disponibles, à droite : il ne propose <b>que les MAR présents</b> ce jour-là ; chaque nom y indique où le MAR est déjà ce matin-là (ou cet après-midi). Cliquez un MAR déjà placé pour le <b>retirer</b> ou le <b>déplacer</b> vers un autre secteur. L'écran se met à jour tout de suite, l'enregistrement suit.</p>
@@ -567,10 +567,10 @@
     <p>Les jours de temps partiel à valider ne sont plus ici : ils sont dans la tuile Temps partiel de l'onglet <a href="#b5c">Contrôles</a>.</p>
 
     <h3>Retrouver qui a fait quoi, et quand</h3>
-    <p>Pour arbitrer — deux MARs veulent le même jour de temps partiel, un échange contesté —
+    <p>Pour arbitrer — deux MAR veulent le même jour de temps partiel, un échange contesté —
       ouvrez l'onglet <b>TRACES</b> du classeur. Chaque geste y a sa ligne, à la seconde près :
       jour de temps partiel posé, demandé sous réserve ou retiré ; décision du comité sur ces jours ;
-      échange ou don accepté entre MARs ; modification faite depuis la page admin. La colonne
+      échange ou don accepté entre MAR ; modification faite depuis la page admin. La colonne
       <b>PAR</b> dit qui a agi : le MAR lui-même, ou le comité pour lui.</p>
     <p>Rien n'y est jamais effacé. Trier par la colonne <b>QUAND</b> suffit pour savoir qui a été le premier.</p>
 
@@ -675,7 +675,7 @@
   </section>
 
   <section id="b3">
-    <h2><span class="n">07</span>Onglet Affectations</h2>
+    <h2><span class="n">07</span>Onglet Secteurs</h2>
     <p>Chaque MAR est rattaché à un secteur, mois par mois. C'est cette grille qui remplit chaque secteur au départ : le MAR présent apparaît dans son secteur, et un MAR sans secteur est réclamé « à placer ». Cliquez une cellule pour changer le secteur.</p>
     <div class="callout warn">
       <div class="ct">Cet écran est un brouillon</div>
@@ -793,7 +793,7 @@
     </div>
 
     <h3>Vérifier — vue Année</h3>
-    <p>Toute l'équipe, jour par jour, sur l'année entière. Les couleurs sont celles de tout le portail : garde de réanimation en bleu, maternité – bloc en rouge, 8 h – 18 h en orange, sortie de garde en gris, vacances en bleu clair, temps partiel en violet clair, formation en jaune, récupération en vert. Dans la ligne des dates, un jour affiché en <b>rouge</b> signale un manque : pas de garde de réanimation, pas de garde de maternité, ou pas de 8 h – 18 h sur un jour ouvré. Cliquez une case : vous basculez sur ce MAR, ce mois, ce jour déjà sélectionné.</p>
+    <p>Toute l'équipe, jour par jour, sur l'année entière. Les couleurs sont celles de tout le portail : garde de réanimation en bleu, Mater/Bloc en rouge, 18 h en orange, sortie de garde en gris, vacances en bleu clair, temps partiel en violet clair, formation en jaune, récupération en vert. Dans la ligne des dates, un jour affiché en <b>rouge</b> signale un manque : pas de garde de réanimation, pas de garde de maternité, ou pas de 8 h – 18 h sur un jour ouvré. Cliquez une case : vous basculez sur ce MAR, ce mois, ce jour déjà sélectionné.</p>
     <a class="backtop" href="#">↑ Sommaire</a>
   </section>
 
@@ -839,7 +839,7 @@
       <p>Le nombre de la case est celui de la pose des temps partiels : les MAR postables, repos de garde retirés, chef de service non compté. Rouge : moins de 12. Rouge clair : 12. Jaune : 13 ou 14, un temps partiel s'y accorde sur décision du comité. Vert : 15 et plus. Ces bornes suivent l'onglet <b>SEUILS</b> du classeur. En survolant une case, vous voyez aussi le total avec les repos de garde.</p>
     </details>
     <h3>Valider les jours de temps partiel</h3>
-    <p>Une fois le planning de l'année suivante publié, les MARs à temps partiel choisissent leurs
+    <p>Une fois le planning de l'année suivante publié, les MAR à temps partiel choisissent leurs
       jours dans ce qui reste. Les jours où l'équipe serait un peu juste arrivent dans
       <b>la tuile violette Temps partiel de l'onglet 🩺 Contrôles</b> : en bas de la tuile, les premières
       demandes et le bouton <span class="btn-ex">N jours à valider · Valider →</span>. Ce bouton ouvre la liste
@@ -869,7 +869,7 @@
     </div>
     <div class="callout rule">
       <div class="ct">Le chiffre est celui de l'instant, pas celui de la demande</div>
-      <p>Si deux MARs demandent le même jour, valider le premier fait aussitôt baisser le chiffre du
+      <p>Si deux MAR demandent le même jour, valider le premier fait aussitôt baisser le chiffre du
         second sous vos yeux. C'est voulu : sans ça, on validerait deux jours en croyant n'en valider
         qu'un.</p>
     </div>
@@ -885,7 +885,7 @@
       <tr><th>Famille</th><th>Ce qui est signalé</th></tr>
       <tr><td><b>Semaines Réa 1</b></td><td><span style="color:#D92D20">Bloquant</span> : une absence (temps partiel, formation, vacances, congé, récupération) posée du lundi au vendredi de <b>sa</b> semaine Réa 1, une demande de temps partiel en attente cette semaine-là, ou une garde du dimanche au jeudi.</td></tr>
       <tr><td><b>Temps partiel</b></td><td>Un temps partiel un <b>jour tendu</b> (voir l'encadré), ou posé un week-end ou un férié. Les demandes en attente de réponse sont dans la tuile Temps partiel, avec le bouton <b>Valider</b> ; elles ne sont pas répétées dans la liste.</td></tr>
-      <tr><td><b>Congés</b></td><td>Plus de jours de vacances posés que le droit de l'année ; un statut posé hors de la période de contrat. Le planning n'est plus comparé aux indisponibilités : elles servent à répartir les gardes, puis ne bougent plus, alors que le planning vit toute l'année.</td></tr>
+      <tr><td><b>Vacances</b></td><td>Plus de jours de vacances posés que le droit de l'année ; un statut posé hors de la période de contrat. Le planning n'est plus comparé aux indisponibilités : elles servent à répartir les gardes, puis ne bougent plus, alors que le planning vit toute l'année.</td></tr>
       <tr><td><b>18 h</b></td><td><span style="color:#D92D20">Bloquant</span> : un jour de semaine sans 18 h. À vérifier : un 18 h la veille de vacances. Pour information : un 18 h du vendredi sans garde le samedi.</td></tr>
       <tr><td><b>Récupérations</b></td><td>Deux chiffres en tête de la tuile : les <b>MAR avec une récup à régler</b> (leur nombre de récupérations ne correspond pas aux samedis tenus — les mêmes MAR que le bandeau jaune de Statuts) et les <b>récups posées un jour non vert</b> (moins de 15 postables). Une récupération pendant les vacances scolaires n'est <b>pas</b> un souci si l'effectif tient.</td></tr>
       <tr><td><b>Gardes</b></td><td><span style="color:#D92D20">Bloquant</span> : une nuit sans son G ou sans son G2. À vérifier : une garde sans repos le lendemain, quatre gardes en sept jours.</td></tr>
@@ -1107,7 +1107,7 @@
     <ol class="steps">
       <li>Rouvrez l'assistant « Générer les gardes ».</li>
       <li>Il affiche que les gardes sont déjà établies : c'est normal, on ne régénère pas.</li>
-      <li>Appuyez sur <b>« Renvoyer les récapitulatifs aux MARs »</b>.</li>
+      <li>Appuyez sur <b>« Renvoyer les récapitulatifs aux MAR »</b>.</li>
       <li>L'écran indique combien de mails sont partis, combien de MAR n'ont pas d'adresse, et les éventuels échecs.</li>
     </ol>
     <div class="callout tip">
@@ -1240,7 +1240,7 @@
 
     <h3>Saisir les gardes jour par jour</h3>
     <p>En haut de leur page, le bouton <b>« Gardes jour par jour »</b> affiche une ligne par jour avec le nom du médecin
-    de garde réa et celui de garde maternité, au lieu de la grande grille. Un nom encadré d'orange a changé depuis moins
+    de garde réa et celui de garde Mater/Bloc, au lieu de la grande grille. Un nom encadré d'orange a changé depuis moins
     de 7 jours. Le bouton <b>« Grille du mois »</b> ramène à la grille, qui garde les vacances, les temps partiels et les formations.
     Un trait fin sépare chaque jour, un peu plus marqué le lundi ; les week-ends et les jours fériés ont un fond rosé.</p>
 
@@ -1253,7 +1253,7 @@
 
     <table>
       <tr><th>Ce qu'elles voient et reçoivent</th><th>Ce qu'elles ne voient jamais</th></tr>
-      <tr><td>Les gardes réa (G), les gardes maternité (G2), les vacances (V, y compris les demi-journées), les jours de temps partiel (TP, y compris les semaines off du rythme deux semaines sur deux) et les formations (F), mois par mois, avec les totaux par médecin</td><td>Absences, congés longs, repos, secteurs du bloc</td></tr>
+      <tr><td>Les gardes réa (G), les gardes Mater/Bloc (G2), les vacances (V, y compris les demi-journées), les jours de temps partiel (TP, y compris les semaines off du rythme deux semaines sur deux) et les formations (F), mois par mois, avec les totaux par médecin</td><td>Absences, congés longs, repos, secteurs du bloc</td></tr>
       <tr><td>Un mail à chaque changement de vacances, de temps partiel ou de formation, et à chaque changement de garde passée ou d'ici la fin de la semaine prochaine : don, échange, ou correction de votre part. Il dit quoi retirer et quoi ajouter, et donne les nouveaux totaux</td><td>Aucun mail pour une garde plus lointaine (elle apparaît sur la page et dans les derniers changements), ni pour un secteur</td></tr>
       <tr><td>Les cases changées depuis moins de 7 jours, encadrées d'orange, et la liste des changements des 14 derniers jours</td><td>Elles ne peuvent rien modifier</td></tr>
     </table>

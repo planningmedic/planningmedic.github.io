@@ -196,7 +196,7 @@ window.SessionPortail = window.SessionPortail || { lire:function(){try{return se
   </div>
   <div class="legend">
     <span><span class="sw G">G</span>garde réanimation</span>
-    <span><span class="sw G2">G2</span>garde maternité</span>
+    <span><span class="sw G2">G2</span>garde Mater/Bloc</span>
     <span><span class="sw V">V</span>vacances</span>
     <span><span class="sw TP">TP</span>temps partiel</span>
     <span><span class="sw F">F</span>formation</span>
@@ -223,7 +223,7 @@ const ANNEES = {};           // année → réponse getPlanningPaie
 let MOIS = '';               // 'AAAA-MM' affiché
 const JOURS_C = ['dim','lun','mar','mer','jeu','ven','sam'];
 const MOIS_L = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
-const LIB = { G:'garde réanimation', G2:'garde maternité', V:'vacances',
+const LIB = { G:'garde réanimation', G2:'garde Mater/Bloc', V:'vacances',
               VM:'demi-journée de vacances (matin)', VA:'demi-journée de vacances (après-midi)',
               TP:'jour de temps partiel', F:'formation' };
 const RECENT_MS = 7 * 24 * 3600 * 1000;
@@ -399,7 +399,7 @@ function tableGardes(r, jours, ids, recents){
       return '<span class="nm '+code+(rec ? ' mod' : '')+'"'+(rec ? ' title="'+esc('Modifié le '+rec)+'"' : '')+'>'+esc(r.noms[id] || id)+'</span>';
     }).join('');
   };
-  let h = '<table class="gj"><thead><tr><th scope="col">Jour</th><th scope="col">Garde réanimation</th><th scope="col">Garde maternité</th></tr></thead><tbody>';
+  let h = '<table class="gj"><thead><tr><th scope="col">Jour</th><th scope="col">Garde réanimation</th><th scope="col">Garde Mater/Bloc</th></tr></thead><tbody>';
   jours.forEach(j => {
     const d = new Date(j.date+'T12:00:00');
     h += '<tr'+((j.we || j.fe) ? ' class="we"' : '')+'><td class="jr'+(j.fe ? ' fe' : '')+'"'+(j.fe ? ' title="Jour férié"' : '')+'>'

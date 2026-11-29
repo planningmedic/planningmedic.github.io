@@ -232,18 +232,18 @@ console.log('\n═══ PV02 · un jour vert se pose, au planning, et la republ
   V('chaque jour posé laisse une ligne d\'historique', h && h.getDataRange().getValues().filter(l => /vacances|demi-journée/.test(l[2])).length === 2);
 }
 
-console.log('\n═══ PV03 · VERT OU RIEN : sous 15 présents, refus et « demandez aux admins » ═══');
+console.log('\n═══ PV03 · VERT OU RIEN : sous 15 présents, refus et « demandez au comité » ═══');
 {
   // 16 actifs : 2 collègues absents → 14 présents → il en resterait 13 si PLEIN01 partait.
   const b = monde({ gardes: tendu('2027-03-03', 2).concat(tendu('2027-03-04', 1)) });
   const r = b.appel({ vac: true, year: 2027, vacances: { '2027-03-03': 'V', '2027-03-04': 'V', '2027-03-05': 'VA' } }, MAR);
-  V('jour à 13 restants → refusé, rien d\'écrit', /demandez aux admins/.test(r.resultat['2027-03-03'] || '') && b.lireGarde('PLEIN01', '2027-03-03') === '', r.resultat);
+  V('jour à 13 restants → refusé, rien d\'écrit', /demandez au comité/.test(r.resultat['2027-03-03'] || '') && b.lireGarde('PLEIN01', '2027-03-03') === '', r.resultat);
   V('jour à 14 restants (jaune pour les TP) → refusé aussi : pas de jaune pour les vacances',
     /moins de 15/.test(r.resultat['2027-03-04'] || '') && b.lireGarde('PLEIN01', '2027-03-04') === '', r.resultat);
   V('jour à 15 restants → posé (VERT)', r.resultat['2027-03-05'] === 'VA' || r.resultat['2027-03-05'] === 'V', r.resultat);
   const b2 = monde({ gardes: tendu('2027-03-03', 2) });
   const r2 = b2.appel({ vac: true, year: 2027, vacances: { '2027-03-03': 'VM' } }, MAR);
-  V('une demi-journée sur un jour non vert est refusée elle aussi (règle du responsable)', /demandez aux admins/.test(r2.resultat['2027-03-03'] || '') && b2.lireGarde('PLEIN01', '2027-03-03') === '', r2.resultat);
+  V('une demi-journée sur un jour non vert est refusée elle aussi (règle du responsable)', /demandez au comité/.test(r2.resultat['2027-03-03'] || '') && b2.lireGarde('PLEIN01', '2027-03-03') === '', r2.resultat);
 }
 
 console.log('\n═══ PV04 · le préavis : 7 jours, pour poser comme pour retirer ═══');
@@ -300,7 +300,7 @@ console.log('\n═══ PV08 · demi-journées : ½ dans le quota, et le change
   const b = monde({ gardes: [['PLEIN01', '2027-03-03', 'V'], ['PLEIN01', '2027-03-04', 'VM']].concat(tendu('2027-03-03', 2), tendu('2027-03-04', 2)) });
   const r = b.appel({ vac: true, year: 2027, vacances: { '2027-03-03': 'VA', '2027-03-04': 'V' } }, MAR);
   V('journée → demi-journée sur un jour tendu : accepté (personne de moins)', r.resultat['2027-03-03'] === 'VA' && b.lireGarde('PLEIN01', '2027-03-03') === 'VA', r.resultat);
-  V('demi-journée → journée sur un jour tendu : refusé, la demi-journée reste', /demandez aux admins/.test(r.resultat['2027-03-04'] || '') && b.lireGarde('PLEIN01', '2027-03-04') === 'VM', r.resultat);
+  V('demi-journée → journée sur un jour tendu : refusé, la demi-journée reste', /demandez au comité/.test(r.resultat['2027-03-04'] || '') && b.lireGarde('PLEIN01', '2027-03-04') === 'VM', r.resultat);
   V('quota : ½ + ½ = 1', r.quota.poses === 1, r.quota);
   const b2 = monde({});
   const r2 = b2.appel({ vac: true, year: 2027, vacances: { '2027-12-24': 'V', '2027-12-29': 'V' } }, MAR);
@@ -362,12 +362,12 @@ console.log('\n═══ PV13 · les vacances passent avant la récup de samedi 
   V('une récup ne suffit pas (une vacance en plus ce jour) : elle reste, la vacance est refusée',
     /il resterait/.test(r2.resultat[JOUR] || '') && b.lireGarde('PLEIN05', JOUR) === 'R', r2.resultat);
   /* (27/11/2026) L'écran comptait cette récup présente : le refus doit dire pourquoi son chiffre diffère. */
-  V('…et le refus le dit : « les récupérations de ce jour ne suffisent pas à libérer la place : demandez aux admins »',
-    /il resterait \d+ présents \(moins de 15\), les récupérations de ce jour ne suffisent pas à libérer la place : demandez aux admins$/.test(r2.resultat[JOUR] || ''), r2.resultat[JOUR]);
+  V('…et le refus le dit : « les récupérations de ce jour ne suffisent pas à libérer la place : demandez au comité »',
+    /il resterait \d+ présents \(moins de 15\), les récupérations de ce jour ne suffisent pas à libérer la place : demandez au comité$/.test(r2.resultat[JOUR] || ''), r2.resultat[JOUR]);
   b = mondeR(tendu(JOUR, 3).map(x => [x[0], x[1], 'V']));
   const r3 = b.appel({ vac: true, year: 2027, vacances: { [JOUR]: 'V' } }, MAR);
   V('sans récup ce jour-là : le refus garde sa phrase d\'avant, sans parler de récupérations',
-    /^il resterait \d+ présents \(moins de 15\) : demandez aux admins$/.test(r3.resultat[JOUR] || ''), r3.resultat[JOUR]);
+    /^il resterait \d+ présents \(moins de 15\) : demandez au comité$/.test(r3.resultat[JOUR] || ''), r3.resultat[JOUR]);
 }
 
 console.log('\n═══ PV14 · janvier pris d\'abord sur le reliquat de l\'année précédente (26/11/2026) ═══');
@@ -612,10 +612,10 @@ async function ouvrir(cle, repondre) {
   V('le quota du temps plein est affiché (33)', /33/.test(d.getElementById('vcxJv').textContent), d.getElementById('vcxJv').textContent);
   V('la garde et le repos sont gris, avec leur motif', /GARDE/.test(caseDu('2027-01-11').textContent) && /REPOS/.test(caseDu('2027-01-12').textContent));
   V('le jour de vacances existant est bleu', caseDu('2027-01-13').classList.contains('v'));
-  V('le jour tendu est noir (« demandez aux admins »)', caseDu('2027-01-14').classList.contains('ferme'));
+  V('le jour tendu est noir (« demandez au comité »)', caseDu('2027-01-14').classList.contains('ferme'));
   V('un jour ordinaire est vert, avec l\'effectif', caseDu('2027-01-15').classList.contains('libre') && /\d+/.test(caseDu('2027-01-15').textContent));
   caseDu('2027-01-14').click();
-  V('toucher un jour noir : message, rien de posé', /demandez aux admins/i.test(d.getElementById('vcxHint').textContent) && !Object.keys(w.eval('VCX.pend')).length);
+  V('toucher un jour noir : message, rien de posé', /demandez au comité/i.test(d.getElementById('vcxHint').textContent) && !Object.keys(w.eval('VCX.pend')).length);
   caseDu('2027-01-15').click();
   V('toucher un jour vert : en attente d\'enregistrement', w.eval('VCX.pend["2027-01-15"]') === 'V' && !d.getElementById('vcxBs').disabled);
   await w.vcxEnregistrer();

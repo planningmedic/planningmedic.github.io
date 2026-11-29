@@ -340,9 +340,9 @@ const MAINTENANT = Date.parse('2026-11-16T09:00:00Z');
   V('échange : un mail, deux changements', mails.length === 2 && r.nb === 2, r);
   V('objet d\'un mail à plusieurs changements : les médecins concernés', m2.subject === 'À saisir : 2 changements · Dr MAR02, Dr MAR03', m2.subject);
   const ap2 = (m2.htmlBody.match(/^<div style="display:none[^>]*>([^&<]*)/) || [])[1];
-  V('aperçu à plusieurs changements : le résumé de chacun', ap2 === 'Garde mater 21/11 : Dr MAR02 → Dr MAR03 · Garde mater 27/11 : Dr MAR03 → Dr MAR02', ap2);
+  V('aperçu à plusieurs changements : le résumé de chacun', ap2 === 'Garde Mater/Bloc 21/11 : Dr MAR02 → Dr MAR03 · Garde Mater/Bloc 27/11 : Dr MAR03 → Dr MAR02', ap2);
   V('origine : l\'échange, une seule fois pour les deux dates', (m2.body.match(/Échange de gardes proposé par Dr MAR02 et accepté par Dr MAR03/g) || []).length === 1, m2.body);
-  V('totaux inchangés pour un échange (1 → 1)', /Dr MAR02, novembre 2026 : garde maternité 1 → 1/.test(m2.body));
+  V('totaux inchangés pour un échange (1 → 1)', /Dr MAR02, novembre 2026 : garde Mater\/Bloc 1 → 1/.test(m2.body));
 
   // 8. VACANCES posées par le comité : vendredi 20 + lundi 23 → une seule plage (le week-end ne coupe pas).
   const vac = copie(ech); vac.MAR04['2026-11-20'] = 'V'; vac.MAR04['2026-11-23'] = 'V';
@@ -420,7 +420,7 @@ console.log('\n═══ P4 ter. Gardes proches seulement ; vacances, TP, format
   V('garde lointaine : aucun mail', mails.length === 0 && r.envoye === false && r.motif === 'gardes lointaines seulement', r);
   V('… la photo suit (elle ne repartira pas plus tard)', drive['planning_2026_paie.json'] === JSON.stringify(fabriquerPlanning(loin)));
   const rec = JSON.parse(props.PAIE_RECENTS || '[]');
-  V('… elle entre dans les derniers changements de la page', rec.length === 1 && /garde maternité du samedi 21 novembre 2026/.test(rec[0].titre), rec);
+  V('… elle entre dans les derniers changements de la page', rec.length === 1 && /garde Mater\/Bloc du samedi 21 novembre 2026/.test(rec[0].titre), rec);
 
   // b) Garde PROCHE (jeudi 12, avant le dimanche 15) : mail.
   const proche = copie(loin); delete proche.MAR02['2026-11-12']; proche.MAR04['2026-11-12'] = 'G';
@@ -521,7 +521,7 @@ console.log('\n═══ P4 quater. Mail « mode d\'emploi » ═══');
   V('envoyé aux deux adresses de PAIE_EMAILS (séparées par « ; »)', r.success === true && r.nb === 2 && m.to === 'moi@exemple.test,secretariat@exemple.test', m.to);
   V('objet clair', m.subject === 'Planning des absences de l\'anesthésie : mode d\'emploi', m.subject);
   V('le lien vers la page, dans le texte et le bouton', /https:\/\/planningmedic\.github\.io\/paie\.html/.test(m.body) && /href="https:\/\/planningmedic\.github\.io\/paie\.html"/.test(m.htmlBody));
-  V('explique les cinq codes, les mails « À saisir » et la règle des gardes', ['garde réanimation', 'garde maternité', 'vacances', 'temps partiel', 'formation', 'À saisir', 'fin de la semaine suivante', 'Gardes jour par jour', 'Excel', 'Derniers changements'].every(x => m.body.indexOf(x) > -1 && m.htmlBody.indexOf(x) > -1));
+  V('explique les cinq codes, les mails « À saisir » et la règle des gardes', ['garde réanimation', 'garde Mater/Bloc', 'vacances', 'temps partiel', 'formation', 'À saisir', 'fin de la semaine suivante', 'Gardes jour par jour', 'Excel', 'Derniers changements'].every(x => m.body.indexOf(x) > -1 && m.htmlBody.indexOf(x) > -1));
   V('aucun code d\'accès dans le mail', m.body.indexOf('CODE-SECRET-PAIE') < 0 && m.htmlBody.indexOf('CODE-SECRET-PAIE') < 0);
   V('jamais le mot « paie » (hors adresse paie.html)', !/paie/i.test((m.subject + m.body + m.htmlBody).replace(/paie\.html/g, '')));
   V('aperçu de la boîte de réception en tête, caché à l\'ouverture', /^<div style="display:none;[^"]*mso-hide:all[^>]*>Où trouver la page/.test(m.htmlBody));

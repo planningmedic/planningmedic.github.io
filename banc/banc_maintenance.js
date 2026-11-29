@@ -202,7 +202,7 @@ console.log('\n═══ M2. Les cinq actions ═══');
     /* Envoi : le premier appui arme, rien ne part. */
     const btn = d.getElementById('btnEnvoi');
     btn.click(); await dodo(30);
-    V('premier appui : le bouton s\'arme, aucun envoi', btn.classList.contains('arm') && /Confirmer : envoyer à 2 MARs/.test(btn.textContent) && !appels.some(a => a.action === 'sendCodesMar'), btn.textContent);
+    V('premier appui : le bouton s\'arme, aucun envoi', btn.classList.contains('arm') && /Confirmer : envoyer à 2 MAR/.test(btn.textContent) && !appels.some(a => a.action === 'sendCodesMar'), btn.textContent);
     btn.click(); await dodo(120);
     const envois = appels.filter(a => a.action === 'sendCodesMar').map(a => a.medecin);
     V('second appui : un envoi par MAR coché, pas le MAR sans adresse', JSON.stringify(envois) === JSON.stringify(['MAR01', 'MAR03']), envois);

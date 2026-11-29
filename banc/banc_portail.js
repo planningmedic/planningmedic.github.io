@@ -301,7 +301,7 @@ function fenetre(opts) {
     /* Admin */
     const ad = src['admin.html'];
     const meta = (ad.match(/const STAT_META = \{[\s\S]*?\n\};/) || [''])[0];
-    V('admin : la table des statuts lit la palette (gardes, 18 h, absences)', /'G':\s*\{label:'Garde REA',\s*bg:'var\(--st-g\)'/.test(meta) && /'G2':\s*\{label:'Garde MAT',\s*bg:'var\(--st-g2\)'/.test(meta) && /'18':\s*\{label:'8h–18h',\s*bg:'var\(--st-18\)'/.test(meta) && /'F':\s*\{label:'Formation',\s*bg:'var\(--st-f-bg\)'/.test(meta) && /'TP':\s*\{label:'Temps partiel',\s*bg:'var\(--st-tp-bg\)'/.test(meta) && !/#1E293B|#334155'|#FEF3C7/.test(meta), meta.slice(0, 200));
+    V('admin : la table des statuts lit la palette (gardes, 18 h, absences)', /'G':\s*\{label:'Garde Réa',\s*bg:'var\(--st-g\)'/.test(meta) && /'G2':\s*\{label:'Garde Mater\/Bloc',\s*bg:'var\(--st-g2\)'/.test(meta) && /'18':\s*\{label:'18 h',\s*bg:'var\(--st-18\)'/.test(meta) && /'F':\s*\{label:'Formation',\s*bg:'var\(--st-f-bg\)'/.test(meta) && /'TP':\s*\{label:'Temps partiel',\s*bg:'var\(--st-tp-bg\)'/.test(meta) && !/#1E293B|#334155'|#FEF3C7/.test(meta), meta.slice(0, 200));
     V('admin : la ligne « Gardes & fonctions » quitte le noir', /#panel-planning \.name-tag\.guard \{ background:var\(--st-g\)/.test(ad) && /#panel-planning \.name-tag\.guard2 \{ background:var\(--st-g2\)/.test(ad) && /#panel-planning \.name-tag\.h18 \{ background:var\(--st-18\)/.test(ad));
     /* Planning des absences et son fichier Excel */
     const pa = src['paie.html'];
@@ -330,7 +330,7 @@ function fenetre(opts) {
     V('l\'en-tête commun est écrit une fois, dans theme.css', /\.header\.pm-h \{[^}]*min-height: 56px/.test(theme) && /\.header\.pm-h \.pm-retour \{[^}]*width: 36px; height: 36px/.test(theme) && /\.header\.pm-h \.pm-b \{[^}]*width: 36px; height: 36px/.test(theme));
     V('les boutons de droite ont un ordre unique : cloche, aide, thème, compte, déconnexion', /\.pm-cloche \{ order: 1; \}[^\n]*\.pm-aide \{ order: 2; \}[^\n]*\.pm-theme \{ order: 3; \}[^\n]*\.pm-compte \{ order: 4; \}[^\n]*\.pm-sortir \{ order: 5; \}/.test(theme));
     const PAGES = { 'index.html': 'Planning-Med', 'planning.html': 'Planning', 'indispos.html': 'Mes indisponibilités', 'absences.html': 'Consultations à venir', 'paie.html': 'Planning des absences',
-      'staff.html': 'Staff vacances', 'maintenance.html': 'Maintenance', 'admin.html': 'Administration', 'suivi-liberal.html': 'Suivi libéral', 'crh.html': 'Comptes rendus de réa' };
+      'staff.html': 'Staff vacances', 'maintenance.html': 'Maintenance', 'admin.html': 'Comité', 'suivi-liberal.html': 'Suivi libéral', 'crh.html': 'Comptes rendus de réa' };
     const src = {}; Object.keys(PAGES).forEach(p => { src[p] = fs.readFileSync(path.join(racine, p), 'utf8'); });
     /* L'en-tête d'une page : de son ouverture à la fermeture écrite au même retrait. */
     const entete = p => { const m = src[p].match(/\n( *)<(div|header) class="header pm-h"/); if (!m) return ''; const i = src[p].indexOf(m[0]), f = '\n' + m[1] + '</' + m[2] + '>\n', j = src[p].indexOf(f, i + 1); return j < 0 ? '' : src[p].slice(i, j + f.length); };

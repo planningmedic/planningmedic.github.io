@@ -800,7 +800,7 @@ html[data-theme="dark"]{ --vcx:#7BAAF7; --vcx-pale:#152341; }
 <!-- ══ (25/11/2026) POSE LIBRE DES VACANCES — ?vac=1 — maquette validée ══ -->
 <div class="app" id="vacApp" style="display:none">
   <div class="vcx-phase"><b id="vcxTitre">Pose libre ouverte</b>
-    <p>Les gardes sont réparties : ajoutez, déplacez ou retirez vos jours de vacances vous-même, sur un jour vert, au moins <span class="vcx-preavis">7</span> jours à l'avance. Pour un autre jour : demandez aux admins.</p>
+    <p>Les gardes sont réparties : ajoutez, déplacez ou retirez vos jours de vacances vous-même, sur un jour vert, au moins <span class="vcx-preavis">7</span> jours à l'avance. Pour un autre jour : demandez au comité.</p>
     <div class="vcx-ans" id="vcxAns" style="display:none"></div></div>
   <div class="vcx-jauge"><div class="vcx-jt"><span id="vcxJn">Vacances</span><b id="vcxJv"></b></div>
     <div class="vcx-jb"><div class="vcx-jf p" id="vcxJp"></div><div class="vcx-jf" id="vcxJf"></div></div><div class="vcx-js" id="vcxJs"></div><div class="vcx-js vcx-jr" id="vcxJr" style="display:none"></div></div>
@@ -815,7 +815,7 @@ html[data-theme="dark"]{ --vcx:#7BAAF7; --vcx-pale:#152341; }
     <span><i style="background:var(--vcx)"></i>Vos vacances</span>
     <span><i style="background:linear-gradient(var(--vcx) 50%,var(--tpx-libre) 50%)"></i>½ journée (haut = matin)</span>
     <span><i style="background:var(--tpx-libre);border:1px solid var(--tpx-libre-border)"></i>Libre (présents)</span>
-    <span><i style="background:var(--tpx-ferme)"></i>Moins de <span class="vcx-seuil">15</span> : demandez aux admins</span>
+    <span><i style="background:var(--tpx-ferme)"></i>Moins de <span class="vcx-seuil">15</span> : demandez au comité</span>
     <span><i style="background:var(--tpx-garde)"></i>Garde · 18 h · repos</span>
     <span><i style="background:var(--white);border:1px solid var(--line);opacity:.4"></i>Moins de <span class="vcx-preavis">7</span> jours</span>
   </div>
@@ -1795,7 +1795,7 @@ function updateStats() {
   }
   document.getElementById('statsBar').innerHTML = `
     <div class="jauge-ligne">
-      ${jauge('Congés', vacOuvres, quotaVac, 'var(--vac-fg)', quotaVac ? 'j. ouvrés' : 'jours ouvrés')}
+      ${jauge('Vacances', vacOuvres, quotaVac, 'var(--vac-fg)', quotaVac ? 'j. ouvrés' : 'jours ouvrés')}
       ${jauge('Formation', counts.FORM, quotaForm, 'var(--form-fg)', 'jours')}
     </div>
     ${relDroit ? `<div class="jauge-reliquat" id="staffReliquat" style="font-size:11.5px;color:#1D4ED8;font-weight:600;margin:2px 0 6px">Reliquat ${rel.annee} : ${String(relPris).replace('.', ',')} / ${String(relDroit).replace('.', ',')} j pris ${rel.touteAnnee ? 'sur ' + vacConfig.anneeCampagne : 'en janvier'} · hors quota ${vacConfig.anneeCampagne}${rel.touteAnnee ? '' : ' (chiffre provisoire tant que ' + rel.annee + ' n’est pas fini)'}</div>` : ''}
@@ -2334,7 +2334,7 @@ function tpxBadge(code) {
   if (c === 'G' || c === 'G2') return { b: 'GARDE', k: 'b-tpx-garde' };
   if (c === 'RG') return { b: 'REPOS', k: 'b-tpx-garde' };
   if (c === 'R') return { b: 'RÉCUP', k: 'b-tpx-recup' };
-  if (c === '18') return { b: '18 H', k: 'b-tpx-garde' };   // (25/11/2026) lot 3 : mêmes libellés que la pose des vacances
+  if (c === '18') return { b: '18 h', k: 'b-tpx-garde' };   // (25/11/2026) lot 3 : mêmes libellés que la pose des vacances
   if (c === 'VAC' || c === 'CP') return { b: 'VAC.', k: 'b-tpx-vac' };
   if (c === 'VM' || c === 'VA') return { b: '½ VAC.', k: 'b-tpx-vac' };
   if (c === 'FORM') return { b: 'FORM.', k: 'b-tpx-vac' };
@@ -2518,7 +2518,7 @@ function tpxClic(ds) {
     const b = e.badge.b;
     showToast(b === 'VAC.' || b === '½ VAC.' || b === 'FORM.' ? 'Vous êtes absent ce jour-là'
       : b === 'RÉCUP' ? 'C\'est votre récupération de samedi'
-      : b === '18 H' ? 'Vous assurez la garde de 18h ce jour-là — un temps partiel est un congé'
+      : b === '18 h' ? 'Vous assurez le 18 h ce jour-là — un temps partiel est un congé'
       : b === 'GARDE' || b === 'REPOS' ? 'Garde ou repos de garde — ce jour n\'est pas disponible'
       : 'Ce jour est déjà pris (' + b + ')');
     return;
@@ -2680,7 +2680,7 @@ function tpxFermerRecap() {
    Règles du responsable (25/11/2026), tranchées par le serveur (_poserVac_,
    temps_partiel.gs) — l'écran les annonce avant le geste :
    · jour VERT seulement (il resterait au moins le seuil de confort, 15) ;
-     sinon « demandez aux admins », pas de demande au comité ;
+     sinon « demandez au comité », pas de demande au comité ;
    · au moins 7 jours à l'avance, pour poser comme pour retirer ;
    · jamais sur un jour occupé (garde, repos, 18 h, formation, TP, récup…) ;
    · dans le quota de vacances de la quotité : jour ouvré 1, 24/12 et 31/12 ½,
@@ -2689,7 +2689,7 @@ function tpxFermerRecap() {
    fériés, mes codes, mon quota), repli GAS getPoseTp. */
 let VCX = null;
 const VCX_CLES = {};
-const VCX_ETIQ = { G: ['GARDE', 'g'], G2: ['GARDE', 'g'], RG: ['REPOS', 'g'], R: ['RÉCUP', ''], '18': ['18 H', 'g'],
+const VCX_ETIQ = { G: ['GARDE', 'g'], G2: ['GARDE', 'g'], RG: ['REPOS', 'g'], R: ['RÉCUP', ''], '18': ['18 h', 'g'],
   FORM: ['FORM.', 'f'], TP: ['TP', 'tp'], TPA: ['TP DEM.', 'tp'], CTP: ['TP', 'tp'], CL: ['CONGÉ', ''], CP: ['CONGÉ', ''], A: ['ABSENT', ''] };
 
 function vcxIso(y, m, d) { return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
@@ -2804,7 +2804,7 @@ function vcxClic(ds) {
   const j = 'Le ' + vcxLisible(ds);
   if (e.s === 'bloque') return vcxDire(j + ' : ' + e.b[0].toLowerCase() + '. Pas de vacances par-dessus.'
     + (e.b[1] === 'g' ? ' Pour libérer ce jour, passez d\'abord par un don ou un échange.' : ''), true);
-  if (e.fige) return vcxDire(j + ' est à moins de ' + VCX.preavis + ' jours : il ne se modifie plus ici. Demandez aux admins.', true);
+  if (e.fige) return vcxDire(j + ' est à moins de ' + VCX.preavis + ' jours : il ne se modifie plus ici. Demandez au comité.', true);
   const base = vcxBase(ds);
   if (VCX.outil === 'X') {
     if (VCX.pend[ds]) { delete VCX.pend[ds]; vcxDire(j + ' : changement annulé.'); }
@@ -2820,9 +2820,9 @@ function vcxClic(ds) {
   if (VCX.outil === 'V' && base !== 'V' && !vcxEstJs(ds)) {
     const p = vcxPresents(ds);
     if (p === undefined || p - 1 < VCX.seuils.confort)
-      return vcxDire(j + ', il ne resterait que ' + (p === undefined ? '?' : p - 1) + ' présents (moins de ' + VCX.seuils.confort + ') : ce jour ne se pose pas ici. Demandez aux admins.', true);
+      return vcxDire(j + ', il ne resterait que ' + (p === undefined ? '?' : p - 1) + ' présents (moins de ' + VCX.seuils.confort + ') : ce jour ne se pose pas ici. Demandez au comité.', true);
   }
-  if (!base && e.s === 'ferme') return vcxDire(j + ', il ne resterait que ' + (e.p - 1) + ' présents (moins de ' + VCX.seuils.confort + ') : ce jour ne se pose pas ici. Demandez aux admins.', true);
+  if (!base && e.s === 'ferme') return vcxDire(j + ', il ne resterait que ' + (e.p - 1) + ' présents (moins de ' + VCX.seuils.confort + ') : ce jour ne se pose pas ici. Demandez au comité.', true);
   if (vcxCompteSi(ds, VCX.outil).total > VCX.quota)
     return vcxDire('Quota atteint (' + vcxFr(VCX.quota) + ' jours). Pour déplacer un jour, retirez-en d\'abord un autre.', true);
   if (base === VCX.outil) delete VCX.pend[ds]; else VCX.pend[ds] = VCX.outil;

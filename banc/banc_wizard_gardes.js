@@ -112,7 +112,7 @@ const brut  = w => w.document.getElementById('wizGBody').innerHTML;
     w.eval('wizGCurrentStep = 0;');
     await w.renderWizGStep();
     const t = corps(w);
-    V('le bandeau annonce l\'effectif contrôlé', /Les 3 MARs actifs ont saisi/.test(t), t.slice(0, 200));
+    V('le bandeau annonce l\'effectif contrôlé', /Les 3 MAR actifs ont saisi/.test(t), t.slice(0, 200));
     V('plus aucune ligne « Saisi » ne le répète', !/✓ Saisi/.test(t), t);
     V('plus aucun total de jours non plus', !/\d+ jour\(s\)/.test(t), t);
     V('la liste nominative a bien disparu', brut(w).indexOf('wiz-mar-list') === -1);
