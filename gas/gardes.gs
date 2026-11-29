@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_GARDES = '2026-11-29.3';   // (29/11/2026) .3 : un échange du comité entre deux années passe par les deux dons croisés d'echanges.gs · (29/11/2026) .2 : vocabulaire — « garde Mater/Bloc » · (29/11/2026) .1 : contrôles — « De garde un jour posé en indispo » retiré, l'onglet des indisponibilités n'est plus lu par les contrôles · (28/11/2026) .1 : contrôles — « Indispos et planning concordent » retiré (faux par construction : les indisponibilités sont figées après la génération, le planning vit toute l'année) · (27/11/2026) .1 : janvier N+1 en attente compté sur N (compteur du comité, contrôle congés) · (26/11/2026) .3 : heatmap de présence — un MAR hors contrat (avant son arrivée, après son départ) n'est plus listé parmi les absents (il n'était déjà pas compté) · (26/11/2026) .2 : exception « toute l'année » du reliquat dans le compteur du comité et le contrôle « congés » · (26/11/2026) .1 : reliquat de vacances — le compteur du comité et le contrôle « congés » retirent du quota de l'année les vacances de janvier prises sur le reliquat de l'année précédente · (25/11/2026) .2 : Contrôles — les V de week-end et de férié retirés du planning (décision du responsable : « ils ne servent à rien ») : plus d'écart indispos ↔ planning ces jours-là, et le 18 h la veille de vacances regarde le prochain jour ouvré · (25/11/2026) .1 : SALLES / MAR — notes SALLES (nombre de salles corrigé un jour donné, partagé par le comité) et semaine type lue dans l'onglet SALLES_TYPE (getSallesType) · (20/11/2026) .4 : Contrôles — une récupération sur un jour qui n'est pas vert (moins que le seuil de confort) est signalée, comme la règle de pose · (20/11/2026) .3 : notes AIDE — case de bloc aidée par un autre secteur, sans nom · (20/11/2026) .2 : notes CSS — consultation tenue par le secteur, sans nom · (20/11/2026) .1 : generateGardes réservé au responsable · (19/11/2026) .5 : NOTES DU PLANNING (onglet PLANNING_NOTES) — interne en réa (INT, matin / après-midi) et infos du jour (texte libre) : loadPlanningNotes, savePlanningNotesBatch, action savePlanningNotes · (19/11/2026) .4 : le rappel « demande de TP en attente » renvoie à la tuile Temps partiel (bouton Valider) · (19/11/2026) .3 : texte du rappel « demande de TP en attente » : la validation se fait en haut de l'onglet Contrôles (plus l'onglet Équipe) · (19/11/2026) .2 : échange de gardes — un R sur la garde reçue ne bloque plus, il est reposé ailleurs (comme pour un don) · (19/11/2026) .1 : échange de gardes — un 18 h sur la garde reçue ne bloque plus : l'autre MAR, libéré ce jour-là, le reprend (comme pour un don) · (18/11/2026) .1 : PRÉSENCE JOUR PAR JOUR envoyée avec les contrôles (presence : postables, repos de garde et absents par motif, chaque jour ouvré) pour la heatmap de l'onglet Contrôles — même compte que la pose des TP · (17/11/2026) .2 : ONGLET CONTRÔLES — six familles (Réa 1, temps partiel, congés, 18 h, récupérations, gardes), points rouge / orange / info et liste de ce qui est en ordre ; jour tendu = sous le seuil d'alerte de l'onglet SEUILS ; une récup en vacances scolaires n'est plus un point · (17/11/2026) POINTS À VÉRIFIER (onglet Statuts du comité) : semaine Réa 1 occupée, vacances au-delà du droit, temps partiel un jour tendu — recalculés à chaque lecture (getPointsVerif) ; case « Prévenu » gardée dans l'onglet VERIF_PREVENUS (marquerPrevenu) · (12/11/2026) statistiques : V (vendredis), WE = samedis + dimanches et sa part transmis à l'écran d'équité (champsWeStats_) · (12/11/2026) plus aucun nom de personne dans le code : l'exclusion d'une ligne MEDECINS par son nom (rotation des fêtes) est retirée, aucune ligne ne le portait · (12/11/2026) don d'un 18 h (don18Jour) : le receveur doit être libre ce jour-là, rien n'est écrasé · (11/11/2026) échange de gardes refusé : le motif nomme le MAR, le jour et la raison (garde, repos de garde, 18 h, récupération) au lieu de « un des médecins a déjà une garde » · (11/11/2026) don et échange : une absence (V, VM, VA, F, TP, CL, CTP, CP, A) confirmée par le MAR est écrasée par la garde et son repos (mod.ecraserAbsences), tracée dans l'historique · (11/11/2026) applyModification du comité : don et échange passent par appliquerGesteComite_ · (11/11/2026) échange de gardes : le repos d'arrivée n'écrase plus une absence, pas de garde la veille ni le lendemain · (11/11/2026) échange de deux 18 h (echange18Jours) · (11/11/2026) le comité pose un R (statut « R ») et le lien samedi → R se recolle · (10/11/2026) lotRolesVerifier / lotRolesAppliquer (inversion réa / mater par lot, depuis l'éditeur) · (10/11/2026) un échange, un don ou une modification republie et prévient (MAR et paie) pour l'année DE LA GARDE, plus l'année active · (10/11/2026) le suivi des gestes écrit dans son propre onglet TRACES, plus jamais dans HISTORIQUE (archive des gardes par année) · (10/11/2026) onglet de suivi (TP, modifications, échanges, lot de 18 h), jamais effacé · (10/11/2026) lot18hVerifier / lot18hAppliquer (réattribution de 18 h par lot, depuis l'éditeur) · (27/10/2026) VM/VA : bloquent un don/échange, comptent 0,5 jour au reliquat · (18/10/2026) action getPlanningPaie (vue des secrétaires de paie)
+const GAS_VERSION_GARDES = '2026-11-29.4';   // (29/11/2026) .4 : jonction de deux années — la veille du premier lundi et le lendemain du dernier dimanche se lisent dans l'onglet voisin (deux gardes de suite refusées : don, échange, garde exceptionnelle, bourse, comité) ; la garde du dernier dimanche refusée avec un motif lisible · (29/11/2026) .3 : un échange du comité entre deux années passe par les deux dons croisés d'echanges.gs · (29/11/2026) .2 : vocabulaire — « garde Mater/Bloc » · (29/11/2026) .1 : contrôles — « De garde un jour posé en indispo » retiré, l'onglet des indisponibilités n'est plus lu par les contrôles · (28/11/2026) .1 : contrôles — « Indispos et planning concordent » retiré (faux par construction : les indisponibilités sont figées après la génération, le planning vit toute l'année) · (27/11/2026) .1 : janvier N+1 en attente compté sur N (compteur du comité, contrôle congés) · (26/11/2026) .3 : heatmap de présence — un MAR hors contrat (avant son arrivée, après son départ) n'est plus listé parmi les absents (il n'était déjà pas compté) · (26/11/2026) .2 : exception « toute l'année » du reliquat dans le compteur du comité et le contrôle « congés » · (26/11/2026) .1 : reliquat de vacances — le compteur du comité et le contrôle « congés » retirent du quota de l'année les vacances de janvier prises sur le reliquat de l'année précédente · (25/11/2026) .2 : Contrôles — les V de week-end et de férié retirés du planning (décision du responsable : « ils ne servent à rien ») : plus d'écart indispos ↔ planning ces jours-là, et le 18 h la veille de vacances regarde le prochain jour ouvré · (25/11/2026) .1 : SALLES / MAR — notes SALLES (nombre de salles corrigé un jour donné, partagé par le comité) et semaine type lue dans l'onglet SALLES_TYPE (getSallesType) · (20/11/2026) .4 : Contrôles — une récupération sur un jour qui n'est pas vert (moins que le seuil de confort) est signalée, comme la règle de pose · (20/11/2026) .3 : notes AIDE — case de bloc aidée par un autre secteur, sans nom · (20/11/2026) .2 : notes CSS — consultation tenue par le secteur, sans nom · (20/11/2026) .1 : generateGardes réservé au responsable · (19/11/2026) .5 : NOTES DU PLANNING (onglet PLANNING_NOTES) — interne en réa (INT, matin / après-midi) et infos du jour (texte libre) : loadPlanningNotes, savePlanningNotesBatch, action savePlanningNotes · (19/11/2026) .4 : le rappel « demande de TP en attente » renvoie à la tuile Temps partiel (bouton Valider) · (19/11/2026) .3 : texte du rappel « demande de TP en attente » : la validation se fait en haut de l'onglet Contrôles (plus l'onglet Équipe) · (19/11/2026) .2 : échange de gardes — un R sur la garde reçue ne bloque plus, il est reposé ailleurs (comme pour un don) · (19/11/2026) .1 : échange de gardes — un 18 h sur la garde reçue ne bloque plus : l'autre MAR, libéré ce jour-là, le reprend (comme pour un don) · (18/11/2026) .1 : PRÉSENCE JOUR PAR JOUR envoyée avec les contrôles (presence : postables, repos de garde et absents par motif, chaque jour ouvré) pour la heatmap de l'onglet Contrôles — même compte que la pose des TP · (17/11/2026) .2 : ONGLET CONTRÔLES — six familles (Réa 1, temps partiel, congés, 18 h, récupérations, gardes), points rouge / orange / info et liste de ce qui est en ordre ; jour tendu = sous le seuil d'alerte de l'onglet SEUILS ; une récup en vacances scolaires n'est plus un point · (17/11/2026) POINTS À VÉRIFIER (onglet Statuts du comité) : semaine Réa 1 occupée, vacances au-delà du droit, temps partiel un jour tendu — recalculés à chaque lecture (getPointsVerif) ; case « Prévenu » gardée dans l'onglet VERIF_PREVENUS (marquerPrevenu) · (12/11/2026) statistiques : V (vendredis), WE = samedis + dimanches et sa part transmis à l'écran d'équité (champsWeStats_) · (12/11/2026) plus aucun nom de personne dans le code : l'exclusion d'une ligne MEDECINS par son nom (rotation des fêtes) est retirée, aucune ligne ne le portait · (12/11/2026) don d'un 18 h (don18Jour) : le receveur doit être libre ce jour-là, rien n'est écrasé · (11/11/2026) échange de gardes refusé : le motif nomme le MAR, le jour et la raison (garde, repos de garde, 18 h, récupération) au lieu de « un des médecins a déjà une garde » · (11/11/2026) don et échange : une absence (V, VM, VA, F, TP, CL, CTP, CP, A) confirmée par le MAR est écrasée par la garde et son repos (mod.ecraserAbsences), tracée dans l'historique · (11/11/2026) applyModification du comité : don et échange passent par appliquerGesteComite_ · (11/11/2026) échange de gardes : le repos d'arrivée n'écrase plus une absence, pas de garde la veille ni le lendemain · (11/11/2026) échange de deux 18 h (echange18Jours) · (11/11/2026) le comité pose un R (statut « R ») et le lien samedi → R se recolle · (10/11/2026) lotRolesVerifier / lotRolesAppliquer (inversion réa / mater par lot, depuis l'éditeur) · (10/11/2026) un échange, un don ou une modification republie et prévient (MAR et paie) pour l'année DE LA GARDE, plus l'année active · (10/11/2026) le suivi des gestes écrit dans son propre onglet TRACES, plus jamais dans HISTORIQUE (archive des gardes par année) · (10/11/2026) onglet de suivi (TP, modifications, échanges, lot de 18 h), jamais effacé · (10/11/2026) lot18hVerifier / lot18hAppliquer (réattribution de 18 h par lot, depuis l'éditeur) · (27/10/2026) VM/VA : bloquent un don/échange, comptent 0,5 jour au reliquat · (18/10/2026) action getPlanningPaie (vue des secrétaires de paie)
 
 // ── Sonde : les positions de STATS que code.gs lit à l'aveugle ──
 function _sondeStatsEntetes_(check, R, annee) {
@@ -306,11 +306,11 @@ function applyModification(mod) {
     return s;
   }
 
-  function buildDateIndex(sheet) {
-    const jan1 = new Date(year, 0, 1);
+  function buildDateIndex(sheet, an) {
+    const jan1 = new Date(an || year, 0, 1);
     const dow1 = jan1.getDay();
     const off1 = dow1 === 1 ? 7 : dow1 === 0 ? 1 : 8 - dow1;
-    const startDate = new Date(year, 0, 1 + off1, 12, 0, 0);
+    const startDate = new Date(an || year, 0, 1 + off1, 12, 0, 0);
     const nCols = sheet.getLastColumn() - 1;
     const index = {};
     for (let i = 0; i < nCols; i++) {
@@ -386,9 +386,41 @@ function applyModification(mod) {
     if (estGarde(v)) throw new Error(`${who} est deja de garde (${v}) le ${jour} — ${motif}`);
   }
 
+  /* (29/11/2026) LA JONCTION DE DEUX ANNÉES. Chaque onglet GARDES commence un lundi et
+     finit un dimanche : la veille du premier lundi est dans l'onglet d'avant, le lendemain
+     du dernier dimanche dans celui d'après. Lue dans le seul onglet de l'année, cette case
+     paraissait vide : un MAR de garde le dimanche recevait la garde du lundi (et son repos
+     du lundi était écrasé). Pour les contrôles de veille et de lendemain, la case hors de
+     l'onglet se lit dans l'onglet voisin s'il existe — lecture seule, jamais d'écriture.
+     Onglet voisin absent (année archivée ou pas encore générée) : case vide, comme avant. */
+  function lireGardeAutour(who, jour) {
+    const sheet = getSheet(`GARDES_${year}`);
+    if (getDateIndex(sheet, jour) > 0) return readCell(`GARDES_${year}`, who, jour);
+    for (const an of [year - 1, year + 1]) {
+      const voisin = ss.getSheetByName(`GARDES_${an}`);
+      if (!voisin) continue;
+      const col = buildDateIndex(voisin, an)[jour] || -1;
+      if (col < 0) continue;
+      const row = getDoctorRow(voisin, who);
+      return row < 0 ? '' : String(voisin.getRange(row, col).getValue()).trim();
+    }
+    return '';
+  }
+
+  /* (29/11/2026 — décision du responsable) La garde du dernier dimanche de l'onglet a son
+     repos dans l'onglet suivant : un geste ne s'écrit que dans une année, il est refusé —
+     avec un motif lisible, au lieu de « Date … introuvable dans GARDES_… ». */
+  function refuseSiReposHorsAnnee(jourGarde, jourRepos, geste) {
+    const sheet = getSheet(`GARDES_${year}`);
+    if (getDateIndex(sheet, jourGarde) < 0 || getDateIndex(sheet, jourRepos) > 0) return;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(jourGarde);
+    const joli = m ? m[3] + '/' + m[2] + '/' + m[1] : jourGarde;
+    throw new Error(`La garde du ${joli} est le dernier jour du planning ${year} : son repos tombe dans le planning suivant — ${geste} impossible dans l'application, à faire à la main par le comité`);
+  }
+
   function refuseSiAdjacente(who, jour) {
     [prevDay(jour), nextDay(jour)].forEach(d => {
-      const v = readCell(`GARDES_${year}`, who, d);
+      const v = lireGardeAutour(who, d);
       if (estGarde(v)) throw new Error(`${who} est de garde (${v}) le ${d} — deux gardes consecutives sont impossibles`);
     });
   }
@@ -478,6 +510,7 @@ function applyModification(mod) {
     }
     case 'gardeExceptionnelle': {
       const lendemain = nextDay(date);
+      refuseSiReposHorsAnnee(date, lendemain, 'garde exceptionnelle');
       verifieCellules([[doctorId, date], [doctorId, lendemain]]);
       refuseSiGarde(doctorId, date, 'garde exceptionnelle impossible');
       refuseSiAdjacente(doctorId, date);
@@ -505,6 +538,7 @@ function applyModification(mod) {
     case 'donGarde': {
       const valGarde = readCell(`GARDES_${year}`, doctorId, date);
       const jourRG = date2 || nextDay(date);
+      refuseSiReposHorsAnnee(date, jourRG, 'don');
       verifieCellules([[doctorId, date], [doctorId2, date], [doctorId, jourRG], [doctorId2, jourRG]]);
       if (!estGarde(valGarde)) throw new Error(`${doctorId} n'a pas de garde le ${date} — rien a donner`);
       refuseSiGarde(doctorId2, date,   'don impossible');
@@ -577,6 +611,7 @@ function applyModification(mod) {
         const tA = ordreDirect ? doctorId : doctorId2;
         const tB = ordreDirect ? doctorId2 : doctorId;
         const dC = nextDay(dB); // le surlendemain : repos final de tA
+        refuseSiReposHorsAnnee(dB, dC, 'échange');
         const codeJ1 = readCell(`GARDES_${year}`, tA, dA); // rôle du 1er jour
         const codeJ2 = readCell(`GARDES_${year}`, tB, dB); // rôle du 2e jour
         verifieCellules([[tA, dA], [tB, dA], [tA, dB], [tB, dB], [tA, dC], [tB, dC]]);
@@ -593,9 +628,9 @@ function applyModification(mod) {
         // Vraies adjacences à l'ARRIVÉE : tB garderait dA avec une garde la veille,
         // tA garderait dB avec une garde le surlendemain.
         const veille = prevDay(dA);
-        if (estGarde(readCell(`GARDES_${year}`, tB, veille)))
+        if (estGarde(lireGardeAutour(tB, veille)))
           throw new Error(`${tB} est de garde le ${veille} — deux gardes consecutives sont impossibles`);
-        if (estGarde(readCell(`GARDES_${year}`, tA, nextDay(dC))))
+        if (estGarde(lireGardeAutour(tA, nextDay(dC))))
           throw new Error(`${tA} est de garde le ${nextDay(dC)} — deux gardes consecutives sont impossibles`);
         // Disponibilité des jours nouvellement reçus (même règle que le don) :
         // tB reçoit la garde du ${dA}, tA reçoit celle du ${dB} et son repos glisse au ${dC}.
@@ -611,6 +646,8 @@ function applyModification(mod) {
         break;
       }
       const rg1 = nextDay(date), rg2 = nextDay(date2);
+      refuseSiReposHorsAnnee(date, rg1, 'échange');
+      refuseSiReposHorsAnnee(date2, rg2, 'échange');
       verifieCellules([[doctorId, date], [doctorId2, date], [doctorId, date2], [doctorId2, date2], [doctorId2, rg1], [doctorId, rg2]]);
       // refus si un MAR a déjà quelque chose à la date d'arrivée (évite d'écraser une garde existante)
       // (11/11/2026) Une absence confirmée à la date d'arrivée n'est pas « quelque chose » : elle sera écrasée.

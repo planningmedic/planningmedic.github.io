@@ -40,8 +40,11 @@ function monde(annees, opts) {
   cl.ajouter('CONFIG', [['CLE', 'VALEUR'], ['DIAG_EMAIL', 'comite@example.test']]);
   annees.forEach(function (y) {
     dates[y] = datesDe(y);
-    const grille = () => [['', ''], ['', ''], ['MAR', ''].concat(dates[y].map(() => ''))]
-      .concat(MARS.slice(0, 8).map(id => [id, ''].concat(dates[y].map(() => ''))));
+    /* (29/11/2026) Une colonne par jour, rien de plus : comme le vrai classeur (GARDES_2027 s'arrête
+       au dimanche 2/01/2028, colonne NA). Une colonne vide de trop laissait le juge écrire le repos du
+       dernier dimanche dans une case qui n'existe pas en vrai. */
+    const grille = () => [[''], [''], ['MAR'].concat(dates[y].map(() => ''))]
+      .concat(MARS.slice(0, 8).map(id => [id].concat(dates[y].map(() => ''))));
     cl.ajouter(`GARDES_${y}`, grille());
     cl.ajouter(`INDISPOS_${y}`, grille());
     if ((opts.sansLiens || []).indexOf(y) < 0) cl.ajouter(`LIENS_R_${y}`, [['SAMEDI', 'MEDECIN', 'DATE R']].concat((opts.liensR || {})[y] || []));
@@ -62,7 +65,7 @@ function monde(annees, opts) {
     _miroirEnvoyerLot_: () => ({ success: true }),
   });
   ctx.globalThis = ctx;
-  vm.runInContext(extraireFonction('../gas/Indispos.gs', 'applyModification'), ctx);
+  vm.runInContext(opts.juge || extraireFonction('../gas/Indispos.gs', 'applyModification'), ctx);   // opts.juge : un autre applyModification (contre-preuve)
   vm.runInContext(opts.source || fs.readFileSync(path.join(__dirname, '..', 'gas', 'echanges.gs'), 'utf8'), ctx);
   /* Le juge est observé (quels gestes, dans quelle année, à blanc ou non) et peut tomber en
      panne sur commande : c'est le seul moyen de jouer « la seconde écriture échoue ». */
@@ -341,6 +344,122 @@ console.log('\n═══ 13. Les écrans : la date de l\'autre année porte son 
   V('la carte d\'une demande, la proposition sur une offre et le choix du donneur s\'en servent', (idx.match(/_echCourtAn\(/g) || []).length >= 5 && /_echDateLongue\(p\.date, e\.date\)/.test(idx), (idx.match(/_echCourtAn\(/g) || []).length);
   const gm = fs.readFileSync(path.join(__dirname, '..', 'docs', 'guide-mar.html'), 'utf8'), gc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'guide-comite.html'), 'utf8');
   V('les deux guides le disent', /deux années différentes/.test(gm) && /deux années différentes/.test(gc));
+}
+
+console.log('\n═══ 14. Jonction de deux années : deux gardes de suite refusées ═══');
+/* (29/11/2026) Le contrôle « pas deux gardes de suite » ne lisait que l'onglet de l'année.
+   Chaque onglet commence un lundi : la veille du premier lundi (dernier dimanche de l'onglet
+   d'avant) et le lendemain du dernier dimanche (premier lundi de l'onglet d'après) lui
+   échappaient. Les mêmes situations au milieu d'une année servent de témoins. */
+{
+  const b0 = monde([2027, 2028]);
+  const DIM = b0.dates[2027][b0.dates[2027].length - 1], LUN = b0.dates[2028][0], SAM = b0.dates[2027][b0.dates[2027].length - 2];
+  const MAR = lendemain(LUN);
+  V('géométrie : l\'onglet 2027 finit le dimanche 02/01/2028, 2028 commence le lundi 03/01/2028',
+    DIM === '2028-01-02' && new Date(DIM + 'T12:00:00').getDay() === 0 && LUN === '2028-01-03' && SAM === '2028-01-01', [SAM, DIM, LUN]);
+  V('le monde a une colonne par jour, comme le vrai classeur (pas de colonne vide en trop)',
+    b0.cl.getSheetByName('GARDES_2027').getLastColumn() === b0.dates[2027].length + 1, b0.cl.getSheetByName('GARDES_2027').getLastColumn());
+  const don = (b, y, d, de, a) => essai(b, `applyModification({ type:'donGarde', year:${y}, date:${J(d)}, doctorId:${J(de)}, doctorId2:${J(a)} })`);
+  const CONSEC = /deux gardes consecutives sont impossibles/;
+  /* Mi-année : un dimanche et son lundi dans le même onglet. */
+  const mD = '2027-06-13', mL = '2027-06-14', mM = '2027-06-15';
+  const scene1 = (b, d, l, m) => { b.poser('ALPHA', d, 'G'); b.poser('BRAVO', l, 'G'); b.poser('BRAVO', m, 'RG'); };
+  const scene2 = (b, d, l, m) => { scene1(b, d, l, m); b.poser('ALPHA', l, 'RG'); };
+
+  { const b = monde([2027, 2028]); scene1(b, mD, mL, mM); const r = don(b, 2027, mL, 'BRAVO', 'ALPHA');
+    V('témoin 1 (mi-année) : de garde le dimanche, la garde du lundi est refusée', CONSEC.test(r.err || ''), r); }
+  { const b = monde([2027, 2028]); scene1(b, DIM, LUN, MAR); const avant = b.photo(); const r = don(b, 2028, LUN, 'BRAVO', 'ALPHA');
+    V('cas 1 (jonction) : de garde le dernier dimanche de 2027, la garde du lundi 03/01/2028 est refusée', CONSEC.test(r.err || '') && r.err.indexOf(DIM) > -1, r);
+    V('cas 1 : rien n\'a bougé, dans aucune des deux années', b.photo() === avant); }
+  { const b = monde([2027, 2028]); scene2(b, mD, mL, mM); const r = don(b, 2027, mL, 'BRAVO', 'ALPHA');
+    V('témoin 2 (mi-année) : même refus quand son repos du lundi est posé', CONSEC.test(r.err || '') && b.lire('ALPHA', mL) === 'RG', r); }
+  { const b = monde([2027, 2028]); scene2(b, DIM, LUN, MAR); const avant = b.photo(); const r = don(b, 2028, LUN, 'BRAVO', 'ALPHA');
+    V('cas 2 (jonction) : refusé aussi', CONSEC.test(r.err || ''), r);
+    V('cas 2 : son repos du lundi 03/01/2028 est intact après le refus (RG, pas G)', b.lire('ALPHA', LUN) === 'RG' && b.lire('BRAVO', LUN) === 'G' && b.lire('ALPHA', MAR) === '', [b.lire('ALPHA', LUN), b.lire('BRAVO', LUN)]);
+    V('cas 2 : aucune autre case n\'a bougé', b.photo() === avant); }
+  /* Cas 3 : garde samedi, repos dimanche, garde lundi (« garde-repos-garde ») — permis, décision du
+     responsable du 29/11/2026 : accepté des deux côtés, la jonction ne change rien. */
+  { const b = monde([2027, 2028]); b.poser('ALPHA', '2027-06-14', 'G'); b.poser('ALPHA', '2027-06-15', 'RG'); b.poser('BRAVO', '2027-06-12', 'G'); b.poser('BRAVO', '2027-06-13', 'RG');
+    const r = don(b, 2027, '2027-06-12', 'BRAVO', 'ALPHA');
+    V('témoin 3 (mi-année) : garde-repos-garde accepté', r.r === true && b.lire('ALPHA', '2027-06-12') === 'G' && b.lire('ALPHA', '2027-06-13') === 'RG' && b.lire('ALPHA', '2027-06-14') === 'G', r); }
+  { const b = monde([2027, 2028]); b.poser('ALPHA', LUN, 'G'); b.poser('ALPHA', MAR, 'RG'); b.poser('BRAVO', SAM, 'G'); b.poser('BRAVO', DIM, 'RG');
+    const r = don(b, 2027, SAM, 'BRAVO', 'ALPHA');
+    V('cas 3 (jonction) : garde-repos-garde accepté aussi (samedi 01/01, repos dimanche, garde lundi 03/01)', r.r === true && b.lire('ALPHA', SAM) === 'G' && b.lire('ALPHA', DIM) === 'RG' && b.lire('ALPHA', LUN) === 'G', r); }
+
+  /* Les autres chemins du même juge. */
+  { const b = monde([2027, 2028]); scene1(b, DIM, LUN, MAR); const avant = b.photo();
+    const c = creer(b, 'BRAVO', 'don', 2028, LUN, '', 'ALPHA');
+    V('entre MAR : le don proposé est refusé dès l\'envoi, aucune demande créée', CONSEC.test(c.err || '') && b.echanges().length === 0 && b.photo() === avant, c); }
+  { const b = monde([2027, 2028]); scene1(b, DIM, LUN, MAR); const avant = b.photo();
+    const o = essai(b, `deposerBourse(${user('BRAVO')}, { year:2028, date:${J(LUN)}, mode:'don', souhait:'' })`);
+    const p = o.r ? essai(b, `prendreBourse(${user('ALPHA')}, { id:${J(o.r.id)} })`) : o;
+    V('bourse : la garde du lundi en vitrine ne peut pas être prise par le MAR de garde le dimanche', !!o.r && CONSEC.test((p.err || (p.r && p.r.error) || '')) && b.lire('ALPHA', LUN) === '' && b.lire('BRAVO', LUN) === 'G', [o, p]);
+    V('bourse : planning intact', b.photo() === avant); }
+  { const b = monde([2027, 2028]); scene1(b, DIM, LUN, MAR); const avant = b.photo();
+    const k = essai(b, `appliquerGesteComite_({ type:'donGarde', year:2028, date:${J(LUN)}, doctorId:'BRAVO', doctorId2:'ALPHA', par:'comité' })`);
+    V('comité : le même don est refusé', CONSEC.test(k.err || '') && b.photo() === avant, k); }
+  { const b = monde([2027, 2028]); b.poser('ALPHA', DIM, 'G'); b.poser('ALPHA', '2028-01-20', 'G'); b.poser('ALPHA', '2028-01-21', 'RG'); b.poser('BRAVO', LUN, 'G'); b.poser('BRAVO', MAR, 'RG');
+    const avant = b.photo();
+    const k = essai(b, `applyModification({ type:'echangeGardeJours', year:2028, date:${J(LUN)}, doctorId:'BRAVO', date2:'2028-01-20', doctorId2:'ALPHA' })`);
+    V('échange de deux jours : recevoir le lundi 03/01 en étant de garde le dimanche est refusé', CONSEC.test(k.err || '') && b.photo() === avant, k); }
+  { const b = monde([2027, 2028]); b.poser('ALPHA', LUN, 'G'); b.poser('ALPHA', MAR, 'RG'); b.poser('BRAVO', MAR, 'G'); b.poser('BRAVO', lendemain(MAR), 'RG'); b.poser('BRAVO', DIM, 'G');
+    const avant = b.photo();
+    const k = essai(b, `applyModification({ type:'echangeGardeJours', year:2028, date:${J(LUN)}, doctorId:'ALPHA', date2:${J(MAR)}, doctorId2:'BRAVO' })`);
+    V('échange de deux gardes qui se suivent (lundi/mardi) : la veille du lundi est lue dans 2027', CONSEC.test(k.err || '') && k.err.indexOf(DIM) > -1 && b.photo() === avant, k); }
+  { const b = monde([2027, 2028]); b.poser('ALPHA', DIM, 'G'); const avant = b.photo();
+    const k = essai(b, `applyModification({ type:'gardeExceptionnelle', year:2028, date:${J(LUN)}, doctorId:'ALPHA', value:'G' })`);
+    V('garde exceptionnelle le lundi 03/01 pour le MAR de garde le dimanche : refusée', CONSEC.test(k.err || '') && b.photo() === avant, k); }
+  { const b = monde([2027, 2028]); b.poser('BRAVO', LUN, 'G'); b.poser('BRAVO', MAR, 'RG');
+    const r = don(b, 2028, LUN, 'BRAVO', 'ALPHA');
+    V('non-régression : un MAR libre le dimanche reçoit bien la garde du lundi 03/01 (et son repos)', r.r === true && b.lire('ALPHA', LUN) === 'G' && b.lire('ALPHA', MAR) === 'RG' && b.lire('BRAVO', LUN) === '' && b.lire('BRAVO', MAR) === '', r); }
+  { const b = monde([2028]); b.poser('BRAVO', LUN, 'G'); b.poser('BRAVO', MAR, 'RG');
+    const r = don(b, 2028, LUN, 'BRAVO', 'ALPHA');
+    V('onglet voisin absent (année archivée) : rien n\'est refusé, comme avant', r.r === true && b.lire('ALPHA', LUN) === 'G', r); }
+  { /* La jonction réelle d'aujourd'hui : 2026 (fermé aux MAR) et 2027. Lu, jamais écrit. */
+    const b = monde([2026, 2027], { sansLiens: [2026], aujourdhui: '2026-11-29' });
+    const d26 = b.dates[2026][b.dates[2026].length - 1], l27 = b.dates[2027][0];
+    b.poser('ALPHA', d26, 'G'); b.poser('BRAVO', l27, 'G'); b.poser('BRAVO', lendemain(l27), 'RG');
+    const avant = b.photo();
+    const r = don(b, 2027, l27, 'BRAVO', 'ALPHA');
+    V('jonction 2026/2027 : de garde le dimanche 03/01/2027 (onglet 2026), la garde du lundi 04/01/2027 est refusée', d26 === '2027-01-03' && l27 === '2027-01-04' && CONSEC.test(r.err || ''), [d26, l27, r]);
+    V('…et l\'onglet 2026 n\'est que lu : rien n\'y est écrit', b.photo() === avant); }
+
+  /* Le don du dernier dimanche : son repos tombe dans l'onglet suivant — refus, motif lisible
+     (décision du responsable du 29/11/2026). */
+  { const b = monde([2027, 2028]); b.poser('BRAVO', DIM, 'G'); b.poser('BRAVO', LUN, 'RG'); const avant = b.photo();
+    const r = don(b, 2027, DIM, 'BRAVO', 'ALPHA');
+    V('don de la garde du dernier dimanche : refusé, motif lisible', /dernier jour du planning 2027/.test(r.err || '') && /02\/01\/2028/.test(r.err || '') && /à faire à la main par le comité/.test(r.err || '') && !/introuvable/.test(r.err || ''), r);
+    V('…rien n\'a bougé (garde et repos du lundi restent au donneur)', b.photo() === avant && b.lire('BRAVO', DIM) === 'G' && b.lire('BRAVO', LUN) === 'RG'); }
+  { const b = monde([2027]); b.poser('BRAVO', DIM, 'G');
+    const r = don(b, 2027, DIM, 'BRAVO', 'ALPHA');
+    V('même refus lisible quand l\'année suivante n\'est pas encore générée', /dernier jour du planning 2027/.test(r.err || ''), r); }
+  { const b = monde([2027, 2028]); b.poser('BRAVO', DIM, 'G'); const avant = b.photo();
+    const c = creer(b, 'BRAVO', 'don', 2027, DIM, '', 'ALPHA');
+    V('entre MAR : le motif lisible arrive jusqu\'à l\'écran, aucune demande créée', /dernier jour du planning 2027/.test(c.err || '') && b.echanges().length === 0 && b.photo() === avant, c); }
+  { const b = monde([2027, 2028]); b.poser('ALPHA', DIM, 'G'); b.poser('BRAVO', '2027-12-16', 'G'); b.poser('BRAVO', '2027-12-17', 'RG');
+    const k = essai(b, `applyModification({ type:'echangeGardeJours', year:2027, date:${J(DIM)}, doctorId:'ALPHA', date2:'2027-12-16', doctorId2:'BRAVO' })`);
+    const g = essai(b, `applyModification({ type:'gardeExceptionnelle', year:2027, date:${J(DIM)}, doctorId:'CHARLI', value:'G' })`);
+    V('échange et garde exceptionnelle sur le dernier dimanche : même motif lisible', /dernier jour du planning 2027/.test(k.err || '') && /dernier jour du planning 2027/.test(g.err || ''), [k, g]); }
+
+  /* Contre-preuve : la version d'avant (sommet du 29/11/2026 avant ce correctif). */
+  let av = null;
+  try { av = require('child_process').execSync('git show fb17892:gas/gardes.gs', { cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+  if (!av) V('version d\'avant lisible dans l\'historique (clone complet requis)', false);
+  else {
+    const tmp = path.join(require('os').tmpdir(), 'gardes_avant_' + process.pid + '.gs');
+    fs.writeFileSync(tmp, av);
+    const juge = extraireFonction(tmp, 'applyModification');
+    fs.unlinkSync(tmp);
+    V('avant : aucune lecture de l\'onglet voisin', !/lireGardeAutour/.test(av));
+    { const b = monde([2027, 2028], { juge }); scene1(b, DIM, LUN, MAR); const r = don(b, 2028, LUN, 'BRAVO', 'ALPHA');
+      V('avant : le cas 1 était accepté (deux gardes de suite)', r.r === true && b.lire('ALPHA', DIM) === 'G' && b.lire('ALPHA', LUN) === 'G', r); }
+    { const b = monde([2027, 2028], { juge }); scene2(b, DIM, LUN, MAR); const r = don(b, 2028, LUN, 'BRAVO', 'ALPHA');
+      V('avant : le cas 2 était accepté et le repos du lundi écrasé par la garde', r.r === true && b.lire('ALPHA', LUN) === 'G', r); }
+    { const b = monde([2027, 2028], { juge }); scene1(b, mD, mL, mM); const r = don(b, 2027, mL, 'BRAVO', 'ALPHA');
+      V('avant : le témoin mi-année était déjà refusé', CONSEC.test(r.err || ''), r); }
+    { const b = monde([2027, 2028], { juge }); b.poser('BRAVO', DIM, 'G'); b.poser('BRAVO', LUN, 'RG'); const r = don(b, 2027, DIM, 'BRAVO', 'ALPHA');
+      V('avant : le don du dernier dimanche était refusé, mais par « Date … introuvable »', /introuvable dans GARDES_2027/.test(r.err || ''), r); }
+  }
 }
 
 console.log(`\n${ok} OK · ${ko} en échec`);
