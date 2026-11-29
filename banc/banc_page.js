@@ -235,7 +235,12 @@ async function page(transport) {
   V('…et retient les récups manquantes ET en trop', /const ec = utilisable \? recupsEcarts\(\) : \[\];/.test(c) && /récupération' \+ \(x\.d < -1 \? 's' : ''\) \+ ' en trop'/.test(c));
   V('elle se rafraîchit à l\'ouverture de l\'onglet', /loadStatuts[\s\S]{0,4000}renderRecupsStatuts\(\)/.test(c));
   V('…et au chargement du planning, pour la pastille',
-    /renderRecups\(\)[\s\S]{0,300}renderRecupsStatuts\(\)/.test(c));
+    /La pastille de l'onglet Statuts se met à jour ici aussi[\s\S]{0,300}renderRecupsStatuts\(\)/.test(c));
+  /* (29/11/2026) Le bloc des récupérations a quitté l'onglet Équité (redondant avec Contrôles et Statuts). */
+  V('l\'onglet Équité n\'affiche plus le bloc « Récupérations de samedi »', !/id="recupBanner"/.test(c) && !/function renderRecups\(\)/.test(c) && !/renderRecups\(\);/.test(c));
+  V('Statuts : le bandeau « à découvert » tient sur une ligne, la liste des jours se déplie, un lien mène à Contrôles',
+    /<details class="sa-alert"><summary><strong>⚠️ \$\{probs\.length\} jour/.test(c) && /showTab\('controles'\)">Voir dans Contrôles →<\/a><\/summary><div class="sa-alert-list">/.test(c) && !/<div class="sa-alert"><strong>/.test(c));
+  V('…le calcul des écarts reste, pour Statuts', /function recupsEcarts\(\)/.test(c) && /function renderRecupsStatuts\(\)/.test(c));
   V('le bouton présélectionne le MAR sans choisir la date',
     /function recupsPreparer[\s\S]{0,300}STAT\.marId = id/.test(c)
     && !/function recupsPreparer[\s\S]{0,300}STAT\.statut/.test(c));

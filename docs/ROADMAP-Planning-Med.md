@@ -666,7 +666,18 @@ les cases valant exactement `CL`.
   pour les MAR — état VOULU par le responsable (« ne pas polluer les MAR » : 14 mails en 3 jours
   d'après LOGS, la plupart annonçant au MAR son propre geste). Ne pas remettre les adresses, ne
   pas proposer de notification de publication sans demande.
-  Restent de la revue : redondances, vocabulaire.
+  Puis v2.17.0 (29/11) : redondances de la revue, décisions du responsable une par une.
+  FAIT : (1) « Mes gardes » ne montre plus que gardes et 18 h — vacances, TP, formation et
+  récups sont dans « Mon récapitulatif » ; (3) tuile Récupérations de Contrôles : deux lignes
+  nommées (MAR avec une récup à régler / récups posées un jour non vert), et le bloc des
+  récupérations quitte l'onglet Équité ; (5) Statuts : le bandeau « jours à découvert » tient
+  sur une ligne, liste dépliable, lien vers Contrôles ; (6) une demande de TP en attente n'est
+  plus répétée dans la liste de Contrôles (le point serveur `tpdem` reste, il cercle le jour
+  dans la frise de présence). Aucun changement serveur.
+  REFUSÉ, ne pas reproposer : retirer la liste déroulante des mois du planning (sert à sauter
+  à 6 mois) ; retirer la bande de présence d'un des deux onglets (voulue dans Planning ET
+  Contrôles). CLASSÉ : deux boutons Publier (même action, deux accès).
+  Restent de la revue : vocabulaire (dont « Affectations » / « Secteurs »).
   CHANTIER (demande du 28/11) : revue de fond, pas seulement visuelle — suivre tous les
   parcours de bout en bout (vacances, TP, bourse, placement et publication, récupérations,
   consultations, arrivée d'un MAR) et dire si chaque information est dans le bon onglet, si la

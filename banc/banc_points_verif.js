@@ -461,7 +461,12 @@ console.log('\n═══ RT · le routeur et l\'écran ═══');
   V('la frise Réa 1 porte les initiales', el.querySelector('.bx-rea .bx-frise b') && el.querySelector('.bx-rea .bx-frise b').textContent === 'RE');
   V('la jauge des congés montre le dépassement', el.querySelector('.bx-vac .bx-j em') && el.querySelector('.bx-vac .bx-j em').textContent === '+1');
   V('une famille sans point devient une tuile verte avec ce qui est en ordre', el.querySelector('.bx-ok') && /Chaque nuit à venir a un G et un G2/.test(el.textContent));
-  V('la liste : un point par ligne, rangée par mois', el.querySelectorAll('.bx-l').length === 5 && /Mars/.test(el.textContent) && /Sur l'année/.test(el.textContent));
+  V('la liste : un point par ligne, rangée par mois', el.querySelectorAll('.bx-l').length === 4 && /Mars/.test(el.textContent) && /Sur l'année/.test(el.textContent));
+  /* (29/11/2026) redondances retirées de l'onglet Contrôles */
+  V('la demande de temps partiel en attente n\'est plus répétée dans la liste (elle est dans la tuile)', ![...el.querySelectorAll('.bx-l')].some(l => /Demande de temps partiel en attente/.test(l.textContent)));
+  V('…mais le point du serveur sert toujours à la frise de présence', /x\.code === 'tpdem'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'admin.html'), 'utf8').split('function _presModele')[1].slice(0, 2500)));
+  { const r2 = el.querySelector('.bx-rec .bx-rec2');
+    V('tuile Récupérations : deux lignes nommées, qui ne mélangent plus « à régler » et « jour non vert »', !!r2 && /0\s*MAR avec une récup à régler/.test(r2.textContent) && /1\s*récup posée un jour non vert/.test(r2.textContent), r2 && r2.textContent); }
   V('aucune erreur de script', !erreurs.length, erreurs);
   /* (18/11/2026) la tuile Présence et son panneau */
   const tuile = el.querySelector('.bx-pres');
@@ -482,7 +487,7 @@ console.log('\n═══ RT · le routeur et l\'écran ═══');
   V('Échap ferme le panneau', !fond.classList.contains('on'));
   V('aucune erreur de script (tuile et panneau)', !erreurs.length, erreurs);
   w.eval("ctlFam('tp')");
-  V('filtrer une famille : la liste ne garde qu\'elle', D.querySelectorAll('#ctlContenu .bx-l').length === 2);
+  V('filtrer une famille : la liste ne garde qu\'elle (sans la demande en attente)', D.querySelectorAll('#ctlContenu .bx-l').length === 1);
   w.eval("ctlFam(null)");
   const cb = [...D.querySelectorAll('#ctlContenu .bx-l input[type=checkbox]')].find(x => /tendu\|ZORRO/.test(x.getAttribute('onchange')));
   cb.checked = true; cb.dispatchEvent(new w.Event('change'));

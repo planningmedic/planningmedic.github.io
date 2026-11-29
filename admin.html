@@ -346,17 +346,6 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
    n'existaient plus dans la page et la fonction n'etait plus appelee. */
 .gwarn { border:1px solid #fcd9b6; background:#fff8f1; border-radius:11px; padding:11px 13px; font-size:12.5px; line-height:1.55; color:#7c3a06; margin:8px 0 4px; display:flex; gap:9px; }
 .gwarn b { font-weight:800; color:#9a3412; }
-.rec { border:1px solid var(--line); border-radius:11px; padding:10px 14px; background:var(--white); display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
-.rec-t { font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-4); }
-.rec-ok { font-size:12.5px; color:#166534; font-weight:600; }
-.rec-ko { font-size:12.5px; color:#9a3412; font-weight:700; }
-.rec-why { font-size:11.5px; color:var(--ink-3); width:100%; line-height:1.5; }
-.rec-list { width:100%; display:flex; flex-direction:column; gap:5px; margin-top:4px; }
-.rec-item { display:flex; align-items:center; gap:10px; font-size:12.5px; padding:7px 10px; border:1px solid #fcd9b6; background:#fff8f1; border-radius:9px; cursor:pointer; }
-.rec-item .nm { font-weight:800; min-width:82px; }
-.rec-item .nb { font-family:var(--mono); font-size:11.5px; color:var(--ink-3); }
-.rec-item .df { margin-left:auto; font-weight:800; color:#9a3412; }
-.rec-item .go { font-size:11px; color:var(--blue); font-weight:700; }
 .tension { background:var(--white); border-bottom:1px solid var(--line); margin:0 -32px 20px; padding:9px 20px 11px; }
 .tension-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:7px; }
 .tension-title { font-size:10px; font-weight:700; color:var(--ink-4); text-transform:uppercase; letter-spacing:.06em; }
@@ -1093,6 +1082,8 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 .bx-h18 { background:var(--h18-s); border-color:#F9DBAF; } .bx-h18 .bx-nb { background:var(--h18); color:#fff; }
 .bx-rec { background:var(--rec-s); border-color:#99F6E0; } .bx-rec .bx-nb { background:var(--rec); color:#fff; }
 .bx-ok { background:var(--ok-s); border-color:#ABEFC6; } .bx-ok .bx-nb { background:var(--ok); color:#fff; }
+.bx-rec2 { display:grid; gap:4px; margin:14px 0 0; padding:9px 11px; background:rgba(255,255,255,.7); border-radius:9px; font-size:12.5px; color:var(--ink2); }
+.bx-rec2 b { display:inline-block; min-width:22px; font-size:14px; font-weight:800; color:var(--ink); }
 .bx-pts { list-style:none; padding:0; margin:16px 0 0; display:grid; gap:9px; }
 .bx-pts li { display:grid; grid-template-columns:46px 1fr; gap:10px; font-size:12.5px; line-height:1.35; color:var(--ink2); }
 .bx-pts li b { color:var(--ink); font-weight:700; }
@@ -1797,9 +1788,8 @@ if (sessionStorage.getItem('adminCode')) {
       </div>
     </div>
 
-    <!-- Recups de samedi : au-dessus du cadre, hors du selecteur Initiale/Instantane.
-         Calcule depuis DATA (planning publie, deja en memoire) : aucun appel serveur. -->
-    <div id="recupBanner" style="display:none"></div>
+    <!-- (29/11/2026) Le bloc « Récupérations de samedi » a quitté cet onglet : ce n'est pas de
+         l'équité, et il est déjà dans Contrôles et dans Statuts (décision du responsable). -->
 
     <div class="card" id="statsCard" style="display:none">
       <div class="card-header">
@@ -1883,6 +1873,11 @@ if (sessionStorage.getItem('adminCode')) {
   /* vue année (grille type GSheet) */
   .sa-hint{font-size:12px;color:var(--ink-4,#94A3B8);margin-bottom:8px}
   .sa-alert{background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#991B1B}
+  .sa-alert summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sa-alert summary::-webkit-details-marker{display:none}
+  .sa-alert-det{font-weight:700;text-decoration:underline}
+  .sa-alert[open] .sa-alert-det{opacity:.55}
+  .sa-alert-lien{margin-left:auto;font-weight:700;color:#991B1B}
   .sa-alert-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
   .sa-alert-day{background:#fff;border:1px solid #FCA5A5;border-radius:7px;padding:2px 7px;font-weight:700;font-size:11px;white-space:nowrap}
   .sa-ok{background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:12px;color:#166534;font-weight:600}
@@ -3700,7 +3695,9 @@ function renderStatAnnee(ro){
       }).join('')}</tr>`;
   const probs=Object.keys(issues).sort();
   const banner = probs.length
-    ? `<div class="sa-alert"><strong>⚠️ ${probs.length} jour(s) à découvert</strong> — poste obligatoire manquant (G et G2 chaque jour ; 18 en jour ouvré) :<div class="sa-alert-list">${probs.map(d=>`<span class="sa-alert-day">${d.slice(8)}/${d.slice(5,7)} · ${issues[d].join(',')}</span>`).join('')}</div></div>`
+    /* (29/11/2026) Le bandeau tient sur une ligne : la liste des jours est déjà dans Contrôles
+       (familles Gardes et 18 h). Elle reste à un clic ici, pour celui qui corrige sur place. */
+    ? `<details class="sa-alert"><summary><strong>⚠️ ${probs.length} jour${probs.length>1?'s':''} à découvert</strong> sur cette période (G, G2 ou 18 h manquant) <span class="sa-alert-det">Détail</span><a class="sa-alert-lien" href="#" onclick="event.preventDefault();event.stopPropagation();showTab('controles')">Voir dans Contrôles →</a></summary><div class="sa-alert-list">${probs.map(d=>`<span class="sa-alert-day">${d.slice(8)}/${d.slice(5,7)} · ${issues[d].join(',')}</span>`).join('')}</div></details>`
     : `<div class="sa-ok">✅ Couverture complète — un G et un G2 chaque jour, un 18 chaque jour ouvré.</div>`;
   return `${banner}<div class="sa-hint">Tap une case → édition de ce MAR · tap un nom → vue MAR</div>
     <div class="sa-wrap"><table class="sa-table"><thead>${band}${drow}</thead><tbody>${body}${presentRow}</tbody></table></div>`;
@@ -6424,31 +6421,8 @@ function recupsEcarts(){
   return out;
 }
 
-function renderRecups(){
-  const el = document.getElementById('recupBanner'); if (!el) return;
-  if (!ANNEE_STATS_FIABLES || Number(ADMIN_YEAR) < Number(ANNEE_STATS_FIABLES) || !DATA) {
-    el.style.display = 'none'; el.innerHTML = ''; return;   // annee non generee par l'algo
-  }
-  const ec = recupsEcarts();
-  const nMar = (marsData || []).filter(m => m.actif).length;
-  let h = '<div class="rec"><span class="rec-t">Récupérations de samedi</span>';
-  if (!ec.length) {
-    h += '<span class="rec-ok">✓ ' + nMar + ' MAR — chaque samedi tenu a sa récup.</span>';
-  } else {
-    h += '<span class="rec-ko">' + ec.length + ' geste' + (ec.length > 1 ? 's' : '') + ' en attente</span>'
-      + '<div class="rec-why">Chaque samedi tenu doit avoir sa récup, et chaque récup un samedi tenu. '
-      + 'Un écart signale un geste à finir, pas une erreur — il disparaît dès que le R est posé ou retiré.</div>'
-      + '<div class="rec-list">'
-      + ec.map(x => '<div class="rec-item" onclick="recupsVersStatuts(&quot;' + x.id + '&quot;)">'
-          + '<span class="nm">' + x.id + '</span>'
-          + '<span class="nb">' + x.sam + ' samedi' + (x.sam > 1 ? 's' : '') + ' · ' + x.r + ' récup' + (x.r > 1 ? 's' : '') + '</span>'
-          + '<span class="df">' + (x.d > 0 ? x.d + ' manquante' + (x.d > 1 ? 's' : '') : (-x.d) + ' de trop') + '</span>'
-          + '<span class="go">Statuts →</span></div>').join('')
-      + '</div>';
-  }
-  el.innerHTML = h + '</div>';
-  el.style.display = 'block';
-}
+/* (29/11/2026) renderRecups (bloc « Récupérations de samedi » de l'onglet Équité) retiré :
+   les écarts se lisent dans Contrôles et se règlent dans Statuts (recupsEcarts ci-dessus sert aux deux). */
 
 /* ══ (17/11/2026) ONGLET CONTRÔLES — tableau de bord des soucis du planning ══════
    Design validé par le responsable le 17/11/2026 (grille de tuiles, un dessin par
@@ -6574,7 +6548,12 @@ function renderControles(){
     const ls = it.filter(x => x.fam === k && !CTL.prevenus[x.cle]).sort((a, b) => (a.niv === 'info') - (b.niv === 'info') || String(a.date || '').localeCompare(String(b.date || '')));
     if (!par(k).length) { h += _ctlTuileVerte(k); return; }
     const cls = { h18: 'bx-h18', recups: 'bx-rec', gardes: 'bx-gar' }[k];
-    h += '<section class="bx-t ' + cls + '" tabindex="0" onclick="ctlFam(\'' + k + '\')"><div class="bx-hd"><span class="bx-nom">' + CTL_FAM[k][0] + '</span><span class="bx-nb">' + par(k).length + '</span></div><ul class="bx-pts">'
+    /* (29/11/2026) Récupérations : le total mêlait deux choses sous un seul mot — les MAR dont le
+       compte de récups ne suit plus les samedis tenus (ce que Statuts appelle « à régler »), et
+       les récups posées un jour non vert. Deux lignes nommées : le chiffre se recoupe avec Statuts. */
+    const sousRec = k !== 'recups' ? '' : (function(){ const a = par(k).filter(x => x.code === 'recart').length, b = par(k).filter(x => x.code === 'rtendu').length;
+      return '<div class="bx-rec2"><span><b>' + a + '</b> MAR avec une récup à régler</span><span><b>' + b + '</b> récup' + (b > 1 ? 's posées' : ' posée') + ' un jour non vert</span></div>'; })();
+    h += '<section class="bx-t ' + cls + '" tabindex="0" onclick="ctlFam(\'' + k + '\')"><div class="bx-hd"><span class="bx-nom">' + CTL_FAM[k][0] + '</span><span class="bx-nb">' + par(k).length + '</span></div>' + sousRec + '<ul class="bx-pts">'
       + ls.slice(0, 4).map(x => '<li' + (x.niv === 'info' ? ' class="info"' : '') + '><span class="d">' + (x.date ? _ctlJour(x.date) : CTL.an) + '</span><span><b>' + _escHtml(x.init) + '</b> ' + _escHtml(x.texte) + '</span></li>').join('')
       + (ls.length > 4 ? '<li><span></span><span>et ' + (ls.length - 4) + ' autre' + (ls.length - 4 > 1 ? 's' : '') + '…</span></li>' : '') + '</ul></section>';
   });
@@ -6588,10 +6567,13 @@ function renderControles(){
   h += '</div>';
 
   /* La liste : tout, rangé par mois, filtrable par famille */
-  const liste = it.filter(x => !CTL.fam || x.fam === CTL.fam).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  /* (29/11/2026) Une demande de temps partiel en attente n'est plus répétée dans la liste : elle
+     est dans la tuile Temps partiel, qui a le bouton Valider. Le point du serveur reste (il
+     cercle le jour dans la frise de présence). */
+  const liste = it.filter(x => x.code !== 'tpdem' && (!CTL.fam || x.fam === CTL.fam)).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   h += '<div class="bx-liste" id="ctlListe"><div class="bx-liste-hd"><h3>' + (CTL.fam ? CTL_FAM[CTL.fam][0] : 'Tous les points') + '</h3>'
     + '<button class="bx-f' + (!CTL.fam ? ' on' : '') + '" onclick="ctlFam(null)">Tout</button>'
-    + CTL_ORDRE.filter(k => it.some(x => x.fam === k)).map(k => '<button class="bx-f' + (CTL.fam === k ? ' on' : '') + '" onclick="ctlFam(\'' + k + '\')"><i style="background:' + CTL_FAM[k][1] + '"></i>' + CTL_FAM[k][0] + '</button>').join('') + '</div>';
+    + CTL_ORDRE.filter(k => it.some(x => x.fam === k && x.code !== 'tpdem')).map(k => '<button class="bx-f' + (CTL.fam === k ? ' on' : '') + '" onclick="ctlFam(\'' + k + '\')"><i style="background:' + CTL_FAM[k][1] + '"></i>' + CTL_FAM[k][0] + '</button>').join('') + '</div>';
   if (!liste.length) h += '<div class="bx-vide">Rien à signaler ici.</div>';
   h += '<div class="bx-col2">';
   const groupes = {}, ordreG = [];
@@ -6824,7 +6806,6 @@ function renderStats(stats){
 (function(){ const cont=document.getElementById('statsCards'); const grid=cont.querySelector('.eqv-grid'); EQ_LIST = list; const gh=renderEquiteCards(list, { moiNom: null, ouverts: EQ_OUVERTS, sombre: false, neutre: '#EEF1F5', axes: AX_EQUITE }); if(!(grid && morphGrid(grid, gh))) cont.innerHTML = gh; })();
   // Certificat : uniquement sur la répartition initiale. En « Instantané » (échanges/dons
   // inclus), l'équité peut être volontairement rompue — pas de verdict qui prêterait à confusion.
-  try { renderRecups(); } catch(e) { console.error('Ligne récups ignorée :', e); }
   /* (23/08/2026) La pastille de l'onglet Statuts se met à jour ici aussi :
      elle doit être visible depuis n'importe quelle page, pas seulement une
      fois l'onglet ouvert. */

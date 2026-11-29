@@ -4,7 +4,7 @@
    Règles vérifiées ici :
    - la vue Année est la vue par défaut, à chaque ouverture ;
    - elle s'ouvre centrée sur le mois en cours ;
-   - G, G2, 18 h, vacances, TP gardent les couleurs de la liste ;
+   - G, G2, 18 h gardent les couleurs de la liste (29/11/2026 : vacances et TP ne sont plus montrés ici) ;
    - les jours passés sont pâlis, aujourd'hui est entouré ;
    - les totaux d'une année sont ceux de SON planning (comme les statistiques),
      même quand ses premiers jours de janvier viennent du planning d'avant ;
@@ -115,8 +115,11 @@ function planning(statuts, feries) {
   V('G → case Réa', cas(`${MOI}-01`).classList.contains('g'));
   V('G2 → case Mater/Bloc', cas(`${MOI}-03`).classList.contains('g2'));
   V('18 → case 18 h', cas(`${MOI}-05`).classList.contains('h18'));
-  V('V → vacances (couleur de « Mes congés »)', cas(`${MOI}-08`).classList.contains('cat-vac'));
-  V('TP → temps partiel', cas(`${MOI}-09`).classList.contains('cat-tp'));
+  /* (29/11/2026) Décision du responsable : « Mes gardes » ne montre plus que les gardes et les
+     18 h. Vacances, TP, formation et récupérations se lisent dans « Mon récapitulatif ». */
+  V('V → case neutre (les vacances ne sont plus colorées ici)', !/cat-|\brv\b/.test(cas(`${MOI}-08`).className) && !cas(`${MOI}-08`).querySelector('small'), cas(`${MOI}-08`).className);
+  V('TP → case neutre', !/cat-|\brtp\b/.test(cas(`${MOI}-09`).className) && !cas(`${MOI}-09`).querySelector('small'), cas(`${MOI}-09`).className);
+  V('la légende ne propose plus Vacances, TP ni Form.', !/Vacances|TP|Form\./.test($('.mga-leg').textContent) && /Réa/.test($('.mga-leg').textContent) && /18 h/.test($('.mga-leg').textContent), $('.mga-leg').textContent);
   V('RG → case neutre (pas une garde)', !/\b(g|g2|h18)\b/.test(cas(`${MOI}-02`).className), cas(`${MOI}-02`).className);
   V("aujourd'hui est entouré", cas(AUJ_ISO).classList.contains('auj'));
   if (AUJ_ISO > `${AN}-01-10`) V('une garde passée est pâlie', cas(`${AN}-01-10`).classList.contains('passe') && cas(`${AN}-01-10`).classList.contains('g'));

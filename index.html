@@ -1204,7 +1204,7 @@ html[data-theme="dark"] #tilesView .racc.rouge { background:#CE1126; border-colo
       </div>
       <div id="mgaBarre">
         <div class="mga-ans" id="mgaAns" role="group" aria-label="Choisir une année"></div>
-        <div class="mga-leg"><span><i style="background:var(--me)"></i>Réa</span><span><i style="background:var(--rose)"></i>Mater/Bloc</span><span><i style="background:var(--h18)"></i>18 h</span><span><i style="background:var(--cat-vac-bg);box-shadow:inset 0 0 0 1px var(--cat-vac-fg)"></i>Vacances</span><span><i style="background:var(--cat-tp-bg);box-shadow:inset 0 0 0 1px var(--cat-tp-fg)"></i>TP</span><span><i style="background:var(--cat-form-bg);box-shadow:inset 0 0 0 1px var(--cat-form-fg)"></i>Form.</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--red)"></i>Férié</span></div>
+        <div class="mga-leg"><span><i style="background:var(--me)"></i>Réa</span><span><i style="background:var(--rose)"></i>Mater/Bloc</span><span><i style="background:var(--h18)"></i>18 h</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--red)"></i>Férié</span></div>
       </div>
     </div>
     <div id="mgVueAnnee"></div>
@@ -2214,7 +2214,6 @@ let MGA_ACTIF = null;      // année active
 let ANNEES_DISPO = null;   // toutes les années consultables, archives comprises (clé `annees`)
 let ANNEES_CLOSES = [];    // (27/11/2026) parmi elles, les années clôturées (récapitulatif : consultables, sans PDF)
 const MGA_MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
-const MGA_CAT_LAB = { vac:'vac.', form:'form.', tp:'TP', recup:'récup', cl:'CL' };
 
 function _mgVueAppliquer(){
   const an = MG_VUE==='annee';
@@ -2357,7 +2356,10 @@ function _mgaMois(y, m, S, today){
     if(st==='G'){ cls+=' g'; lab='Réa'; nb++; }
     else if(st==='G2'){ cls+=' g2'; lab='Mater'; nb++; }
     else if(st==='18'){ cls+=' h18'; lab='18 h'; }
-    else { const c = CONGE_CODE_TO_CAT[st]; if(c){ cls+=' '+CAT_META[c].cls; lab=MGA_CAT_LAB[c]; } }
+    /* (29/11/2026) « Mes gardes » ne montre plus que les gardes et les 18 h (décision du
+       responsable) : vacances, temps partiel, formation et récupérations se lisent dans
+       « Mon récapitulatif », qui a aussi les quotas. Deux calendriers presque identiques
+       ne servaient à rien. */
     if(wd>=5 && !lab) cls += ' we';
     if(S['jf:'+iso]) cls += ' jf';
     if(iso < today) cls += ' passe';
