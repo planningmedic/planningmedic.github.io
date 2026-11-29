@@ -145,6 +145,31 @@ const dodo = ms => new Promise(r => setTimeout(r, ms));
     V('l\'offre conclue d\'un autre n\'apparaît pas', !/B6/.test(h));
   }
 
+  console.log('\n═══ 2 bis. « Conclues » : une ligne par garde, dans le bon sens (29/11/2026) ═══');
+  /* DÉFAUT VU en rejouant la bourse au clic : le donneur lisait sa garde deux fois — « Prise par
+     MAR02 » (identifiant brut) et « Reprise à » son propre nom. Le classeur garde deux lignes
+     (l'offre et le don) ; le donneur est l'auteur des deux. */
+  {
+    const faites = [
+      O({ id:'B30', type:'bourse', date:'2027-03-16', demandeur:'ALPHA', mode:'don', etat:'acceptee', info:'Prise par BRAVO', reponduLe:'2026-11-25T10:00:00.000Z' }),
+      O({ id:'D31', type:'don', date:'2027-03-16', demandeur:'ALPHA', receveur:'BRAVO', etat:'acceptee', offre:'B30', reponduLe:'2026-11-25T10:00:00.000Z' }),
+      O({ id:'D33', type:'don', date:'2027-03-17', demandeur:'CHARLI', receveur:'ALPHA', etat:'acceptee', offre:'B32', reponduLe:'2026-11-25T11:00:00.000Z' }),
+      O({ id:'B34', type:'bourse', date:'2027-03-18', demandeur:'ALPHA', mode:'echange', etat:'acceptee', info:'Échangée avec CHARLI', reponduLe:'2026-11-25T12:00:00.000Z' }),
+      O({ id:'E35', type:'echange', date:'2027-03-19', date2:'2027-03-18', demandeur:'CHARLI', receveur:'ALPHA', etat:'acceptee', offre:'B34', reponduLe:'2026-11-25T12:00:00.000Z' }),
+    ];
+    const kv = Object.assign(await kvBourse(), { echanges: JSON.stringify({ success:true, echanges: faites }) });
+    const { w, erreurs } = await monterPage(kv, c => login(c) || { success:true });
+    const d = w.document;
+    w.location.hash = '#echanges'; w.route(); await dodo(400);
+    const zone = d.querySelector('#echList .ech-faites'), t = zone ? zone.textContent.replace(/\s+/g, ' ') : '';
+    V('trois gardes conclues, trois lignes (plus cinq)', zone && /Conclues\s*3/.test(t) && zone.querySelectorAll('.ech-card').length === 3, t.slice(0, 300));
+    V('ma garde donnée : « Prise par le Dr Bravo », une seule fois', (t.match(/Prise par le Dr Bravo/g) || []).length === 1 && !/Prise par BRAVO/.test(t), t.slice(0, 300));
+    V('je ne lis jamais « Reprise à » mon propre nom', !/Reprise à Dr Alpha/.test(t), t.slice(0, 300));
+    V('la garde que j\'ai prise : « Reprise à Dr Charli »', /Reprise à Dr Charli/.test(t));
+    V('ma garde échangée : « Échangée avec le Dr Charli », une seule ligne', (t.match(/chang[ée]e? avec/g) || []).length === 1 && /Échangée avec le Dr Charli/.test(t), t.slice(0, 400));
+    V('aucune erreur de page', erreurs.length === 0, erreurs.slice(0, 2));
+  }
+
   console.log('\n═══ 3. Prendre : la question dans la feuille, puis la confirmation ═══');
   {
     const appels = [];

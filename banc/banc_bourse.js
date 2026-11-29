@@ -110,6 +110,12 @@ console.log('\n═══ 1. Déposer : une offre sans destinataire, annoncée à
   V('ce que le donneur accepte et sa préférence sont gardés', l && l[COL.MODE] === 'deux' && l[COL.SOUHAIT] === 'un jour de semaine', l);
   V('la garde n\'a pas bougé', b.lire('ALPHA', j) === 'G');
   V('la notification part à TOUS (sans cible)', b.notifs.length === 1 && !b.notifs[0].cible && /propose sa garde/.test(b.notifs[0].corps), b.notifs);
+  /* (29/11/2026) La ligne et le jour de la semaine : plus besoin d'ouvrir la bourse pour savoir
+     si c'est un samedi, en Réa ou en Mater/Bloc. */
+  V('…elle dit la ligne et le jour de la semaine : « sa garde de Réa du mardi 2 mars »',
+    /propose sa garde de Réa du (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) \d{1,2} [a-zéû]+ \(/.test(b.notifs[0].corps) && !/\d{2}\/\d{2}\/\d{4}/.test(b.notifs[0].corps), b.notifs[0].corps);
+  { const b2 = monde(2027), j2 = b2.dates[9]; b2.poser('ALPHA', j2, 'G2'); b2.poser('ALPHA', b2.dates[10], 'RG'); deposer(b2, 'ALPHA', j2, 'don', '');
+    V('…une garde G2 est annoncée « sa garde Mater/Bloc »', b2.notifs.length === 1 && /propose sa garde Mater\/Bloc du [a-z]+ \d{1,2} [a-zéû]+ \(don\)\.$/.test(b2.notifs[0].corps), b2.notifs); }
   V('la clé `echanges` est poussée', b.kv.some(c => c.indexOf('echanges') > -1));
   V('déposer deux fois la même garde est refusé', /déjà en vitrine/.test(essai(b, `deposerBourse(${U('ALPHA')}, { year:2027, date:${JSON.stringify(j)}, mode:'don' })`).err || ''));
   V('déposer un jour sans garde ni 18 h est refusé', /ni garde ni 18 h/.test(essai(b, `deposerBourse(${U('BRAVO')}, { year:2027, date:${JSON.stringify(j)}, mode:'don' })`).err || ''));
@@ -375,7 +381,7 @@ console.log('\n═══ 11. Offre RÉSERVÉE à un collègue : lui seul la pren
   const r = run(b, `deposerBourse(${U('ALPHA')}, { year:2027, date:${JSON.stringify(j)}, mode:'deux', reserve:'BRAVO' })`);
   const l = ligneDe(b, r.id);
   V('l\'offre est déposée, le collègue visé dans RECEVEUR', l && l[COL.TYPE] === 'bourse' && l[COL.RECEVEUR] === 'BRAVO' && l[COL.ETAT] === 'attente' && r.reserve === 'BRAVO', l);
-  V('seul BRAVO est prévenu (pas de notification à tous)', b.notifs.length === 1 && b.notifs[0].cible && b.notifs[0].cible.id === 'BRAVO' && /vous réserve sa garde/.test(b.notifs[0].corps), b.notifs);
+  V('seul BRAVO est prévenu (pas de notification à tous)', b.notifs.length === 1 && b.notifs[0].cible && b.notifs[0].cible.id === 'BRAVO' && /vous réserve sa garde de Réa du [a-z]+ \d{1,2} [a-zéû]+ \(/.test(b.notifs[0].corps), b.notifs);
   V('se réserver sa propre offre est refusé', /propre offre/.test(essai(b, `deposerBourse(${U('ALPHA')}, { year:2027, date:${JSON.stringify(b.dates[20])}, mode:'don', reserve:'ALPHA' })`).err || ''));
   b.poser('ALPHA', b.dates[20], 'G');
   V('réserver à un inconnu du planning est refusé', /Collègue inconnu/.test(essai(b, `deposerBourse(${U('ALPHA')}, { year:2027, date:${JSON.stringify(b.dates[20])}, mode:'don', reserve:'ZOULOU' })`).err || ''));

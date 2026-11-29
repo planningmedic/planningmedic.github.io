@@ -688,6 +688,17 @@ les cases valant exactement `CL`.
   Banc : section VOC de banc_docs.js, qui refuse le retour des anciennes écritures.
   CLASSÉ : « staff » (deux réunions de staff) et « portail » / « accueil » (le site / sa première
   page). Non touché : les textes du générateur et les noms d'actions du serveur.
+  Puis v2.17.2 (29/11) : les quatre parcours restants rejoués (document du projet Claude
+  `claude/parcours-complementaires-2026-11-29.md`) et trois défauts de la bourse corrigés.
+  (a) « Conclues » : celui qui a déposé l'offre ne voit plus que sa ligne d'offre — le don né de
+  sa garde la comptait deux fois, avec « Reprise à » son propre nom. (b) « Prise par BRAVO »
+  s'affiche « Prise par le Dr Bravo » (le classeur garde l'identifiant). (c) La notification du
+  dépôt dit la ligne et le jour : « sa garde de Réa du mardi 2 mars » (echanges.gs 2026-11-29.1).
+  CLASSÉ par le responsable : jour de TP refusé affiché comme un jour fermé (aucun intérêt à
+  dire « refusé par le comité »). LAISSÉ TEL QUEL par le responsable (29/11) : un placement non
+  publié n'est visible que sur l'appareil qui l'a fait ; un autre appareil voit « À jour ✓ » et
+  peut le publier sans l'avoir vu — rare. Ne pas reproposer sans demande. Piste notée : les
+  placements enregistrés arrivent déjà à l'ouverture de la page du comité, sans appel de plus.
   LA REVUE DE FOND DU 28/11 EST TERMINÉE côté constats ; restent des parcours non joués (patient
   lib, refus d'un TP vu par le MAR, clics dans l'admin, écran de la bourse) et une déconnexion
   dans l'admin (accord donné, non fait).

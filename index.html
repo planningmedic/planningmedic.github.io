@@ -4052,11 +4052,16 @@ function _bxParMois(liste, f){
   });
   return h;
 }
+/* (29/11/2026) Le serveur note « Prise par BRAVO » : à l'écran, « Prise par le Dr Bravo ». */
+function _bxInfoLisible(info){
+  const m = /^(Prise par|Échangée avec) (\S+)$/.exec(String(info || ''));
+  return m ? m[1] + ' le ' + _echDrLisible(m[2]) : String(info || '');
+}
 function _bxConclue(e){
   /* Mon offre partie, ou une offre que j'ai reprise (don pris ou échange choisi). */
   const kind = e.type==='don18' || e.type==='echange18' || e.type==='bourse18' ? '18' : 'G';
   let ligne;
-  if (_bxEst(e)) ligne = esc(e.info || 'Conclue');
+  if (_bxEst(e)) ligne = esc(_bxInfoLisible(e.info) || 'Conclue');
   else if (e.type==='echange' || e.type==='echange18') ligne = e.demandeur===MY_ID ? 'Échange avec <strong>' + esc(_echDrLisible(e.receveur)) + '</strong>' : 'Échange avec <strong>' + esc(_echDrLisible(e.demandeur)) + '</strong>';
   else ligne = 'Reprise à <strong>' + esc(_echDrLisible(e.demandeur)) + '</strong>';
   return '<div class="ech-card fige">' + _bxLigne(e.date, kind, ligne, '<span class="ech-etat acceptee">Conclue</span>')
@@ -4072,7 +4077,10 @@ function renderBourse(){
   const offres = visibles.filter(function(e){ return !e.receveur; });
   const miennes = tout.filter(function(e){ return _bxEst(e) && e.etat==='attente' && e.demandeur===MY_ID; });
   const conclues = tout.filter(function(e){ return e.etat==='acceptee' && (
-    (_bxEst(e) && e.demandeur===MY_ID) || (!_bxEst(e) && e.offre && (e.receveur===MY_ID || e.demandeur===MY_ID) && !(e.type.indexOf('echange')===0 && e.receveur===MY_ID))); });
+    /* (29/11/2026) Celui qui a déposé l'offre ne voit QUE sa ligne d'offre. Le don né de sa
+       garde le comptait une seconde fois, avec « Reprise à » son propre nom (défaut vu en
+       rejouant la bourse au clic). Le don se montre au preneur, l'échange à celui qui l'a proposé. */
+    (_bxEst(e) && e.demandeur===MY_ID) || (!_bxEst(e) && e.offre && (e.type.indexOf('echange')===0 ? e.demandeur===MY_ID : e.receveur===MY_ID))); });
   /* Demandes ciblées encore reçues (inversion garde ↔ 18 h, seule exception gardée) : même carte qu'avant. */
   const ciblees = tout.filter(function(e){ return !_bxEst(e) && !e.offre && e.etat==='attente' && (e.receveur===MY_ID || e.demandeur===MY_ID); });
   cnt.textContent = (offres.length + pourMoi.length) ? String(offres.length + pourMoi.length) : '';
