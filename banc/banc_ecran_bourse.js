@@ -142,6 +142,11 @@ const dodo = ms => new Promise(r => setTimeout(r, ms));
     const carteB2 = h.slice(h.lastIndexOf('<div class="ech-card">', h.indexOf("bxPrendre('B2'")), h.indexOf("bxPrendre('B2'"));
     V('mon statut du jour est dit sur la carte (en vacances le 10/03)', /Vous êtes noté en vacances ce jour/.test(carteB2), carteB2.slice(0, 600));
     V('« Mes offres » : mon offre, l\'échange reçu et « Choisir cet échange »', iM > -1 && /repondreEch\('E5','accepter'/.test(h.slice(iM)) && /Choisir cet échange/.test(h.slice(iM)) && /bxRetirer\('B4'/.test(h.slice(iM)));
+    /* (29/11/2026) La proposition est rangée sous le mois de l'OFFRE : sa pastille ne dit que « ven 12 ». La phrase dit la date entière. */
+    V('…la proposition reçue dit sa date en toutes lettres : « vous donne sa garde du vendredi 12 mars »', /vous donne sa garde du vendredi 12 mars(?! 2027)/.test(h.slice(iM)), (h.slice(iM).match(/vous donne[^<]{0,60}/) || [])[0]);
+    { let av = null; try { av = require('child_process').execSync('git show fd323bb:index.html', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+      if (!av) V('version d\'avant lisible dans l\'historique (clone complet requis)', false);
+      else V('contre-preuve : avant, la phrase ne portait la date que pour une autre année', !/_echDateLongue/.test(av) && /vous donne ' \+ \(k==='18' \? 'son 18 h' : 'sa garde'\) \+ \(String\(p\.date\)/.test(av)); }
     V('l\'offre conclue d\'un autre n\'apparaît pas', !/B6/.test(h));
   }
 

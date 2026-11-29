@@ -338,7 +338,7 @@ console.log('\n═══ 13. Les écrans : la date de l\'autre année porte son 
   const f = new Function(idx.match(/function _echJour\(date\)\{[^\n]+/)[0] + idx.match(/function _echCourt\(date\)\{[^\n]+/)[0] + idx.match(/function _echCourtAn\(date, autre\)\{[^\n]+/)[0] + 'return _echCourtAn;')();
   V('même année : « 16/12 », comme avant', f('2027-12-16', '2027-03-04') === '16/12', f('2027-12-16', '2027-03-04'));
   V('autre année : « 05/10/2028 »', f('2028-10-05', '2027-12-16') === '05/10/2028', f('2028-10-05', '2027-12-16'));
-  V('la carte d\'une demande, la proposition sur une offre et le choix du donneur s\'en servent', (idx.match(/_echCourtAn\(/g) || []).length >= 6, (idx.match(/_echCourtAn\(/g) || []).length);
+  V('la carte d\'une demande, la proposition sur une offre et le choix du donneur s\'en servent', (idx.match(/_echCourtAn\(/g) || []).length >= 5 && /_echDateLongue\(p\.date, e\.date\)/.test(idx), (idx.match(/_echCourtAn\(/g) || []).length);
   const gm = fs.readFileSync(path.join(__dirname, '..', 'docs', 'guide-mar.html'), 'utf8'), gc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'guide-comite.html'), 'utf8');
   V('les deux guides le disent', /deux années différentes/.test(gm) && /deux années différentes/.test(gc));
 }

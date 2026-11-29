@@ -3357,6 +3357,9 @@ function _echStatutPlanning(annee, id, date){
 function _echCourt(date){ const d=_echJour(date); return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0'); }
 /* (29/11/2026) Échange entre deux années : la date de l'autre année porte son millésime. */
 function _echCourtAn(date, autre){ return _echCourt(date) + (String(date).slice(0,4) !== String(autre||date).slice(0,4) ? '/' + String(date).slice(0,4) : ''); }
+/* (29/11/2026 — vu en relisant) Une proposition d'échange est rangée sous l'offre, donc sous le
+   mois de l'OFFRE : sa pastille (« mar 7 ») ne disait pas le mois. La phrase le dit en toutes lettres. */
+function _echDateLongue(date, autre){ const d=_echJour(date); return _ECH_JOURS_L[d.getDay()] + ' ' + d.getDate() + (d.getDate()===1 ? 'er' : '') + ' ' + _ECH_MOIS[d.getMonth()] + (String(date).slice(0,4) !== String(autre||date).slice(0,4) ? ' ' + d.getFullYear() : ''); }
 function _echCarteDemande(e, recue){
   if (e.type==='inversion') return _echCarteInversion(e, recue);   // (19/11/2026) rôles d'un jour inversés
   const est18 = e.type==='don18' || e.type==='echange18';
@@ -4034,7 +4037,7 @@ function _bxCarteMienne(e){
       const k = p.type==='echange18' ? '18' : (_echStatutPlanning(p.annee, p.demandeur, p.date) || 'G');
       const info = _bxInfoMoi(p.date);
       h += '<div class="ech-card" style="margin:8px 0 0;box-shadow:none">'
-        + _bxLigne(p.date, k, '<strong>' + esc(_echDrLisible(p.demandeur)) + '</strong> vous donne ' + (k==='18' ? 'son 18 h' : 'sa garde') + (String(p.date).slice(0,4) !== String(e.date).slice(0,4) ? ' du ' + esc(_echCourtAn(p.date, e.date)) : ''))
+        + _bxLigne(p.date, k, '<strong>' + esc(_echDrLisible(p.demandeur)) + '</strong> vous donne ' + (k==='18' ? 'son 18 h' : 'sa garde') + ' du ' + esc(_echDateLongue(p.date, e.date)))
         + (info ? '<div class="ech-avert">' + esc(info) + '</div>' : '')
         + '<div class="ech-actions"><button class="ech-accepter" onclick="repondreEch(\'' + esc(p.id) + '\',\'accepter\',this)">Choisir cet échange</button></div>'
         + '<div class="ech-msg" id="echMsg-' + esc(p.id) + '" style="display:none"></div></div>';

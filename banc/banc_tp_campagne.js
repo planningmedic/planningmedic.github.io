@@ -187,7 +187,7 @@ if (ko) process.exit(1);
      voit ce qu'il reste à poser, ce qu'aucun chiffre seul ne disait. */
   V2('congés, formation et temps partiel portent une jauge',
     /const jauge = \(nom, fait, quota, coul, unite\)/.test(page)
-    && /jauge\('Congés'/.test(page) && /jauge\('Formation'/.test(page) && /jauge\('Temps partiel'/.test(page));
+    && /jauge\('Vacances'/.test(page) && /jauge\('Formation'/.test(page) && /jauge\('Temps partiel'/.test(page));   // (29/11/2026) « Vacances » depuis la v2.17.1
   V2('…et la jauge passe en rouge au-delà du plafond',
     /const trop = quota && fait > quota;/.test(page) && /trop \? '#B91C1C' : coul/.test(page));
   V2('indispos et souhaits restent de simples comptes, sur une ligne à part',
@@ -247,3 +247,6 @@ if (ko) process.exit(1);
     /window\.SITE_VERSION = 'v\d+\.\d+(\.\d+)?'/.test(vjs));
 }
 console.log('\n' + ok + ' OK · ' + ko + ' en échec');
+/* (29/11/2026) Cette seconde moitié comptait ses échecs sans jamais sortir en erreur : un ✗
+   restait invisible dans le verdict du banc (vu le 29/11 : la jauge renommée en v2.17.1). */
+if (ko) process.exit(1);

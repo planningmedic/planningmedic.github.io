@@ -717,8 +717,13 @@ les cases valant exactement `CL`.
   n'est pas touchée (dette calculée sur l'attribution). Servira en novembre-décembre, quand les
   deux onglets GARDES coexistent : première fois fin 2027 — AUCUN essai réel possible avant.
   Banc : banc_echanges_deux_annees.js. L'HISTORIQUE garde deux lignes « don », pas une « échange ».
-  VU AU PASSAGE, non corrigé : sous « Mes offres », une proposition d'échange reçue n'affiche que
-  le jour (« jeu 16 »), sans le mois.
+  Puis v2.18.1 (29/11) : sous « Mes offres », une proposition d'échange reçue n'affichait que le
+  jour (« mar 7 ») sous le mois de l'offre ; la phrase dit désormais « vous donne sa garde du mardi
+  7 décembre » (et l'année si elle diffère). Banc : banc_ecran_bourse.js.
+  TROU DU BANC BOUCHÉ le même jour : la seconde moitié de banc_tp_campagne.js comptait ses échecs
+  sans sortir en erreur. Un test périmé (jauge « Congés », renommée « Vacances » en v2.17.1) y
+  était rouge depuis le 29/11 sans que le verdict le montre. Test corrigé, sortie en erreur
+  ajoutée ; les 160 scénarios ont été passés en revue, aucun autre n'a ce défaut.
   DÉCISIONS du 29/11 : écran des indisponibilités et `date_fin` — oui, pas urgent (aucun départ
   prochain) ; éteindre le calcul des mails de changement aux MAR — voir avec le responsable
   (propriété NOTIF_ACTIVE, gain faible).
