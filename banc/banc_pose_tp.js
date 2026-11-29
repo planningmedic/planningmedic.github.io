@@ -747,6 +747,11 @@ console.log('\n═══ PT22 · deciderJourTp : les quatre gestes du comité, a
   V('un rôle mar est refusé', dec({ decision: 'valider', doctorId: 'POSEUR', date: '2027-03-02' }, MAR).success === false);
   const v = dec({ decision: 'valider', doctorId: 'POSEUR', date: '2027-03-02' }, ADMIN);
   V('valider : la TPA devient TP, quota compté', v.success === true && b.lireGarde('POSEUR', '2027-03-02') === 'TP', v);
+  /* (29/11/2026 — vu en réel le 26/11) La même validation renvoyée : « déjà fait », plus « échec ». */
+  const v2 = dec({ decision: 'valider', doctorId: 'POSEUR', date: '2027-03-02' }, ADMIN);
+  V('valider une seconde fois : succès « déjà fait », rien de rejoué', v2.success === true && v2.deja === true && b.lireGarde('POSEUR', '2027-03-02') === 'TP', v2);
+  const v3 = dec({ decision: 'valider', doctorId: 'ZORRO', date: '2027-03-05' }, ADMIN);
+  V('CONTRE-PREUVE : aucune demande et pas de TP dans le planning → toujours refusé', v3.success === false && /plus en attente/.test(v3.error || ''), v3);
   const av = dec({ decision: 'annuler_validation', doctorId: 'POSEUR', date: '2027-03-02' }, ADMIN);
   V('annuler la validation : le TP redevient TPA', av.success === true && b.demandes().some(x => x.mar === 'POSEUR' && x.date === '2027-03-02'));
   const r = dec({ decision: 'refuser', date: '2027-03-02' }, ADMIN);
@@ -759,6 +764,10 @@ console.log('\n═══ PT22 · deciderJourTp : les quatre gestes du comité, a
   V('annuler le refus : le jour rouvre, les TPA sont rétablies',
     ar.success === true && ar.fermes.indexOf('2027-03-02') < 0
     && b.demandes().some(x => x.mar === 'POSEUR' && x.date === '2027-03-02') && b.demandes().some(x => x.mar === 'ZORRO' && x.date === '2027-03-02'), ar);
+  const TPsrc = fs.readFileSync('../gas/temps_partiel.gs', 'utf8');
+  V('le lot compte à part les décisions déjà faites (ni « appliquée » ni « échec »)',
+    /if \(rep && rep\.success && rep\.deja\) deja\+\+; else if \(rep && rep\.success\) faits\+\+; else rates\+\+;/.test(TPsrc)
+    && /faits: faits, rates: rates, deja: deja, detail: detail/.test(TPsrc));
   const M2 = fs.readFileSync('../gas/miroir.gs', 'utf8');
   V('deciderJourTp déclenche la famille indispos (l\'écran des 8 suit dans la minute)',
     /deciderJourTp:\s*\['indispos', 'acces', 'gardes', 'planning'\]/.test(M2));

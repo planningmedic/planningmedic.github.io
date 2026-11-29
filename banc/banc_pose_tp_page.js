@@ -182,7 +182,8 @@ async function ouvrirAdmin(M, codeAdmin) {
     const p = JSON.parse(opt.body || '{}');
     envoyes.push(p);
     if (p.action === 'deciderJourTpLot') {
-      return { ok: true, json: async function () { return { success: true, faits: (p.decisions || []).length, rates: 0, detail: [] }; } };
+      return { ok: true, json: async function () { return { success: true, faits: (p.decisions || []).length, rates: 0,
+        detail: (p.decisions || []).map(function (d) { return Object.assign({ success: true }, d); }) }; } };
     }
     if (p.action === 'deciderJourTp') {
       return { ok: true, json: async function () { return { success: true, date: p.date, doctorId: p.doctorId,
@@ -325,6 +326,16 @@ async function ouvrirAdmin(M, codeAdmin) {
     try { await A.w.tpcEnvoyer(); } catch (e) { jete = e; }
     const envoi = A.envoyes.filter(p => p.action === 'deciderJourTpLot')[0];
     V('l\'envoi groupé part, en UNE requête', !!envoi && !jete, A.envoyes.map(p => p.action));
+    /* (29/11/2026 — vu en réel le 26/11) La fenêtre se referme quand tout est tranché : le
+       résultat doit RESTER visible dans la tuile, et la copie rapide pas encore rafraîchie
+       ne doit pas remontrer le jour comme en attente. */
+    V('après l\'envoi : la fenêtre se referme (plus rien à valider)', !doc4.getElementById('tpcFond').classList.contains('on'));
+    V('…mais le résultat reste affiché dans la tuile, avec le jour', /1 décision enregistrée : .*18\/02/.test(sec.textContent), sec.textContent.slice(0, 200));
+    V('…jusqu\'à « Compris »', (A.w.eval('tpcBilanFermer()'), !/décision enregistrée/.test(sec.textContent)), sec.textContent.slice(0, 120));
+    V('le jour enregistré est retenu sur ce poste (15 min)', !!A.w.eval('_tpcFaitsLire()')['POSEUR|2027-02-18'], A.w.eval('JSON.stringify(_tpcFaitsLire())'));
+    const admPg = fs.readFileSync('../admin.html', 'utf8');
+    V('…et écarté au rechargement tant que la copie rapide ne le sait pas', /&& !faits\[id \+ '\|' \+ ds\] && !faits\['\*\|' \+ ds\]\)/.test(admPg));
+    V('réponse perdue : plus de « rien n\'a été enregistré » (le serveur a pu tout faire)', !/rien n\\'a été enregistré, vous pouvez réessayer/.test(admPg) && /un jour déjà enregistré ne sera pas compté deux fois/.test(admPg));
     /* Tuiles affichées : la bande vit DANS la tuile Temps partiel, pas à côté. */
     A.w.eval(`TPC.presents['2027-02-19'] = 14; TPC.demandes = [{ id: 'POSEUR', jour: '2027-02-19', etat: null }];
       CTL = Object.assign(CTL, { an: 2026, items: [], oks: {}, prevenus: {}, presence: {}, charge: true }); renderControles();`);

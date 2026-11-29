@@ -10479,6 +10479,24 @@ async function resetCodeMAR(marId, marNom) {
    valider ⇄ annuler_validation, refuser ⇄ annuler_refus (le refus ferme le
    jour pour TOUTE l'équipe et rend les autres demandes du même jour). */
 let TPC = null;
+/* (29/11/2026 — vu en réel le 26/11) Après « Enregistrer les décisions », la fenêtre
+   se refermait d'elle-même (plus rien à valider) et le message vert ne durait que
+   quelques secondes : rien ne disait que c'était passé. Et en rouvrant l'onglet
+   dans la minute, la copie rapide, pas encore rafraîchie, remontrait les jours
+   comme toujours en attente : on renvoyait, le serveur répondait « échec ».
+   Deux remèdes : le résultat reste affiché dans la tuile jusqu'à ce qu'on le ferme,
+   et les jours enregistrés depuis ce poste ne sont plus remontrés pendant 15 min. */
+let TPC_BILAN = '';
+const TPC_FAITS_CLE = 'tpc_faits', TPC_FAITS_MS = 15 * 60 * 1000;
+function _tpcFaitsLire() {
+  try { const o = JSON.parse(localStorage.getItem(TPC_FAITS_CLE) || '{}'), t = Date.now(), r = {};
+    Object.keys(o).forEach(function (k) { if (t - o[k] < TPC_FAITS_MS) r[k] = o[k]; }); return r; } catch (e) { return {}; }
+}
+function _tpcFaitsNoter(cles) {
+  try { const o = _tpcFaitsLire(), t = Date.now(); cles.forEach(function (k) { o[k] = t; });
+    localStorage.setItem(TPC_FAITS_CLE, JSON.stringify(o)); } catch (e) {}
+}
+function tpcBilanFermer() { TPC_BILAN = ''; _tpcMaj(); }
 
 async function tpcCharger() {
   try {
@@ -10522,13 +10540,15 @@ async function tpcCharger() {
       demandes: [],
       rendusParRefus: {},                      // date → {ID:'TPA'} : de quoi annuler un refus
     };
+    const faits = _tpcFaitsLire();
     cles.forEach(function (cle) {
       Object.assign(TPC.presents, cle.presents || {});
       (cle.fermes || []).forEach(function (f) { TPC.fermes.add(f); });
       Object.keys(cle.parMar || {}).sort().forEach(function (id) {
         const jours = (cle.parMar[id] || {}).jours || {};
         Object.keys(jours).forEach(function (ds) {
-          if (String(jours[ds]).toUpperCase() === 'TPA' && ds >= auj) {
+          if (String(jours[ds]).toUpperCase() === 'TPA' && ds >= auj
+              && !faits[id + '|' + ds] && !faits['*|' + ds]) {   // (29/11/2026) enregistré à l'instant : la copie rapide ne le sait pas encore
             TPC.demandes.push({ id: id, jour: ds, etat: null });
           }
         });
@@ -10546,11 +10566,16 @@ async function tpcCharger() {
    disait la même chose. La tuile lit TPC (ce que le comité va trancher), pas les
    points du serveur : le compte suit chaque décision marquée. */
 function _tpcAttente() { return (typeof TPC !== 'undefined' && TPC && TPC.demandes) ? TPC.demandes : []; }
+function _tpcBilanHtml() {
+  return TPC_BILAN ? '<div class="bx-tpv" onclick="event.stopPropagation()" style="border-left:3px solid #16A34A;padding-left:10px">'
+    + '<p style="margin:8px 0;font-size:12.5px;font-weight:600;color:#166534">' + TPC_BILAN + '</p>'
+    + '<button onclick="tpcBilanFermer()"><em class="g">Compris</em><span>✕</span></button></div>' : '';
+}
 function _tpcBande() {
-  const ds = _tpcAttente(); if (!ds.length) return '';
+  const ds = _tpcAttente(); if (!ds.length) return _tpcBilanHtml();
   const reste = ds.filter(function (d) { return !d.etat; }).length, marq = ds.length - reste;
   const court = function (iso) { const d = new Date(iso + 'T12:00:00'); return CTL_J[d.getDay()] + ' ' + d.getDate() + ' ' + CTL_MC[d.getMonth()]; };
-  return '<div class="bx-tpv" onclick="event.stopPropagation()"><ul>'
+  return _tpcBilanHtml() + '<div class="bx-tpv" onclick="event.stopPropagation()"><ul>'
     + ds.slice(0, 3).map(function (d) { return '<li><b>' + _escHtml(d.id) + '</b>' + court(d.jour)
         + '<em>' + (d.etat === 'ok' ? '✓ validé' : d.etat === 'ko' ? '✕ refusé' : tpcPresentsSi(d) + ' présents si validé') + '</em></li>'; }).join('')
     + (ds.length > 3 ? '<li>et ' + (ds.length - 3) + ' autre' + (ds.length - 3 > 1 ? 's' : '') + '…</li>' : '') + '</ul>'
@@ -10566,8 +10591,8 @@ function _tpcTuile(corps, nbPoints) {
 function _tpcMaj() {
   const sec = document.getElementById('ctlTpSecours');
   if (CTL.rendu) { renderControles(); return; }
-  if (sec) sec.innerHTML = _tpcAttente().length
-    ? '<div class="bx" style="margin-bottom:16px"><div class="bx-grille">' + _tpcTuile('<p class="bx-txt" style="margin-top:12px">Demandes en attente de la décision du comité.</p>') + '</div></div>' : '';
+  if (sec) sec.innerHTML = (_tpcAttente().length || TPC_BILAN)
+    ? '<div class="bx" style="margin-bottom:16px"><div class="bx-grille">' + _tpcTuile(_tpcAttente().length ? '<p class="bx-txt" style="margin-top:12px">Demandes en attente de la décision du comité.</p>' : '') + '</div></div>' : '';
 }
 function tpcOuvrir() {
   if (!_tpcAttente().length) return;
@@ -10690,8 +10715,19 @@ async function tpcEnvoyer() {
     });
     const res = await api({ action: 'deciderJourTpLot', year: TPC.annee, decisions: decisions });
     if (!res || !res.success) { showToast('❌ ' + ((res && res.error) || 'Échec de l\'enregistrement')); return; }
-    showToast('✓ ' + res.faits + ' décision' + (res.faits > 1 ? 's' : '') + ' enregistrée'
-      + (res.faits > 1 ? 's' : '') + (res.rates ? ' — ' + res.rates + ' en échec' : ''));
+    /* (29/11/2026) Le résultat reste dans la tuile (la fenêtre se referme quand tout est tranché). */
+    const okD = (res.detail || []).filter(function (x) { return x && x.success; });
+    const qui = function (x) { return (x.doctorId ? getInitials(x.doctorId) + ' ' : '') + x.date.split('-').reverse().slice(0, 2).join('/'); };
+    const nOk = (res.faits || 0) + (res.deja || 0);
+    TPC_BILAN = nOk
+      ? '✓ ' + _ctlPl(nOk, 'décision enregistrée', 'décisions enregistrées')
+        + (okD.length ? ' : ' + okD.map(function (x) { return (x.decision === 'refuser' ? 'refus du ' : '') + qui(x); }).join(', ') : '')
+        + (res.deja ? ' (dont ' + res.deja + ' déjà faite' + (res.deja > 1 ? 's' : '') + ')' : '')
+        + (res.rates ? ' — ' + res.rates + ' en échec' : '') + '.'
+      : '';
+    _tpcFaitsNoter(okD.map(function (x) { return x.decision === 'refuser' ? '*|' + x.date : x.doctorId + '|' + x.date; }));
+    showToast('✓ ' + nOk + ' décision' + (nOk > 1 ? 's' : '') + ' enregistrée'
+      + (nOk > 1 ? 's' : '') + (res.rates ? ' — ' + res.rates + ' en échec' : ''));
     /* (16/11/2026) Jour validé dans la semaine Réa 1 du MAR : ça passe, mais on le dit. */
     const rea1V = (res.detail || []).filter(function (x) { return x && x.success && x.alerteRea1; });
     if (rea1V.length) showToast('⚠️ Semaine Réa 1 : ' + rea1V.map(function (x) {
@@ -10711,7 +10747,9 @@ async function tpcEnvoyer() {
     tpcRendre();
     if (CTL.charge) chargerControles(true);   // (19/11/2026) un TP validé peut créer un jour tendu : les tuiles se recalculent
   } catch (e) {
-    showToast('❌ Erreur réseau — rien n\'a été enregistré, vous pouvez réessayer');
+    /* (29/11/2026) Une réponse perdue ne dit PAS que rien n'est enregistré : le serveur a pu
+       tout faire. Renvoyer est sans risque — un jour déjà validé répond « déjà fait ». */
+    showToast('❌ La réponse n\'est pas arrivée — renvoyez : un jour déjà enregistré ne sera pas compté deux fois', true);
   } finally {
     btn.textContent = 'Enregistrer les décisions'; btn.disabled = false;
   }

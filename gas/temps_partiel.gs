@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_TP = '2026-11-29.1';   // (29/11/2026) .1 : vocabulaire — « demandez au comité » (plus « aux admins ») · (27/11/2026) .7 : refus de vacances — le message dit quand les récupérations du jour ne suffisent pas (l'écran les compte présentes) · .6 : tpDemandesCaduques_ — une demande en attente dont le jour est pris (garde, repos, 18 h…) est retirée, le MAR prévenu · .5 : le lot de décisions appelle la décision directement (un seul verrou d'écriture, pris par le routeur) · .4 : janvier N+1 pour le comité (janvierSuivantCampagne_, _janvierSuivantDuComite_) · .3 : janvier N+1 posé pendant N (onglet JANVIER_SUIVANT) — pose libre et clé de pose · (27/11/2026) .2 : reliquatsCampagne_ — reliquats de l'équipe pour l'onglet Récap du comité · (27/11/2026) .1 : reliquatVacDe_ — le reliquat d'un MAR, pour la jauge du staff vacances · (26/11/2026) .3 : exception « toute l'année » du reliquat (ORIGINE de RELIQUATS, retour de congé long) — pose libre et clé de pose · (26/11/2026) .2 : reliquat de vacances de l'année précédente (onglet RELIQUATS, calcul automatique dès 2027) — les vacances de janvier le consomment d'abord : pose libre, clé de pose · (26/11/2026) .1 : LE TP ET LES VACANCES PASSENT AVANT LA RÉCUP DE SAMEDI — un jour qui n'est pas vert à cause de récups devient vert en les déplaçant (_tpLibererRecups_), à la pose d'un TP ou de vacances par le MAR comme à la validation du comité ; jamais une récup à moins de 30 jours ; le MAR concerné est prévenu ; l'écran de pose compte ces récups comme présentes (_tpRecupsCedables_) · (25/11/2026) .1 : POSE LIBRE DES VACANCES après la génération (_poserVac_) — jour vert seulement, 7 jours d'avance, quota de la quotité, jamais sur un jour occupé ; la clé de pose porte le quota de vacances et les jours fixes de chaque MAR ; toute republication différée (TP, vacances, décisions du comité) arme aussi les mails de changement, dont celui du secrétariat · (24/11/2026) .2 : un jour fermé par le comité se rouvre tout seul s'il redevient vert parce que l'équipe s'est étoffée depuis le refus ; les MAR refusés ce jour-là sont prévenus · (24/11/2026) .1 : effectif présent — une fois l'année générée, les absences (V, F, CL, CP, CTP, A) sont lues dans GARDES, plus dans INDISPOS (GARDES fait foi) ; VM/VA comptent présents · (17/11/2026) .2 : seuils de la pose lus dans l'onglet SEUILS (seuilsPresence_), envoyés à l'écran avec l'effectif · (17/11/2026) effectif présent : un MAR marqué HORS_EFFECTIF dans MEDECINS n'est plus compté (pose des TP, points à vérifier) · (16/11/2026) jour de TP dans sa semaine Réa 1 : non bloquant — semaine envoyée à l'écran (grisée, confirmation), signalée au MAR comme au comité · (12/11/2026) plus aucun nom de personne dans le code (effectif présent) · (10/11/2026) chaque jour de TP posé, retiré, demandé ou tranché laisse une ligne dans l'onglet HISTORIQUE
+const GAS_VERSION_TP = '2026-11-29.2';   // (29/11/2026) .2 : valider un jour déjà validé (même décision envoyée deux fois) répond « déjà fait », plus « échec » ; le lot les compte à part (deja) · (29/11/2026) .1 : vocabulaire — « demandez au comité » (plus « aux admins ») · (27/11/2026) .7 : refus de vacances — le message dit quand les récupérations du jour ne suffisent pas (l'écran les compte présentes) · .6 : tpDemandesCaduques_ — une demande en attente dont le jour est pris (garde, repos, 18 h…) est retirée, le MAR prévenu · .5 : le lot de décisions appelle la décision directement (un seul verrou d'écriture, pris par le routeur) · .4 : janvier N+1 pour le comité (janvierSuivantCampagne_, _janvierSuivantDuComite_) · .3 : janvier N+1 posé pendant N (onglet JANVIER_SUIVANT) — pose libre et clé de pose · (27/11/2026) .2 : reliquatsCampagne_ — reliquats de l'équipe pour l'onglet Récap du comité · (27/11/2026) .1 : reliquatVacDe_ — le reliquat d'un MAR, pour la jauge du staff vacances · (26/11/2026) .3 : exception « toute l'année » du reliquat (ORIGINE de RELIQUATS, retour de congé long) — pose libre et clé de pose · (26/11/2026) .2 : reliquat de vacances de l'année précédente (onglet RELIQUATS, calcul automatique dès 2027) — les vacances de janvier le consomment d'abord : pose libre, clé de pose · (26/11/2026) .1 : LE TP ET LES VACANCES PASSENT AVANT LA RÉCUP DE SAMEDI — un jour qui n'est pas vert à cause de récups devient vert en les déplaçant (_tpLibererRecups_), à la pose d'un TP ou de vacances par le MAR comme à la validation du comité ; jamais une récup à moins de 30 jours ; le MAR concerné est prévenu ; l'écran de pose compte ces récups comme présentes (_tpRecupsCedables_) · (25/11/2026) .1 : POSE LIBRE DES VACANCES après la génération (_poserVac_) — jour vert seulement, 7 jours d'avance, quota de la quotité, jamais sur un jour occupé ; la clé de pose porte le quota de vacances et les jours fixes de chaque MAR ; toute republication différée (TP, vacances, décisions du comité) arme aussi les mails de changement, dont celui du secrétariat · (24/11/2026) .2 : un jour fermé par le comité se rouvre tout seul s'il redevient vert parce que l'équipe s'est étoffée depuis le refus ; les MAR refusés ce jour-là sont prévenus · (24/11/2026) .1 : effectif présent — une fois l'année générée, les absences (V, F, CL, CP, CTP, A) sont lues dans GARDES, plus dans INDISPOS (GARDES fait foi) ; VM/VA comptent présents · (17/11/2026) .2 : seuils de la pose lus dans l'onglet SEUILS (seuilsPresence_), envoyés à l'écran avec l'effectif · (17/11/2026) effectif présent : un MAR marqué HORS_EFFECTIF dans MEDECINS n'est plus compté (pose des TP, points à vérifier) · (16/11/2026) jour de TP dans sa semaine Réa 1 : non bloquant — semaine envoyée à l'écran (grisée, confirmation), signalée au MAR comme au comité · (12/11/2026) plus aucun nom de personne dans le code (effectif présent) · (10/11/2026) chaque jour de TP posé, retiré, demandé ou tranché laisse une ligne dans l'onglet HISTORIQUE
 
 /* ── (POSE TP · 22/08/2026) PHASE DE POSE DES TEMPS PARTIELS — DÉDUITE, JAMAIS ÉCRITE ──
    Les jours de temps partiel se posent APRÈS la génération des gardes (décision
@@ -1307,7 +1307,7 @@ function _act_deciderJourTpLot(R) {
   }
   const liste = payload.decisions || [];
   const detail = [];
-  let faits = 0, rates = 0;
+  let faits = 0, rates = 0, deja = 0;   // (29/11/2026) deja : décision déjà enregistrée, renvoyée une seconde fois
   liste.forEach(function (d) {
     try {
       /* (27/11/2026) La décision est appelée DIRECTEMENT, plus par le routeur : le lot
@@ -1318,9 +1318,9 @@ function _act_deciderJourTpLot(R) {
         decision: d.decision, doctorId: d.doctorId, date: d.date, retablir: d.retablir || {},
       } });
       const rep = JSON.parse(r.getContent());
-      if (rep && rep.success) faits++; else rates++;
+      if (rep && rep.success && rep.deja) deja++; else if (rep && rep.success) faits++; else rates++;
       detail.push({ date: d.date, doctorId: d.doctorId, decision: d.decision,
-                    success: !!(rep && rep.success), error: rep && rep.error,
+                    success: !!(rep && rep.success), deja: !!(rep && rep.deja), error: rep && rep.error,
                     rendues: rep && rep.rendues, alerteRea1: !!(rep && rep.alerteRea1) });
     } catch (eL) {
       rates++;
@@ -1328,8 +1328,9 @@ function _act_deciderJourTpLot(R) {
                     success: false, error: eL.message });
     }
   });
-  logAction('deciderJourTpLot par ' + user.id + ' — ' + faits + ' décision(s) appliquée(s), ' + rates + ' échec(s)');
-  return ContentService.createTextOutput(JSON.stringify({ success: true, faits: faits, rates: rates, detail: detail }))
+  logAction('deciderJourTpLot par ' + user.id + ' — ' + faits + ' décision(s) appliquée(s), ' + rates + ' échec(s)'
+    + (deja ? ', ' + deja + ' déjà faite(s)' : ''));
+  return ContentService.createTextOutput(JSON.stringify({ success: true, faits: faits, rates: rates, deja: deja, detail: detail }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -1363,7 +1364,12 @@ function _act_deciderJourTp(R) {
     const cibleId = String(payload.doctorId || '').trim();
     const attend = _tpDemandes_(anneeD, cibleId).some(function (x) { return x.date === ds; });
     if (!attend) {
-      out = { success: false, error: 'Cette demande n\'est plus en attente' };
+      /* (29/11/2026 — vu en réel le 26/11) La même validation envoyée une seconde fois
+         (la page ne montrait pas que c'était passé) comptait « échec » alors que le jour
+         était bien validé. Déjà TP dans le planning : c'est fait, rien n'est rejoué. */
+      const deja = String((_tpGrilleLire_(anneeD, cibleId) || {})[ds] || '') === 'TP';
+      out = deja ? { success: true, deja: true, date: ds, doctorId: cibleId }
+                 : { success: false, error: 'Cette demande n\'est plus en attente' };
     } else if (!_tpGrilleEcrire_(anneeD, cibleId, ds, 'TP')) {
       out = { success: false, error: 'La case du planning n\'est plus libre ce jour-là' };
     } else {
