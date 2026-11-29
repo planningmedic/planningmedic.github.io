@@ -56,20 +56,23 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
   sinon l'affichage change selon que le relais répond ou non.
 - **Ne jamais régénérer une année de gardes déjà générée.**
 
-## 3. État au 15/11/2026 (relevé dans le dépôt ce jour)
+## 3. État au 29/11/2026 (relevé dans le dépôt ce jour)
 
-- **Site v1.78.2** (`version.js`, seule source du numéro). Banc **6 580 ✓, 0 ✗**, 133 scénarios.
-- **Serveur, versions du dépôt** : `Indispos.gs`, `code.gs`, `setup_annee.gs` 2026-11-15.2 ·
-  `echanges.gs`, `generateur_gardes.gs`, `indisponibilites.gs` 2026-11-15.1 · `diagnostic.gs` 2026-11-12.3
-  · `gardes.gs` 2026-11-12.4 · `miroir.gs` 2026-11-12.2 · `temps_partiel.gs` 2026-11-12.1 · `equipe.gs`
-  2026-11-11.1 · `veille.gs` 2026-11-09.1 · `journal.gs` 2026-10-24.1 · `portail.gs` 2026-10-21.1 ·
-  livreur 2026-11-01.2 · relais `miroir 2026-11-15.1` · `sw.js` `pm-sw-v2`. **Ce qui tourne réellement
-  se lit au Diagnostic de la page Maintenance**, jamais dans le dépôt.
+- **Site v2.18.1** (`version.js`, seule source du numéro). Banc **8 734 ✓, 0 ✗**, 160 scénarios.
+- **Serveur, versions du dépôt** : `echanges.gs` 2026-11-29.2 · `gardes.gs` 2026-11-29.3 · `code.gs`,
+  `equipe.gs`, `indisponibilites.gs`, `miroir.gs`, `temps_partiel.gs` 2026-11-29.1 · `Indispos.gs`
+  2026-11-27.4 · `setup_annee.gs` 2026-11-27.2 · `solveur.gs` 2026-11-27.1 · `portail.gs` 2026-11-25.1 ·
+  `veille.gs` 2026-11-24.1 · `generateur_gardes.gs` 2026-11-20.1 · `diagnostic.gs` 2026-11-18.1 ·
+  `journal.gs` 2026-10-24.1 · `sw.js` `pm-sw-v2`. **Ce qui tourne réellement se lit au Diagnostic de
+  la page Maintenance**, jamais dans le dépôt.
 - **Gardes 2027 générées** (09/11), parts et fourchette affichées dans l'onglet Équité. **Le planning
   2026 est bloqué entre MAR** jusqu'au dimanche 3 janvier 2027 inclus (décision du 12/11) : ces
   demandes passent par le responsable.
-- **Échanges et dons de gardes entre MAR** : en production, chacun ne voit que ses échanges (11/11) ;
-  ouverture pilotée par une date programmée (v1.76.0).
+- **Échanges et dons de gardes entre MAR** : ils passent par la **bourse aux gardes** (v1.110.0, 25/11) —
+  on dépose sa garde ou son 18 h en vitrine (don, échange ou les deux, éventuellement réservée à un
+  collègue), le premier qui la prend l'obtient, le donneur choisit parmi les échanges proposés.
+  Chacun ne voit que ce qui le concerne. **Échange entre deux années** possible depuis la v2.18.0
+  (29/11), joué comme deux dons croisés ; jamais avec 2026. Premier usage réel : automne 2027.
 - **Clôture d'année** : un seul geste, page Maintenance, réservé au responsable (v1.77.1 → v1.79.0) ;
   refusée avant le premier lundi de l'année suivante (dès minuit ce lundi-là). Répétition à blanc
   possible à tout moment. **Bascule 2026 → 2027 : lundi 4 janvier 2027.** Principe : le classeur
@@ -87,6 +90,12 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
 - **26–27/11 (v2.4.0 → v2.8.0)** : patients lib dans « Mes consultations », ouverts à tout le
   groupement libéral ; **le responsable importe l'export CPA chaque vendredi** pour la semaine
   suivante (Maintenance). Règles et pièges : ROADMAP, « Patients lib de Mes consultations ».
+- **28–29/11 (v2.15.3 → v2.18.1)** : revue de fond du portail, close (constats, décisions et refus à ne
+  pas reproposer : ROADMAP). Le code du comité n'ouvre plus le portail des MAR (admin, staff et
+  planning des absences seulement). Vocabulaire unifié : « Garde Réa », « Garde Mater/Bloc », « 18 h »,
+  « Vacances », « Comité », « MAR » invariable — le banc refuse le retour des anciennes écritures.
+  **Les adresses mail des MAR sont laissées vides exprès** : pas de mail « Votre planning a changé »
+  aux MAR ; le mail des secrétaires, lui, part.
 - Lots du 13 au 15/11 et du 16 au 18/11 non racontés ici : lire `git log` (un message de commit par lot).
 
 ## 4. Comment travailler
@@ -179,4 +188,5 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
 | vers décembre 2026 | appel à communications SFAR 2027 à surveiller |
 | vers mars 2027 | régénérer l'index CCAM (alerte d'obsolescence du module libéral) |
 | chaque note DRH | journée mobile de l'année suivante dans `JOURNEE_MOBILE` |
+| automne 2027 | premier essai RÉEL d'un échange entre deux années (2027 ↔ 2028), dès que `GARDES_2028` existe |
 | automne 2027 | campagne d'indispos 2028, puis génération 2028 avec la rotation d'équité (essai à blanc dès la clôture de la saisie) |
