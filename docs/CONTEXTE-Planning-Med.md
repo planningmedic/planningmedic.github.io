@@ -124,8 +124,10 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
 - **CONFIG, SECTEURS, SEUILS, CS_TEMPLATE** sont lus à travers un cache de 10 min, et CONFIG ne
   rafraîchit pas la copie rapide : après une modification à la main, **Vider le cache** puis synchro
   (ou attendre l'heure).
-- **Une saisie à la main dans `GARDES_{Y}` ne déclenche aucun mail** (MAR ni paie) tant qu'une
-  publication ne suit pas.
+- **Une saisie à la main dans `GARDES_{Y}` republie le planning de l'année** environ une minute après
+  la dernière case touchée, puis arme les mails de changement (10 min) — depuis le 29/11/2026,
+  `miroir.gs` 2026-11-29.1. Seulement pour une année déjà publiée : une année générée mais pas encore
+  publiée reste au comité.
 - **`date_fin`** (MEDECINS) = premier jour **non** travaillé ; elle suffit pour gardes, repos, récups et
   18 h. Elle ne proratise ni le quota de congés ni l'écran de saisie des indispos.
 - **Journée mobile** (fixée chaque année par une note DRH) : une ligne à ajouter chaque année dans

@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_MIROIR = '2026-11-27.4';   // (27/11/2026) .4 : vacances_admin porte janvierSuivant · .3 : declinerBourse repousse les échanges (offre réservée déclinée), année lue dans l'offre · (27/11/2026) .2 : une saisie dans JANVIER_SUIVANT rafraîchit l'écran de pose et les compteurs · .1 : vacances_admin porte les reliquats (onglet Récap du comité) · (26/11/2026) .1 : une saisie dans RELIQUATS rafraîchit les compteurs et l'écran de pose · (25/11/2026) .3 : bourse aux gardes — déposer et retirer repoussent les échanges, prendre comme une acceptation ; année lue dans l'offre · (25/11/2026) .2 : la clé ordre_vac porte trois années (y, y+1, y+2) — rang au prochain staff vacances dans le récapitulatif · (25/11/2026) .1 : semaine type des salles (onglet SALLES_TYPE) dans config_admin, repoussée sur édition manuelle · (20/11/2026) .1 : poussée différée par année — chaque famille n'est repoussée que pour ses années, les familles sans année une seule fois avec l'année active (≈ 3 écritures Cloudflare de moins par échange accepté, config_admin ne bascule plus sur 2027) · (19/11/2026) .1 : notes du planning (PLANNING_NOTES) dans config_admin, poussées après savePlanningNotes et sur édition manuelle · (12/11/2026) copie des statistiques : V, WE = samedis + dimanches et sa part (champsWeStats_) · (11/11/2026) accepter ou annuler un échange repousse le planning de l'année DE LA DEMANDE (lue dans ECHANGES), plus l'année active · (11/11/2026) annulerEchange rafraîchit les échanges · (11/11/2026) recupsReparer rafraîchit planning et gardes · (06/11/2026) retrait d'annonceFinSaisie (envoyée) · (02/11/2026) commentaire : identifiants d'exemple fictifs · (27/10/2026) champ ordreMc dans acces · (20/10/2026) clé etablissement (nom et adresse du devis) · (21/10) setVeilleAbo → veille_marques
+const GAS_VERSION_MIROIR = '2026-11-29.1';   // (29/11/2026) .1 : une saisie à la main dans GARDES_{Y} republie le planning de l'année (déjà publiée) et arme les mails de changement · (27/11/2026) .4 : vacances_admin porte janvierSuivant · .3 : declinerBourse repousse les échanges (offre réservée déclinée), année lue dans l'offre · (27/11/2026) .2 : une saisie dans JANVIER_SUIVANT rafraîchit l'écran de pose et les compteurs · .1 : vacances_admin porte les reliquats (onglet Récap du comité) · (26/11/2026) .1 : une saisie dans RELIQUATS rafraîchit les compteurs et l'écran de pose · (25/11/2026) .3 : bourse aux gardes — déposer et retirer repoussent les échanges, prendre comme une acceptation ; année lue dans l'offre · (25/11/2026) .2 : la clé ordre_vac porte trois années (y, y+1, y+2) — rang au prochain staff vacances dans le récapitulatif · (25/11/2026) .1 : semaine type des salles (onglet SALLES_TYPE) dans config_admin, repoussée sur édition manuelle · (20/11/2026) .1 : poussée différée par année — chaque famille n'est repoussée que pour ses années, les familles sans année une seule fois avec l'année active (≈ 3 écritures Cloudflare de moins par échange accepté, config_admin ne bascule plus sur 2027) · (19/11/2026) .1 : notes du planning (PLANNING_NOTES) dans config_admin, poussées après savePlanningNotes et sur édition manuelle · (12/11/2026) copie des statistiques : V, WE = samedis + dimanches et sa part (champsWeStats_) · (11/11/2026) accepter ou annuler un échange repousse le planning de l'année DE LA DEMANDE (lue dans ECHANGES), plus l'année active · (11/11/2026) annulerEchange rafraîchit les échanges · (11/11/2026) recupsReparer rafraîchit planning et gardes · (06/11/2026) retrait d'annonceFinSaisie (envoyée) · (02/11/2026) commentaire : identifiants d'exemple fictifs · (27/10/2026) champ ordreMc dans acces · (20/10/2026) clé etablissement (nom et adresse du devis) · (21/10) setVeilleAbo → veille_marques
 
 /* ═══════════════════════════════════════════════════════════════════════
    MIROIR.GS — alimentation du miroir de lecture Cloudflare
@@ -370,7 +370,30 @@ function miroirSurEdition(e) {
     });
     if (!familles) return;                            // onglet non concerné : rien à faire
     _miroirNoterPoussee_(familles, annee);            // même file que les écritures du portail
+    /* (29/11/2026) Une case de GARDES_{Y} changée à la main republie le planning de cette année. */
+    const mg = nom.match(/^GARDES_(\d{4})$/);
+    if (mg && typeof _republierApresSaisie_ === 'function') _republierApresSaisie_(Number(mg[1]));
   } catch (err) { /* jamais bloquant pour l'utilisateur du classeur */ }
+}
+
+/* ── (29/11/2026) SAISIE À LA MAIN DANS GARDES_{Y} : LE PLANNING SUIT ───────
+   Décision du responsable. Avant : une case de garde changée directement dans le
+   classeur rafraîchissait la copie rapide, mais ni le planning publié ni le mail
+   des secrétaires ne suivaient tant que le comité ne publiait pas.
+   Désormais la saisie note l'année dans la file de republication déjà utilisée par
+   la pose des vacances et du temps partiel (_tpRepublier_) : UNE republication,
+   environ une minute après la dernière note, puis le minuteur des mails de
+   changement (10 min). Vingt cases tapées d'affilée = une seule republication.
+   GARDE-FOU : une année dont le planning n'a JAMAIS été publié (gardes générées,
+   publication pas encore faite) n'est pas publiée par une retouche — ce geste
+   reste celui du comité. Les écritures du portail ne passent pas par ici : Google
+   n'appelle ce déclencheur que pour une saisie humaine. */
+function _republierApresSaisie_(annee) {
+  try {
+    if (!(annee > 2000)) return;
+    if (!readPlanningFromDrive('planning_' + annee + '.json')) return;   // jamais publiée : on ne publie pas à la place du comité
+    _tpRepublier_(annee);
+  } catch (e) { /* jamais bloquant pour l'utilisateur du classeur */ }
 }
 
 function miroirInstallerDeclencheur() {

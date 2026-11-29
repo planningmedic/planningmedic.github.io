@@ -93,8 +93,6 @@ dans « À faire ». Quand le journal récent dépasse une page, ses entrées pa
   serveur réservées au droit Maintenance. Avant octobre 2027. D'ici là ils restent dans l'admin.
 - **Clôture : `_ACTIONS_LONGUES` de l'admin** n'a plus lieu d'être pour `archiveYear` (la clôture vit
   dans Maintenance, sans délai d'attente côté page) — à nettoyer au passage.
-- **Saisie à la main dans `GARDES_{Y}`** (18/10) : aucun mail (MAR ni paie) tant qu'une publication ne
-  suit pas — branchement de `onEdit` proposé, non fait.
 - **Synchro complète** (07/10) : un onglet supprimé laisse sa copie dans le relais — correctif proposé,
   non fait.
 - **Relais** (10/09) : 9 clés de l'année N+2 écrites puis effacées à chaque synchronisation (~430
@@ -705,6 +703,17 @@ les cases valant exactement `CL`.
   2026-11-29.1).
   CLASSÉ par le responsable : pas de déconnexion dans l'admin (« on ferme la page et basta »),
   ne pas reproposer.
+  Puis, même jour (serveur seul, miroir.gs 2026-11-29.1) : une case de `GARDES_{Y}` changée à la
+  main republie le planning de l'année une minute après la dernière saisie et arme les mails de
+  changement (dont celui des secrétaires) — même file que la pose des vacances et du TP. Garde-fou :
+  rien pour une année jamais publiée. Banc : scénario 38 de banc_google.js.
+  CHANTIER NOTÉ (demande du 29/11, pas commencé) : échanges et dons ENTRE DEUX ANNÉES, à partir de
+  2027 seulement (2026 reste hors appli). Aujourd'hui un échange ne connaît qu'une année ; le
+  principe retenu serait deux dons liés, acceptés ensemble. À cadrer avant l'automne 2027
+  (2027 ↔ 2028). D'ici là : deux dons croisés par le comité dans l'admin.
+  DÉCISIONS du 29/11 : écran des indisponibilités et `date_fin` — oui, pas urgent (aucun départ
+  prochain) ; éteindre le calcul des mails de changement aux MAR — voir avec le responsable
+  (propriété NOTIF_ACTIVE, gain faible).
   LA REVUE DE FOND DU 28/11 EST TERMINÉE : constats et parcours traités ou classés (suivi dans
   le projet Claude, `claude/revue-de-fond-suivi.md`).
   CHANTIER (demande du 28/11) : revue de fond, pas seulement visuelle — suivre tous les

@@ -118,5 +118,44 @@ console.log('\n═══ 37. File Google saturée : le journal attend son tour �
   V('le classeur n\'est pas touché à moitié', b.compteurs.ecrituresFeuille === 0, b.compteurs.ecrituresFeuille);
 }
 
+console.log('\n═══ 38. Saisie à la main dans GARDES : le planning et les mails suivent (29/11/2026) ═══');
+/* Décision du responsable. Avant : une garde changée directement dans le classeur ne
+   prévenait personne tant que le comité ne publiait pas. */
+{
+  const b = monde(transportOK);
+  const publies = { 'planning_2027.json': '{"months":[]}' };   // 2027 est publiée, 2028 ne l'est pas encore
+  const republies = [], mails = [];
+  b.ctx.readPlanningFromDrive = n => publies[n] || null;
+  b.ctx.generatePlanning = y => { republies.push(y); };
+  b.ctx.notifPlanifier = y => { mails.push(y); };
+  vm.runInContext(fs.readFileSync('../gas/Indispos.gs', 'utf8').match(/const TP_CLE_REPUBLIER = [^;]+;/)[0], b.ctx);
+  [['../gas/miroir.gs', '_republierApresSaisie_'], ['../gas/temps_partiel.gs', '_tpRepublier_'], ['../gas/temps_partiel.gs', 'tpRepublicationDifferee']]
+    .forEach(([f, n]) => vm.runInContext(extraireFonction(f, n), b.ctx));
+  const edition = nom => vm.runInContext(`miroirSurEdition({ range: { getSheet: () => ({ getName: () => ${JSON.stringify(nom)} }) } })`, b.ctx);
+  const enFile = () => JSON.parse(b.PROPS[vm.runInContext('TP_CLE_REPUBLIER', b.ctx)] || '[]');
+  const minuteurs = () => b.triggers.filter(t => t.h === 'tpRepublicationDifferee').length;
+
+  for (let i = 0; i < 20; i++) edition('GARDES_2027');
+  V('20 cases tapées d\'affilée : l\'année est notée une fois', JSON.stringify(enFile()) === '[2027]', enFile());
+  V('…et UN seul minuteur de republication', minuteurs() === 1, minuteurs());
+  V('rien n\'est republié pendant la saisie', republies.length === 0, republies);
+  vm.runInContext('tpRepublicationDifferee()', b.ctx);
+  V('le minuteur republie 2027, une fois', JSON.stringify(republies) === '[2027]', republies);
+  V('…et arme les mails de changement (celui des secrétaires)', JSON.stringify(mails) === '[2027]', mails);
+  V('…puis se nettoie', minuteurs() === 0 && enFile().length === 0);
+
+  edition('GARDES_2028');
+  V('une année jamais publiée n\'est pas publiée par une retouche', enFile().length === 0 && minuteurs() === 0, enFile());
+  edition('INDISPOS_2027'); edition('PLANNING_OVERRIDES'); edition('AFFECTATIONS_2027');
+  V('les autres onglets ne déclenchent pas cette republication', enFile().length === 0 && minuteurs() === 0, enFile());
+  V('la copie rapide est toujours prévenue, comme avant', !!b.PROPS.MIROIR_POUSSEES_EN_ATTENTE, Object.keys(b.PROPS));
+
+  const src = fs.readFileSync('../gas/miroir.gs', 'utf8');
+  V('le garde-fou est dans le code : pas de planning publié, pas de republication', /if \(!readPlanningFromDrive\('planning_' \+ annee \+ '\.json'\)\) return;/.test(src));
+  let av = null; try { av = require('child_process').execSync('git show 3a4c738:gas/miroir.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+  if (!av) V('version d\'avant lisible dans l\'historique (clone complet requis)', false);
+  else V('contre-preuve : avant, la saisie ne prévenait que la copie rapide', !/_republierApresSaisie_/.test(av) && /_miroirNoterPoussee_\(familles, annee\);/.test(av));
+}
+
 console.log(`\n${ok} OK · ${ko} en échec`);
 if (ko) process.exit(1);
