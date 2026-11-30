@@ -23,7 +23,7 @@ console.log('\n═══ IC 1. Aucune page ne dépend d\'un script extérieur po
   const fautives = [];
   pages.forEach(p => { (lire(p).match(/<script[^>]+src=["']https?:\/\/[^"']+["'][^>]*>/g) || []).forEach(b => fautives.push(p + ' : ' + b)); });
   V('aucune balise <script src="http…"> dans les pages servies', fautives.length === 0, fautives);
-  V('planning.html charge le paquet local', /<script src="assets\/vendor\/lucide-icons\.js"><\/script>/.test(PLANNING));
+  V('planning.html charge le paquet local', /<script src="assets\/vendor\/lucide-icons\.js(\?v=\d+)?"><\/script>/.test(PLANNING));
   V('plus aucune version « latest » d\'une bibliothèque', !/@latest/.test(PLANNING));
 }
 
@@ -31,7 +31,7 @@ console.log('\n═══ IC 2. Le paquet connaît les icônes du planning, sous 
 const page = (html) => { const d = new JSDOM('<body>' + html + '</body>', { runScripts: 'outside-only' }); d.window.console.warn = () => {}; d.window.eval(PAQUET); return d.window; };
 {
   /* Les icônes de l'onglet SECTEURS au 27/11/2026 (écriture du classeur) et celle de l'en-tête des consultations. */
-  const secteurs = ['Activity', 'HeartPulse', 'Bone', 'Syringe', 'Eye', 'Microscope', 'Heart', 'Zap', 'Baby'];
+  const secteurs = ['Activity', 'HeartPulse', 'Bone', 'Syringe', 'Eye', 'Microscope', 'Heart', 'Zap', 'Baby', 'Foetus'];   // (30/11/2026) + Foetus : Maternité
   const statiques = [...PLANNING.matchAll(/data-lucide="([A-Za-z0-9-]+)"/g)].map(m => m[1]);
   V('l\'icône écrite en dur dans la page est relevée (stethoscope)', statiques.indexOf('stethoscope') !== -1, statiques);
   const w = page(secteurs.concat(statiques).map(n => '<i data-lucide="' + n + '" class="sector-icon-svg"></i>').join(''));
@@ -68,6 +68,20 @@ console.log('\n═══ IC 3. Icône inconnue : rien ne casse, secours en arri�
     V('paquet non chargé : dessinerIcones ne fait rien et ne plante pas', err === null, err);
   }
   V('les deux dessins de la page passent par dessinerIcones', (PLANNING.match(/dessinerIcones\(\);|requestAnimationFrame\(dessinerIcones\)/g) || []).length >= 2);
+}
+
+console.log('\n═══ IC 4. Maternité et pédiatrie ont deux icônes différentes (30/11/2026) ═══');
+{
+  /* Signalé en production : le secteur Maternité avait le bébé de la pédiatrie. Lucide n'a ni femme
+     enceinte ni fœtus : « foetus » est un dessin maison du paquet local. */
+  const m = PLANNING.match(/\{\s*code:'MAT'[^}]*icon:'([A-Za-z-]+)'/);
+  V('l\'icône de secours de MAT n\'est plus le bébé', !!m && !/^baby$/i.test(m[1]), m && m[1]);
+  const w = page('<i data-lucide="Foetus"></i><i data-lucide="foetus"></i><i data-lucide="Baby"></i>'); w.lucide.createIcons();
+  const s = w.document.querySelectorAll('svg');
+  V('« Foetus » et « foetus » sont dessinés, à l\'identique', s.length === 3 && s[0].innerHTML === s[1].innerHTML && w.lucide.absentes.length === 0, w.lucide.absentes);
+  V('le fœtus ne ressemble pas au bébé (dessins différents)', s.length === 3 && s[0].innerHTML !== s[2].innerHTML);
+  V('le fœtus a le trait commun (24×24, trait 2, sans remplissage)', s.length === 3 && s[0].getAttribute('viewBox') === '0 0 24 24' && s[0].getAttribute('stroke-width') === '2' && s[0].getAttribute('fill') === 'none');
+  V('contre-épreuve : un MAT remis sur « Baby » serait détecté', !/^baby$/i.test((PLANNING.replace("icon:'Foetus'", "icon:'Baby'").match(/\{\s*code:'MAT'[^}]*icon:'([A-Za-z-]+)'/) || [])[1] || 'x') === false);
 }
 
 console.log(`\n  ${ok} ✓  ${ko} ✗`);
