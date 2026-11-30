@@ -168,14 +168,14 @@ function planning(annee, mois, statuts) {
     V('Réa le 1er décembre : le collègue en Mater/Bloc ce jour-là est nommé', /avec Boissy-Aubert en Mater\/Bloc/.test(sub.textContent), sub.textContent);
     V('le nom est en gras, sans balise injectée', !!sub.querySelector('b') && sub.querySelector('b').textContent === 'Boissy-Aubert');
     V('…et pas un médecin qui n\'est pas de garde (GAMMA au bloc)', !/Gamma/.test(sub.textContent));
-    V('le délai est en tête du sous-titre', /^dans \d+ jours · /.test(sub.textContent), sub.textContent);
+    V('le délai est en tête du sous-titre', /^(dans \d+ jours|Demain) · /.test(sub.textContent) /* (30/11/2026) le 1er décembre devient « Demain » la veille : le banc tombait le 30/11 */, sub.textContent);
     V('la carte ne dit plus « autres à venir »', !/autre/.test(sub.textContent));
     V('aucun appel Apps Script de plus pour trouver le collègue', !a.gas.includes('getPlanningJson'), a.gas);
     const b = await ouvrir({ [`planning_${AN}`]: deux(AN, 12, ['G2', ''], ['G', ''], 'BETA'), annees });
     V('Mater/Bloc : le collègue en Réa est nommé', /Mater\/Bloc$/.test(b.w.document.getElementById('mgHeroMain').textContent)
       && /avec Beta en Réa/.test(b.w.document.getElementById('mgHeroSub').textContent), b.w.document.getElementById('mgHeroSub').textContent);
     const c = await ouvrir({ [`planning_${AN}`]: deux(AN, 12, ['G', ''], ['', ''], 'BETA'), annees });
-    V('personne sur l\'autre ligne : seulement le délai, sans « avec »', /^dans \d+ jours$/.test(c.w.document.getElementById('mgHeroSub').textContent), c.w.document.getElementById('mgHeroSub').textContent);
+    V('personne sur l\'autre ligne : seulement le délai, sans « avec »', /^(dans \d+ jours|Demain)$/.test(c.w.document.getElementById('mgHeroSub').textContent), c.w.document.getElementById('mgHeroSub').textContent);
     const D = a.w.document;
     V('sous « Bonjour » : la date du jour au lieu de « Choisissez une rubrique »', /^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) \d{1,2} \w+/.test(D.getElementById('helloDate').textContent), D.getElementById('helloDate').textContent);
     V('les tuiles ont chacune leur teinte (Mes congés pêche, Veille rose, Topos bleu)',
