@@ -57,7 +57,7 @@
 //  instantané unique et partagé : chantier séparé.
 // ══════════════════════════════════════════════════════════════════════
 
-const GAS_VERSION_VEILLE = '2026-11-24.1';
+const GAS_VERSION_VEILLE = '2026-11-30.1';
 
 const VEILLE_CFG_TAB = 'VEILLE_CFG';
 const VEILLE_TAB     = 'VEILLE';
@@ -460,7 +460,12 @@ const VEILLE_TITRE_LARGES = ['bleeding', 'hemorrhage', 'haemorrhage', 'transfusi
   'analgesia', 'morphine', 'frailty', 'curriculum', 'burnout', 'checklist', 'medical education', 'learning curve',
   'pulmonary embolism', 'venous thromboembolism', 'deep vein thrombosis', 'bacteremia', 'bacteraemia',
   // (03/11/2026) l'allergie alimentaire d'un essai du NEJM n'est pas notre métier ; « perioperative allergy » l'est
-  'allergy', 'allergies', 'allergic reaction', 'allergic reactions', 'anaphylaxis', 'anaphylactic'];
+  'allergy', 'allergies', 'allergic reaction', 'allergic reactions', 'anaphylaxis', 'anaphylactic',
+  // (30/11/2026) le dropéridol de l'agitation aux urgences pédiatriques (PEAChY-M, JAMA) n'est pas des NVPO ;
+  // relu sur 3 524 titres : le diabète de type 2 (Lancet), le MINOCA (Lancet), les AOD en pédiatrie, le
+  // neurofeedback de la douleur n'étaient rangés en thème que par ces mots, sans contexte de notre métier
+  'droperidol', 'glycaemic control', 'glycemic control', 'myocardial injury', 'direct oral anticoagulant',
+  'neurocognitive'];
 const VEILLE_TITRE_CONTEXTE = /surg|operat|an(a)?esth|critically ill|critical care|intensive care|\bICUs?\b|PICU|trauma|sepsis|septic|shock|cardiac arrest|resuscitat|emergenc|ventilat|intubat|airway|cesarean|caesarean|labou?r|postpartum|parturient|block|hospitali[sz]ed|inpatient|peri-?procedur/i;   // (03/11) « periprocedural » : consensus GIHP/SFAR sur le risque hémorragique, noté 43 faute de contexte
 /* (23/10/2026, soir) Les mots qui disent simplement « c'est de la réa » ou « c'est de l'anesthésie ».
    Aucun de nos 21 thèmes ne les contenait : « Sodium Bicarbonate for Critically Ill Adults with

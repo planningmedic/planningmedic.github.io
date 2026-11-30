@@ -1332,6 +1332,23 @@ function monde(plan) {
       return vm.runInContext('_veilleNote(__f, "GENERAL", _veilleThemesLocaux(__f, _readVeilleCfg().themes), "' + m.ctx._isoDate(new Date()) + '")', m.ctx); };
     const ng = note('Endometrial ablation plus levonorgestrel intrauterine system in women with heavy menstrual bleeding (MIRA2): a multicentre randomised trial', 'GENERAL', 'Lancet');
     V('l\'essai de gynécologie du Lancet passe de 96 à moins de 75 (plus de « thème au titre »)', ng.note < 75 && !/au titre/.test(ng.motif), ng);
+    // (30/11/2026) PEAChY-M (JAMA) : « droperidol » seul au titre le rangeait en NVPO, côté anesthésie, noté 84
+    const peachy = 'Intramuscular Olanzapine or Droperidol for Acute Behavioral Disturbance in Children and Adolescents: The PEAChY-M Randomized Clinical Trial';
+    V('« droperidol » sans contexte opératoire ne range plus un article en NVPO', tt(peachy).indexOf('NVPO') === -1, tt(peachy));
+    V('…« Droperidol for Postoperative Nausea » garde son thème NVPO', tt('Droperidol for Postoperative Nausea and Vomiting After Laparoscopic Surgery').indexOf('NVPO') !== -1);
+    // (30/11/2026) même famille, relevée sur le stock : un thème au titre seulement avec un contexte de notre métier
+    V('…diabète (« glycaemic control »), MINOCA (« myocardial injury »), AOD pédiatriques, neurofeedback : plus de thème au titre',
+      tt('Orforglipron compared with dapagliflozin in adults with type 2 diabetes and inadequate glycaemic control with metformin').length === 0
+      && tt('Myocardial injury with non-obstructive coronary arteries: diagnostic pathways and stratified treatment').length === 0
+      && tt('Systematic review on the design of the pediatric direct oral anticoagulant clinical trials for thrombosis').length === 0
+      && tt('Neurofeedback of somatosensory alpha oscillations modulates pain through dissociable neurocognitive mechanisms').length === 0);
+    V('…avec un contexte, ils gardent leur thème (MINS, glycémie en réa, AOD périopératoires, troubles neurocognitifs postopératoires)',
+      tt('Myocardial injury after noncardiac surgery').indexOf('Médecine périopératoire') !== -1
+      && tt('Glycemic control in critically ill adults').indexOf('Nutrition') !== -1
+      && tt('Perioperative management of direct oral anticoagulant therapy').indexOf('Thrombose et anticoagulation') !== -1
+      && tt('Perioperative neurocognitive disorder in older adults').indexOf('Neurologie et délire') !== -1);
+    const np = note(peachy, 'GENERAL', 'JAMA');
+    V('…et PEAChY-M perd son bonus de thème au titre (84 → moins de 66, sous le seuil d\'entrée du mail)', np.note < 66 && !/au titre/.test(np.motif), np);
     // Le mail : ni hors sujet, ni doublon, et un envoi un vendredi ne bloque pas le lundi
     const r1 = vm.runInContext('_veilleEnvoyerMail_(false)', m.ctx);
     const html1 = envois[0] ? envois[0].htmlBody : '';
