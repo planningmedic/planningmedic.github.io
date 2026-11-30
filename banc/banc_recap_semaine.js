@@ -7,7 +7,8 @@
    compte. Contrats éprouvés :
    - chaque total compte la semaine et seulement elle ;
    - aucun identifiant de MAR n'apparaît dans le texte ;
-   - le diagnostic reste en tête, l'objet du mail ne change pas ;
+   - mail mis en page : état, points à traiter, tuiles avec la semaine d'avant,
+     nouveautés, diagnostic résumé ; version texte jointe ;
    - une source qui plante donne une ligne « illisible », jamais un mail perdu ;
    - un enregistrement d'indispos réussi laisse sa ligne dans TRACES. */
 const fs = require('fs'), vm = require('vm');
@@ -82,7 +83,7 @@ function monde(opts) {
   const ctx = vm.createContext({ console, JSON, Date, Math, Object, Array, String, Number, RegExp, isNaN, parseInt, parseFloat, encodeURIComponent, decodeURIComponent,
     Logger: { log() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, setProperty() {}, deleteProperty() {} }) },
-    MailApp: { sendEmail: (a, b, c) => mails.push({ a, b, c }), getRemainingDailyQuota: () => 90 },
+    MailApp: { sendEmail: (a, b, c) => mails.push(typeof a === 'object' ? a : { to: a, subject: b, body: c }), getRemainingDailyQuota: () => 90 },
     UrlFetchApp: { fetch: (url, o) => { appels.push({ url: String(url), o });
       if (opts.github === 'panne') return { getResponseCode: () => 503, getContentText: () => '' };
       if (/[?&]page=1(&|$)/.test(url)) {
@@ -114,98 +115,142 @@ function monde(opts) {
   return ctx;
 }
 
-console.log('— Le bloc de la semaine —');
+
+const DIAG = ['══ 1 · Ce que les MARs voient est-il juste et à jour ? ══',
+  '── Site déployé (le dépôt est-il en ligne ?) ─────', '✅ Le site sert le dernier dépôt',
+  '── Version du site ─────', '✅ v2.18.3 partout',
+  '══ 2 · Les automatismes tournent-ils ? ══',
+  '── Sauvegarde automatique ─────', '⚠️ Dernière sauvegarde il y a 8 jours',
+  '── Environnement ─────', '✅ fuseau', '✅ quota',
+  '══ 3 · Les données sont-elles saines ? ══',
+  '── Gardes 2027 ─────', '❌ Jour sans garde Réa : 2027-03-26', '✅    → LE GESTE : poser une garde ce jour-là dans GARDES_2027.', '✅ repos présents',
+  '── Équipe ─────', '✅ MEDECINS complet',
+  '────────────────', '❌ 1 problème · ⚠️ 1', 'ℹ️ Diagnostic exécuté en 12 s'];
+
+console.log('— Les données de la semaine —');
 {
   const ctx = monde();
   V('le code expose recapSemaine', typeof ctx.recapSemaine === 'function');
-  const L = ctx.recapSemaine(FIN);
-  const t = L.join('\n');
-  const ligne = deb => L.find(l => l.startsWith(deb)) || '';
-  V('titre : la semaine du lundi au dimanche écoulés', L[0] === '══════ LA SEMAINE DU 23/11 AU 29/11 ══════', L[0]);
+  const R = ctx.recapSemaine(FIN), A = R.cur, P = R.prev;
+  V('fenêtre : 7 jours avant l\'envoi, veille = dimanche', R.debut.getTime() === J(7).getTime() && ctx._recapJour_(R.veille) === '29/11');
 
   console.log('  · le site');
-  V('3 nouvelles versions, dans l\'ordre où elles sont sorties', /3 nouvelles versions :\n  • v2\.18\.0 — [^\n]*\n  • v2\.18\.1 — [^\n]*\n  • v2\.18\.2 — /.test(t), t);
-  V('le titre d\'une version poussée deux fois est le dernier', t.includes('v2.18.0 — échange entre deux années (titre corrigé)') && !t.includes('corps du message'));
-  V('le séparateur « · » est retiré du titre', t.includes('• v2.18.2 — GAS temps_partiel'));
-  V('le reste en un seul total (2 envois sans version + 1 doublon)', t.includes('+ 3 autres modifications (serveur, corrections, essais)'), t);
+  V('3 versions dans l\'ordre de sortie', R.site.versions.map(x => x.v).join() === '2.18.0,2.18.1,2.18.2', R.site.versions);
+  V('version poussée deux fois : le dernier titre', R.site.versions[0].t === 'Échange entre deux années (titre corrigé)', R.site.versions[0]);
+  V('titre nettoyé du jargon « GAS … : » et capitalisé', R.site.versions[2].t === 'Validation des TP — le résultat reste affiché', R.site.versions[2]);
+  V('le reste en un total (2 envois + 1 doublon)', R.site.autres === 3, R.site.autres);
   const a = ctx._appels[0];
-  V('GitHub interrogé sur la bonne fenêtre (7 jours avant l\'envoi)', a && a.url.includes('since=' + encodeURIComponent(J(7).toISOString())) && a.url.includes('until=' + encodeURIComponent(FIN.toISOString())), a && a.url);
-  V('le jeton du serveur est présenté (limite de lecture plus large)', a && a.o.headers.Authorization === 'Bearer JETON');
-  V('moins de 100 envois : une seule page lue', ctx._appels.length === 1, ctx._appels.length);
+  V('GitHub interrogé sur la semaine écoulée', a.url.includes('since=' + encodeURIComponent(J(7).toISOString())) && a.url.includes('until=' + encodeURIComponent(FIN.toISOString())));
+  V('jeton présenté', a.o.headers.Authorization === 'Bearer JETON');
 
   console.log('  · échanges, dons, bourse');
-  V('propositions de la semaine : 3 dons (dont un relu en vraie date), 2 échanges (inversion comprise), le X5 proposé avant ne compte pas',
-    ligne('Échanges et dons') === 'Échanges et dons : 5 proposés (3 dons · 2 échanges)', ligne('Échanges et dons'));
-  V('suites de la semaine, par état — y compris une réponse à une vieille demande et des dates relues en vraies dates',
-    L.includes('  Suites cette semaine : 1 accepté(s) · 1 refusé(s) · 1 expiré(s) · 1 annulé(s) · 1 sans objet'), L);
-  V('en attente aujourd\'hui : toutes les demandes ouvertes, quel que soit leur âge (offres exclues)', L.includes('  En attente de réponse aujourd\'hui : 2'), L);
-  V('bourse : 2 offres déposées, 1 conclue, 2 en vitrine aujourd\'hui', ligne('Bourse') === 'Bourse aux gardes : 2 déposée(s) · 1 conclue(s) · 2 en vitrine aujourd\'hui', ligne('Bourse'));
+  V('3 dons (dont un relu en vraie date), 2 échanges (inversion comprise) ; X5 proposé avant ne compte pas', A.ech.don === 3 && A.ech.echange === 2, A.ech);
+  V('suites de la semaine par état', A.ech.acceptee === 1 && A.ech.refusee === 1 && A.ech.expiree === 1 && A.ech.annulee === 1 && A.ech.sansobjet === 1, A.ech);
+  V('en attente aujourd\'hui : 2, la plus ancienne a 20 jours', A.ech.attente === 2 && A.ech.plusAncienJ === 20, A.ech);
+  V('bourse : 1 garde + 1 18 h déposées, 1 prise, 2 en vitrine', A.bourse.garde === 1 && A.bourse.h18 === 1 && A.bourse.prises === 1 && A.bourse.vitrine === 2, A.bourse);
+  V('semaine d\'avant : 1 échange (X5) et 1 don (X6) proposés, X6 accepté ; B3 (15 j) hors fenêtre', P.ech.don === 1 && P.ech.echange === 1 && P.ech.acceptee === 1 && P.bourse.garde === 0, [P.ech, P.bourse]);
 
-  console.log('  · vacances, TP, récupérations, indispos, comité');
-  V('vacances : 3 jours, 1 demi-journée, 1 retiré, 3 MAR — la semaine d\'avant exclue',
-    ligne('Vacances') === 'Vacances : 3 jour(s) posé(s) · 1 demi-journée(s) posée(s) · 1 jour(s) retiré(s) (3 MAR)', ligne('Vacances'));
-  V('TP : chaque mouvement compté, les deux formes de retrait réunies, QUAND relu en vraie date',
-    ligne('Temps partiel') === 'Temps partiel : 2 posé(s) · 1 demandé(s) au comité · 1 validé(s) · 1 refusé(s) · 2 retiré(s) (4 MAR)', ligne('Temps partiel'));
-  V('jours fermés / rouverts au TP', ligne('Jours fermés') === 'Jours fermés au TP : 1 fermé(s) par le comité · 1 rouvert(s)', ligne('Jours fermés'));
-  V('récupérations automatiques', ligne('Récupérations') === 'Récupérations (automatiques) : 1 posée(s) · 1 déplacée(s)', ligne('Récupérations'));
-  V('indispos : 3 enregistrements des MAR (2 MAR), celui du comité exclu', ligne('Indispos') === 'Indispos : 3 enregistrements (2 MAR)', ligne('Indispos'));
-  V('comité : seul le geste du comité compte, pas l\'acceptation entre MAR', ligne('Comité') === 'Comité : 1 modification du planning des gardes', ligne('Comité'));
+  console.log('  · vacances, TP, indispos, automatique, comité');
+  V('vacances : 3 jours, 1 demi-journée, 1 retiré, 3 MAR', A.vac.pose === 3 && A.vac.demi === 1 && A.vac.retire === 1 && A.vac.mars === 3, A.vac);
+  V('vacances semaine d\'avant : 1 jour', P.vac.pose === 1, P.vac);
+  V('TP : 2 posés (un QUAND en vraie date), 1 demandé, 1 validé, 1 refusé, 2 retirés, 4 MAR', A.tp.pose === 2 && A.tp.demande === 1 && A.tp.valide === 1 && A.tp.refuse === 1 && A.tp.retire === 2 && A.tp.mars === 4, A.tp);
+  V('indispos : 3 enregistrements par 2 MAR, celui du comité exclu', A.ind.n === 3 && A.ind.mars === 2, A.ind);
+  V('automatique : 1 récup posée, 1 déplacée, 1 jour de TP rouvert', A.auto.rPose === 1 && A.auto.rDeplace === 1 && A.auto.jtpRouvert === 1, A.auto);
+  V('comité : 1 modification (pas l\'acceptation entre MAR), 1 jour fermé', A.comite.modif === 1 && A.comite.jtpFerme === 1, A.comite);
 
   console.log('  · connexions');
-  V('connexions : 2 MAR actifs venus sur 5, 3 connexions de MAR (admin exclu), 2 absents depuis 15 jours (dont un jamais venu), inactif ignoré',
-    ligne('Connexions') === 'Connexions : 2 MAR sur 5 connectés (3 connexions) · 2 sans connexion depuis 15 jours', ligne('Connexions'));
-
-  console.log('  · confidentialité');
-  V('aucun identifiant de MAR dans le texte', !/\b(AA|BB|CC|DD|EE|FF|ADM)\b/.test(t), t);
-  V('rien n\'est écrit dans le classeur (lecture seule)', ctx._feuilles.TRACES.length === 24 && ctx._feuilles.ECHANGES.length === 12);
+  V('2 MAR venus sur 5 actifs, 3 connexions (admin exclu), 2 absents depuis 15 j', A.cnx.mars === 2 && A.cnx.actifs === 5 && A.cnx.n === 3 && A.cnx.absents15 === 2, A.cnx);
+  V('jour de pic : celui qui compte le plus de connexions', A.cnx.pic === ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][J(1).getDay()], A.cnx.pic);
+  V('semaine d\'avant : 1 MAR venu (CC)', P.cnx.mars === 1 && P.cnx.n === 1, P.cnx);
+  V('rien n\'est écrit dans le classeur', ctx._feuilles.TRACES.length === 24 && ctx._feuilles.ECHANGES.length === 12);
 }
 
-console.log('— Les semaines calmes et les pannes —');
-{
-  const ctx = monde({ feuilles: {}, commits: ['GAS seul', 'banc seul'] });
-  const L = ctx.recapSemaine(FIN);
-  V('aucune version : on le dit, et le reste est compté', L.includes('Aucune nouvelle version du site cette semaine.') && L.includes('  + 2 autres modifications (serveur, corrections, essais)'), L);
-  V('onglets absents : des lignes « aucun », jamais une erreur',
-    L.includes('Échanges et dons : aucun.') && L.includes('Vacances : rien de posé ni de retiré') && L.includes('Temps partiel : aucun mouvement') && L.includes('Indispos : aucun enregistrement'), L);
-  V('sans mouvement, les lignes facultatives disparaissent (jours fermés, récupérations, comité, bourse)',
-    !L.some(l => /^(Jours fermés|Récupérations|Comité|Bourse)/.test(l)), L);
-
-  const p = monde({ github: 'panne', casse: 'TRACES' }).recapSemaine(FIN);
-  V('GitHub en panne : une ligne le dit, le reste du récap est là', p.some(l => /^Liste des versions illisible \(GitHub a répondu 503\)/.test(l)) && p.some(l => l.startsWith('Échanges et dons : 5 proposés')), p);
-  V('un onglet cassé : sa ligne seule devient « illisible »', p.includes('Vacances, TP, indispos : illisible (onglet cassé).') && p.some(l => l.startsWith('Connexions :')), p);
-
-  const sansJeton = monde({ jeton: '' });
-  sansJeton.recapSemaine(FIN);
-  V('sans jeton, GitHub est lu quand même (dépôt public)', sansJeton._appels.length === 1 && !sansJeton._appels[0].o.headers.Authorization);
-
-  const cent = []; for (let i = 0; i < 100; i++) cent.push('banc ' + i);
-  const pg = monde({ pageUn: cent, pageDeux: ['v2.19.0 — nouvelle chose'] });
-  const Lp = pg.recapSemaine(FIN);
-  V('100 envois : la page suivante est lue', pg._appels.length === 2 && Lp.includes('  • v2.19.0 — nouvelle chose') && Lp.includes('  + 100 autres modifications (serveur, corrections, essais)'), Lp);
-}
-
-console.log('— Dans le mail du lundi —');
+console.log('— Le diagnostic lu par chapitres —');
 {
   const ctx = monde();
+  const D = ctx._recapLireDiag_(DIAG);
+  V('3 chapitres, titres sans numéro ni ══, « MAR » invariable', D.chapitres.length === 3 && D.chapitres[0].titre === 'Ce que les MAR voient est-il juste et à jour ?', D.chapitres.map(c => c.titre));
+  V('les ✅ comptés par chapitre, la ligne de geste exclue', D.chapitres.map(c => c.ok).join() === '2,2,2', D.chapitres.map(c => c.ok));
+  V('un point ⚠️ et un ❌, avec son geste attaché', D.points.length === 2 && D.points[1].niv === 'err' && D.points[1].geste === 'poser une garde ce jour-là dans GARDES_2027.', D.points);
+  V('sections en ordre : nom court, sans la parenthèse ; une section à problème en est exclue',
+    D.chapitres[0].sections.filter(s => !s.pb).map(s => s.nom).join('|') === 'Site déployé|Version du site' && D.chapitres[2].sections.filter(s => !s.pb).map(s => s.nom).join('|') === 'Équipe', D.chapitres.map(c => c.sections));
+  V('le résumé final et le chrono restent hors chapitres', D.chapitres[2].points.length === 1);
+}
+
+console.log('— Le mail du lundi —');
+const envoyer = (opts, diag) => {
+  const ctx = monde(opts);
   ctx._feuilles.CONFIG = [['CLE', 'VALEUR'], ['DIAG_EMAIL', 'moi@exemple.fr']];
   ctx._bat_ = () => {};
-  ctx.diagnosticComplet = () => ({ nbErr: 0, nbWarn: 1, results: ['══ DIAGNOSTIC ══', '✅ tout va bien'] });
+  ctx.diagnosticComplet = () => diag;
   ctx.diagHebdo();
+  return ctx;
+};
+{
+  const ctx = envoyer({}, { nbErr: 1, nbWarn: 1, results: DIAG });
   const m = ctx._mails[0];
-  V('un seul mail part, à DIAG_EMAIL', ctx._mails.length === 1 && m.a === 'moi@exemple.fr');
-  V('l\'objet reste celui du diagnostic', m.b === '✅ RAS (1 point(s) de vigilance) — Planning-Med', m.b);
-  V('le diagnostic est en tête, le récap dessous, la signature en fin',
-    m.c.startsWith('══ DIAGNOSTIC ══\n✅ tout va bien\n\n══════ LA SEMAINE DU') && m.c.indexOf('══════ LA SEMAINE DU') > m.c.indexOf('✅ tout va bien') && /Repondre a ce mail ne sert a rien\.$/.test(m.c), m.c.slice(0, 300));
-  V('le récap du mail porte l\'activité', m.c.includes('── Activité des MAR (totaux) ──') && m.c.includes('── Le site ──'));
+  V('un seul mail, à DIAG_EMAIL, signé Planning-Med', ctx._mails.length === 1 && m.to === 'moi@exemple.fr' && m.name === 'Planning-Med');
+  V('objet : état en tête, puis la semaine', /^❌ Semaine du \d\d\/\d\d — 1 problème à traiter — Planning-Med$/.test(m.subject), m.subject);
+  const h = m.htmlBody || '';
+  fs.writeFileSync('/tmp/banc_mail_lundi.html', h);
+  V('HTML : titre de la semaine en clair', h.includes('Semaine du 23 au 29 novembre'), h.slice(0, 200));
+  V('HTML : pastille rouge « 1 problème à traiter »', h.includes('#fee2e2') && h.includes('✕ 1 problème à traiter'));
+  V('HTML : « À traiter » avec le ❌ en premier, puis le ⚠️, chacun avec son geste',
+    h.indexOf('À traiter') > 0 && h.indexOf('Jour sans garde Réa') < h.indexOf('Dernière sauvegarde il y a 8 jours') && h.includes('→ poser une garde ce jour-là'));
+  V('HTML : les tuiles et leur comparaison', h.includes('Échanges et dons') && h.includes('Connexions') && h.includes('semaine d&#39;avant') === false && h.includes('semaine d\'avant : 2 proposés ▲'), h.match(/semaine d'avant[^<]*/g));
+  V('HTML : « 2 en attente, la plus ancienne depuis 20 j » en orange', h.includes('2 en attente</b>, la plus ancienne depuis 20 j'));
+  V('HTML : encadré Automatique / Comité', h.includes('<b>Automatique</b> : 1 récupération posée · 1 déplacée') && h.includes('<b>Comité</b> : 1 modification du planning des gardes · 1 jour fermé au TP'));
+  V('HTML : nouveautés avec étiquette de version', h.includes('>v2.18.0</span>') && h.includes('+ 3 corrections et réglages internes'));
+  V('HTML : diagnostic résumé par question, ✓ et ✕ / !', h.includes('Les données sont-elles saines ?') && h.includes('✓ 2 <span style="color:#dc2626;">· ✕ 1</span>') && h.includes('En ordre : Site déployé · Version du site'));
+  V('HTML : bouton vers Maintenance', h.includes('href="https://planningmedic.github.io/maintenance.html"'));
+  V('HTML : aucun identifiant de MAR', !/\b(AA|BB|CC|DD|EE|FF|ADM)\b/.test(h));
+  V('texte : récap puis diagnostic complet, signature en fin', m.body.startsWith('══════ LA SEMAINE DU 23/11 AU 29/11 ══════') && m.body.includes('── Diagnostic complet ──\n══ 1 ·') && /ne sert a rien\.$/.test(m.body), m.body.slice(0, 200));
+  V('texte : aucun identifiant de MAR', !/\b(AA|BB|CC|DD|EE|FF|ADM)\b/.test(m.body.split('── Diagnostic complet ──')[0]));
+}
+{
+  const ok = envoyer({}, { nbErr: 0, nbWarn: 0, results: DIAG.filter(l => !/^(⚠️|❌)/.test(l) && !/→ LE GESTE/.test(l)) })._mails[0];
+  V('tout va bien : objet ✅, pastille verte, aucune section « À traiter / À surveiller »',
+    /^✅ Semaine du 23\/11 — tout fonctionne — Planning-Med$/.test(ok.subject) && ok.htmlBody.includes('✓ Tout fonctionne<') && !ok.htmlBody.includes('À traiter') && !ok.htmlBody.includes('À surveiller'), ok.subject);
+  const w = envoyer({}, { nbErr: 0, nbWarn: 2, results: DIAG })._mails[0];
+  V('vigilance : objet ⚠️, pastille orange', /^⚠️ Semaine du 23\/11 — tout fonctionne, 2 points à surveiller — Planning-Med$/.test(w.subject) && w.htmlBody.includes('#fef3c7'), w.subject);
+}
+{
+  const c = monde();
+  c._feuilles.CONFIG = [['CLE', 'VALEUR'], ['DIAG_EMAIL', 'moi@exemple.fr']];
+  c._bat_ = () => {};
+  c.diagnosticComplet = () => ({ nbErr: 2, nbWarn: 0, results: ['❌ deux problèmes'] });
+  c.recapSemaine = () => { throw new Error('boum'); };
+  c.diagHebdo();
+  const m = c._mails[0];
+  V('récap en échec : le diagnostic part quand même, en texte, avec son objet d\'origine et une ligne qui le dit',
+    c._mails.length === 1 && m.subject === '❌ 2 problème(s) — Planning-Med' && !m.htmlBody && m.body.includes('Récap de la semaine indisponible : boum'), m);
+}
 
-  const c2 = monde();
-  c2._feuilles.CONFIG = [['CLE', 'VALEUR'], ['DIAG_EMAIL', 'moi@exemple.fr']];
-  c2._bat_ = () => {};
-  c2.diagnosticComplet = () => ({ nbErr: 2, nbWarn: 0, results: ['❌ deux problèmes'] });
-  c2.recapSemaine = () => { throw new Error('boum'); };
-  c2.diagHebdo();
-  V('récap en échec : le mail du diagnostic part quand même, avec une ligne qui le dit',
-    c2._mails.length === 1 && c2._mails[0].b === '❌ 2 problème(s) — Planning-Med' && c2._mails[0].c.includes('Récap de la semaine indisponible : boum'), c2._mails);
+console.log('— Semaines calmes et pannes —');
+{
+  const ctx = monde({ feuilles: {}, commits: ['GAS seul', 'banc seul'] });
+  const R = ctx.recapSemaine(FIN);
+  V('aucune version : liste vide, le reste compté', R.site.versions.length === 0 && R.site.autres === 2);
+  V('onglets absents : des zéros, jamais une erreur', R.cur.ech.don === 0 && R.cur.vac.pose === 0 && R.cur.cnx.n === 0 && !Object.keys(R.cur.erreurs).length, R.cur.erreurs);
+  const h = ctx._recapHtml_({ nbErr: 0, nbWarn: 0, results: [] }, R);
+  V('HTML calme : « Aucune nouvelle version », « Aucune demande en attente », Automatique « rien »',
+    h.includes('Aucune nouvelle version cette semaine.') && h.includes('Aucune demande en attente') && h.includes('<b>Automatique</b> : rien'));
+
+  const p = monde({ github: 'panne', casse: 'TRACES' });
+  const Rp = p.recapSemaine(FIN);
+  V('GitHub en panne : l\'erreur est gardée, le reste est là', Rp.site.erreur === 'GitHub a répondu 503' && Rp.cur.ech.don === 3);
+  V('onglet cassé : ses tuiles seules disent « Lecture impossible »', Rp.cur.erreurs.traces === 'onglet cassé' && Rp.cur.cnx.n === 3);
+  const hp = p._recapHtml_({ nbErr: 0, nbWarn: 0, results: [] }, Rp);
+  V('HTML en panne : « Liste illisible » et trois tuiles « Lecture impossible »', hp.includes('Liste illisible (GitHub a répondu 503)') && (hp.match(/Lecture impossible : onglet cassé/g) || []).length === 3);
+
+  const sj = monde({ jeton: '' }); sj.recapSemaine(FIN);
+  V('sans jeton, GitHub lu quand même (dépôt public)', !sj._appels[0].o.headers.Authorization);
+  const cent = []; for (let i = 0; i < 100; i++) cent.push('banc ' + i);
+  const pg = monde({ pageUn: cent, pageDeux: ['v2.19.0 — nouvelle chose'] });
+  const Rg = pg.recapSemaine(FIN);
+  V('100 envois : la page suivante est lue', Rg.site.versions.length === 1 && Rg.site.versions[0].t === 'Nouvelle chose' && Rg.site.autres === 100, Rg.site);
+  V('échappement : un texte de diagnostic avec < > & ne casse pas le HTML',
+    pg._recapHtml_({ nbErr: 1, nbWarn: 0, results: ['══ 1 · Q ══', '── S ──', '❌ a <b> & c'] }, Rg).includes('a &lt;b&gt; &amp; c'));
 }
 
 console.log('— La trace d\'un enregistrement d\'indispos —');
@@ -215,14 +260,13 @@ console.log('— La trace d\'un enregistrement d\'indispos —');
   V('garde-fou : le corps de saveIndispos est isolé', corps.length > 1000 && corps.includes('saveIndisposForDoctor(targetId, fusion, anneeInd)'));
   const i = corps.indexOf("quoi: 'indispos enregistrées'");
   V('la trace n\'est posée qu\'après un enregistrement réussi', i > 0 && corps.lastIndexOf('if (enregistre', i) > corps.indexOf('const enregistre = saveIndisposForDoctor'));
-  V('le comité est reconnu comme tel dans la trace (pas compté comme un MAR)', corps.includes("par: user.role === 'admin' ? 'comité (' + user.id + ')' : String(targetId)"));
+  V('le comité est reconnu comme tel dans la trace', corps.includes("par: user.role === 'admin' ? 'comité (' + user.id + ')' : String(targetId)"));
   V('la réponse à la page est inchangée (success)', /success: enregistre\s*\}/.test(corps));
-  // la trace passe par le vrai historiser_ : même libellé que celui que le récap compte
   const ctx = monde();
   ctx._feuilles.TRACES = [['QUAND', 'ANNEE', 'QUOI', 'MAR', 'JOUR', 'JOUR2', 'AUTRE_MAR', 'PAR', 'DETAIL']];
   ctx.historiser_([{ annee: 2028, quoi: 'indispos enregistrées', mar: 'AA', par: 'AA' }]);
   const l = ctx._feuilles.TRACES[1];
-  V('historiser_ écrit la ligne (QUAND horodaté, QUOI, MAR, PAR)', l && l[2] === 'indispos enregistrées' && l[3] === 'AA' && l[7] === 'AA', l);
+  V('historiser_ écrit la ligne que le récap compte', l && l[2] === 'indispos enregistrées' && l[3] === 'AA' && l[7] === 'AA', l);
 }
 
 console.log(`\n${ok} OK · ${ko} en échec`);

@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_DIAG = '2026-11-30.1';   // (30/11/2026) .1 : le mail du lundi porte, sous le diagnostic, le récap de la semaine (nouvelles versions du site, activité des MAR en totaux) · (18/11/2026) solveur.gs entre au contrôle de déploiement · (12/11/2026) les lectures du dépôt partent ensemble (21 allers-retours à la file → 2 envois groupés), et le rapport dit quelles étapes ont pris le plus de temps · (12/11/2026) contrôles nouveaux : code inconnu dans une case, MAR actif sans ligne dans les gardes (sentinelle et lundi), sans ligne dans les indisponibilités (vigilance) ; jour ouvré sans 18 h, trois gardes en six jours, demandes d'échange sans objet (lundi) · (12/11/2026) la sentinelle de 6 h contrôle aussi les données (jours à venir, chaque année suivie) ; récupérations et intégrité des gardes pour chaque année suivie ; placements de l'année suivante plus comptés en reliquat · (01/11/2026) diagnostic réservé à la tuile `maintenance` · (24/10/2026) applicateur : filet toutes les 5 min
+const GAS_VERSION_DIAG = '2026-11-30.2';   // (30/11/2026) .2 : mail du lundi mis en page (état, points à traiter, tuiles d'activité avec la semaine d'avant, nouveautés, diagnostic résumé) + version texte · .1 : le mail du lundi porte, sous le diagnostic, le récap de la semaine (nouvelles versions du site, activité des MAR en totaux) · (18/11/2026) solveur.gs entre au contrôle de déploiement · (12/11/2026) les lectures du dépôt partent ensemble (21 allers-retours à la file → 2 envois groupés), et le rapport dit quelles étapes ont pris le plus de temps · (12/11/2026) contrôles nouveaux : code inconnu dans une case, MAR actif sans ligne dans les gardes (sentinelle et lundi), sans ligne dans les indisponibilités (vigilance) ; jour ouvré sans 18 h, trois gardes en six jours, demandes d'échange sans objet (lundi) · (12/11/2026) la sentinelle de 6 h contrôle aussi les données (jours à venir, chaque année suivie) ; récupérations et intégrité des gardes pour chaque année suivie ; placements de l'année suivante plus comptés en reliquat · (01/11/2026) diagnostic réservé à la tuile `maintenance` · (24/10/2026) applicateur : filet toutes les 5 min
 
 // ── LOG ───────────────────────────────────────────────────────────────
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -1094,34 +1094,44 @@ function diagHebdo() {
     return;
   }
 
-  const sujet = d.nbErr
+  /* (30/11/2026) Le mail porte le diagnostic ET le récap de la semaine, mis en
+     page (HTML) avec une version texte. Le récap ne retarde ni n'empêche
+     jamais l'envoi : en échec, on retombe sur le diagnostic seul, en texte. */
+  let sujet = d.nbErr
     ? `❌ ${d.nbErr} problème(s) — Planning-Med`
     : `✅ RAS${d.nbWarn ? ` (${d.nbWarn} point(s) de vigilance)` : ''} — Planning-Med`;
-  /* (30/11/2026) Le récap de la semaine suit le diagnostic : jamais il ne le
-     retarde ni ne l'empêche — en échec, une ligne le dit et le mail part. */
-  let recap = [];
-  try { recap = recapSemaine(new Date()); }
-  catch (e) { recap = ['Récap de la semaine indisponible : ' + e.message]; }
+  let corps = d.results.join('\n'), html = '';
   try {
-    MailApp.sendEmail(dest, sujet,
-      d.results.join('\n') + '\n\n' + recap.join('\n')
-      + '\n\n— Diagnostic automatique du lundi. Repondre a ce mail ne sert a rien.');
+    const R = recapSemaine(new Date());
+    sujet = _recapSujet_(d, R);
+    corps = _recapTexte_(d, R).join('\n');
+    html = _recapHtml_(d, R);
+  } catch (e) { corps += '\n\nRécap de la semaine indisponible : ' + e.message; }
+  try {
+    const envoi = { to: dest, subject: sujet, name: 'Planning-Med',
+                    body: corps + '\n\n— Mail automatique du lundi. Repondre a ce mail ne sert a rien.' };
+    if (html) envoi.htmlBody = html;
+    MailApp.sendEmail(envoi);
   } catch (e) { logAction('diagHebdo — envoi impossible : ' + e.message); return; }
   logAction(`diagHebdo — envoye (${d.nbErr} err, ${d.nbWarn} warn)`);
 }
 
 /* ── (30/11/2026) RÉCAP DE LA SEMAINE — demandé par le responsable ─────────
-   Le mail du lundi gardait le seul diagnostic. Il porte désormais, SOUS le
-   diagnostic (qui reste en tête, objet inchangé : une alerte ne se noie pas),
-   ce qui s'est passé pendant les 7 jours écoulés :
-   1. Le site : les nouvelles versions (titre des envois « vX.Y… » du dépôt
-      public), le reste compté en un total.
-   2. L'activité des MAR, en TOTAUX seulement (décision du 30/11) : échanges,
-      dons et bourse (onglet ECHANGES), vacances, TP, récupérations, indispos,
-      gestes du comité (onglet TRACES), connexions (CONNEXIONS, MEDECINS).
-   Aucun nom, aucune initiale : seulement des nombres. Chaque partie est
-   indépendante — une source illisible donne sa ligne « illisible », jamais
-   un mail perdu. Lecture seule : rien n'est écrit dans le classeur. */
+   Le mail du lundi porte, avec le diagnostic, ce qui s'est passé pendant les
+   7 jours écoulés. Refondu le même jour en mail mis en page (maquette validée
+   par le responsable : « visuellement c'est mieux », « un peu plus précis ») :
+   1. En tête : l'état général (pastille), puis les seuls points ❌ et ⚠️ du
+      diagnostic, chacun avec son geste.
+   2. L'activité des MAR en TOTAUX seulement (décision du 30/11), avec la
+      semaine d'avant en comparaison : échanges, dons et bourse (ECHANGES),
+      vacances, TP, récupérations, indispos, gestes du comité (TRACES),
+      connexions (CONNEXIONS, MEDECINS).
+   3. Les nouveautés du site : titres des envois « vX.Y… » du dépôt public.
+   4. Le diagnostic résumé : par question, contrôles en ordre et points.
+   Aucun nom, aucune initiale. Chaque partie est indépendante : une source
+   illisible le dit à sa place, jamais un mail perdu. Lecture seule. Une
+   version texte accompagne le HTML (messageries qui n'affichent pas la mise
+   en forme). */
 function _recapInstant_(v) {
   if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
   const s = String(v == null ? '' : v).trim();
@@ -1129,17 +1139,29 @@ function _recapInstant_(v) {
   const d = new Date(/^\d{4}-\d{2}-\d{2} \d/.test(s) ? s.replace(' ', 'T') : s);
   return isNaN(d.getTime()) ? null : d;
 }
-function _recapNb_(n, un, plusieurs) { return n + ' ' + (n > 1 ? (plusieurs || un + 's') : un); }
-function _recapListe_(paires) {   // [[n, 'libellé'], …] → « 3 posés · 1 retiré », zéros omis
-  return paires.filter(function (p) { return p[0] > 0; }).map(function (p) { return p[0] + ' ' + p[1]; }).join(' · ');
-}
 function _recapJour_(d) {
   const p = function (n) { return String(n).padStart(2, '0'); };
   return p(d.getDate()) + '/' + p(d.getMonth() + 1);
 }
+const _RECAP_MOIS_ = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const _RECAP_JOURS_ = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+function _recapEsc_(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function _recapPl_(n, un, plusieurs) { return n + ' ' + (n > 1 ? (plusieurs || un + 's') : un); }
+function _recapListe_(paires) {   // [[n, 'un', 'plusieurs'], …] → « 3 posés · 1 retiré », zéros omis
+  return paires.filter(function (p) { return p[0] > 0; })
+    .map(function (p) { return _recapPl_(p[0], p[1], p[2]); }).join(' · ');
+}
 
-function _recapSite_(debut, fin) {
-  const L = ['── Le site ──'];
+/* Titre d'une version, en clair : « v2.18.3 · GAS diagnostic …, … : le mail » → « Le mail » */
+function _recapTitreVersion_(t) {
+  t = String(t || '').replace(/^\s*[—·:–-]\s*/, '').replace(/^GAS [^:]*:\s*/, '').trim();
+  if (t.length > 140) t = t.slice(0, 137) + '…';
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+}
+function _recapVersions_(debut, fin) {
+  const R = { versions: [], autres: 0, erreur: '' };
   try {
     let token = '';
     try { token = (typeof getGithubToken === 'function') ? getGithubToken() : ''; } catch (e) {}
@@ -1156,154 +1178,350 @@ function _recapSite_(debut, fin) {
       if (lot.length < 100) break;
     }
     envois.reverse();   // GitHub rend le plus récent d'abord : on lit dans l'ordre
-    const vues = {}, versions = [];
-    let autres = 0;
+    const vues = {};
     envois.forEach(function (t) {
-      const m = t.match(/^v(\d+\.\d+(?:\.\d+)?)\b\s*[—·:–-]?\s*(.*)$/);
-      if (!m) { autres++; return; }
-      const titre = m[2].length > 140 ? m[2].slice(0, 137) + '…' : m[2];
-      if (vues[m[1]] !== undefined) { versions[vues[m[1]]].t = titre || versions[vues[m[1]]].t; autres++; return; }
-      vues[m[1]] = versions.length;
-      versions.push({ v: m[1], t: titre });
+      const m = t.match(/^v(\d+\.\d+(?:\.\d+)?)\b(.*)$/);
+      if (!m) { R.autres++; return; }
+      const titre = _recapTitreVersion_(m[2]);
+      if (vues[m[1]] !== undefined) { R.versions[vues[m[1]]].t = titre || R.versions[vues[m[1]]].t; R.autres++; return; }
+      vues[m[1]] = R.versions.length;
+      R.versions.push({ v: m[1], t: titre });
     });
-    if (!versions.length) L.push('Aucune nouvelle version du site cette semaine.');
-    else {
-      L.push(_recapNb_(versions.length, 'nouvelle version', 'nouvelles versions') + ' :');
-      versions.forEach(function (x) { L.push('  • v' + x.v + (x.t ? ' — ' + x.t : '')); });
-    }
-    if (autres) L.push('  + ' + _recapNb_(autres, 'autre modification', 'autres modifications') + ' (serveur, corrections, essais)');
-  } catch (e) { L.push('Liste des versions illisible (' + e.message + ').'); }
-  return L;
+  } catch (e) { R.erreur = e.message; }
+  return R;
 }
 
-function _recapActivite_(ss, debut, fin) {
-  const L = ['── Activité des MAR (totaux) ──'];
+function _recapLire_(ss, nom) {
+  const sh = ss.getSheetByName(nom);
+  if (!sh) return null;
+  const d = sh.getDataRange().getValues();
+  const col = {};
+  (d[0] || []).forEach(function (h, i) { col[String(h).trim().toUpperCase()] = i; });
+  return { col: col, lignes: d.slice(1) };
+}
+
+/* Les totaux d'une fenêtre [debut, fin). `maintenant` sert aux valeurs « aujourd'hui »
+   (demandes en attente, offres en vitrine, absents depuis 15 jours). */
+function _recapActivite_(ss, debut, fin, maintenant) {
+  const A = { erreurs: {} };
   const dans = function (v) { const d = _recapInstant_(v); return !!d && d >= debut && d < fin; };
-  const lire = function (nom) {
-    const sh = ss.getSheetByName(nom);
-    if (!sh) return null;
-    const d = sh.getDataRange().getValues();
-    const col = {};
-    (d[0] || []).forEach(function (h, i) { col[String(h).trim().toUpperCase()] = i; });
-    return { col: col, lignes: d.slice(1) };
-  };
 
   // 1. Échanges, dons, bourse — onglet ECHANGES
   try {
-    const E = lire('ECHANGES');
-    if (!E) L.push('Échanges et dons : aucun.');
-    else {
+    const ech = { don: 0, echange: 0, acceptee: 0, refusee: 0, expiree: 0, annulee: 0, impossible: 0, sansobjet: 0, attente: 0, plusAncienJ: 0 };
+    const bou = { garde: 0, h18: 0, prises: 0, retirees: 0, vitrine: 0 };
+    const E = _recapLire_(ss, 'ECHANGES');
+    if (E) {
       const c = E.col, get = function (l, h) { return c[h] === undefined ? '' : l[c[h]]; };
-      const DONS = { don: 1, don18: 1 }, ECH = { echange: 1, echange18: 1, inversion: 1 }, BOURSE = { bourse: 1, bourse18: 1 };
-      let nDon = 0, nEch = 0, nOff = 0, offConclues = 0, offVitrine = 0, attente = 0;
-      const rep = { acceptee: 0, refusee: 0, expiree: 0, annulee: 0, impossible: 0, sansobjet: 0 };
+      const DONS = { don: 1, don18: 1 }, ECH = { echange: 1, echange18: 1, inversion: 1 };
       E.lignes.forEach(function (l) {
         if (!String(l[0] || '').trim()) return;
         const type = String(get(l, 'TYPE')).trim(), etat = String(get(l, 'ETAT')).trim();
-        if (BOURSE[type]) {
-          if (dans(get(l, 'CREE_LE'))) nOff++;
-          if (etat === 'acceptee' && dans(get(l, 'REPONDU_LE'))) offConclues++;
-          if (etat === 'attente') offVitrine++;
+        if (type === 'bourse' || type === 'bourse18') {
+          if (dans(get(l, 'CREE_LE'))) bou[type === 'bourse' ? 'garde' : 'h18']++;
+          if (dans(get(l, 'REPONDU_LE'))) { if (etat === 'acceptee') bou.prises++; else if (etat === 'annulee') bou.retirees++; }
+          if (etat === 'attente') bou.vitrine++;
           return;
         }
-        if (dans(get(l, 'CREE_LE'))) { if (DONS[type]) nDon++; else if (ECH[type]) nEch++; }
-        if (etat === 'attente') attente++;
-        else if (rep[etat] !== undefined && dans(get(l, 'REPONDU_LE'))) rep[etat]++;
+        if (dans(get(l, 'CREE_LE'))) { if (DONS[type]) ech.don++; else if (ECH[type]) ech.echange++; }
+        if (etat === 'attente') {
+          ech.attente++;
+          const cr = _recapInstant_(get(l, 'CREE_LE'));
+          if (cr) ech.plusAncienJ = Math.max(ech.plusAncienJ, Math.floor((maintenant - cr) / 864e5));
+        } else if (ech[etat] !== undefined && dans(get(l, 'REPONDU_LE'))) ech[etat]++;
       });
-      const prop = _recapListe_([[nDon, nDon > 1 ? 'dons' : 'don'], [nEch, nEch > 1 ? 'échanges' : 'échange']]);
-      L.push('Échanges et dons : ' + (prop ? (nDon + nEch) + ' proposé' + (nDon + nEch > 1 ? 's' : '') + ' (' + prop + ')' : 'aucun proposé'));
-      const r = _recapListe_([[rep.acceptee, 'accepté(s)'], [rep.refusee, 'refusé(s)'], [rep.expiree, 'expiré(s)'],
-                              [rep.annulee, 'annulé(s)'], [rep.impossible, 'devenu(s) impossible(s)'], [rep.sansobjet, 'sans objet']]);
-      if (r) L.push('  Suites cette semaine : ' + r);
-      L.push('  En attente de réponse aujourd\'hui : ' + attente);
-      if (nOff || offConclues || offVitrine)
-        L.push('Bourse aux gardes : ' + (_recapListe_([[nOff, 'déposée(s)'], [offConclues, 'conclue(s)']]) || 'aucune nouvelle offre')
-               + ' · ' + offVitrine + ' en vitrine aujourd\'hui');
     }
-  } catch (e) { L.push('Échanges et dons : illisible (' + e.message + ').'); }
+    A.ech = ech; A.bourse = bou;
+  } catch (e) { A.erreurs.ech = e.message; }
 
-  // 2. Vacances, TP, récupérations, indispos, comité — onglet TRACES (une ligne par geste)
+  // 2. Vacances, TP, récupérations, indispos, comité — onglet TRACES (une ligne par jour qui change)
   try {
-    const T = lire('TRACES');
     const n = {}, mars = {};
-    const plus = function (k, q, mar) { n[k] = (n[k] || 0) + q; if (mar) (mars[k.split(':')[0]] = mars[k.split(':')[0]] || {})[mar] = 1; };
+    const plus = function (k, mar) { n[k] = (n[k] || 0) + 1; if (mar) { const g = k.split(':')[0]; (mars[g] = mars[g] || {})[mar] = 1; } };
+    const T = _recapLire_(ss, 'TRACES');
     if (T) {
       const c = T.col;
       T.lignes.forEach(function (l) {
         if (!dans(l[c.QUAND === undefined ? 0 : c.QUAND])) return;
         const quoi = String(l[c.QUOI] || '').trim(), mar = String(l[c.MAR] || '').trim(), par = String(l[c.PAR] || '').trim();
-        if (quoi === 'vacances posées') plus('vac:pose', 1, mar);
-        else if (/^demi-journée de vacances posée/.test(quoi)) plus('vac:demi', 1, mar);
-        else if (quoi === 'vacances retirées') plus('vac:retire', 1, mar);
-        else if (quoi === 'TP posé') plus('tp:pose', 1, mar);
-        else if (quoi === 'TP demandé (sous réserve du comité)') plus('tp:demande', 1, mar);
-        else if (quoi === 'TP validé par le comité') plus('tp:valide', 1, mar);
-        else if (/^TP refusé/.test(quoi)) plus('tp:refuse', 1, mar);
-        else if (/^(TP retiré|demande de TP retirée|Demande de TP retirée)/.test(quoi)) plus('tp:retire', 1, mar);
-        else if (quoi === 'jour fermé au TP par le comité') plus('jtp:ferme', 1);
-        else if (/^jour rouvert au TP/.test(quoi)) plus('jtp:rouvert', 1);
-        else if (quoi === 'récupération posée') plus('r:pose', 1);
-        else if (/^récupération déplacée/.test(quoi)) plus('r:deplace', 1);
-        else if (quoi === 'récupération retirée') plus('r:retire', 1);
-        else if (quoi === 'indispos enregistrées' && !/^comité/.test(par)) plus('ind:enr', 1, mar);
-        else if (/^modification : /.test(quoi) && /^comité/.test(par)) plus('com:modif', 1);
+        const comite = /^comité/.test(par);
+        if (quoi === 'vacances posées') plus('vac:pose', mar);
+        else if (/^demi-journée de vacances posée/.test(quoi)) plus('vac:demi', mar);
+        else if (quoi === 'vacances retirées') plus('vac:retire', mar);
+        else if (quoi === 'TP posé') plus('tp:pose', mar);
+        else if (quoi === 'TP demandé (sous réserve du comité)') plus('tp:demande', mar);
+        else if (quoi === 'TP validé par le comité') plus('tp:valide', mar);
+        else if (/^TP refusé/.test(quoi)) plus('tp:refuse', mar);
+        else if (/^(TP retiré|demande de TP retirée|Demande de TP retirée)/.test(quoi)) plus('tp:retire', mar);
+        else if (quoi === 'jour fermé au TP par le comité') plus('com:jtpFerme');
+        else if (quoi === 'jour rouvert au TP par le comité') plus('com:jtpRouvert');
+        else if (/^jour rouvert au TP automatiquement/.test(quoi)) plus('auto:jtpRouvert');
+        else if (quoi === 'récupération posée') plus('auto:rPose');
+        else if (/^récupération déplacée/.test(quoi)) plus('auto:rDeplace');
+        else if (quoi === 'récupération retirée') plus('auto:rRetire');
+        else if (quoi === 'indispos enregistrées' && !comite) plus('ind:n', mar);
+        else if (/^modification : /.test(quoi) && comite) plus('com:modif');
       });
     }
     const v = function (k) { return n[k] || 0; };
-    const nbMar = function (k) { const m = mars[k]; const x = m ? Object.keys(m).length : 0; return x ? ' (' + _recapNb_(x, 'MAR', 'MAR') + ')' : ''; };
-    /* Une ligne de TRACES = un jour qui change : on compte des jours, sans
-       convertir les demi-journées (un V → VM s'y lit « demi-journée posée »). */
-    const vac = _recapListe_([[v('vac:pose'), 'jour(s) posé(s)'], [v('vac:demi'), 'demi-journée(s) posée(s)'], [v('vac:retire'), 'jour(s) retiré(s)']]);
-    L.push('Vacances : ' + (vac ? vac + nbMar('vac') : 'rien de posé ni de retiré'));
-    const tp = _recapListe_([[v('tp:pose'), 'posé(s)'], [v('tp:demande'), 'demandé(s) au comité'], [v('tp:valide'), 'validé(s)'],
-                             [v('tp:refuse'), 'refusé(s)'], [v('tp:retire'), 'retiré(s)']]);
-    L.push('Temps partiel : ' + (tp ? tp + nbMar('tp') : 'aucun mouvement'));
-    const jtp = _recapListe_([[v('jtp:ferme'), 'fermé(s) par le comité'], [v('jtp:rouvert'), 'rouvert(s)']]);
-    if (jtp) L.push('Jours fermés au TP : ' + jtp);
-    const r = _recapListe_([[v('r:pose'), 'posée(s)'], [v('r:deplace'), 'déplacée(s)'], [v('r:retire'), 'retirée(s)']]);
-    if (r) L.push('Récupérations (automatiques) : ' + r);
-    L.push('Indispos : ' + (v('ind:enr') ? _recapNb_(v('ind:enr'), 'enregistrement') + nbMar('ind') : 'aucun enregistrement'));
-    if (v('com:modif')) L.push('Comité : ' + _recapNb_(v('com:modif'), 'modification') + ' du planning des gardes');
-  } catch (e) { L.push('Vacances, TP, indispos : illisible (' + e.message + ').'); }
+    const nm = function (g) { return mars[g] ? Object.keys(mars[g]).length : 0; };
+    A.vac = { pose: v('vac:pose'), demi: v('vac:demi'), retire: v('vac:retire'), mars: nm('vac') };
+    A.tp = { pose: v('tp:pose'), demande: v('tp:demande'), valide: v('tp:valide'), refuse: v('tp:refuse'), retire: v('tp:retire'), mars: nm('tp') };
+    A.ind = { n: v('ind:n'), mars: nm('ind') };
+    A.auto = { rPose: v('auto:rPose'), rDeplace: v('auto:rDeplace'), rRetire: v('auto:rRetire'), jtpRouvert: v('auto:jtpRouvert') };
+    A.comite = { modif: v('com:modif'), jtpFerme: v('com:jtpFerme'), jtpRouvert: v('com:jtpRouvert') };
+  } catch (e) { A.erreurs.traces = e.message; }
 
-  // 3. Connexions — CONNEXIONS (le détail brut) et MEDECINS (dernière connexion des actifs)
+  // 3. Connexions — CONNEXIONS (détail brut, ~3 mois) et MEDECINS (actifs, dernière connexion)
   try {
-    let total = 0;
-    const C = lire('CONNEXIONS');
+    const cnx = { n: 0, mars: 0, actifs: 0, absents15: 0, pic: '' };
+    const parJour = [0, 0, 0, 0, 0, 0, 0], vus = {};
+    const C = _recapLire_(ss, 'CONNEXIONS');
     if (C) C.lignes.forEach(function (l) {
-      if (String(l[3] || '').trim().toLowerCase() === 'mar' && dans(l[0])) total++;
+      if (String(l[3] || '').trim().toLowerCase() !== 'mar' || !dans(l[0])) return;
+      cnx.n++; parJour[_recapInstant_(l[0]).getDay()]++;
+      const ini = String(l[2] || '').trim(); if (ini) vus[ini] = 1;
     });
+    cnx.mars = Object.keys(vus).length;
+    if (cnx.n) { let m = 0; for (let j = 1; j < 7; j++) if (parJour[j] > parJour[m]) m = j; cnx.pic = _RECAP_JOURS_[m]; }
     const M = (typeof _medecinsRows_ === 'function') ? _medecinsRows_() : [];
-    let actifs = 0, venus = 0, absents15 = 0;
     if (M.length && typeof COL_MED !== 'undefined') {
       let col = -1;
       for (let i = 0; i < M[0].length; i++) if (String(M[0][i]).trim().toUpperCase() === 'DERNIERE_CONNEXION') { col = i; break; }
-      const seuil15 = new Date(fin.getTime() - 15 * 864e5);
+      const seuil15 = new Date(maintenant.getTime() - 15 * 864e5);
       for (let r = 1; r < M.length; r++) {
-        if (!String(M[r][COL_MED.ID]).trim()) continue;
-        if (String(M[r][COL_MED.ACTIF]).trim().toUpperCase() !== 'O') continue;
-        actifs++;
+        if (!String(M[r][COL_MED.ID]).trim() || String(M[r][COL_MED.ACTIF]).trim().toUpperCase() !== 'O') continue;
+        cnx.actifs++;
         const d = col >= 0 ? _recapInstant_(M[r][col]) : null;
-        if (d && d >= new Date(debut.getFullYear(), debut.getMonth(), debut.getDate())) venus++;
-        if (!d || d < seuil15) absents15++;
+        if (!d || d < seuil15) cnx.absents15++;
       }
     }
-    L.push('Connexions : ' + (actifs ? venus + ' MAR sur ' + actifs + ' connectés' : '') + (actifs ? ' (' : '')
-      + _recapNb_(total, 'connexion') + (actifs ? ')' : '')
-      + (actifs ? ' · ' + absents15 + ' sans connexion depuis 15 jours' : ''));
-  } catch (e) { L.push('Connexions : illisible (' + e.message + ').'); }
-  return L;
+    A.cnx = cnx;
+  } catch (e) { A.erreurs.cnx = e.message; }
+  return A;
 }
 
-/* Le bloc complet, tel qu'il s'ajoute au mail. `fin` : l'instant de l'envoi
-   (lundi ~2 h) ; la semaine couverte est les 7 jours qui précèdent. */
+/* Les données du récap : la semaine écoulée et celle d'avant. `fin` : l'instant
+   de l'envoi (lundi ~2 h). */
 function recapSemaine(fin) {
   fin = fin || new Date();
-  const debut = new Date(fin.getTime() - 7 * 864e5);
-  const veille = new Date(fin.getTime() - 864e5);
+  const debut = new Date(fin.getTime() - 7 * 864e5), avant = new Date(fin.getTime() - 14 * 864e5);
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  return ['══════ LA SEMAINE DU ' + _recapJour_(debut) + ' AU ' + _recapJour_(veille) + ' ══════', '']
-    .concat(_recapSite_(debut, fin), [''], _recapActivite_(ss, debut, fin));
+  return { debut: debut, fin: fin, veille: new Date(fin.getTime() - 864e5),
+           site: _recapVersions_(debut, fin),
+           cur: _recapActivite_(ss, debut, fin, fin),
+           prev: _recapActivite_(ss, avant, debut, fin) };
+}
+
+/* Le diagnostic, lu ligne à ligne : par chapitre (══ N · question ══), les
+   sections sans point (── nom ──), le nombre de ✅, et les points ⚠️ / ❌ avec
+   leur geste (ligne « ✅    → … » qui suit). */
+function _recapLireDiag_(lignes) {
+  const chap = [], points = [];
+  let c = null, sec = null, dernier = null;
+  (lignes || []).forEach(function (l) {
+    l = String(l);
+    if (/^══/.test(l)) {
+      c = { titre: l.replace(/^══\s*\d+\s*·\s*/, '').replace(/\s*══\s*$/, '').replace(/\bMARs\b/g, 'MAR'), ok: 0, sections: [], points: [] };
+      chap.push(c); sec = null; dernier = null; return;
+    }
+    if (/^────/.test(l)) { c = null; sec = null; return; }
+    if (!c) return;                                   // résumé final, chrono : hors chapitres
+    if (/^── /.test(l)) {
+      sec = { nom: l.slice(3).replace(/─+\s*$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim(), pb: false };
+      c.sections.push(sec); dernier = null; return;
+    }
+    const geste = l.match(/^✅\s+→\s*(.*)$/);
+    if (geste) { if (dernier) dernier.geste = (dernier.geste ? dernier.geste + ' ' : '') + geste[1].replace(/^LE GESTE\s*:\s*/, ''); return; }
+    const m = l.match(/^(✅|⚠️|❌)\s*(.*)$/);
+    if (!m) return;
+    if (m[1] === '✅') { c.ok++; dernier = null; return; }
+    dernier = { niv: m[1] === '❌' ? 'err' : 'warn', texte: m[2], geste: '' };
+    c.points.push(dernier); points.push(dernier);
+    if (sec) sec.pb = true;
+  });
+  return { chapitres: chap, points: points };
+}
+
+function _recapSujet_(d, R) {
+  const s = 'Semaine du ' + _recapJour_(R.debut);
+  if (d.nbErr) return '❌ ' + s + ' — ' + _recapPl_(d.nbErr, 'problème') + ' à traiter — Planning-Med';
+  if (d.nbWarn) return '⚠️ ' + s + ' — tout fonctionne, ' + _recapPl_(d.nbWarn, 'point') + ' à surveiller — Planning-Med';
+  return '✅ ' + s + ' — tout fonctionne — Planning-Med';
+}
+
+/* Version texte (messageries sans mise en forme) : mêmes chiffres, sans la semaine d'avant. */
+function _recapTexte_(d, R) {
+  const L = ['══════ LA SEMAINE DU ' + _recapJour_(R.debut) + ' AU ' + _recapJour_(R.veille) + ' ══════', ''];
+  const A = R.cur;
+  L.push('── Activité des MAR (totaux) ──');
+  if (A.ech) {
+    L.push('Échanges et dons : ' + ((A.ech.don + A.ech.echange) ? _recapListe_([[A.ech.don, 'don'], [A.ech.echange, 'échange']]) + ' proposé(s)' : 'aucun proposé'));
+    const s = _recapListe_([[A.ech.acceptee, 'accepté'], [A.ech.refusee, 'refusé'], [A.ech.expiree, 'expiré'], [A.ech.annulee, 'annulé'], [A.ech.impossible, 'devenu impossible', 'devenus impossibles'], [A.ech.sansobjet, 'sans objet', 'sans objet']]);
+    if (s) L.push('  Suites : ' + s);
+    L.push('  En attente aujourd\'hui : ' + A.ech.attente + (A.ech.attente ? ' (la plus ancienne depuis ' + A.ech.plusAncienJ + ' j)' : ''));
+    L.push('Bourse aux gardes : ' + ((A.bourse.garde + A.bourse.h18) ? _recapPl_(A.bourse.garde + A.bourse.h18, 'offre déposée', 'offres déposées') : 'aucune offre déposée')
+      + (A.bourse.prises ? ' · ' + _recapPl_(A.bourse.prises, 'prise') : '') + ' · ' + A.bourse.vitrine + ' en vitrine');
+  } else L.push('Échanges et dons : illisible (' + A.erreurs.ech + ')');
+  if (A.vac) {
+    L.push('Vacances : ' + (_recapListe_([[A.vac.pose, 'jour posé', 'jours posés'], [A.vac.demi, 'demi-journée posée', 'demi-journées posées'], [A.vac.retire, 'jour retiré', 'jours retirés']]) || 'rien de posé ni de retiré'));
+    L.push('Temps partiel : ' + (_recapListe_([[A.tp.pose, 'jour posé', 'jours posés'], [A.tp.demande, 'demandé au comité', 'demandés au comité'], [A.tp.valide, 'validé'], [A.tp.refuse, 'refusé'], [A.tp.retire, 'retiré']]) || 'aucun mouvement'));
+    L.push('Indispos : ' + (A.ind.n ? _recapPl_(A.ind.n, 'enregistrement') + ' par ' + A.ind.mars + ' MAR' : 'aucun enregistrement'));
+    const au = _recapListe_([[A.auto.rPose, 'récupération posée', 'récupérations posées'], [A.auto.rDeplace, 'récupération déplacée', 'récupérations déplacées'], [A.auto.rRetire, 'récupération retirée', 'récupérations retirées'], [A.auto.jtpRouvert, 'jour de TP rouvert', 'jours de TP rouverts']]);
+    if (au) L.push('Automatique : ' + au);
+    const co = _recapListe_([[A.comite.modif, 'modification du planning', 'modifications du planning'], [A.comite.jtpFerme, 'jour fermé au TP', 'jours fermés au TP'], [A.comite.jtpRouvert, 'jour rouvert au TP', 'jours rouverts au TP']]);
+    if (co) L.push('Comité : ' + co);
+  } else L.push('Vacances, TP, indispos : illisible (' + A.erreurs.traces + ')');
+  if (A.cnx) L.push('Connexions : ' + A.cnx.mars + (A.cnx.actifs ? '/' + A.cnx.actifs : '') + ' MAR venus, ' + _recapPl_(A.cnx.n, 'connexion')
+    + (A.cnx.actifs ? ' · ' + A.cnx.absents15 + ' sans connexion depuis 15 jours' : ''));
+  else L.push('Connexions : illisible (' + A.erreurs.cnx + ')');
+  L.push('', '── Nouveautés du site ──');
+  if (R.site.erreur) L.push('Liste des versions illisible (' + R.site.erreur + ').');
+  else if (!R.site.versions.length) L.push('Aucune nouvelle version cette semaine.');
+  R.site.versions.forEach(function (x) { L.push('  • v' + x.v + (x.t ? ' — ' + x.t : '')); });
+  if (R.site.autres) L.push('  + ' + _recapPl_(R.site.autres, 'correction ou réglage interne', 'corrections et réglages internes'));
+  return L.concat(['', '── Diagnostic complet ──'], d.results || []);
+}
+
+/* ── Le mail mis en page (maquette validée le 30/11/2026) ── */
+function _recapHtml_(d, R) {
+  const e = _recapEsc_, A = R.cur, P = R.prev;
+  const ORANGE = '#b45309';
+  const titreSec = function (t) { return '<div style="font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b;margin:0 0 10px;">' + e(t) + '</div>'; };
+  const cmp = function (a, b, lib) {
+    if (a === undefined || b === undefined) return '';
+    return 'semaine d\'avant : ' + lib(b) + ' ' + (a > b ? '▲' : a < b ? '▼' : '=');
+  };
+  const tuile = function (titre, gros, unite, lignes, avant) {
+    return '<div style="background:#f1f5f9;border-radius:10px;padding:12px;">'
+      + '<div style="font-size:13px;color:#475569;">' + e(titre) + '</div>'
+      + '<div style="font-size:28px;font-weight:700;line-height:1.2;">' + gros + ' <span style="font-size:14px;font-weight:500;color:#475569;">' + e(unite) + '</span></div>'
+      + '<div style="font-size:13px;color:#334155;line-height:1.5;">' + lignes.filter(String).join('<br>') + '</div>'
+      + (avant ? '<div style="font-size:12px;color:#94a3b8;margin-top:6px;border-top:1px solid #e2e8f0;padding-top:5px;">' + e(avant) + '</div>' : '')
+      + '</div>';
+  };
+  const illisible = function (titre, msg) { return tuile(titre, '—', '', ['Lecture impossible : ' + e(msg)], ''); };
+  const orange = function (t) { return '<b style="color:' + ORANGE + ';">' + e(t) + '</b>'; };
+
+  // ── en-tête : l'état général
+  const pastille = d.nbErr ? ['#fee2e2', '#991b1b', '✕ ' + _recapPl_(d.nbErr, 'problème') + ' à traiter']
+    : d.nbWarn ? ['#fef3c7', '#92400e', '✓ Tout fonctionne · ' + _recapPl_(d.nbWarn, 'point') + ' à surveiller']
+    : ['#dcfce7', '#166534', '✓ Tout fonctionne'];
+  const titre = 'Semaine du ' + R.debut.getDate() + (R.debut.getMonth() !== R.veille.getMonth() ? ' ' + _RECAP_MOIS_[R.debut.getMonth()] : '')
+    + ' au ' + R.veille.getDate() + ' ' + _RECAP_MOIS_[R.veille.getMonth()];
+  let h = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+    + '<body style="margin:0;padding:0;background:#eef1f6;">'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6;"><tr><td align="center" style="padding:16px 8px;">'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a;">'
+    + '<tr><td style="background:#0f1e3d;border-radius:14px 14px 0 0;padding:22px 22px 18px;">'
+    + '<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#93a4c7;">Planning-Med · mail du lundi</div>'
+    + '<div style="font-size:22px;font-weight:700;color:#fff;margin-top:4px;">' + e(titre) + '</div>'
+    + '<div style="margin-top:14px;display:inline-block;background:' + pastille[0] + ';color:' + pastille[1] + ';font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;">' + e(pastille[2]) + '</div>'
+    + '</td></tr><tr><td style="background:#fff;padding:20px 22px 6px;border-radius:0 0 14px 14px;">';
+
+  // ── à traiter / à surveiller
+  const diag = _recapLireDiag_(d.results);
+  const pts = diag.points.filter(function (p) { return p.niv === 'err'; }).concat(diag.points.filter(function (p) { return p.niv === 'warn'; }));
+  if (pts.length) {
+    h += titreSec(d.nbErr ? 'À traiter' : 'À surveiller');
+    pts.forEach(function (p) {
+      const rouge = p.niv === 'err';
+      h += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;"><tr>'
+        + '<td style="border-left:4px solid ' + (rouge ? '#dc2626' : '#f59e0b') + ';background:' + (rouge ? '#fef2f2' : '#fffbeb') + ';border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45;">'
+        + e(p.texte)
+        + (p.geste ? '<div style="font-size:13px;color:' + (rouge ? '#991b1b' : '#92400e') + ';margin-top:4px;">→ ' + e(p.geste) + '</div>' : '')
+        + '</td></tr></table>';
+    });
+    h += '<div style="height:14px;"></div>';
+  }
+
+  // ── l'activité des MAR
+  h += titreSec('L\'activité des MAR');
+  const T = [];
+  if (A.ech) {
+    const suites = _recapListe_([[A.ech.acceptee, 'accepté'], [A.ech.refusee, 'refusé'], [A.ech.expiree, 'expiré'], [A.ech.annulee, 'annulé'],
+                                 [A.ech.impossible, 'devenu impossible', 'devenus impossibles'], [A.ech.sansobjet, 'sans objet', 'sans objet']]);
+    T.push(tuile('Échanges et dons', A.ech.don + A.ech.echange, (A.ech.don + A.ech.echange) > 1 ? 'proposés' : 'proposé', [
+      e(_recapListe_([[A.ech.don, 'don'], [A.ech.echange, 'échange']]) || 'Aucune proposition'),
+      suites ? 'Suites : ' + e(suites) : '',
+      A.ech.attente ? orange(A.ech.attente + ' en attente') + ', la plus ancienne depuis ' + A.ech.plusAncienJ + ' j' : 'Aucune demande en attente'
+    ], P.ech ? cmp(A.ech.don + A.ech.echange, P.ech.don + P.ech.echange, function (x) { return _recapPl_(x, 'proposé'); }) : ''));
+    const dep = A.bourse.garde + A.bourse.h18;
+    T.push(tuile('Bourse aux gardes', dep, dep > 1 ? 'offres déposées' : 'offre déposée', [
+      dep ? e([A.bourse.garde ? 'Gardes : ' + A.bourse.garde : '', A.bourse.h18 ? '18 h : ' + A.bourse.h18 : ''].filter(String).join(' · ')) : 'Aucune nouvelle offre',
+      e(_recapPl_(A.bourse.prises, 'prise') + ' · ' + _recapPl_(A.bourse.retirees, 'retirée')),
+      A.bourse.vitrine + ' en vitrine aujourd\'hui'
+    ], P.bourse ? cmp(dep, P.bourse.garde + P.bourse.h18, function (x) { return _recapPl_(x, 'déposée'); }) : ''));
+  } else { T.push(illisible('Échanges et dons', A.erreurs.ech)); T.push(illisible('Bourse aux gardes', A.erreurs.ech)); }
+  if (A.vac) {
+    T.push(tuile('Vacances', A.vac.pose, A.vac.pose > 1 ? 'jours posés' : 'jour posé', [
+      A.vac.demi ? '+ ' + _recapPl_(A.vac.demi, 'demi-journée') : '',
+      _recapPl_(A.vac.retire, 'jour retiré', 'jours retirés'),
+      A.vac.mars ? 'par ' + A.vac.mars + ' MAR' : ''
+    ], P.vac ? cmp(A.vac.pose, P.vac.pose, function (x) { return _recapPl_(x, 'jour'); }) : ''));
+    T.push(tuile('Temps partiel', A.tp.pose, A.tp.pose > 1 ? 'jours posés' : 'jour posé', [
+      A.tp.demande ? _recapPl_(A.tp.demande, 'demandé au comité', 'demandés au comité') : '',
+      e(_recapListe_([[A.tp.valide, 'validé'], [A.tp.refuse, 'refusé'], [A.tp.retire, 'retiré']])),
+      A.tp.mars ? 'par ' + A.tp.mars + ' MAR' : ''
+    ], P.tp ? cmp(A.tp.pose, P.tp.pose, function (x) { return _recapPl_(x, 'posé'); }) : ''));
+    T.push(tuile('Indispos', A.ind.n, A.ind.n > 1 ? 'enregistrements' : 'enregistrement', [A.ind.mars ? 'par ' + A.ind.mars + ' MAR' : ''],
+      P.ind ? cmp(A.ind.n, P.ind.n, String) : ''));
+  } else { ['Vacances', 'Temps partiel', 'Indispos'].forEach(function (t) { T.push(illisible(t, A.erreurs.traces)); }); }
+  if (A.cnx) {
+    T.push(tuile('Connexions', A.cnx.mars + (A.cnx.actifs ? '<span style="font-size:18px;color:#64748b;">/' + A.cnx.actifs + '</span>' : ''), 'MAR venus', [
+      _recapPl_(A.cnx.n, 'connexion') + (A.cnx.pic ? ' · pic le ' + A.cnx.pic : ''),
+      A.cnx.actifs ? (A.cnx.absents15 ? orange(_recapPl_(A.cnx.absents15, 'absent', 'absents') + ' depuis 15 j') : 'Aucun absent depuis 15 j') : ''
+    ], P.cnx ? cmp(A.cnx.mars, P.cnx.mars, function (x) { return x + (A.cnx.actifs ? '/' + A.cnx.actifs : '') + ' MAR'; }) : ''));
+  } else T.push(illisible('Connexions', A.erreurs.cnx));
+  h += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">';
+  for (let i = 0; i < T.length; i += 2) {
+    h += '<tr><td width="50%" style="padding:0 5px 10px 0;vertical-align:top;">' + T[i] + '</td>'
+      + '<td width="50%" style="padding:0 0 10px 5px;vertical-align:top;">' + (T[i + 1] || '') + '</td></tr>';
+  }
+  h += '</table>';
+  if (A.auto) {
+    const au = _recapListe_([[A.auto.rPose, 'récupération posée', 'récupérations posées'], [A.auto.rDeplace, 'déplacée', 'déplacées'],
+                             [A.auto.rRetire, 'retirée', 'retirées'], [A.auto.jtpRouvert, 'jour de TP rouvert (équipe redevenue suffisante)', 'jours de TP rouverts (équipe redevenue suffisante)']]);
+    const co = _recapListe_([[A.comite.modif, 'modification du planning des gardes', 'modifications du planning des gardes'],
+                             [A.comite.jtpFerme, 'jour fermé au TP', 'jours fermés au TP'], [A.comite.jtpRouvert, 'jour rouvert au TP', 'jours rouverts au TP']]);
+    h += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:13px;color:#334155;line-height:1.6;margin:2px 0 22px;">'
+      + '<b>Automatique</b> : ' + e(au || 'rien') + '<br><b>Comité</b> : ' + e(co || 'aucun geste') + '</div>';
+  } else h += '<div style="height:12px;"></div>';
+
+  // ── nouveautés du site
+  h += titreSec('Nouveautés du site');
+  if (R.site.erreur) h += '<div style="font-size:14px;color:#64748b;margin-bottom:22px;">Liste illisible (' + e(R.site.erreur) + ').</div>';
+  else {
+    if (!R.site.versions.length) h += '<div style="font-size:14px;color:#334155;margin-bottom:8px;">Aucune nouvelle version cette semaine.</div>';
+    else {
+      h += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.45;">';
+      R.site.versions.forEach(function (x) {
+        h += '<tr><td width="70" style="vertical-align:top;padding:0 0 8px;"><span style="background:#e0e7ff;color:#3730a3;font-size:12px;font-weight:700;padding:3px 7px;border-radius:6px;white-space:nowrap;">v' + e(x.v) + '</span></td>'
+          + '<td style="padding:0 0 8px;">' + e(x.t) + '</td></tr>';
+      });
+      h += '</table>';
+    }
+    h += '<div style="font-size:13px;color:#64748b;margin:0 0 22px;">' + (R.site.autres ? '+ ' + e(_recapPl_(R.site.autres, 'correction ou réglage interne', 'corrections et réglages internes')) : '') + '</div>';
+  }
+
+  // ── diagnostic résumé
+  h += titreSec('Diagnostic');
+  diag.chapitres.forEach(function (c, i) {
+    const nW = c.points.filter(function (p) { return p.niv === 'warn'; }).length, nE = c.points.length - nW;
+    const enOrdre = c.sections.filter(function (s) { return !s.pb; }).map(function (s) { return s.nom; });
+    h += '<div style="padding:10px 0;' + (i < diag.chapitres.length - 1 ? 'border-bottom:1px solid #e2e8f0;' : '') + '">'
+      + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-size:14px;font-weight:600;">' + e(c.titre) + '</td>'
+      + '<td align="right" style="font-size:14px;color:#166534;font-weight:600;white-space:nowrap;padding-left:8px;">✓ ' + c.ok
+      + (nE ? ' <span style="color:#dc2626;">· ✕ ' + nE + '</span>' : '') + (nW ? ' <span style="color:' + ORANGE + ';">· ! ' + nW + '</span>' : '') + '</td></tr></table>'
+      + c.points.map(function (p) { return '<div style="font-size:13px;color:' + (p.niv === 'err' ? '#991b1b' : '#92400e') + ';margin-top:4px;">' + (p.niv === 'err' ? '✕ ' : '! ') + e(p.texte) + '</div>'; }).join('')
+      + (enOrdre.length ? '<div style="font-size:12px;color:#64748b;line-height:1.5;margin-top:4px;">En ordre : ' + e(enOrdre.join(' · ')) + '</div>' : '')
+      + '</div>';
+  });
+  if (!diag.chapitres.length) h += '<div style="font-size:14px;color:#64748b;">Diagnostic sans chapitres : voir la version texte.</div>';
+  h += '<div style="text-align:center;margin:18px 0;"><a href="https://planningmedic.github.io/maintenance.html" style="display:inline-block;background:#0f1e3d;color:#fff;text-decoration:none;font-size:14px;font-weight:600;padding:11px 18px;border-radius:10px;">Voir le détail dans Maintenance</a></div>'
+    + '</td></tr><tr><td style="padding:12px 8px;text-align:center;font-size:12px;color:#94a3b8;">Envoyé automatiquement chaque lundi vers 2 h · inutile de répondre</td></tr>'
+    + '</table></td></tr></table></body></html>';
+  return h;
 }
 
 // A lancer UNE fois depuis l'editeur Apps Script. Idempotent : les declencheurs
