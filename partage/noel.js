@@ -44,7 +44,7 @@
     +   'pointer-events:none;filter:drop-shadow(0 0 .7px rgba(255,255,255,.9)) drop-shadow(0 1.5px 1.5px rgba(0,0,0,.3));z-index:2}'
     + '.noel .header.pm-h .noel-chapeau{left:11px;top:-11px;width:26px;height:22px;transform:rotate(36deg) scaleX(-1)}'
     + '.noel #myGardesHero{position:relative;overflow:visible}'
-    + '.noel .noel-congere{position:absolute;left:10px;right:10px;top:-7px;height:20px;pointer-events:none;'
+    + '.noel .noel-congere{position:absolute;left:10px;width:calc(100% - 20px);top:-7px;height:20px;pointer-events:none;'
     +   'filter:drop-shadow(0 1px 0 #C9DDF0) drop-shadow(0 3px 4px rgba(30,80,140,.28))}'
     + 'html[data-theme="dark"].noel .noel-congere{filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));opacity:.92}'
     /* 2. neige sur les tuiles */
@@ -54,7 +54,7 @@
     + 'html[data-theme="dark"].noel .noel-cap{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));opacity:.9}'
     /* 3. guirlande */
     + '.noel .header{overflow:visible}'
-    + '.noel .noel-guirlande{position:absolute;left:0;right:0;bottom:-11px;height:16px;pointer-events:none;z-index:1}'
+    + '.noel .noel-guirlande{position:absolute;left:0;width:100%;bottom:-11px;height:16px;pointer-events:none;z-index:1}'
     + '.noel .noel-guirlande circle{animation:noelBrille 1.8s ease-in-out infinite}'
     + '@keyframes noelBrille{0%,100%{opacity:1}50%{opacity:.35}}'
     + '@media (prefers-reduced-motion:reduce){.noel .noel-guirlande circle{animation:none}}'

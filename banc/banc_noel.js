@@ -113,6 +113,11 @@ function fauxPinceau(win) {
     const css = d.getElementById('noel-css').textContent;
     V('tous les décors sont inertes au toucher', ['.noel-neige-logo', '.noel-chapeau', '.noel-congere', '.noel-flocons', '.noel-cap', '.noel-guirlande', '.noel-sapin', '.noel-ciel']
       .every(s => new RegExp(s.replace('.', '\\.') + '\\{[^}]*pointer-events:none').test(css)));
+    /* (01/12/2026) Défaut vu en production : un dessin SVG posé avec left + right
+       sans largeur garde sa largeur propre (300 px) — la congère s'arrêtait avant
+       le bord droit de « Prochaine garde ». Chaque bande doit fixer sa largeur. */
+    V('congère, neige des tuiles et guirlande : largeur fixée (vont jusqu\'au bord droit)',
+      ['.noel-congere', '.noel-cap', '.noel-guirlande'].every(s => new RegExp(s.replace('.', '\\.') + '\\{[^}]*[;{]width:').test(css)));
     const z = +(/\.noel-flocons\{[^}]*z-index:(\d+)/.exec(css) || [])[1];
     V('la neige passe sous l\'en-tête (300) et sous les panneaux (220)', z > 0 && z < 220, z);
     await dodo(150);
