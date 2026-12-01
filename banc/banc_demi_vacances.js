@@ -195,7 +195,10 @@ console.log('\n═══ 5. Compteurs (reliquat, staff, écran MAR) et écrans �
 {
   const GA = lire('gas/gardes.gs'), ST = lire('staff.html'), INDH = lire('indispos.html'),
         PA = lire('paie.html'), AD = lire('admin.html'), GEN = lire('gas/generateur_gardes.gs');
-  V('reliquat : VM/VA comptent 0,5 jour de vacances', /if \(_v === 'VM' \|\| _v === 'VA'\) \{ p\.vac \+= 0\.5; if \(janv\) p\.janv \+= 0\.5; continue; \}/.test(GA));   // (26/11/2026) janvier compté à part pour le reliquat
+  // (01/12/2026) le poids est commun aux demi-journées, au 24/12 et au 31/12 (jours fixes de temps partiel sautés avant) ; exécuté dans banc_tp_fixe_vacances.js
+  V('reliquat : VM/VA comptent 0,5 jour de vacances', /const k = \(_v === 'VM' \|\| _v === 'VA'\) \? 'vac' : CODES\[_v\];/.test(GA)
+    && /const poids = \(_v === 'VM' \|\| _v === 'VA' \|\| \/-12-\(24\|31\)\$\/\.test\(ds\)\) \? 0\.5 : 1;/.test(GA)
+    && /p\.vac \+= poids; if \(janv\) p\.janv \+= poids;/.test(GA));   // (26/11/2026) janvier compté à part pour le reliquat
   V('don / échange : VM/VA bloquent comme une absence', /const ABSENCES = \['V', 'VM', 'VA',/.test(GA));
   V('générateur : VM/VA bloquent la veille (absenceLendemain)', /_sl==='VAC'\|\|_sl==='VM'\|\|_sl==='VA'/.test(GEN));
   V('générateur : VM/VA exclus des 18 h et des récupérations',

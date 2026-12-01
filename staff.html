@@ -563,10 +563,23 @@ function formatDay(ds){const d=new Date(ds+'T12:00:00');return JOURS_FR[d.getDay
 function isWeekend(ds){const d=new Date(ds+'T12:00:00').getDay();return d===0||d===6;}
 /* (01/09/2026) LE QUOTA SE COMPTE EN JOURS TRAVAILLÉS — récit : docs/JOURNAL-Planning-Med.md §65 */
 function estChome(ds){ return isWeekend(ds) || joursFeries.has(ds); }
+/* (01/12/2026) Jour fixe de temps partiel du MAR (colonne tp_jours_fixes) : ce n'est
+   pas un jour travaillé, des vacances posées dessus ne coûtent rien — même décompte
+   que le contrôle « congés » et la pose libre. */
+function estJourFixe(marId,ds){
+  const m=medecins.find(x=>x.id===marId);
+  if(!m||!m.tpJoursFixes) return false;
+  const dw=new Date(ds+'T12:00:00').getDay();
+  return String(m.tpJoursFixes).toUpperCase().split(/[,;\s]+/).filter(Boolean).some(t=>JOURS_CODE[t]===dw);
+}
 function countForMAR(marId,type,days){const src=saisies[marId]||{};
-  /* (27/10/2026) Une demi-journée de vacances compte 0,5 dans les VAC. */
-  const demi=type==='VAC'?Object.keys(demiVac[marId]||{}).filter(d=>!estChome(d)&&(!days||days.includes(d))).length*0.5:0;
-  if(!days)return Object.keys(src).filter(d=>src[d]===type&&!estChome(d)).length+demi;return days.filter(d=>src[d]===type&&!estChome(d)).length+demi;}
+  /* (27/10/2026) Une demi-journée de vacances compte 0,5 dans les VAC.
+     (01/12/2026) Les VAC sautent les jours fixes de temps partiel ; le 24/12 et le 31/12 valent ½. */
+  const compte=d=>!estChome(d)&&!(type==='VAC'&&estJourFixe(marId,d));
+  const poids=d=>(type==='VAC'&&/-12-(24|31)$/.test(d))?0.5:1;
+  const demi=type==='VAC'?Object.keys(demiVac[marId]||{}).filter(d=>compte(d)&&(!days||days.includes(d))).length*0.5:0;
+  const liste=days||Object.keys(src);
+  return liste.filter(d=>src[d]===type&&compte(d)).reduce((n,d)=>n+poids(d),0)+demi;}
 function countForDay(date){return medecins.filter(m=>{const v=(saisies[m.id]||{})[date];return v==='VAC'||v==='FORM'||estCL(m.id,date);}).length;}
 function tension(date,seuil){const n=countForDay(date);if(n>=seuil)return'hot';if(n>=Math.floor(seuil*.7))return'warn';return'ok';}
 

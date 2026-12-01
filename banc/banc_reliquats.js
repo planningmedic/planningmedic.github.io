@@ -69,7 +69,7 @@ console.log('\n═══ 2. Un jour de congé se compte en jours TRAVAILLÉS ═
   /* Le filtre et le push sont séparés par le calcul des quotas : on cherche
      les deux dans le corps de computeReliquats, pas dans une fenêtre fixe. */
   const corps = IND.slice(IND.indexOf('function computeReliquats'),
-                          IND.indexOf('function computeReliquats') + 4200);
+                          IND.indexOf('function computeReliquats') + 5600);   // (01/12/2026) le corps a grandi : jours fixes de temps partiel
   V('seuls les MAR actifs sont listés',
     /String\(med\[r\]\[COL_MED\.ACTIF\]\)\.trim\(\)\.toUpperCase\(\) !== 'O'/.test(corps)   // (14/09/2026) colonne nommée
     && /lignes\.push/.test(corps));

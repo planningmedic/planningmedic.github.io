@@ -20,7 +20,8 @@ const ligne = (debut) => { const i = src.indexOf(debut); if (i < 0) throw new Er
 const ctx = vm.createContext({ Date, Set, String, Object, Number, Math, Array, RegExp, console });
 vm.runInContext(ligne('const nbFr='), ctx);
 vm.runInContext('var currentYear = 2028, joursFeries = new Set(["2028-01-01"]), saisies = {}, demiVac = {}, RELIQUATS = null, medecins = [];', ctx);
-['isWeekend', 'estChome', 'countForMAR', 'reliquatPris'].forEach(f => vm.runInContext(extraire(f), ctx));
+vm.runInContext(ligne('const JOURS_CODE='), ctx);   // (01/12/2026) countForMAR saute les jours fixes de temps partiel (estJourFixe)
+['isWeekend', 'estChome', 'estJourFixe', 'countForMAR', 'reliquatPris'].forEach(f => vm.runInContext(extraire(f), ctx));
 
 // EX : 3 VAC début janvier 2028 + 30 en mars ; TE : ½ journée en janvier + 1 VAC en août.
 const ouvres = (deb, n) => { const o = []; const d = new Date(deb + 'T12:00:00'); while (o.length < n) { const w = d.getDay(); if (w > 0 && w < 6) o.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 1); } return o; };

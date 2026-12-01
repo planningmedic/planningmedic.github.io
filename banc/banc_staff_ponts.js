@@ -498,6 +498,9 @@ console.log('\n═══ 9. staff.html · ni les week-ends ni les fériés ne ma
   ctx.joursFeries = new Set(['2027-05-06']);
   vm.runInContext(extraire('isWeekend'), ctx);
   vm.runInContext(extraire('estChome'), ctx);
+  if (!ctx.medecins) ctx.medecins = [];   // (01/12/2026) countForMAR saute les jours fixes de temps partiel (estJourFixe)
+  vm.runInContext(src.slice(src.indexOf('const JOURS_CODE='), src.indexOf('\n', src.indexOf('const JOURS_CODE='))), ctx);
+  vm.runInContext(extraire('estJourFixe'), ctx);
   vm.runInContext(extraire('countForMAR'), ctx);
   V('un bloc de 8 jours enjambant un férié et un week-end compte 5 jours',
     ctx.countForMAR('AA', 'VAC') === 5, ctx.countForMAR('AA', 'VAC'));
@@ -507,11 +510,13 @@ console.log('\n═══ 9. staff.html · ni les week-ends ni les fériés ne ma
   ctx2.globalThis = ctx2; ctx2.saisies = ctx.saisies; ctx2.joursFeries = new Set();
   vm.runInContext(extraire('isWeekend'), ctx2);
   vm.runInContext(extraire('estChome'), ctx2);
+  if (!ctx2.medecins) ctx2.medecins = [];
+  vm.runInContext(extraire('estJourFixe'), ctx2);
   vm.runInContext(extraire('countForMAR'), ctx2);
   V('sans jours fériés connus, le même bloc en compte 6 (l\'ancien comportement)',
     ctx2.countForMAR('AA', 'VAC') === 6, ctx2.countForMAR('AA', 'VAC'));
   V('le compte passe par estChome, pas par isWeekend seul',
-    /countForMAR[\s\S]{0,240}estChome\(d\)/.test(src) && !/src\[d\]===type&&!isWeekend\(d\)/.test(src));
+    /countForMAR[\s\S]{0,400}estChome\(d\)/.test(src) && !/src\[d\]===type&&!isWeekend\(d\)/.test(src));
   V('estChome retire bien les deux : week-end ET férié',
     /function estChome\(ds\)\{ return isWeekend\(ds\) \|\| joursFeries\.has\(ds\); \}/.test(src));
 }
