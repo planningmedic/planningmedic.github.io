@@ -7,6 +7,7 @@
    compris : recopier la logique dans le test prouverait le test, pas le code.
    Les seuils 15 / 13 / 12 sont VERROUILLÉS en dur dans les vérifications. */
 const vm = require('vm'), fs = require('fs');
+const __attentes = [];   // (01/12/2026) vérifications qui attendent une promesse (tpcEnvoyer)
 const { Classeur, extraireFonction, socleMedecins } = require('./stubs');
 let ok = 0, ko = 0;
 const V = (t, c, d) => { if (c) { ok++; console.log('  ✓ ' + t); } else { ko++; console.log('  ✗ ' + t + (d !== undefined ? ' → ' + JSON.stringify(d).slice(0, 190) : '')); } };
@@ -854,6 +855,27 @@ console.log('\n═══ PT23 · le bloc comité d\'admin : effectif de l\'INSTA
   bacA.TPC.demandes[0].etat = 'ok';
   V('SERVANT validé → la ligne de CHAPUIS se recalcule : 13 (le point de la maquette)', psi(1) === 13, psi(1));
   V('…et le jour d\'un AUTRE jour ne bouge pas', psi(2) === 14, psi(2));
+  /* (01/12/2026) Défaut vu en réel : « 14 présents si vous validez », puis après le clic
+     « Validé — 13 présents ». tpcDecider décrémentait l'effectif ET tpcPresentsSi
+     retirait les validations de la séance : le MAR était compté absent deux fois. */
+  {
+    const bacD = vm.createContext({ console, JSON, Date, Number, String, Object, Array, Math, Set, Promise });
+    ['tpcPresentsSi', 'tpcDecider', 'tpcAnnuler'].forEach(n => vm.runInContext(extraireFonction('../admin.html', n), bacD));
+    vm.runInContext('async ' + extraireFonction('../admin.html', 'tpcEnvoyer'), bacD);
+    vm.runInContext('var __rendus = 0; function tpcRendre(){ __rendus++; } function showToast(){} function getInitials(x){ return x; } function _ctlPl(n,a,b){ return n + " " + (n > 1 ? b : a); } function _tpcFaitsNoter(){} var CTL = { charge: false }; var TPC_BILAN = ""; var __bouton = { textContent: "", disabled: false }; var document = { getElementById: function(){ return __bouton; } }; var __lot = null; async function api(o){ __lot = o; return { success: true, faits: 1, rates: 0, detail: o.decisions.map(function(d){ return Object.assign({ success: true }, d); }) }; }', bacD);
+    bacD.TPC = { annee: 2027, fermes: new Set(), presents: { '2027-04-09': 15 },
+      demandes: [{ id: 'WINTER', jour: '2027-04-09', etat: null }, { id: 'XAVIER', jour: '2027-04-09', etat: null }] };
+    const ps = i => vm.runInContext(`tpcPresentsSi(TPC.demandes[${i}])`, bacD);
+    V('PT23b avant le clic : 14 présents si on valide', ps(0) === 14, ps(0));
+    vm.runInContext('tpcDecider(0, "ok")', bacD);
+    V('PT23b après le clic « Valider » : la ligne validée dit toujours 14 (plus 13)', ps(0) === 14, ps(0));
+    V('PT23b …l\'autre demande du même jour passe à 13 (une seule fois)', ps(1) === 13, ps(1));
+    vm.runInContext('tpcAnnuler(0)', bacD);
+    V('PT23b annuler rend l\'état de départ (14 et 14), effectif de base intact', ps(0) === 14 && ps(1) === 14 && bacD.TPC.presents['2027-04-09'] === 15, [ps(0), ps(1), bacD.TPC.presents['2027-04-09']]);
+    vm.runInContext('tpcDecider(0, "ok")', bacD);
+    __attentes.push(vm.runInContext('tpcEnvoyer()', bacD).then(() => V('PT23b après « Enregistrer » : la validation sort de la séance, l\'effectif de base passe à 14, l\'autre demande reste à 13',
+      bacD.TPC.demandes.length === 1 && bacD.TPC.presents['2027-04-09'] === 14 && ps(0) === 13, [bacD.TPC.demandes.length, bacD.TPC.presents['2027-04-09'], ps(0)])));
+  }
   const adm = fs.readFileSync('../admin.html', 'utf8');
   /* (19/11/2026) Décision du responsable : la validation des TP en attente se fait
      dans l'onglet Contrôles (2e onglet), plus dans l'onglet Équipe. */
@@ -1531,5 +1553,7 @@ console.log('\n═══ PT42 · une demande en attente dont le jour est pris es
   V('branché après un don ou un échange accepté, et au passage horaire', (E.match(/tpDemandesCaduques_\(/g) || []).length >= 2 && /typeof tpDemandesCaduques_ === 'function'/.test(E));
 }
 
-console.log(`\n${ko === 0 ? '✅' : '❌'} banc_pose_tp : ${ok} vérifications, ${ko} échec(s)`);
-if (ko > 0) process.exit(1);
+Promise.all(__attentes).then(() => {
+  console.log(`\n${ko === 0 ? '✅' : '❌'} banc_pose_tp : ${ok} vérifications, ${ko} échec(s)`);
+  if (ko > 0) process.exit(1);
+});

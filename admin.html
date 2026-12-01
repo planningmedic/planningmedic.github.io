@@ -10665,7 +10665,9 @@ function tpcDecider(i, etat) {
   if (!d || d.etat) return;
   if (etat === 'ok') {
     d.etat = 'ok';
-    if (TPC.presents[d.jour] !== undefined) TPC.presents[d.jour]--;   // il sera absent
+    /* (01/12/2026) TPC.presents n'est plus décrémenté ici : tpcPresentsSi compte déjà
+       les validations de la séance. Les deux ensemble retiraient le MAR deux fois
+       (« 14 présents si vous validez », puis « Validé — 13 présents »). */
   } else {
     d.etat = 'ko';
     TPC.fermes.add(d.jour);
@@ -10681,7 +10683,6 @@ function tpcAnnuler(i) {
   if (!d || !d.etat) return;
   if (d.etat === 'ok') {
     d.etat = null;
-    if (TPC.presents[d.jour] !== undefined) TPC.presents[d.jour]++;
   } else {
     TPC.fermes.delete(d.jour);
     TPC.demandes.forEach(function (x) { if (x.jour === d.jour && x.etat === 'ko') x.etat = null; });
@@ -10737,6 +10738,11 @@ async function tpcEnvoyer() {
     const passees = {};
     (res.detail || []).forEach(function (x) {
       if (x && x.success) passees[x.decision + '|' + x.date + '|' + (x.doctorId || '')] = true;
+    });
+    /* (01/12/2026) Une validation enregistrée quitte la séance : l'effectif de base
+       du jour la compte désormais absente (les autres demandes du jour suivent). */
+    TPC.demandes.forEach(function (d) {
+      if (d.etat === 'ok' && passees['valider|' + d.jour + '|' + d.id] && TPC.presents[d.jour] !== undefined) TPC.presents[d.jour]--;
     });
     TPC.demandes = TPC.demandes.filter(function (d) {
       if (!d.etat) return true;                       // pas encore tranchée
