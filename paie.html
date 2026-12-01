@@ -261,7 +261,10 @@ function montrer(ouvert){
 async function doLogin(code){
   VIEW_CODE = code;
   const y = +MOIS.slice(0,4);
-  const r = await apiPost({ action:'getPlanningPaie', year:y });
+  /* (01/12/2026) Drapeau « ouverture » — seulement ici, une fois par ouverture de la page
+     (code tapé ou session reprise) : le serveur note le jour dans les
+     statistiques d'usage. Les chargements d'autres années ne le portent pas. */
+  const r = await apiPost({ action:'getPlanningPaie', year:y, ouverture:1 });
   if(!(r && r.success)){ VIEW_CODE=''; return r; }
   SessionPortail.memoriser(code);
   ROLE = r.role || '';

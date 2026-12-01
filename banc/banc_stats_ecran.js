@@ -50,6 +50,7 @@ function bac() {
     [il(10, 15), 'DUPONT', 'DU', 'mar'],      // même jour : un seul carré
     [il(2, 9),  'DUPONT', 'DU', 'mar'],
     [il(1, 9),  'ADMIN',  '',   'admin'],     // code d'administration : n'alimente aucune frise
+    [il(3, 9),  'Secrétariat paie', 'PAIE', 'paie'],   // (01/12) secrétaires : leur ligne, aucune frise de médecin
     [il(1, 9),  'PARTI',  'PA', 'mar']]);
 
   const lus = [];
@@ -334,7 +335,7 @@ console.log('\n═══ 6 bis. Ligne « Admin » : le code d\'administration, �
   V('admin : compteur figé plus ancien que le brut → la date du brut', r.admin.d === jISO(1), r.admin.d);
   const b2 = bac();
   b2.cl.ajouter('STATS_ACTIONS', [['ROLE','ACTION','NOMBRE','DERNIERE'], ['admin','(ouverture)', 5, jISO(40)]]);
-  b2.cl.getSheetByName('CONNEXIONS').deleteRows(2, 6);
+  b2.cl.getSheetByName('CONNEXIONS').deleteRows(2, 7);
   r = _sur(b2.ctx.getStatsUsage(ADMIN));
   V('admin : brut purgé → la dernière date survit par le compteur figé', r.admin.d === jISO(40) && r.admin.j.length === 0, r.admin);
 
@@ -365,6 +366,61 @@ console.log('\n═══ 6 bis. Ligne « Admin » : le code d\'administration, �
   delete D.admin; tableau();
   V('ancien serveur (pas de champ admin) : la page ne casse pas et n\'affiche pas la ligne',
     sortie.indexOf('ADM</span>') < 0 && sortie.indexOf('AXE</span>') > 0);
+}
+
+console.log('\n═══ 6 ter. Ligne « Secrétaires » : le planning des absences, à part (01/12/2026) ═══');
+/* Demande du responsable : voir aussi quand les secrétaires ouvrent le planning
+   des absences. Même dessin que la ligne admin, en rose, hors effectif.
+   Contre-épreuve : sans le champ paie côté serveur, les deux premiers tests
+   tombent ; sans ligneSecretaires côté page, la ligne SEC est absente. */
+{
+  const jISO = function (j) { const d = new Date(); d.setDate(d.getDate() - j);
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+  const { ctx, cl } = bac();
+  let r = ctx.getStatsUsage(ADMIN);
+  const _sur = function (x) { x.paie = x.paie || { j: [], d: '', absent: 1 }; return x; };
+  _sur(r);
+  V('secrétaires : le jour d\'ouverture (il y a 3 j) est dans leur frise',
+    JSON.stringify(r.paie.j) === JSON.stringify([jISO(3)]), r.paie);
+  V('secrétaires : dernière date tirée du brut', r.paie.d === jISO(3), r.paie.d);
+  V('secrétaires : la ligne ne porte que des dates', Object.keys(r.paie).sort().join(',') === 'd,j', r.paie);
+  V('secrétaires : hors effectif, hors liste des médecins, hors ligne admin',
+    r.effectif === 2 && !r.medecins.some(function (m) { return m.i === 'PAIE'; })
+      && r.admin.j.indexOf(jISO(3)) < 0, r);
+  const b2 = bac();
+  b2.cl.ajouter('STATS_ACTIONS', [['ROLE','ACTION','NOMBRE','DERNIERE'], ['paie','(ouverture)', 4, jISO(45)]]);
+  b2.cl.getSheetByName('CONNEXIONS').deleteRows(2, 7);
+  r = _sur(b2.ctx.getStatsUsage(ADMIN));
+  V('secrétaires : brut purgé → la dernière date survit par le compteur figé', r.paie.d === jISO(45) && r.paie.j.length === 0, r.paie);
+
+  const src = PAGE.slice(PAGE.indexOf("/* ── Qui s'est connecté"), PAGE.indexOf('charger();'));
+  const aux = PAGE.slice(PAGE.indexOf('const MOIS ='), PAGE.indexOf('/* ── Compteurs'));
+  let sortie = '';
+  const document = { getElementById: function(id){
+    return id === 'qui' ? { set innerHTML(v){ sortie = v; } } : null; } };
+  const D = { medecins: [ { i:'AXE', d:jISO(0), j:[jISO(0)] } ],
+              admin: { d: jISO(2), j: [jISO(2)] }, paie: { d: jISO(4), j: [jISO(11), jISO(4)] }, frise_depuis: jISO(60) };
+  eval(aux + src);
+  tableau();
+  const sec = (sortie.match(/<span class="av sec">SEC<\/span>(.*?)<span class="q">/) || [])[1] || '';
+  const carres = [...sec.matchAll(/<i([^>]*)><\/i>/g)].map(function (m) { return m[1]; });
+  V('la page affiche une ligne SEC dans un bloc « Secrétaires — planning paie »',
+    /Secrétaires — planning paie<\/div>/.test(sortie) && !!sec, sortie.slice(-300));
+  V('la ligne SEC vient après la ligne ADM', sortie.indexOf('SEC</span>') > sortie.indexOf('ADM</span>'));
+  V('frise secrétaires : 28 jours, 2 allumés, en rose',
+    carres.length === 28 && carres.filter(function (c) { return /--rose\)/.test(c); }).length === 2
+      && /--rose/.test(carres[23]) && /--rose/.test(carres[16]), carres);
+  V('le rose n\'est utilisé par aucun groupe d\'ancienneté',
+    PAGE.slice(PAGE.indexOf('const GROUPES'), PAGE.indexOf('function anciennete')).indexOf('--rose') < 0);
+  V('la pastille SEC a son style propre', /\.av\.sec\s*\{[^}]*--rose/.test(PAGE));
+  V('la barre de répartition ignore les secrétaires', /sur 1<\/span>/.test(sortie));
+  D.paie = { d: '', j: [] }; tableau();
+  V('code jamais utilisé : « aucune connexion »', /av sec">SEC<\/span><span class="rien">aucune connexion/.test(sortie));
+  delete D.paie; tableau();
+  V('ancien serveur (pas de champ paie) : pas de ligne SEC, la page ne casse pas',
+    sortie.indexOf('SEC</span>') < 0 && sortie.indexOf('AXE</span>') > 0);
+  V('la carte « qui se connecte » connaît les secrétaires',
+    /paie:'Secrétaires \(planning paie\)'/.test(PAGE) && /\['mar','admin','secretariat','paie'\]/.test(PAGE));
 }
 
 console.log('\n═══ 7. Les compteurs GAS ont bien été poussés avec ═══');

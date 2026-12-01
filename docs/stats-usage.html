@@ -144,6 +144,8 @@ tr:last-child td { border-bottom:none; }
 .av.jamais { background:var(--amber-soft); color:var(--amber); }
 /* (25/11/2026) Ligne du code d'administration : couleur à elle, hors des groupes. */
 .av.adm    { background:var(--viol-soft);  color:var(--viol); font-size:9.5px; }
+/* (01/12/2026) Ligne des secrétaires (planning des absences) : rose, hors des groupes. */
+.av.sec    { background:color-mix(in srgb, var(--rose) 13%, transparent); color:var(--rose); font-size:9.5px; }
 td:first-child { width:1%; white-space:nowrap; }
 
 /* Barres « qui se connecte » et bloc administration. */
@@ -420,8 +422,8 @@ function chaleur(){
       déjà le cas du secrétariat, compté comme un 26e utilisateur.
    2. Le code d'administration est PARTAGÉ : on écrit « le rôle », jamais « qui ».
    3. Aucun total par personne n'est demandé ni affiché. */
-const R_LIB = { mar:'Les médecins', admin:"Code d'administration", secretariat:'Secrétariat' };
-const R_COUL = { mar:'--me', admin:'--amber', secretariat:'--ink-4' };
+const R_LIB = { mar:'Les médecins', admin:"Code d'administration", secretariat:'Secrétariat', paie:'Secrétaires (planning paie)' };
+const R_COUL = { mar:'--me', admin:'--amber', secretariat:'--ink-4', paie:'--rose' };
 /* Libellés des gestes. Une action non listée s'affiche telle quelle : mieux vaut
    un nom technique visible qu'un geste silencieusement absent du tableau. */
 const A_LIB = {
@@ -450,7 +452,7 @@ function quand(iso){
 function roles(){
   const box = document.getElementById('roles'); if(!box) return;
   const R = D.roles || {};
-  const cles = ['mar','admin','secretariat'].filter(function(k){ return R[k] && R[k].ouvertures; });
+  const cles = ['mar','admin','secretariat','paie'].filter(function(k){ return R[k] && R[k].ouvertures; });
   if(!cles.length){ box.innerHTML = '<p class="cap" style="margin:0">Rien à afficher pour l\'instant.</p>'; return; }
   const max = Math.max.apply(null, cles.map(function(k){ return R[k].ouvertures; }));
   box.innerHTML = cles.map(function(k){
@@ -561,6 +563,7 @@ function tableau(){
          }).join('') + '</div>';
   });
   h += ligneAdmin(J, depuis);
+  h += ligneSecretaires(J, depuis);
   box.innerHTML = h;
 }
 /* (25/11/2026) Le code d'administration, à part des médecins : sa propre
@@ -579,6 +582,24 @@ function ligneAdmin(J, depuis){
   return '<div class="grp"><div class="grp-t">Code d\'administration</div>'
        + '<div class="lig" title="Admin — ' + esc(libDerniere(A)) + '">'
        + '<span class="av adm">ADM</span>' + frise
+       + '<span class="q">' + (loin ? esc(libDerniere(A)) : '') + '</span></div></div>';
+}
+/* (01/12/2026) Les secrétaires du planning des absences, à part des médecins :
+   même dessin que la ligne du code d'administration, en rose. Code partagé
+   par les deux secrétaires : la ligne dit « le code », jamais laquelle. */
+function ligneSecretaires(J, depuis){
+  const A = D.paie; if(!A) return '';
+  const vus = {}; (A.j || []).forEach(function(x){ vus[x] = 1; });
+  const frise = !A.d ? '<span class="rien">aucune connexion</span>'
+    : '<div class="fr">' + J.map(function(x){
+        if(vus[x.iso]) return '<i style="background:var(--rose)"></i>';
+        if(depuis && x.iso < depuis) return '<i class="hors"></i>';
+        return x.we ? '<i class="we"></i>' : '<i></i>';
+      }).join('') + '</div>';
+  const loin = A.d && (joursDepuis(A.d) === null || joursDepuis(A.d) >= 30);
+  return '<div class="grp"><div class="grp-t">Secrétaires — planning paie</div>'
+       + '<div class="lig" title="Secrétaires — ' + esc(libDerniere(A)) + '">'
+       + '<span class="av sec">SEC</span>' + frise
        + '<span class="q">' + (loin ? esc(libDerniere(A)) : '') + '</span></div></div>';
 }
 function esc(v){ return String(v||'?').replace(/[<>&"]/g, function(c){

@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_PORTAIL = '2026-11-25.1';   // (25/11/2026) .1 statistiques d'usage : ligne « Admin » (jours d'utilisation du code d'administration, 28 jours) · (19/11/2026) .1 : colonne OPTIONNEL lue dans SECTEURS et CS_TEMPLATE (secteurs et consultations optionnels, ex. pédiatrie) · (18/11/2026) .1 topos rangés par année : un sous-dossier « 2026 », « 2027 »… du dossier Topos est une étagère d'année · (17/11/2026) .2 statistiques d'usage : jours de connexion des 28 derniers jours par médecin (frise) · (17/11/2026) onglet SEUILS : source unique des seuils d'effectif (pose des TP, contrôles, récupérations, bande de présence) ; graine du confort à 15 comme le classeur · (15/11/2026) .1 libéral : une année close est lue dans l'archive (relevé, déclarations, vue du jour) · (20/10/2026) .1 recherche dans les archives de la veille · .2 onglet ETABLISSEMENT (nom et adresse du devis) · .3 + service et téléphone · .4 + totaux de consultation du groupement · (21/10) .1 abonnement au mail de la veille
+const GAS_VERSION_PORTAIL = '2026-12-01.1';   // (01/12/2026) .1 statistiques d'usage : ligne « Secrétaires » (jours d'ouverture du planning des absences, 28 jours) · (25/11/2026) .1 statistiques d'usage : ligne « Admin » (jours d'utilisation du code d'administration, 28 jours) · (19/11/2026) .1 : colonne OPTIONNEL lue dans SECTEURS et CS_TEMPLATE (secteurs et consultations optionnels, ex. pédiatrie) · (18/11/2026) .1 topos rangés par année : un sous-dossier « 2026 », « 2027 »… du dossier Topos est une étagère d'année · (17/11/2026) .2 statistiques d'usage : jours de connexion des 28 derniers jours par médecin (frise) · (17/11/2026) onglet SEUILS : source unique des seuils d'effectif (pose des TP, contrôles, récupérations, bande de présence) ; graine du confort à 15 comme le classeur · (15/11/2026) .1 libéral : une année close est lue dans l'archive (relevé, déclarations, vue du jour) · (20/10/2026) .1 recherche dans les archives de la veille · .2 onglet ETABLISSEMENT (nom et adresse du devis) · .3 + service et téléphone · .4 + totaux de consultation du groupement · (21/10) .1 abonnement au mail de la veille
 
 /**
  * portail.gs — actions du PORTAIL équipe (index.html).
@@ -2212,15 +2212,19 @@ function getStatsUsage(user) {
      (ni dans l'effectif, ni dans les groupes). Code partagé : la ligne dit
      « le code », jamais une personne. Dernière date : compteur figé
      STATS_ACTIONS (admin, (ouverture)), qui survit à la purge du brut. */
-  const admin = { d: '', j: [] };
+  /* (01/12/2026) Ligne « Secrétaires » : même principe, pour le code partagé
+     du planning des absences (rôle paie). Jours seulement, jamais une personne. */
+  const admin = { d: '', j: [] }, paie = { d: '', j: [] };
   if (fa) {
     const d = fa.getDataRange().getValues();
     for (let r = 1; r < d.length; r++) {
-      if (String(d[r][0] || '').trim().toLowerCase() === 'admin' &&
-          String(d[r][1] || '').trim() === '(ouverture)') { admin.d = _jour(d[r][3]); break; }
+      if (String(d[r][1] || '').trim() !== '(ouverture)') continue;
+      const ro = String(d[r][0] || '').trim().toLowerCase();
+      if (ro === 'admin' && !admin.d) admin.d = _jour(d[r][3]);
+      else if (ro === 'paie' && !paie.d) paie.d = _jour(d[r][3]);
     }
   }
-  const joursAdmin = {};
+  const joursAdmin = {}, joursPaie = {};
   let friseDepuis = '';
   const fb = ss.getSheetByName('CONNEXIONS');
   if (fb && fb.getLastRow() > 1) {
@@ -2234,6 +2238,7 @@ function getStatsUsage(user) {
       if (h < limite) continue;
       const role = String(d[r][3] || '').trim().toLowerCase();
       if (role === 'admin') { joursAdmin[_jour(h)] = 1; continue; }
+      if (role === 'paie')  { joursPaie[_jour(h)] = 1; continue; }
       if (role !== 'mar') continue;
       const ini = String(d[r][2] || '').trim();
       if (!ini) continue;
@@ -2245,8 +2250,10 @@ function getStatsUsage(user) {
   }
   admin.j = Object.keys(joursAdmin).sort();
   if (admin.j.length && admin.j[admin.j.length - 1] > admin.d) admin.d = admin.j[admin.j.length - 1];
+  paie.j = Object.keys(joursPaie).sort();
+  if (paie.j.length && paie.j[paie.j.length - 1] > paie.d) paie.d = paie.j[paie.j.length - 1];
 
   return { success: true, origine: STATS_ORIGINE, effectif: gens.length,
-           semaines: semaines, heures: heures, medecins: gens, admin: admin,
+           semaines: semaines, heures: heures, medecins: gens, admin: admin, paie: paie,
            roles: roles, actions: actions, frise_depuis: friseDepuis };
 }

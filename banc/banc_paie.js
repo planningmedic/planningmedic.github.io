@@ -223,6 +223,31 @@ console.log('\n═══ P3. getPlanningPaie : seuls G, G2, V, TP et F sortent �
   V('un MAR qui a la tuile cachée lit, avec son nom', m1.success === true && m1.nom === 'Dr MAR01');
   V('un MAR SANS la tuile est refusé', lire({ role: 'mar', id: 'MAR02' }).error === 'Accès refusé');
   V('le secrétariat des consultations est refusé (aussi dans le corps)', lire({ role: 'secretariat', id: 'SECRETARIAT' }).error === 'Accès refusé');
+
+  /* (01/12/2026) Statistiques d'usage : la page n'appelle jamais « login ». Le
+     jour d'ouverture est noté par getPlanningPaie, pour le seul code des
+     secrétaires et seulement quand la page porte ouverture:1.
+     Contre-épreuve : sans le bloc ajouté, l'ouverture des secrétaires ne
+     laisse aucune trace (premier test rouge). */
+  {
+    const notes = [];
+    ctx.logConnexion = u => notes.push(u.role);
+    const ouvrir = (user, ouv) => JSON.parse(ctx._act_getPlanningPaie({ payload: ouv ? { year: 2026, ouverture: 1 } : { year: 2026 }, user }));
+    ouvrir({ role: 'paie', id: 'PAIE', name: 'Secrétariat paie', initials: 'PAIE' }, true);
+    V('stats : l\'ouverture de la page par les secrétaires est notée', notes.join(',') === 'paie', notes);
+    ouvrir({ role: 'paie', id: 'PAIE' }, false);
+    V('stats : un chargement d\'une autre année n\'est pas une ouverture', notes.length === 1, notes);
+    ouvrir({ role: 'admin', id: 'ADMIN' }, true);
+    ouvrir({ role: 'mar', id: 'MAR01' }, true);
+    V('stats : le comité et un MAR (tuile cachée) ne sont pas comptés comme secrétaires', notes.length === 1, notes);
+    ctx.logConnexion = () => { throw new Error('journal en panne'); };
+    V('stats : un journal en panne ne bloque pas la page', ouvrir({ role: 'paie', id: 'PAIE' }, true).success === true);
+    delete ctx.logConnexion;
+    const PAGE_PAIE = fs.readFileSync(path.join(__dirname, '..', 'paie.html'), 'utf8');
+    const dl = PAGE_PAIE.slice(PAGE_PAIE.indexOf('async function doLogin'), PAGE_PAIE.indexOf('async function annee('));
+    V('stats : la page porte ouverture:1 à la connexion (code tapé ou session reprise)', /action:'getPlanningPaie', year:y, ouverture:1/.test(dl));
+    V('stats : et SEULEMENT là (les années voisines ne le portent pas)', (PAGE_PAIE.match(/ouverture:1/g) || []).length === 1);
+  }
   const a27 = lire({ role: 'paie', id: 'PAIE' }, 2027);
   V('année sans planning publié : réponse propre « absent »', a27.success === true && a27.absent === true);
 
