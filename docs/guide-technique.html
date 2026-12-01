@@ -486,7 +486,7 @@ la grille, les décisions du comité.</td></tr>
 <tr><td><code>equipe.gs</code></td><td>Les médecins, les codes d'accès et leur envoi, les mails, les tuiles privées,
 les connexions, la configuration et le bootstrap du comité.</td></tr>
 <tr><td><code>diagnostic.gs</code></td><td>Le Diagnostic complet (§D3), sa version hebdomadaire, la sentinelle
-quotidienne et les battements de cœur.</td></tr>
+quotidienne, les battements de cœur et le récap PDF des statuts du vendredi.</td></tr>
 <tr><td><code>code.gs</code></td><td>La fabrication du planning affiché (à partir des gardes et des
 affectations), les retouches manuelles du comité, les jours fériés, la sauvegarde hebdomadaire du
 classeur, et les mails automatiques de changement de planning (§C6).</td></tr>
@@ -1984,6 +1984,15 @@ diagnostic résumé par question (<code>recapSemaine</code>, diagnostic.gs). L'a
 dons et bourse (onglet ECHANGES), vacances, TP, récupérations, indispos et gestes du comité (onglet
 TRACES), connexions (CONNEXIONS, MEDECINS). Aucun nom n'y figure. Une source illisible donne sa ligne
 « illisible » et le mail part quand même.</p>
+<p>④ Le récap PDF des statuts des MAR (01/12/2026) : <code>recapStatutsHebdo</code> (diagnostic.gs), vendredi
+vers 10 h, à l'adresse CONFIG ▸ RECAP_STATUTS_EMAILS (lue directement dans l'onglet). Un mois par page, de
+janvier N à janvier N+1, avec une page année et un récapitulatif ; même affichage que le planning publié
+(jour fixe de temps partiel en TP) et mêmes postables que la heatmap des Contrôles
+(<code>_tpMondePresence_</code>, seuils de l'onglet SEUILS). Le mail ne part que si ce que montre le PDF
+a changé depuis le dernier envoi : empreinte dans la propriété RECAP_STATUTS_EMPREINTE, posée après un
+envoi réussi. Le PDF est un classeur Google temporaire exporté en A4 paysage puis supprimé. Le
+déclencheur est reposé par la sentinelle du matin s'il manque ; <code>recapStatutsEnvoyerMaintenant()</code>
+force un envoi depuis l'éditeur.</p>
 </div></details>
 
 <p class="haut"><a href="#top">↑ Sommaire</a></p>

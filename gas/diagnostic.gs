@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_DIAG = '2026-11-30.2';   // (30/11/2026) .2 : mail du lundi mis en page (état, points à traiter, tuiles d'activité avec la semaine d'avant, nouveautés, diagnostic résumé) + version texte · .1 : le mail du lundi porte, sous le diagnostic, le récap de la semaine (nouvelles versions du site, activité des MAR en totaux) · (18/11/2026) solveur.gs entre au contrôle de déploiement · (12/11/2026) les lectures du dépôt partent ensemble (21 allers-retours à la file → 2 envois groupés), et le rapport dit quelles étapes ont pris le plus de temps · (12/11/2026) contrôles nouveaux : code inconnu dans une case, MAR actif sans ligne dans les gardes (sentinelle et lundi), sans ligne dans les indisponibilités (vigilance) ; jour ouvré sans 18 h, trois gardes en six jours, demandes d'échange sans objet (lundi) · (12/11/2026) la sentinelle de 6 h contrôle aussi les données (jours à venir, chaque année suivie) ; récupérations et intégrité des gardes pour chaque année suivie ; placements de l'année suivante plus comptés en reliquat · (01/11/2026) diagnostic réservé à la tuile `maintenance` · (24/10/2026) applicateur : filet toutes les 5 min
+const GAS_VERSION_DIAG = '2026-12-01.1';   // (01/12/2026) .1 : récap PDF des statuts des MAR (janvier N → janvier N+1) envoyé le vendredi vers 10 h à CONFIG ▸ RECAP_STATUTS_EMAILS, seulement si le planning a changé depuis le dernier envoi (recapStatutsHebdo) ; déclencheur posé par la sentinelle du matin · (30/11/2026) .2 : mail du lundi mis en page (état, points à traiter, tuiles d'activité avec la semaine d'avant, nouveautés, diagnostic résumé) + version texte · .1 : le mail du lundi porte, sous le diagnostic, le récap de la semaine (nouvelles versions du site, activité des MAR en totaux) · (18/11/2026) solveur.gs entre au contrôle de déploiement · (12/11/2026) les lectures du dépôt partent ensemble (21 allers-retours à la file → 2 envois groupés), et le rapport dit quelles étapes ont pris le plus de temps · (12/11/2026) contrôles nouveaux : code inconnu dans une case, MAR actif sans ligne dans les gardes (sentinelle et lundi), sans ligne dans les indisponibilités (vigilance) ; jour ouvré sans 18 h, trois gardes en six jours, demandes d'échange sans objet (lundi) · (12/11/2026) la sentinelle de 6 h contrôle aussi les données (jours à venir, chaque année suivie) ; récupérations et intégrité des gardes pour chaque année suivie ; placements de l'année suivante plus comptés en reliquat · (01/11/2026) diagnostic réservé à la tuile `maintenance` · (24/10/2026) applicateur : filet toutes les 5 min
 
 // ── LOG ───────────────────────────────────────────────────────────────
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -1542,6 +1542,8 @@ function installDiagTrigger() {
    Elle pose son propre battement : le rapport hebdo vérifie le surveillant. */
 function diagSentinelle() {
   _bat_('diagSentinelle');
+  /* (01/12/2026) Le récap PDF des statuts du vendredi : son déclencheur est reposé s'il manque. */
+  try { _recapStatutsAssurerDeclencheur_(); } catch (e) { logAction('recapStatuts — déclencheur non posé : ' + e.message); }
   const R = { OK:1, WARN:2, ERR:3 };
   const lignes = []; let nbErr = 0;
   function check(label, level) {
@@ -1637,3 +1639,510 @@ function _act_diagComplet(R) {
   return ContentService.createTextOutput(JSON.stringify({ success:true, ok:_d.ok, results:_d.results }))
     .setMimeType(ContentService.MimeType.JSON);
 }
+
+/* ══ RÉCAP PDF DES STATUTS DES MAR, CHAQUE VENDREDI (01/12/2026) ═════════════
+   Demande du responsable : le PDF « Statuts des MAR » (janvier N → janvier N+1,
+   un mois par page, sur le modèle du planning papier du service) lui arrive par
+   mail chaque vendredi vers 10 h, pour le déposer dans le dossier partagé du
+   réseau de l'hôpital — et RIEN n'arrive si le planning n'a pas bougé depuis le
+   dernier envoi.
+   - Destinataires : CONFIG ▸ RECAP_STATUTS_EMAILS (jamais dans le dépôt).
+   - Données : GARDES_{N} (fait foi), GARDES_{N-1} pour les jours de janvier
+     d'avant le premier lundi, GARDES_{N+1} si générée, sinon les vacances déjà
+     posées dans JANVIER_SUIVANT. Affichage = celui du planning publié
+     (generatePlanningFromGardes) : jour fixe de temps partiel → TP (même s'il
+     porte V/VM/VA), semaine off du rythme 2/2 → A, hors contrat → rien.
+   - Présents : _tpMondePresence_ tel quel — le compte de la heatmap des
+     Contrôles et de la pose des TP. Couleurs : seuilsPresence_ (onglet SEUILS).
+   - « Pas de modif » : empreinte SHA-256 de tout ce que montre le PDF, gardée
+     dans les propriétés du script (RECAP_STATUTS_EMPREINTE), posée seulement
+     APRÈS un envoi réussi. Une année active qui change change l'empreinte.
+   - PDF : classeur Google temporaire (une feuille par page) exporté en A4
+     paysage, puis supprimé définitivement, même en cas d'échec. Autorisations
+     déjà accordées : spreadsheets, drive, script.external_request, send_mail.
+   - Déclencheur : posé par la sentinelle du matin s'il manque
+     (_recapStatutsAssurerDeclencheur_) — rien à lancer à la main. */
+const RECAP_STATUTS_CLE_DEST = 'RECAP_STATUTS_EMAILS';
+const RECAP_STATUTS_CLE_EMPREINTE = 'RECAP_STATUTS_EMPREINTE';
+const RECAP_STATUTS_FN = 'recapStatutsHebdo';
+
+function _rsIso_(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function _rsDate_(ds) { return new Date(ds + 'T12:00:00'); }
+
+function _rsLireGardes_(ss, y) {
+  const sh = ss.getSheetByName('GARDES_' + y);
+  if (!sh) return null;
+  const d = sh.getDataRange().getValues();
+  if (d.length < 4) return null;
+  const d2c = buildDateToCol(d, y), c2d = {};
+  Object.keys(d2c).forEach(function (ds) { c2d[d2c[ds]] = ds; });
+  const ids = [], codes = {};
+  for (let r = 3; r < d.length; r++) {
+    const id = String(d[r][0] == null ? '' : d[r][0]).trim();
+    if (!id) continue;
+    ids.push(id); codes[id] = {};
+    for (let c = 1; c < d[r].length; c++) {
+      const ds = c2d[c]; if (!ds) continue;
+      const v = String(d[r][c] == null ? '' : d[r][c]).trim().toUpperCase();
+      if (v) codes[id][ds] = v;
+    }
+  }
+  const dates = Object.keys(d2c).sort();
+  return { ids: ids, codes: codes, premier: dates[0], dernier: dates[dates.length - 1] };
+}
+
+/* Les fériés de l'année, nommés. getJoursFeries rend un Set dans l'ordre de sa
+   liste : 1/1, 27/1, 1/5, 15/8, 1/11, 19/11, 8/12, 25/12 (reportés au lundi
+   s'ils tombent un dimanche, sauf la Sainte-Dévote), lundi de Pâques,
+   Ascension, Pentecôte, Fête-Dieu, puis la journée mobile si elle est connue. */
+function _rsFeriesNommes_(y) {
+  const NOMS = ['Jour de l\'An', 'Sainte-Dévote', '1er mai', 'Assomption', 'Toussaint', 'Fête du Prince',
+                'Immaculée Conception', 'Noël', 'Lundi de Pâques', 'Ascension', 'Lundi de Pentecôte', 'Fête-Dieu', 'Journée mobile'];
+  const BASE = ['01-01', '01-27', '05-01', '08-15', '11-01', '11-19', '12-08', '12-25'];
+  const out = {};
+  Array.from(getJoursFeries(y)).forEach(function (ds, i) {
+    let nom = NOMS[i] || 'Férié';
+    if (i < BASE.length && ds.slice(5) !== BASE[i]) nom += ' (reporté)';
+    out[ds] = nom;
+  });
+  return out;
+}
+
+function _recapStatutsModele_(annee) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const G = _rsLireGardes_(ss, annee);
+  if (!G) throw new Error('Le planning GARDES_' + annee + ' n\'existe pas.');
+  const Gp = _rsLireGardes_(ss, annee - 1), Gn = _rsLireGardes_(ss, annee + 1);
+  const FLAGS = getMedecinFlags();
+  const med = _medecinsRows_();
+  const nom = {}, actif = {};
+  for (let r = 1; r < med.length; r++) {
+    const id = String(med[r][COL_MED.ID] == null ? '' : med[r][COL_MED.ID]).trim();
+    if (!id) continue;
+    nom[id] = String(med[r][COL_MED.NOM] || id).trim();
+    actif[id] = String(med[r][COL_MED.ACTIF]).trim().toUpperCase() === 'O';
+  }
+  const feries = Object.assign({}, _rsFeriesNommes_(annee - 1), _rsFeriesNommes_(annee), _rsFeriesNommes_(annee + 1));
+  /* Janvier N+1 quand N+1 n'est pas générée : les vacances déjà posées (JANVIER_SUIVANT). */
+  const attente = {};
+  if (!Gn) {
+    const sj = ss.getSheetByName('JANVIER_SUIVANT');
+    const dj = sj ? sj.getDataRange().getValues() : [];
+    for (let r = 1; r < dj.length; r++) {
+      const id = String(dj[r][0] == null ? '' : dj[r][0]).trim();
+      const v = dj[r][1], ds = v instanceof Date ? _rsIso_(v) : String(v || '').slice(0, 10);
+      const code = String(dj[r][2] == null ? '' : dj[r][2]).trim().toUpperCase();
+      if (id && code && ds.slice(0, 7) === (annee + 1) + '-01') (attente[id] = attente[id] || {})[ds] = code;
+    }
+  }
+  const debut = annee + '-01-01', fin = (annee + 1) + '-01-31';
+  /* Quel planning porte une date (null = pas encore généré). */
+  const porteur = function (ds) {
+    if (ds < G.premier) return (Gp && ds <= Gp.dernier) ? { y: annee - 1, g: Gp } : null;
+    if (ds <= G.dernier) return { y: annee, g: G };
+    return (Gn && ds >= Gn.premier) ? { y: annee + 1, g: Gn } : null;
+  };
+  const jours = [];
+  for (let d = _rsDate_(debut); _rsIso_(d) <= fin; d.setDate(d.getDate() + 1)) {
+    const ds = _rsIso_(d), dow = d.getDay();
+    const ferie = feries[ds] || '';
+    jours.push({ ds: ds, dow: dow, ferie: ferie, ouvre: dow !== 0 && dow !== 6 && !ferie, genere: !!porteur(ds), p: null, total: null });
+  }
+  const horsContrat = function (id, ds) {
+    const dd = FLAGS.dateDebut[id], df = FLAGS.dateFin[id];
+    return !!((dd && ds < dd) || (df && ds >= df));
+  };
+  const tpFixe = function (id, j) { const s = FLAGS.tpJoursFixes[id]; return !!(s && s.has(j.dow)); };
+  const off = function (id, ds) { try { return estSemaineOff(id, ds); } catch (e) { return false; } };
+  const brut = function (id, j) {
+    const p = porteur(j.ds);
+    if (p) return (p.g.codes[id] || {})[j.ds] || '';
+    return (attente[id] || {})[j.ds] || '';
+  };
+  /* Le code affiché : la règle du planning publié (generatePlanningFromGardes). */
+  const affiche = function (id, j) {
+    if (horsContrat(id, j.ds)) return 'HC';
+    let c = brut(id, j);
+    if (j.ouvre) {
+      if (!c && off(id, j.ds)) c = 'A';
+      if ((!c || c === 'V' || c === 'VM' || c === 'VA') && tpFixe(id, j)) c = 'TP';
+    }
+    return c;
+  };
+  const lignes = G.ids.filter(function (id) { return actif[id] !== false; }).map(function (id) {
+    return { id: id, nom: nom[id] || id, horsEffectif: !!(FLAGS.horsEffectif && FLAGS.horsEffectif.has(id)),
+             codes: jours.map(function (j) { return affiche(id, j); }) };
+  }).filter(function (l) { return l.codes.some(function (c) { return c !== 'HC'; }); });
+  /* Les présents : le compte du serveur (heatmap, pose des TP), plus les repos de garde. */
+  const mondes = {};
+  const monde = function (y) { return mondes[y] || (mondes[y] = _tpMondePresence_(y)); };
+  jours.forEach(function (j) {
+    if (!j.ouvre) return;
+    const p = porteur(j.ds); if (!p) return;
+    const M = monde(p.y);
+    j.p = M.presents(j.ds);
+    let rg = 0;
+    M.ids.forEach(function (id) {
+      if (((p.g.codes[id] || {})[j.ds] || '') !== 'RG') return;
+      if (horsContrat(id, j.ds) || tpFixe(id, j) || off(id, j.ds)) return;
+      rg++;
+    });
+    j.total = j.p + rg;
+  });
+  return { annee: annee, jours: jours, lignes: lignes, seuils: seuilsPresence_(), suivanteGeneree: !!Gn };
+}
+
+function _recapStatutsEmpreinte_(m) {
+  const s = JSON.stringify({ a: m.annee, s: m.seuils,
+    l: m.lignes.map(function (l) { return [l.id, l.nom, l.horsEffectif ? 1 : 0, l.codes.join(',')]; }),
+    j: m.jours.map(function (j) { return [j.ferie, j.p, j.total]; }) });
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+/* Comptes de l'année civile N, par ligne — la page récapitulative. */
+function _recapStatutsComptes_(m) {
+  const debut = m.annee + '-01-01', fin = m.annee + '-12-31';
+  return m.lignes.map(function (l) {
+    const c = { V: 0, TP: 0, F: 0, R: 0, CL: 0, A: 0, G: 0, G2: 0, WE: 0, H: 0 };
+    m.jours.forEach(function (j, i) {
+      if (j.ds < debut || j.ds > fin) return;
+      const x = l.codes[i];
+      if (x === 'V') c.V += 1;
+      else if (x === 'VM' || x === 'VA') c.V += 0.5;
+      else if (x === 'TP' || x === 'F' || x === 'R' || x === 'A') c[x] += 1;
+      else if (x === 'CL') { if (j.ouvre) c.CL += 1; }
+      else if (x === 'G' || x === 'G2') { c[x] += 1; if (!j.ouvre) c.WE += 1; }
+      else if (x === '18') c.H += 1;
+    });
+    return { id: l.id, nom: l.nom, horsEffectif: l.horsEffectif, c: c };
+  });
+}
+
+/* ── LA MISE EN PAGE, sans Google : une liste de feuilles décrites cellule par
+   cellule (valeur, fond, encre, gras, taille, alignement), largeurs, hauteurs,
+   fusions et bordures. _rsAppliquer_ la recopie telle quelle. ── */
+const RS_STYLES = {
+  G: ['G', '#1D6FB8', '#FFFFFF'], G2: ['G', '#BE123C', '#FFFFFF'], RG: ['RG', '#EEF2F6', '#475569'],
+  '18': ['18', '#C2560C', '#FFFFFF'], V: ['V', '#DBEAFE', '#1D4ED8'], VM: ['½', '#DBEAFE', '#1D4ED8'],
+  VA: ['½', '#DBEAFE', '#1D4ED8'], TP: ['TP', '#F3E8FF', '#6D28D9'], F: ['F', '#FEF9C3', '#854D0E'],
+  R: ['R', '#DCFCE7', '#166534'], CL: ['CL', '#CBD5E1', '#334155'], A: ['A', '#F8FAFC', '#94A3B8']
+};
+const RS_NIVEAUX = { ok: ['#DCFCE7', '#166534'], mini: ['#FEF3C7', '#92400E'], bas: ['#DC2626', '#FFFFFF'] };
+const RS_WE = '#F1F4F8', RS_FERIE = '#E2E7EE', RS_ENCRE = '#0F172A', RS_GRIS = '#64748B';
+const RS_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const RS_JL = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+
+function _rsNiveau_(m, x) { return x >= m.seuils.confort ? 'ok' : (x >= m.seuils.alerte ? 'mini' : 'bas'); }
+function _rsCap_(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function _rsNom_(s) { return String(s).toLowerCase().replace(/(^|[\s-])(\S)/g, function (a, b, c) { return b + c.toUpperCase(); }); }
+
+function _rsFeuille_(nom, nc) {
+  return { nom: nom, nc: nc, lignes: [], hauteurs: [], largeurs: [], fusions: [], bordures: [] };
+}
+function _rsLigne_(f, h) { const l = new Array(f.nc).fill(null); f.lignes.push(l); f.hauteurs.push(h); return l; }
+function _rsC_(v, o) { return Object.assign({ v: v == null ? '' : String(v) }, o || {}); }
+
+function _rsLegende_(f, m) {
+  const items = [['G', 'Garde réa'], ['G2', 'Garde Mater/Bloc'], ['RG', 'Repos de garde'], ['18', 'Poste jusqu\'à 18 h'],
+    ['V', 'Vacances'], ['VM', '½ journée de vacances'], ['TP', 'Temps partiel'], ['F', 'Formation'],
+    ['R', 'Récup de samedi'], ['CL', 'Congé long'], ['A', 'Absent, garde possible']];
+  const s = m.seuils;
+  const niv = [['ok', s.confort, s.confort + ' ou plus'], ['mini', s.alerte, s.alerte + ' à ' + (s.confort - 1)],
+               ['bas', s.alerte - 1, (s.alerte - 1) + ' ou moins : tendu']];
+  const par = Math.floor((f.nc - 1) / 5);       // un repère = 1 case + 4 cases de texte
+  const poser = function (l, k, code, bg, fg, txt) {
+    const c0 = 1 + k * 5;
+    l[c0] = _rsC_(code, { bg: bg, fg: fg, b: true, s: 7, h: 'center' });
+    l[c0 + 1] = _rsC_(txt, { fg: '#475569', s: 7 });
+    f.fusions.push([f.lignes.length - 1, c0 + 1, 1, 4]);
+  };
+  let l = null, k = 0;
+  items.forEach(function (it) {
+    if (!l || k >= par) { l = _rsLigne_(f, 15); k = 0; }
+    const st = RS_STYLES[it[0]]; poser(l, k++, st[0], st[1], st[2], it[1]);
+  });
+  l = _rsLigne_(f, 15); k = 0;
+  l[0] = _rsC_('Postables :', { b: true, s: 7, fg: RS_ENCRE, h: 'right' });
+  niv.forEach(function (n) { poser(l, k++, String(n[1]), RS_NIVEAUX[n[0]][0], RS_NIVEAUX[n[0]][1], n[2]); });
+}
+
+function _rsPageMois_(m, y, mo) {
+  const js = m.jours.map(function (j, i) { return { j: j, i: i }; })
+    .filter(function (x) { return Number(x.j.ds.slice(0, 4)) === y && Number(x.j.ds.slice(5, 7)) === mo + 1; });
+  const f = _rsFeuille_(_rsCap_(RS_MOIS[mo]) + ' ' + y, 32);
+  f.largeurs = [150].concat(new Array(31).fill(26));
+  const fond = function (j) { return j.ferie ? RS_FERIE : (j.dow === 0 || j.dow === 6 ? RS_WE : null); };
+  const tendus = js.filter(function (x) { return x.j.p != null && x.j.p < m.seuils.alerte; }).length;
+  const ouvres = js.filter(function (x) { return x.j.ouvre; }).length;
+  const fer = js.filter(function (x) { return x.j.ferie; }).map(function (x) { return Number(x.j.ds.slice(8)) + ' ' + x.j.ferie; });
+  let l = _rsLigne_(f, 14);
+  l[0] = _rsC_('STATUTS DES MAR', { s: 7, b: true, fg: RS_GRIS });
+  l = _rsLigne_(f, 30);
+  l[0] = _rsC_(_rsCap_(RS_MOIS[mo]) + ' ' + y, { s: 20, b: true, fg: RS_ENCRE }); f.fusions.push([f.lignes.length - 1, 0, 1, 8]);
+  const kpi = ouvres + ' jours ouvrés'
+    + (js.some(function (x) { return x.j.p != null; }) ? '   ·   ' + tendus + ' jour' + (tendus > 1 ? 's' : '') + ' tendu' + (tendus > 1 ? 's' : '') : '')
+    + (fer.length ? '   ·   Férié' + (fer.length > 1 ? 's' : '') + ' : ' + fer.join(', ') : '');
+  l[9] = _rsC_(kpi, { s: 8, fg: '#334155', h: 'right' }); f.fusions.push([f.lignes.length - 1, 9, 1, 23]);
+  if (js.some(function (x) { return !x.j.genere; })) {
+    l = _rsLigne_(f, 18);
+    l[0] = _rsC_('Les gardes ' + (m.annee + 1) + ' ne sont pas encore générées : seuls les jours déjà planifiés et les vacances déjà posées figurent sur cette page.',
+                 { s: 8, fg: '#9A3412', bg: '#FFF7ED' });
+    f.fusions.push([f.lignes.length - 1, 0, 1, 32]);
+  }
+  _rsLigne_(f, 6);
+  const l1 = _rsLigne_(f, 12), l2 = _rsLigne_(f, 16);
+  js.forEach(function (x, k) {
+    const bg = fond(x.j);
+    l1[k + 1] = _rsC_(RS_JL[x.j.dow], { s: 6, fg: x.j.ferie ? '#334155' : '#94A3B8', b: !!x.j.ferie, h: 'center', bg: bg });
+    l2[k + 1] = _rsC_(Number(x.j.ds.slice(8)), { s: 8, b: true, fg: bg ? '#94A3B8' : RS_ENCRE, h: 'center', bg: bg });
+  });
+  const premiere = f.lignes.length;
+  const ligneMar = function (ln, gris) {
+    const r = _rsLigne_(f, 17);
+    r[0] = _rsC_(_rsNom_(ln.nom), { s: 8, b: !gris, fg: gris ? RS_GRIS : '#1E293B' });
+    js.forEach(function (x, k) {
+      const c = ln.codes[x.i], st = RS_STYLES[c];
+      if (c === 'HC' || !c) r[k + 1] = _rsC_('', { bg: fond(x.j) });
+      else if (st) r[k + 1] = _rsC_(st[0], { bg: st[1], fg: st[2], b: true, s: 7, h: 'center' });
+      else r[k + 1] = _rsC_(c, { fg: '#334155', b: true, s: 7, h: 'center', bg: fond(x.j) });
+    });
+  };
+  const visibles = function (ln) { return js.some(function (x) { return ln.codes[x.i] !== 'HC'; }); };
+  m.lignes.filter(function (ln) { return !ln.horsEffectif && visibles(ln); }).forEach(function (ln) { ligneMar(ln, false); });
+  const t1 = _rsLigne_(f, 16), t2 = _rsLigne_(f, 18);
+  t1[0] = _rsC_('Présents (repos de garde compris)', { s: 7, b: true, fg: RS_ENCRE });
+  t2[0] = _rsC_('Postables (sans repos de garde)', { s: 7, b: true, fg: RS_ENCRE });
+  js.forEach(function (x, k) {
+    const bg = fond(x.j);
+    if (x.j.p == null) { t1[k + 1] = _rsC_('', { bg: bg }); t2[k + 1] = _rsC_('', { bg: bg }); return; }
+    const n = RS_NIVEAUX[_rsNiveau_(m, x.j.p)];
+    t1[k + 1] = _rsC_(x.j.total, { s: 7, fg: '#475569', h: 'center' });
+    t2[k + 1] = _rsC_(x.j.p, { s: 8, b: true, bg: n[0], fg: n[1], h: 'center' });
+  });
+  f.bordures.push([premiere, 1, f.lignes.length - premiere, 31, '#FFFFFF']);
+  f.bordures.push([f.lignes.length - 2, 0, 1, 32, null, 'top']);
+  const hors = m.lignes.filter(function (ln) { return ln.horsEffectif && visibles(ln); });
+  if (hors.length) {
+    _rsLigne_(f, 6);
+    l = _rsLigne_(f, 13);
+    l[0] = _rsC_('HORS EFFECTIF', { s: 6, b: true, fg: '#94A3B8' });
+    const h0 = f.lignes.length;
+    hors.forEach(function (ln) { ligneMar(ln, true); });
+    f.bordures.push([h0, 1, f.lignes.length - h0, 31, '#FFFFFF']);
+  }
+  _rsLigne_(f, 10);
+  _rsLegende_(f, m);
+  return f;
+}
+
+function _rsPageAnnee_(m) {
+  const f = _rsFeuille_('Année', 56);
+  for (let b = 0; b < 7; b++) { for (let k = 0; k < 7; k++) f.largeurs.push(19); f.largeurs.push(b < 6 ? 12 : 4); }
+  f.largeurs = f.largeurs.slice(0, 56);
+  let l = _rsLigne_(f, 14);
+  l[0] = _rsC_('STATUTS DES MAR', { s: 7, b: true, fg: RS_GRIS }); f.fusions.push([0, 0, 1, 20]);
+  l = _rsLigne_(f, 36);
+  l[0] = _rsC_('Statuts des MAR', { s: 26, b: true, fg: RS_ENCRE }); f.fusions.push([1, 0, 1, 30]);
+  l = _rsLigne_(f, 20);
+  l[0] = _rsC_('Janvier ' + m.annee + ' → janvier ' + (m.annee + 1), { s: 12, fg: RS_GRIS }); f.fusions.push([2, 0, 1, 30]);
+  _rsLigne_(f, 12);
+  const parDs = {}; m.jours.forEach(function (j) { parDs[j.ds] = j; });
+  const blocs = [];
+  for (let k = 0; k < 13; k++) blocs.push([m.annee + Math.floor(k / 12), k % 12]);
+  [blocs.slice(0, 7), blocs.slice(7)].forEach(function (bande, bi) {
+    const r0 = f.lignes.length;
+    _rsLigne_(f, 16); _rsLigne_(f, 12);
+    for (let w = 0; w < 6; w++) _rsLigne_(f, 16);
+    bande.forEach(function (bm, b) {
+      const y = bm[0], mo = bm[1], c0 = b * 8;
+      f.lignes[r0][c0] = _rsC_(_rsCap_(RS_MOIS[mo]) + (mo === 0 ? ' ' + y : ''), { s: 8, b: true, fg: RS_ENCRE });
+      f.fusions.push([r0, c0, 1, 7]);
+      ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function (t, k) { f.lignes[r0 + 1][c0 + k] = _rsC_(t, { s: 5, fg: '#94A3B8', h: 'center' }); });
+      const premier = new Date(y, mo, 1, 12), nb = new Date(y, mo + 1, 0).getDate();
+      const dec = (premier.getDay() + 6) % 7;
+      for (let d = 1; d <= nb; d++) {
+        const pos = dec + d - 1, row = r0 + 2 + Math.floor(pos / 7), col = c0 + pos % 7;
+        const ds = y + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'), j = parDs[ds];
+        let bg = '#FFFFFF', fg = '#CBD5E1';
+        if (j.dow === 0 || j.dow === 6) { bg = RS_WE; fg = '#CBD5E1'; }
+        else if (j.ferie) { bg = RS_FERIE; fg = RS_GRIS; }
+        else if (j.p != null) { const n = RS_NIVEAUX[_rsNiveau_(m, j.p)]; bg = n[0]; fg = n[1]; }
+        f.lignes[row][col] = _rsC_(d, { s: 6, b: true, bg: bg, fg: fg, h: 'center' });
+      }
+      f.bordures.push([r0 + 2, c0, 6, 7, '#FFFFFF']);
+    });
+    if (bi === 1) {
+      const c0 = 6 * 8, s = m.seuils;
+      f.lignes[r0][c0] = _rsC_('Lecture', { s: 8, b: true, fg: RS_ENCRE }); f.fusions.push([r0, c0, 1, 7]);
+      [[RS_NIVEAUX.ok, s.confort + ' postables ou plus'], [RS_NIVEAUX.mini, s.alerte + ' à ' + (s.confort - 1) + ' postables'],
+       [RS_NIVEAUX.bas, (s.alerte - 1) + ' ou moins : tendu'], [[RS_FERIE, RS_GRIS], 'Férié'], [[RS_WE, '#CBD5E1'], 'Week-end'],
+       [['#FFFFFF', '#CBD5E1'], 'Pas encore généré']].forEach(function (it, k) {
+        f.lignes[r0 + 2 + k][c0] = _rsC_('8', { s: 6, b: true, bg: it[0][0], fg: it[0][1], h: 'center' });
+        f.lignes[r0 + 2 + k][c0 + 1] = _rsC_(it[1], { s: 6, fg: '#475569' }); f.fusions.push([r0 + 2 + k, c0 + 1, 1, 6]);
+      });
+    }
+    _rsLigne_(f, 12);
+  });
+  const an = m.jours.filter(function (j) { return j.ds.slice(0, 4) === String(m.annee); });
+  const nO = an.filter(function (j) { return j.ouvre; }).length;
+  const nM = an.filter(function (j) { return j.p != null && j.p >= m.seuils.alerte && j.p < m.seuils.confort; }).length;
+  const nT = an.filter(function (j) { return j.p != null && j.p < m.seuils.alerte; }).length;
+  _rsLigne_(f, 16);
+  l = _rsLigne_(f, 22);
+  l[0] = _rsC_(nO + ' jours ouvrés en ' + m.annee + '   ·   ' + nM + ' jours entre ' + m.seuils.alerte + ' et ' + (m.seuils.confort - 1)
+               + '   ·   ' + nT + ' jours tendus', { s: 10, b: true, fg: RS_ENCRE });
+  f.fusions.push([f.lignes.length - 1, 0, 1, 40]);
+  l = _rsLigne_(f, 14);
+  l[0] = _rsC_('Postables = MAR présents de jour, repos de garde retirés, MAR hors effectif non comptés (même compte que la heatmap des Contrôles). '
+               + 'Planning des gardes à jour au ' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy') + ', échanges et dons inclus.', { s: 7, fg: RS_GRIS });
+  f.fusions.push([f.lignes.length - 1, 0, 1, 56]);
+  return f;
+}
+
+function _rsPageRecap_(m) {
+  const T = ['Médecin', 'Vacances', 'Temps partiel', 'Formation', 'Récup', 'Congé long (j. ouvrés)', 'Absent (A)',
+             'Gardes réa', 'Gardes Mater/Bloc', 'Total gardes', 'dont WE / fériés', '18 h'];
+  const f = _rsFeuille_('Récapitulatif ' + m.annee, T.length);
+  f.largeurs = [170, 70, 80, 70, 60, 95, 75, 75, 95, 80, 90, 55];
+  let l = _rsLigne_(f, 14); l[0] = _rsC_('RÉCAPITULATIF ANNUEL', { s: 7, b: true, fg: RS_GRIS });
+  l = _rsLigne_(f, 30); l[0] = _rsC_('Année ' + m.annee, { s: 20, b: true, fg: RS_ENCRE }); f.fusions.push([1, 0, 1, 4]);
+  _rsLigne_(f, 8);
+  l = _rsLigne_(f, 26);
+  T.forEach(function (t, k) { l[k] = _rsC_(t, { s: 7, b: true, fg: '#475569', h: k ? 'center' : 'left', bg: '#F1F5F9', wrap: true }); });
+  const fmt = function (x) { return x ? String(x).replace('.', ',') : '–'; };
+  const cs = _recapStatutsComptes_(m);
+  cs.filter(function (c) { return !c.horsEffectif; }).concat(cs.filter(function (c) { return c.horsEffectif; })).forEach(function (r) {
+    const c = r.c, gris = r.horsEffectif;
+    l = _rsLigne_(f, 17);
+    const vals = [_rsNom_(r.nom), fmt(c.V), fmt(c.TP), fmt(c.F), fmt(c.R), fmt(c.CL), fmt(c.A), fmt(c.G), fmt(c.G2), fmt(c.G + c.G2), fmt(c.WE), fmt(c.H)];
+    vals.forEach(function (v, k) {
+      l[k] = _rsC_(v, { s: 8, h: k ? 'center' : 'left', b: k === 0 || k === 9, fg: gris ? RS_GRIS : (v === '–' ? '#CBD5E1' : '#1E293B'),
+                        bg: (k >= 7 && k <= 10) ? '#F8FAFC' : null });
+    });
+  });
+  f.bordures.push([4, 0, f.lignes.length - 4, T.length, '#E2E8F0', 'lignes']);
+  _rsLigne_(f, 8);
+  l = _rsLigne_(f, 14);
+  l[0] = _rsC_('Du 1er janvier au 31 décembre ' + m.annee + '. Une demi-journée de vacances compte 0,5 ; un jour fixe de temps partiel compte en temps partiel. '
+               + '« dont WE / fériés » : gardes un samedi, un dimanche ou un jour férié.', { s: 7, fg: RS_GRIS });
+  f.fusions.push([f.lignes.length - 1, 0, 1, T.length]);
+  return f;
+}
+
+function _recapStatutsFeuilles_(m) {
+  const pages = [_rsPageAnnee_(m)];
+  for (let mo = 0; mo < 12; mo++) pages.push(_rsPageMois_(m, m.annee, mo));
+  pages.push(_rsPageMois_(m, m.annee + 1, 0));
+  pages.push(_rsPageRecap_(m));
+  return pages;
+}
+
+function _rsAppliquer_(sh, f) {
+  const nr = f.lignes.length, nc = f.nc;
+  if (sh.getMaxColumns() < nc) sh.insertColumnsAfter(sh.getMaxColumns(), nc - sh.getMaxColumns());
+  if (sh.getMaxRows() < nr) sh.insertRowsAfter(sh.getMaxRows(), nr - sh.getMaxRows());
+  if (sh.getMaxColumns() > nc) sh.deleteColumns(nc + 1, sh.getMaxColumns() - nc);
+  if (sh.getMaxRows() > nr) sh.deleteRows(nr + 1, sh.getMaxRows() - nr);
+  const V = [], B = [], C = [], W = [], S = [], H = [];
+  f.lignes.forEach(function (l) {
+    const v = [], b = [], c = [], w = [], s = [], h = [];
+    for (let k = 0; k < nc; k++) {
+      const x = l[k] || {};
+      v.push(x.v || ''); b.push(x.bg || null); c.push(x.fg || '#1E293B');
+      w.push(x.b ? 'bold' : 'normal'); s.push(x.s || 8); h.push(x.h || 'left');
+    }
+    V.push(v); B.push(b); C.push(c); W.push(w); S.push(s); H.push(h);
+  });
+  const rg = sh.getRange(1, 1, nr, nc);
+  rg.setNumberFormat('@').setValues(V).setBackgrounds(B).setFontColors(C).setFontWeights(W).setFontSizes(S)
+    .setHorizontalAlignments(H).setVerticalAlignment('middle').setFontFamily('Roboto').setWrap(false);
+  f.lignes.forEach(function (l, r) {
+    for (let k = 0; k < nc; k++) if (l[k] && l[k].wrap) sh.getRange(r + 1, k + 1).setWrap(true);
+  });
+  f.largeurs.forEach(function (px, k) { if (k < nc) sh.setColumnWidth(k + 1, px); });
+  f.hauteurs.forEach(function (px, r) { sh.setRowHeight(r + 1, px); });
+  f.fusions.forEach(function (z) { sh.getRange(z[0] + 1, z[1] + 1, z[2], z[3]).merge(); });
+  f.bordures.forEach(function (z) {
+    const r = sh.getRange(z[0] + 1, z[1] + 1, z[2], z[3]);
+    if (z[5] === 'top') r.setBorder(true, null, null, null, null, null, RS_ENCRE, SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+    else if (z[5] === 'lignes') r.setBorder(null, null, true, null, null, true, z[4], SpreadsheetApp.BorderStyle.SOLID);
+    else r.setBorder(true, true, true, true, true, true, z[4], SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+  });
+  sh.setHiddenGridlines(true);
+}
+
+/* Le PDF : classeur temporaire → export A4 paysage → classeur supprimé (toujours). */
+function _recapStatutsPdf_(m) {
+  const feuilles = _recapStatutsFeuilles_(m);
+  const ss = SpreadsheetApp.create('planning-med-statuts-temporaire');
+  const id = ss.getId(), ent = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+  try {
+    const base = ss.getSheets()[0];
+    feuilles.forEach(function (f, i) { _rsAppliquer_(i === 0 ? base.setName(f.nom) : ss.insertSheet(f.nom, i), f); });
+    SpreadsheetApp.flush();
+    const url = 'https://docs.google.com/spreadsheets/d/' + id + '/export?format=pdf&size=A4&portrait=false&fitw=true'
+      + '&gridlines=false&printtitle=false&sheetnames=false&pagenum=UNDEFINED&fzr=false&fzc=false'
+      + '&top_margin=0.35&bottom_margin=0.35&left_margin=0.35&right_margin=0.35&horizontal_alignment=CENTER&vertical_alignment=TOP';
+    const r = UrlFetchApp.fetch(url, { headers: ent, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('export PDF : HTTP ' + r.getResponseCode());
+    return r.getBlob().setName('Statuts_MAR_janvier' + m.annee + '-janvier' + (m.annee + 1) + '.pdf');
+  } finally {
+    try { UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id, { method: 'delete', headers: ent, muteHttpExceptions: true }); }
+    catch (e) { logAction('recapStatuts — classeur temporaire non supprimé : ' + id); }
+  }
+}
+
+function _recapStatutsDestinataires_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONFIG');   // lecture directe (leçon du 03/08 : pas de mémoire tampon)
+  const data = sh ? sh.getDataRange().getValues() : [];
+  for (let r = 1; r < data.length; r++)
+    if (String(data[r][0]).trim() === RECAP_STATUTS_CLE_DEST)
+      return String(data[r][1] || '').split(/[,;\s]+/).map(function (s) { return s.trim(); }).filter(function (s) { return /@/.test(s); });
+  return [];
+}
+
+/* Le déclencheur du vendredi (et l'envoi forcé : recapStatutsEnvoyerMaintenant). */
+function recapStatutsHebdo() { return _recapStatutsEnvoyer_(false); }
+function recapStatutsEnvoyerMaintenant() { return _recapStatutsEnvoyer_(true); }
+
+function _recapStatutsEnvoyer_(force) {
+  const dest = _recapStatutsDestinataires_();
+  if (!dest.length) { logAction('recapStatuts — annulé : ' + RECAP_STATUTS_CLE_DEST + ' absent ou vide dans CONFIG'); return { success: false, envoye: false, raison: 'pas de destinataire' }; }
+  const annee = getActiveYear();
+  const m = _recapStatutsModele_(annee);
+  const emp = _recapStatutsEmpreinte_(m);
+  const props = PropertiesService.getScriptProperties();
+  if (!force && props.getProperty(RECAP_STATUTS_CLE_EMPREINTE) === emp) {
+    logAction('recapStatuts — planning inchangé depuis le dernier envoi : pas de mail');
+    return { success: true, envoye: false, raison: 'inchangé' };
+  }
+  const pdf = _recapStatutsPdf_(m);
+  const an = m.jours.filter(function (j) { return j.ds.slice(0, 4) === String(annee); });
+  const nT = an.filter(function (j) { return j.p != null && j.p < m.seuils.alerte; }).length;
+  const titre = 'Statuts des MAR — janvier ' + annee + ' → janvier ' + (annee + 1);
+  const texte = 'Le planning a changé depuis le dernier envoi : voici le PDF des statuts à jour (pièce jointe), '
+    + 'à déposer dans le dossier partagé.\n\n' + nT + ' jour(s) tendu(s) en ' + annee + ' (moins de ' + m.seuils.alerte + ' MAR postables).\n\n'
+    + 'Envoyé automatiquement le vendredi, seulement quand le planning a bougé dans la semaine.';
+  const html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;font-size:14px;line-height:1.5">'
+    + '<p style="margin:0 0 10px">Le planning a changé depuis le dernier envoi : voici le PDF des statuts à jour, à déposer dans le dossier partagé.</p>'
+    + '<p style="margin:0 0 10px"><b>' + nT + '</b> jour' + (nT > 1 ? 's' : '') + ' tendu' + (nT > 1 ? 's' : '') + ' en ' + annee
+    + ' (moins de ' + m.seuils.alerte + ' MAR postables).</p>'
+    + '<p style="margin:16px 0 0;font-size:12px;color:#94a3b8">Envoyé automatiquement le vendredi, seulement quand le planning a bougé dans la semaine · inutile de répondre</p></div>';
+  MailApp.sendEmail({ to: dest.join(','), subject: titre, body: texte, htmlBody: html, attachments: [pdf], name: 'Planning-Med' });
+  props.setProperty(RECAP_STATUTS_CLE_EMPREINTE, emp);   // seulement après un envoi réussi
+  logAction('recapStatuts — PDF envoyé (' + dest.length + ' destinataire(s))' + (force ? ' — envoi forcé' : ''));
+  return { success: true, envoye: true };
+}
+
+/* Posé par la sentinelle du matin s'il manque : vendredi, vers 10 h. */
+function _recapStatutsAssurerDeclencheur_() {
+  const deja = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === RECAP_STATUTS_FN; });
+  if (deja) return false;
+  ScriptApp.newTrigger(RECAP_STATUTS_FN).timeBased().onWeekDay(ScriptApp.WeekDay.FRIDAY).atHour(10).nearMinute(0).create();
+  logAction('recapStatuts — déclencheur du vendredi 10 h installé');
+  return true;
+}
+/* ══ FIN DU RÉCAP PDF DES STATUTS ══ */
