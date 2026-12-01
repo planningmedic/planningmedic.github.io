@@ -34,7 +34,7 @@ function planning(annee, mois, statuts) {
   /* Ouvre le portail avec une session déjà authentifiée, sur un miroir donné.
      Renvoie la fenêtre, la liste des actions Apps Script appelées, et le
      nombre d'appels au miroir. */
-  async function ouvrir(cles) {
+  async function ouvrir(cles, quand) {
     const M = new Map();
     Object.keys(cles).forEach(k => M.set(k, JSON.stringify(cles[k])));
     M.set('acces', JSON.stringify({ indisposYear: AN, indisposOuverte: false, users: [
@@ -50,6 +50,15 @@ function planning(annee, mois, statuts) {
     const dom = new JSDOM(contenu, { runScripts:'dangerously', virtualConsole:vc,
       url:'https://planningmedic.github.io/index.html', pretendToBeVisual:true,
       beforeParse(win) {
+        /* (01/12/2026) « quand » : fixe le jour vu par la page (l'horloge continue de
+           tourner à partir de là). Sans lui, la carte « Prochaine garde » dépendait du
+           jour où l'on lance le banc : rouge le 30/11, puis le 1/12 (garde « Aujourd'hui »). */
+        if (quand) {
+          const Vrai = win.Date, decal = new Vrai(quand).getTime() - Vrai.now();
+          const D = function (...a) { return a.length ? new Vrai(...a) : new Vrai(Vrai.now() + decal); };
+          D.prototype = Vrai.prototype; D.now = () => Vrai.now() + decal; D.UTC = Vrai.UTC; D.parse = Vrai.parse;
+          win.Date = D;
+        }
         win.eval(require('fs').readFileSync(require('path').join(__dirname, '..', 'partage', 'portail.js'), 'utf8')); win.eval(require('fs').readFileSync(require('path').join(__dirname, '..', 'partage', 'rendu_equite.js'), 'utf8'));   // (14/09/2026) le socle commun, servi comme le vrai site
         win.matchMedia = () => ({ matches:false, addListener(){}, removeListener(){}, addEventListener(){}, removeEventListener(){} });
         win.Element.prototype.scrollIntoView = function () {};
@@ -163,19 +172,20 @@ function planning(annee, mois, statuts) {
         { id: 'GAMMA', days: moi.map(() => ({ status: 'BLOC' })) },
       ] }], equiteInitiale: {} };
     };
-    const a = await ouvrir({ [`planning_${AN}`]: deux(AN, 12, ['G', ''], ['G2', ''], 'BOISSY-AUBERT'), annees });
+    const LE_20_NOV = `${AN}-11-20T10:00:00`;   // garde du 1er décembre vue 11 jours avant, quel que soit le jour du banc
+    const a = await ouvrir({ [`planning_${AN}`]: deux(AN, 12, ['G', ''], ['G2', ''], 'BOISSY-AUBERT'), annees }, LE_20_NOV);
     const sub = a.w.document.getElementById('mgHeroSub');
     V('Réa le 1er décembre : le collègue en Mater/Bloc ce jour-là est nommé', /avec Boissy-Aubert en Mater\/Bloc/.test(sub.textContent), sub.textContent);
     V('le nom est en gras, sans balise injectée', !!sub.querySelector('b') && sub.querySelector('b').textContent === 'Boissy-Aubert');
     V('…et pas un médecin qui n\'est pas de garde (GAMMA au bloc)', !/Gamma/.test(sub.textContent));
-    V('le délai est en tête du sous-titre', /^(dans \d+ jours|Demain) · /.test(sub.textContent) /* (30/11/2026) le 1er décembre devient « Demain » la veille : le banc tombait le 30/11 */, sub.textContent);
+    V('le délai est en tête du sous-titre', /^dans 11 jours · /.test(sub.textContent), sub.textContent);
     V('la carte ne dit plus « autres à venir »', !/autre/.test(sub.textContent));
     V('aucun appel Apps Script de plus pour trouver le collègue', !a.gas.includes('getPlanningJson'), a.gas);
-    const b = await ouvrir({ [`planning_${AN}`]: deux(AN, 12, ['G2', ''], ['G', ''], 'BETA'), annees });
+    const b = await ouvrir({ [`planning_${AN}`]: deux(AN, 12, ['G2', ''], ['G', ''], 'BETA'), annees }, LE_20_NOV);
     V('Mater/Bloc : le collègue en Réa est nommé', /Mater\/Bloc$/.test(b.w.document.getElementById('mgHeroMain').textContent)
       && /avec Beta en Réa/.test(b.w.document.getElementById('mgHeroSub').textContent), b.w.document.getElementById('mgHeroSub').textContent);
-    const c = await ouvrir({ [`planning_${AN}`]: deux(AN, 12, ['G', ''], ['', ''], 'BETA'), annees });
-    V('personne sur l\'autre ligne : seulement le délai, sans « avec »', /^(dans \d+ jours|Demain)$/.test(c.w.document.getElementById('mgHeroSub').textContent), c.w.document.getElementById('mgHeroSub').textContent);
+    const c = await ouvrir({ [`planning_${AN}`]: deux(AN, 12, ['G', ''], ['', ''], 'BETA'), annees }, LE_20_NOV);
+    V('personne sur l\'autre ligne : seulement le délai, sans « avec »', /^dans 11 jours$/.test(c.w.document.getElementById('mgHeroSub').textContent), c.w.document.getElementById('mgHeroSub').textContent);
     const D = a.w.document;
     V('sous « Bonjour » : la date du jour au lieu de « Choisissez une rubrique »', /^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) \d{1,2} \w+/.test(D.getElementById('helloDate').textContent), D.getElementById('helloDate').textContent);
     V('les tuiles ont chacune leur teinte (Mes congés pêche, Veille rose, Topos bleu)',

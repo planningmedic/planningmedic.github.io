@@ -18,6 +18,15 @@ const V = (t, c, d) => { if (c) { ok++; console.log('  ✓ ' + t); } else { ko++
 
 const FIN = new Date('2026-11-30T02:00:00+01:00');            // lundi 2 h, l'heure du mail
 const J = n => new Date(FIN.getTime() - n * 864e5);           // n jours avant l'envoi
+/* (01/12/2026) Le code exécuté voit « maintenant » = FIN (lundi 30/11, 2 h), quel
+   que soit le jour du banc : diagHebdo() lit l'horloge pour nommer la semaine et
+   l'âge des demandes en attente — le banc lancé le mardi 1/12 attendait la semaine
+   du 23 au 29/11 et recevait celle du 24 au 30/11. */
+const DateFIN = (function () {
+  function D(...a) { return a.length ? new Date(...a) : new Date(FIN.getTime()); }
+  D.prototype = Date.prototype; D.now = () => FIN.getTime(); D.UTC = Date.UTC; D.parse = Date.parse;
+  return D;
+})();
 const iso = n => J(n).toISOString();
 const txt = n => { const d = J(n), p = x => String(x).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':00'; };
@@ -80,7 +89,7 @@ function monde(opts) {
     'banc : empreintes',
     'v2.18.0 — échange entre deux années (titre corrigé)',             // repoussé plus tard sous le même numéro
     'v2.18.0 — échange de gardes ou de 18 h entre deux années\n\ncorps du message ignoré'];
-  const ctx = vm.createContext({ console, JSON, Date, Math, Object, Array, String, Number, RegExp, isNaN, parseInt, parseFloat, encodeURIComponent, decodeURIComponent,
+  const ctx = vm.createContext({ console, JSON, Date: DateFIN, Math, Object, Array, String, Number, RegExp, isNaN, parseInt, parseFloat, encodeURIComponent, decodeURIComponent,
     Logger: { log() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, setProperty() {}, deleteProperty() {} }) },
     MailApp: { sendEmail: (a, b, c) => mails.push(typeof a === 'object' ? a : { to: a, subject: b, body: c }), getRemainingDailyQuota: () => 90 },

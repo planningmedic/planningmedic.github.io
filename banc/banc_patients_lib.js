@@ -24,7 +24,14 @@ const lire = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /* Dates RELATIVES à aujourd'hui : le code compare au jour réel (lignes passées masquées). */
 const plus = (ds, n) => { const d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
-const lundi = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + 14); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); return iso(d); })();
+/* (01/12/2026) « lundi » = lundi de la 3e semaine du calendrier de la page (qui part du
+   lundi de la semaine en cours, de la semaine suivante le week-end, et montre 4 semaines
+   au moins). Avant : « dans 14 jours puis le lundi suivant », qui tombait en 3e ou en
+   4e semaine selon le jour du banc ; en 4e, l'absence du mercredi suivant sortait du
+   calendrier (banc rouge le mardi 1/12, vert le lundi 30/11). */
+const lundi = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  if (new Date().getDay() === 6 || new Date().getDay() === 0) d.setDate(d.getDate() + 7);
+  d.setDate(d.getDate() + 14); return iso(d); })();
 const CONSULT = plus(lundi, 1);               // mardi
 const BLOC_OK = plus(lundi, 3);               // jeudi : 48 h après
 const BLOC_ABS = plus(lundi, 8);              // mercredi suivant : le MAR y est absent
