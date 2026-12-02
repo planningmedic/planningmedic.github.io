@@ -168,8 +168,17 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
     lu.lignes.some(l => l.salle === '3' && l.secteur === 'VIS' && l.per === 'pm') && lu.deduits['Consultation UB Pré-anesthésie'] === 1, lu);
   V('lecture : rien d\'autre que jour, demi-journée, salle, secteur, date opératoire, nombre',
     lu.lignes.every(l => Object.keys(l).sort().join() === 'bloc,consult,nb,per,salle,secteur') && !JSON.stringify(lu.lignes).includes('Coloscopie') && !JSON.stringify(lu.lignes).includes('14:'));
-  V('lecture : demi-journée (avant 13 h = matin), salle, secteur', lu.lignes[3].per === 'am' && lu.lignes[3].salle === '1' && lu.lignes[3].secteur === 'ORL' && lu.lignes[0].secteur === 'END' && lu.lignes[0].per === 'pm');
+  V('lecture : demi-journée (avant 12 h = matin), salle, secteur', lu.lignes[3].per === 'am' && lu.lignes[3].salle === '1' && lu.lignes[3].secteur === 'ORL' && lu.lignes[0].secteur === 'END' && lu.lignes[0].per === 'pm');
   V('… salle mixte (maternité + ORL) : non devinée, comptée à part ; ligne sans date aussi', lu.inconnus['Consultation UB Pré-anesthésie'] === 1 && lu.sansDate === 1, lu);
+  /* (02/12/2026) Défaut trouvé en production : un patient lib d'endo à 12 h 45 (consultation
+     de l'après-midi) était compté le matin, la bascule étant à 13 h. Bascule à 12 h. */
+  const midi = lireExportCpa([TETE,
+    rdv(2, CONSULT, '11:50', 'CPA ORL/Ophtalmo Adulte Libérale', BLOC_OK, 'Libéral'),
+    rdv(2, CONSULT, '12:45', 'CPA Endoscopie Libérale', BLOC_OK, 'Libéral'),
+    rdv(2, CONSULT, '12:55', 'CPA Endoscopie Libérale', BLOC_OK, 'Libéral'),
+    rdv(2, CONSULT, '13:25', 'CPA Endoscopie Libérale', BLOC_OK, 'Libéral')]).lignes;
+  V('demi-journée : 11 h 50 = matin ; 12 h 45, 12 h 55 et 13 h 25 = après-midi (endo de l\'après-midi dès 12 h 45)',
+    midi.length === 4 && midi[0].per === 'am' && midi.slice(1).every(l => l.per === 'pm' && l.secteur === 'END'), midi);
   V('Maintenance affiche les secteurs repris de la salle', /Secteur repris de la salle/.test(lire('maintenance.html')));
   V('lecture : un autre fichier est refusé avec un message clair', /Colonnes introuvables/.test(lireExportCpa([['A', 'B']]).erreur || ''));
 

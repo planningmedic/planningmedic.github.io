@@ -14,10 +14,14 @@
      → INTER · Maternité → MAT.
    (27/11/2026) Agenda sans secteur (ex. « Consultation UB Pré-anesthésie ») : on prend
    le secteur de la salle cette demi-journée-là, d'après TOUS ses rendez-vous (publics
-   compris), s'il n'y en a qu'un. Sinon (salle mixte ou vide), compté à part. */
+   compris), s'il n'y en a qu'un. Sinon (salle mixte ou vide), compté à part.
+   (02/12/2026) Matin = rendez-vous AVANT 12 h (et non plus 13 h) : les consultations d'endo
+   de l'après-midi commencent à 12 h 45 ; un patient de 12 h 45 partait avec le matin de la
+   salle. Dans l'export réel, aucun rendez-vous entre 11 h 50 et 12 h 40. */
 (function (racine) {
   const SECTEURS = [[/endo|pneumo/i, 'END'], [/visc|urolog/i, 'VIS'], [/ortho|rachis/i, 'ORT'],
                     [/orl|ophtalmo/i, 'ORL'], [/radio|cardio/i, 'INTER'], [/mat[eé]rnit/i, 'MAT']];
+  const MIDI = 12;   // heure de bascule matin → après-midi
   const net = v => String(v == null ? '' : v).replace(/ /g, ' ').trim();
   const jour = v => {
     if (v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0');
@@ -33,7 +37,7 @@
     if (manque.length) return { erreur: 'Colonnes introuvables : ' + manque.join(', ') + '. Est-ce bien l\'export du CPA ?' };
     const out = [], inconnus = {}, deduits = {}, parSalle = {};
     let rdv = 0, lib = 0, sansDate = 0;
-    const cle = l => net(l[c.salle]) + '|' + jour(l[c.date]) + '|' + ((net(l[c.heure]).match(/^(\d{1,2})/) || [])[1] < 13 ? 'am' : 'pm');
+    const cle = l => net(l[c.salle]) + '|' + jour(l[c.date]) + '|' + ((net(l[c.heure]).match(/^(\d{1,2})/) || [])[1] < MIDI ? 'am' : 'pm');
     lignes.slice(1).forEach(l => {          // 1er passage : secteurs de chaque salle, demi-journée
       if (!net(l[c.date])) return;
       const s = SECTEURS.find(x => x[0].test(net(l[c.agenda])));
@@ -55,7 +59,7 @@
       const h = net(l[c.heure]).match(/^(\d{1,2})/);
       if (!s) { inconnus[agenda || '(sans agenda)'] = (inconnus[agenda || '(sans agenda)'] || 0) + 1; return; }
       if (!consult || !bloc || !salle || !h) { sansDate++; return; }
-      out.push({ consult, per: Number(h[1]) < 13 ? 'am' : 'pm', salle, secteur: s[1], bloc, nb: 1 });
+      out.push({ consult, per: Number(h[1]) < MIDI ? 'am' : 'pm', salle, secteur: s[1], bloc, nb: 1 });
     });
     return { lignes: out, rdv, lib, sansDate, inconnus, deduits };
   }

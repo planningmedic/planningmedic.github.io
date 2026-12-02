@@ -95,7 +95,7 @@ function planning(annee, mois, statuts) {
     const { w, gas, miroir, erreurs } = await ouvrir({
       [`planning_${AN}`]: planning(AN, 12, ['G', '', '']),
       annees,
-    });
+    }, `${AN}-11-15T10:00:00`);   // (02/12/2026) jour fixé : la garde du 1er décembre doit rester « à venir », quel que soit le jour du banc
     V('la page se charge sans erreur JavaScript', erreurs.length === 0, erreurs.slice(0,2));
     V('aucun appel Apps Script pour un planning',
       !gas.includes('getPlanningJson'), gas);
@@ -132,7 +132,7 @@ function planning(annee, mois, statuts) {
       [`planning_${AN}`]: planning(AN, 12, ['G', '', '']),
       [`planning_${AN+1}`]: planning(AN+1, 1, ['', 'G', 'CA']),
       annees,
-    });
+    }, `${AN}-11-15T10:00:00`);   // (02/12/2026) jour fixé : la garde du 1er décembre doit rester « à venir », quel que soit le jour du banc
     V('la page se charge sans erreur JavaScript', erreurs.length === 0, erreurs.slice(0,2));
     V('aucun appel Apps Script pour un planning',
       !gas.includes('getPlanningJson'), gas);
