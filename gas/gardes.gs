@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_GARDES = '2026-12-01.2';   // (01/12/2026) .2 : getPlanningPaie note l'ouverture de la page par les secrétaires (statistiques d'usage) · .1 : « Ce qu'il reste à poser » — les vacances posées sur un jour fixe de temps partiel ne comptent plus, le 24/12 et le 31/12 valent ½ (même décompte que le contrôle « congés ») · (29/11/2026) .4 : jonction de deux années — la veille du premier lundi et le lendemain du dernier dimanche se lisent dans l'onglet voisin (deux gardes de suite refusées : don, échange, garde exceptionnelle, bourse, comité) ; la garde du dernier dimanche refusée avec un motif lisible · (29/11/2026) .3 : un échange du comité entre deux années passe par les deux dons croisés d'echanges.gs · (29/11/2026) .2 : vocabulaire — « garde Mater/Bloc » · (29/11/2026) .1 : contrôles — « De garde un jour posé en indispo » retiré, l'onglet des indisponibilités n'est plus lu par les contrôles · (28/11/2026) .1 : contrôles — « Indispos et planning concordent » retiré (faux par construction : les indisponibilités sont figées après la génération, le planning vit toute l'année) · (27/11/2026) .1 : janvier N+1 en attente compté sur N (compteur du comité, contrôle congés) · (26/11/2026) .3 : heatmap de présence — un MAR hors contrat (avant son arrivée, après son départ) n'est plus listé parmi les absents (il n'était déjà pas compté) · (26/11/2026) .2 : exception « toute l'année » du reliquat dans le compteur du comité et le contrôle « congés » · (26/11/2026) .1 : reliquat de vacances — le compteur du comité et le contrôle « congés » retirent du quota de l'année les vacances de janvier prises sur le reliquat de l'année précédente · (25/11/2026) .2 : Contrôles — les V de week-end et de férié retirés du planning (décision du responsable : « ils ne servent à rien ») : plus d'écart indispos ↔ planning ces jours-là, et le 18 h la veille de vacances regarde le prochain jour ouvré · (25/11/2026) .1 : SALLES / MAR — notes SALLES (nombre de salles corrigé un jour donné, partagé par le comité) et semaine type lue dans l'onglet SALLES_TYPE (getSallesType) · (20/11/2026) .4 : Contrôles — une récupération sur un jour qui n'est pas vert (moins que le seuil de confort) est signalée, comme la règle de pose · (20/11/2026) .3 : notes AIDE — case de bloc aidée par un autre secteur, sans nom · (20/11/2026) .2 : notes CSS — consultation tenue par le secteur, sans nom · (20/11/2026) .1 : generateGardes réservé au responsable · (19/11/2026) .5 : NOTES DU PLANNING (onglet PLANNING_NOTES) — interne en réa (INT, matin / après-midi) et infos du jour (texte libre) : loadPlanningNotes, savePlanningNotesBatch, action savePlanningNotes · (19/11/2026) .4 : le rappel « demande de TP en attente » renvoie à la tuile Temps partiel (bouton Valider) · (19/11/2026) .3 : texte du rappel « demande de TP en attente » : la validation se fait en haut de l'onglet Contrôles (plus l'onglet Équipe) · (19/11/2026) .2 : échange de gardes — un R sur la garde reçue ne bloque plus, il est reposé ailleurs (comme pour un don) · (19/11/2026) .1 : échange de gardes — un 18 h sur la garde reçue ne bloque plus : l'autre MAR, libéré ce jour-là, le reprend (comme pour un don) · (18/11/2026) .1 : PRÉSENCE JOUR PAR JOUR envoyée avec les contrôles (presence : postables, repos de garde et absents par motif, chaque jour ouvré) pour la heatmap de l'onglet Contrôles — même compte que la pose des TP · (17/11/2026) .2 : ONGLET CONTRÔLES — six familles (Réa 1, temps partiel, congés, 18 h, récupérations, gardes), points rouge / orange / info et liste de ce qui est en ordre ; jour tendu = sous le seuil d'alerte de l'onglet SEUILS ; une récup en vacances scolaires n'est plus un point · (17/11/2026) POINTS À VÉRIFIER (onglet Statuts du comité) : semaine Réa 1 occupée, vacances au-delà du droit, temps partiel un jour tendu — recalculés à chaque lecture (getPointsVerif) ; case « Prévenu » gardée dans l'onglet VERIF_PREVENUS (marquerPrevenu) · (12/11/2026) statistiques : V (vendredis), WE = samedis + dimanches et sa part transmis à l'écran d'équité (champsWeStats_) · (12/11/2026) plus aucun nom de personne dans le code : l'exclusion d'une ligne MEDECINS par son nom (rotation des fêtes) est retirée, aucune ligne ne le portait · (12/11/2026) don d'un 18 h (don18Jour) : le receveur doit être libre ce jour-là, rien n'est écrasé · (11/11/2026) échange de gardes refusé : le motif nomme le MAR, le jour et la raison (garde, repos de garde, 18 h, récupération) au lieu de « un des médecins a déjà une garde » · (11/11/2026) don et échange : une absence (V, VM, VA, F, TP, CL, CTP, CP, A) confirmée par le MAR est écrasée par la garde et son repos (mod.ecraserAbsences), tracée dans l'historique · (11/11/2026) applyModification du comité : don et échange passent par appliquerGesteComite_ · (11/11/2026) échange de gardes : le repos d'arrivée n'écrase plus une absence, pas de garde la veille ni le lendemain · (11/11/2026) échange de deux 18 h (echange18Jours) · (11/11/2026) le comité pose un R (statut « R ») et le lien samedi → R se recolle · (10/11/2026) lotRolesVerifier / lotRolesAppliquer (inversion réa / mater par lot, depuis l'éditeur) · (10/11/2026) un échange, un don ou une modification republie et prévient (MAR et paie) pour l'année DE LA GARDE, plus l'année active · (10/11/2026) le suivi des gestes écrit dans son propre onglet TRACES, plus jamais dans HISTORIQUE (archive des gardes par année) · (10/11/2026) onglet de suivi (TP, modifications, échanges, lot de 18 h), jamais effacé · (10/11/2026) lot18hVerifier / lot18hAppliquer (réattribution de 18 h par lot, depuis l'éditeur) · (27/10/2026) VM/VA : bloquent un don/échange, comptent 0,5 jour au reliquat · (18/10/2026) action getPlanningPaie (vue des secrétaires de paie)
+const GAS_VERSION_GARDES = '2026-12-03.1';   // (03/12/2026) .1 : traçabilité — trace centrale (TRACE_CENTRALE, _tracerCentral_, aucun secret recopié) ; statut du jour tracé avec l'état d'avant · (01/12/2026) .2 : getPlanningPaie note l'ouverture de la page par les secrétaires (statistiques d'usage) · .1 : « Ce qu'il reste à poser » — les vacances posées sur un jour fixe de temps partiel ne comptent plus, le 24/12 et le 31/12 valent ½ (même décompte que le contrôle « congés ») · (29/11/2026) .4 : jonction de deux années — la veille du premier lundi et le lendemain du dernier dimanche se lisent dans l'onglet voisin (deux gardes de suite refusées : don, échange, garde exceptionnelle, bourse, comité) ; la garde du dernier dimanche refusée avec un motif lisible · (29/11/2026) .3 : un échange du comité entre deux années passe par les deux dons croisés d'echanges.gs · (29/11/2026) .2 : vocabulaire — « garde Mater/Bloc » · (29/11/2026) .1 : contrôles — « De garde un jour posé en indispo » retiré, l'onglet des indisponibilités n'est plus lu par les contrôles · (28/11/2026) .1 : contrôles — « Indispos et planning concordent » retiré (faux par construction : les indisponibilités sont figées après la génération, le planning vit toute l'année) · (27/11/2026) .1 : janvier N+1 en attente compté sur N (compteur du comité, contrôle congés) · (26/11/2026) .3 : heatmap de présence — un MAR hors contrat (avant son arrivée, après son départ) n'est plus listé parmi les absents (il n'était déjà pas compté) · (26/11/2026) .2 : exception « toute l'année » du reliquat dans le compteur du comité et le contrôle « congés » · (26/11/2026) .1 : reliquat de vacances — le compteur du comité et le contrôle « congés » retirent du quota de l'année les vacances de janvier prises sur le reliquat de l'année précédente · (25/11/2026) .2 : Contrôles — les V de week-end et de férié retirés du planning (décision du responsable : « ils ne servent à rien ») : plus d'écart indispos ↔ planning ces jours-là, et le 18 h la veille de vacances regarde le prochain jour ouvré · (25/11/2026) .1 : SALLES / MAR — notes SALLES (nombre de salles corrigé un jour donné, partagé par le comité) et semaine type lue dans l'onglet SALLES_TYPE (getSallesType) · (20/11/2026) .4 : Contrôles — une récupération sur un jour qui n'est pas vert (moins que le seuil de confort) est signalée, comme la règle de pose · (20/11/2026) .3 : notes AIDE — case de bloc aidée par un autre secteur, sans nom · (20/11/2026) .2 : notes CSS — consultation tenue par le secteur, sans nom · (20/11/2026) .1 : generateGardes réservé au responsable · (19/11/2026) .5 : NOTES DU PLANNING (onglet PLANNING_NOTES) — interne en réa (INT, matin / après-midi) et infos du jour (texte libre) : loadPlanningNotes, savePlanningNotesBatch, action savePlanningNotes · (19/11/2026) .4 : le rappel « demande de TP en attente » renvoie à la tuile Temps partiel (bouton Valider) · (19/11/2026) .3 : texte du rappel « demande de TP en attente » : la validation se fait en haut de l'onglet Contrôles (plus l'onglet Équipe) · (19/11/2026) .2 : échange de gardes — un R sur la garde reçue ne bloque plus, il est reposé ailleurs (comme pour un don) · (19/11/2026) .1 : échange de gardes — un 18 h sur la garde reçue ne bloque plus : l'autre MAR, libéré ce jour-là, le reprend (comme pour un don) · (18/11/2026) .1 : PRÉSENCE JOUR PAR JOUR envoyée avec les contrôles (presence : postables, repos de garde et absents par motif, chaque jour ouvré) pour la heatmap de l'onglet Contrôles — même compte que la pose des TP · (17/11/2026) .2 : ONGLET CONTRÔLES — six familles (Réa 1, temps partiel, congés, 18 h, récupérations, gardes), points rouge / orange / info et liste de ce qui est en ordre ; jour tendu = sous le seuil d'alerte de l'onglet SEUILS ; une récup en vacances scolaires n'est plus un point · (17/11/2026) POINTS À VÉRIFIER (onglet Statuts du comité) : semaine Réa 1 occupée, vacances au-delà du droit, temps partiel un jour tendu — recalculés à chaque lecture (getPointsVerif) ; case « Prévenu » gardée dans l'onglet VERIF_PREVENUS (marquerPrevenu) · (12/11/2026) statistiques : V (vendredis), WE = samedis + dimanches et sa part transmis à l'écran d'équité (champsWeStats_) · (12/11/2026) plus aucun nom de personne dans le code : l'exclusion d'une ligne MEDECINS par son nom (rotation des fêtes) est retirée, aucune ligne ne le portait · (12/11/2026) don d'un 18 h (don18Jour) : le receveur doit être libre ce jour-là, rien n'est écrasé · (11/11/2026) échange de gardes refusé : le motif nomme le MAR, le jour et la raison (garde, repos de garde, 18 h, récupération) au lieu de « un des médecins a déjà une garde » · (11/11/2026) don et échange : une absence (V, VM, VA, F, TP, CL, CTP, CP, A) confirmée par le MAR est écrasée par la garde et son repos (mod.ecraserAbsences), tracée dans l'historique · (11/11/2026) applyModification du comité : don et échange passent par appliquerGesteComite_ · (11/11/2026) échange de gardes : le repos d'arrivée n'écrase plus une absence, pas de garde la veille ni le lendemain · (11/11/2026) échange de deux 18 h (echange18Jours) · (11/11/2026) le comité pose un R (statut « R ») et le lien samedi → R se recolle · (10/11/2026) lotRolesVerifier / lotRolesAppliquer (inversion réa / mater par lot, depuis l'éditeur) · (10/11/2026) un échange, un don ou une modification republie et prévient (MAR et paie) pour l'année DE LA GARDE, plus l'année active · (10/11/2026) le suivi des gestes écrit dans son propre onglet TRACES, plus jamais dans HISTORIQUE (archive des gardes par année) · (10/11/2026) onglet de suivi (TP, modifications, échanges, lot de 18 h), jamais effacé · (10/11/2026) lot18hVerifier / lot18hAppliquer (réattribution de 18 h par lot, depuis l'éditeur) · (27/10/2026) VM/VA : bloquent un don/échange, comptent 0,5 jour au reliquat · (18/10/2026) action getPlanningPaie (vue des secrétaires de paie)
 
 // ── Sonde : les positions de STATS que code.gs lit à l'aveugle ──
 function _sondeStatsEntetes_(check, R, annee) {
@@ -859,7 +859,7 @@ function retirerPlacementsPourDates(marId, dates) {
   }
 }
 
-function appliquerStatutJour(year, marIdBrut, statutBrut, datesBrutes) {
+function appliquerStatutJour(year, marIdBrut, statutBrut, datesBrutes, par) {
   const payload = { marId: marIdBrut, statut: statutBrut, dates: datesBrutes };
                   const marId  = String(payload.marId || '').trim().toUpperCase();
       const statut = String(payload.statut || '').trim().toUpperCase(); // '' = effacer
@@ -887,7 +887,7 @@ function appliquerStatutJour(year, marIdBrut, statutBrut, datesBrutes) {
       if (row < 0) throw new Error(`${marId} introuvable dans GARDES_${year}`);
 
       const GARDE_BLOCK = new Set(['G', 'G2', 'RG']); // garde + récup → échange/don
-      const applied = [], rejected = [];
+      const applied = [], rejected = [], avant = [];
       dates.forEach(d => {
         const col = dateToCol[d];
         if (col === undefined) { rejected.push(`${d} (hors planning)`); return; }
@@ -895,7 +895,22 @@ function appliquerStatutJour(year, marIdBrut, statutBrut, datesBrutes) {
         if (GARDE_BLOCK.has(current)) { rejected.push(`${d} (${current} → échange/don)`); return; }
         sheet.getRange(row + 1, col + 1).setValue(statut);
         applied.push(d);
+        avant.push(current);
       });
+      /* (03/12/2026) TRAÇABILITÉ — une ligne par geste, avec l'état d'avant de chaque jour
+         (« — » = vide). Les jours qui portaient déjà ce statut ne comptent pas. */
+      try {
+        const chg = [];
+        applied.forEach((d, i) => { if (avant[i] !== statut) chg.push([d, avant[i]]); });
+        if (chg.length && typeof historiser_ === 'function') {
+          const t = v => v === '' ? '—' : v;
+          const tri = chg.map(c => c[0]).sort();
+          historiser_([{ annee: year, quoi: 'statut du jour', mar: marId, jour: tri[0], jour2: tri.length > 1 ? tri[tri.length - 1] : '',
+                         par: par || 'comité',
+                         detail: (statut || 'effacé') + ' × ' + chg.length + ' (avant : '
+                           + (chg.length <= 10 ? chg.map(c => t(c[1])).join(', ') : chg.length + ' jours') + ')' }]);
+        }
+      } catch (e) {}
 
       if (applied.length) {
         /* (2026-08-05.11) LE DERNIER GESTE GAGNE — récit : docs/JOURNAL-Planning-Med.md §95 */
@@ -2448,4 +2463,165 @@ function historiser_(lignes) {
     lignes.forEach(l => sh.appendRow([quand, l.annee || '', l.quoi || '', l.mar || '', l.jour || '', l.jour2 || '',
                                       l.autre || '', l.par || '', l.detail || '']));
   } catch (e) { try { logAction('historique — écriture impossible : ' + e.message); } catch (e2) {} }
+}
+
+/* ═══ (03/12/2026) TRAÇABILITÉ — LA TRACE CENTRALE ═══════════════════════════
+   Demande du responsable : « toute action, quel qu'en soit l'auteur, peut-elle être
+   retracée ? ». Réponse avant ce lot : non — une partie des écritures ne laissait
+   qu'une ligne dans LOGS (500 lignes ≈ 10 jours, sans auteur), d'autres rien.
+   Désormais le routeur écrit UNE ligne dans TRACES pour toute action réussie de la
+   table ci-dessous. Les actions qui tracent déjà elles-mêmes, plus finement (TP,
+   vacances, récupérations, indispos, dons, échanges, bourse prise, décisions TP du
+   comité, modifications du comité), n'y figurent PAS : jamais de doublon.
+   Les cases du planning (placements, statut du jour) sont tracées là où elles sont
+   écrites (code.gs, appliquerStatutJour), AVEC l'ancienne valeur, quel que soit le
+   chemin (appel direct ou relais du comité).
+   ⚠️ AUCUN SECRET dans TRACES : le résumé ne prend que des champs nommés ici (jamais
+   un code d'accès, une valeur de CONFIG, une adresse, un texte de mail).
+   Jamais bloquant : une trace qui échoue ne fait jamais échouer l'action.
+   Le comité a un code partagé : « comité » sans nom, jusqu'aux codes personnels. */
+const TRACE_CENTRALE = {
+  // comité (page admin)
+  addMedecinToGroupe: 'MAR ajouté à un groupe de vacances', annulerAbsenceLongue: 'absence longue annulée ou raccourcie',
+  deleteOverride: 'placement supprimé', envoyerRecapIndispos: 'récapitulatif des gardes envoyé par mail',
+  generateGardes: 'gardes générées', initYear: 'année démarrée', marquerPrevenu: 'case « Prévenu »',
+  mailListe: 'mail envoyé à des MAR', mailMessage: 'message envoyé par mail', mailNonLus: 'rappel envoyé par mail',
+  poserAbsenceLongue: 'absence longue posée', publishPlanning: 'planning publié', resetCodeMar: 'code d\'accès réinitialisé',
+  saveAffectations: 'affectations enregistrées', saveAffectationsMar: 'affectations d\'un MAR enregistrées',
+  saveConfig: 'réglage modifié', saveGroupes: 'groupes de vacances enregistrés', saveIndisposBatch: 'indispos enregistrées (lot)',
+  saveMedecin: 'fiche médecin enregistrée', savePeriodes: 'périodes de vacances enregistrées',
+  savePlanningNotes: 'notes du planning enregistrées', setIndisposYear: 'année des indispos changée',
+  // page Maintenance
+  archiveYear: 'année archivée', clearIndisposYear: 'indispos de l\'année effacées', cloturerAnnee: 'année clôturée',
+  importCpa: 'export CPA importé', paieModeEmploi: 'mode d\'emploi envoyé aux secrétaires', republierPlanning: 'planning republié',
+  sendCodes: 'codes d\'accès envoyés à tous', sendCodesMar: 'code d\'accès envoyé', setActiveYear: 'année active changée',
+  solveurAppliquer: 'plan du solveur appliqué', solveurLancer: 'solveur lancé',
+  // MAR
+  annulerEchange: 'demande d\'échange annulée', declinerBourse: 'offre de la bourse déclinée',
+  deposerBourse: 'garde déposée à la bourse', retirerBourse: 'garde retirée de la bourse', patientsLib: 'patients lib',
+  // portail
+  declareLiberal: 'activité libérale déclarée', deleteLiberal: 'déclaration libérale supprimée',
+  saveCotationType: 'cotation type enregistrée', saveCotationsTypeLot: 'cotations types enregistrées (lot)',
+  deleteCotationType: 'cotation type supprimée', setVeilleAbo: 'abonnement à la veille',
+};
+/* Champs de MEDECINS dont la valeur peut figurer dans la trace (aucun secret). Les
+   autres (code d'accès, e-mail, DECT) sont signalés « modifié », sans la valeur. */
+const TRACE_MEDECIN_CHAMPS = [[1, 'nom', 'nom'], [2, 'initiales', 'initiales'], [3, 'actif', 'actif'], [4, 'quotite', 'quotité'],
+  [5, 'pctGardes', '% gardes'], [9, 'dateDebut', 'arrivée'], [10, 'dateFin', 'départ'], [11, 'noGarde', 'pas de garde'],
+  [12, 'only18', '18 h seulement'], [13, 'noWeekend', 'pas de week-end'], [14, 'rythme2sur2', 'rythme 2 sur 2'],
+  [15, 'souhaitPlafond', 'souhait plafond'], [16, 'tpJoursFixes', 'TP jours fixes']];
+const TRACE_MEDECIN_MASQUES = [[6, 'codeAcces', 'code d\'accès'], [7, 'email', 'e-mail'], [8, 'dect', 'DECT']];
+
+function _traceTxt_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const s = String(v == null ? '' : v).trim();
+  return s === '' ? '—' : s;
+}
+function _traceAuteur_(user, payload) {
+  if (!user) return '';
+  let par = user.role === 'admin' ? 'comité'
+          : user.role === 'mar' ? String(user.id || '')
+          : user.role === 'secretariat' ? 'secrétariat'
+          : user.role === 'paie' ? 'secrétaires paie' : String(user.role || '');
+  if (payload && payload.codeResponsable && typeof checkCode === 'function') {
+    try { const r = checkCode(payload.codeResponsable); if (r && r.role === 'mar') par += ' (validé par ' + r.id + ')'; } catch (e) {}
+  }
+  return par;
+}
+function _traceMar_(payload) {
+  const p = payload || {};
+  let v = p.marId || p.doctorId || p.targetId || '';
+  if (!v && p.medecin) v = (typeof p.medecin === 'object') ? p.medecin.id : p.medecin;
+  return String(v || '').trim().toUpperCase().slice(0, 40);
+}
+/* Lu AVANT l'action, pour dire ce qui a changé (fiche médecin seulement). */
+function _traceAvant_(action, payload) {
+  try {
+    if (!TRACE_CENTRALE[action] || action !== 'saveMedecin') return null;
+    const id = _traceMar_(payload);
+    const rows = _medecinsRows_();
+    for (let r = 1; r < rows.length; r++) {
+      if (String(rows[r][0]).trim().toUpperCase() === id) return { medecin: rows[r].slice() };
+    }
+    return { medecin: null };
+  } catch (e) { return null; }
+}
+function _traceDates_(p) {
+  const ds = [];
+  if (p.date) ds.push(String(p.date));
+  if (p.dateDebut) ds.push(String(p.dateDebut));
+  if (Array.isArray(p.dates)) p.dates.forEach(function (d) { ds.push(String(d)); });
+  if (p.dateFin) ds.push(String(p.dateFin));
+  if (p.nouvelleFin) ds.push(String(p.nouvelleFin));
+  _traceDatesListes_(p).forEach(function (d) { ds.push(d); });
+  const ok = ds.filter(function (d) { return /^\d{4}-\d\d-\d\d/.test(d); }).map(function (d) { return d.slice(0, 10); }).sort();
+  return ok.length ? [ok[0], ok.length > 1 && ok[ok.length - 1] !== ok[0] ? ok[ok.length - 1] : ''] : ['', ''];
+}
+/* Dates portées par des listes (import CPA, notes du planning). */
+function _traceDatesListes_(p) {
+  const out = [];
+  [p.lignes, p.items].forEach(function (l) {
+    if (!Array.isArray(l)) return;
+    l.forEach(function (x) { const d = x && (x.consult || x.date); if (d) out.push(String(d)); });
+  });
+  return out;
+}
+function _traceDetail_(action, payload, avant) {
+  const p = payload || {};
+  const bouts = [];
+  const n = function (x) { return Array.isArray(x) ? x.length : (x && typeof x === 'object') ? Object.keys(x).length : 0; };
+  if (action === 'saveConfig') bouts.push('clé ' + String(p.key || '').trim() + ' (valeur non recopiée)');
+  else if (action === 'marquerPrevenu') bouts.push((p.prevenu ? 'cochée' : 'décochée') + ' · ' + String(p.cle || ''));
+  else if (action === 'saveMedecin' && avant && p.medecin) {
+    const m = p.medecin, ex = avant.medecin;
+    if (!ex) bouts.push('nouvelle fiche');
+    else {
+      const yn = function (v) { return v ? 'O' : 'N'; };
+      TRACE_MEDECIN_CHAMPS.forEach(function (c) {
+        if (m[c[1]] === undefined || m[c[1]] === null) return;
+        const neuf = (typeof m[c[1]] === 'boolean') ? yn(m[c[1]]) : _traceTxt_(m[c[1]]);
+        const vieux = _traceTxt_(ex[c[0]]);
+        if (neuf !== vieux && !(m[c[1]] === '' && (c[1] === 'quotite' || c[1] === 'pctGardes'))) bouts.push(c[2] + ' ' + vieux + ' → ' + neuf);
+      });
+      TRACE_MEDECIN_MASQUES.forEach(function (c) {
+        if (m[c[1]] === undefined || m[c[1]] === null || String(m[c[1]]).trim() === '') return;
+        if (String(m[c[1]]).trim() !== String(ex[c[0]] == null ? '' : ex[c[0]]).trim()) bouts.push(c[2] + ' modifié');
+      });
+      if (!bouts.length) bouts.push('aucun changement');
+    }
+  }
+  else if (action === 'addMedecinToGroupe') bouts.push('groupe ' + String(p.groupe || ''));
+  else if (action === 'annulerAbsenceLongue') bouts.push(p.nouvelleFin ? 'fin ramenée au ' + p.nouvelleFin : 'annulée');
+  else if (action === 'importCpa') bouts.push(n(p.lignes) + ' ligne(s)');
+  else if (action === 'patientsLib') {
+    ['op', 'salle', 'per', 'nb', 'bloc'].forEach(function (k) { if (p[k] !== undefined && p[k] !== '') bouts.push(k + ' ' + String(p[k])); });
+  }
+  else if (action === 'solveurAppliquer') bouts.push(p.essai ? 'essai' : 'pour de vrai');
+  else if (action === 'mailListe' && p.nb) bouts.push(String(p.nb) + ' destinataire(s)');
+  else if (action === 'mailMessage' && p.id) bouts.push('à ' + String(p.id));
+  else if (/^(saveAffectations|saveAffectationsMar|saveGroupes|savePeriodes|saveIndisposBatch|savePlanningNotes|saveCotationsTypeLot)$/.test(action)) {
+    const k = { saveAffectations: 'affectations', saveAffectationsMar: 'affectations', saveGroupes: 'groupes', savePeriodes: 'periodes',
+                saveIndisposBatch: 'indispos', savePlanningNotes: 'items', saveCotationsTypeLot: 'items' }[action];
+    bouts.push(n(p[k]) + ' élément(s)');
+  }
+  else if (/Bourse$/.test(action) && p.mode) bouts.push('mode ' + String(p.mode));
+  if (p.year) bouts.push('année ' + String(p.year));
+  return bouts.join(' · ').slice(0, 300);
+}
+function _traceReussie_(out) {
+  try {
+    const t = (out && typeof out.getContent === 'function') ? out.getContent() : null;
+    if (!t) return false;
+    if (t.length < 200000) { const o = JSON.parse(t); return !!o && o.success === true; }
+    return /^\{\s*"success"\s*:\s*true/.test(t);
+  } catch (e) { return false; }
+}
+function _tracerCentral_(action, payload, user, out, avant) {
+  try {
+    if (!TRACE_CENTRALE[action] || !_traceReussie_(out)) return;
+    const p = payload || {};
+    const d = _traceDates_(p);
+    historiser_([{ annee: p.year || (d[0] ? d[0].slice(0, 4) : ''), quoi: TRACE_CENTRALE[action], mar: _traceMar_(p),
+                   jour: d[0], jour2: d[1], par: _traceAuteur_(user, p), detail: _traceDetail_(action, p, avant) }]);
+  } catch (e) { try { logAction('trace centrale — ' + action + ' : ' + e.message); } catch (e2) {} }
 }

@@ -1,5 +1,5 @@
 // ⚠️ RÈGLE : incrémenter à CHAQUE push. Fichier Apps Script : `journal`.
-const GAS_VERSION_JOURNAL = '2026-10-24.1';   // (24/10/2026) application déclenchée par la page admin + filet toutes les 5 min
+const GAS_VERSION_JOURNAL = '2026-12-03.1';   // (03/12/2026) .1 : traçabilité — la publication par le relais a sa ligne TRACES · (24/10/2026) application déclenchée par la page admin + filet toutes les 5 min
 
 /* ═══════════════════════════════════════════════════════════════════════
    JOURNAL D'INTENTIONS — L'APPLICATEUR (05/08/2026)
@@ -153,6 +153,8 @@ function journalAppliquer(opts) {
           _journalEcrireLots_(lotsPlacements, resultats, famillesTouchees, anneesTouchees, f.cle);
           generatePlanning(y);
           try { notifPlanifier(y); } catch (e) {}
+          // (03/12/2026) traçabilité : la publication par le relais a sa ligne, comme l'appel direct
+          try { if (typeof historiser_ === 'function') historiser_([{ annee: y, quoi: 'planning publié', par: 'comité', detail: 'via la page admin' }]); } catch (e) {}
           ['planning', 'affectations', 'annees', 'config_admin', 'gardes', 'stats'].forEach(function (fa) { famillesTouchees[fa] = true; });
           anneesTouchees[y] = true;
           resultats.push({ cle: f.cle, ok: true, detail: 'planning ' + y + ' publié' });

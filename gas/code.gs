@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_CODE = '2026-12-01.1';   // (01/12/2026) .1 : planning publié — un jour fixe de temps partiel affiche TP même s'il porte V, VM ou VA dans GARDES (semaine de vacances posée en entier) : la vue paie n'y lit plus des vacances à décompter · (29/11/2026) .1 : vocabulaire — « garde Mater/Bloc » dans les mails (plus « garde maternité » ni « garde mater ») · (26/11/2026) .1 : mail « mode d'emploi » aux secrétaires (paieEnvoyerModeEmploi_, bouton de la page Maintenance) · (25/11/2026) .4 : V de week-end et de férié retirés du planning (décision du responsable) — ni le mail des absences ni le mail aux MAR ne les annoncent, la page des absences ne les affiche plus · (25/11/2026) .3 : mail des absences — plus le mot « paie » ; au-delà de 40 changements, forme courte par médecin ; mail trop gros → mail minimal (plus de blocage, défaut du 20/11 : ~500 changements 2027 refusés en boucle) · (25/11/2026) .2 : mail paie — objet « À saisir : quoi · qui », aperçu de la boîte de réception = résumé des changements (_paieApercu_) · (25/11/2026) .1 : mail paie — vacances, TP et formation toujours, gardes seulement jusqu'au dimanche de la semaine prochaine (passé compris) ; formation (F) servie à la page paie · (19/11/2026) .1 : planning_{Y}.json porte les notes du planning (interne en réa, infos du jour) · (17/11/2026) .2 : seuilsPresence_() — LES seuils d'effectif de tout le portail, lus dans l'onglet SEUILS (alerte, confort) · (17/11/2026) colonne HORS_EFFECTIF de MEDECINS (repérée par son titre) : MAR jamais compté dans l'effectif présent (getMedecinFlags().horsEffectif) · (15/11/2026) instantané d'équité : un jeudi férié compte comme férié, plus comme jeudi (même règle que le calcul) · (15/11/2026) instantané d'équité : à partir de 2028, Noël et le Jour de l'An (et leur jour couplé) restent dans le total mais sortent des compteurs fins, comme dans le calcul · (14/11/2026) écran d'équité : la part de chaque compteur (PART VISEE) et le nombre de week-ends servis à l'écran, pour afficher la fourchette (champsWeStats_, computeStatsLive) · (12/11/2026) week-ends : V (vendredis), WE = samedis + dimanches et sa part, lus dans l'onglet de statistiques (champsWeStats_) · (11/11/2026) vue paie : jours de TP (TP, CTP, semaine off du rythme 2/2) affichés, sans mail · (11/11/2026) mail paie lisible sur téléphone (une carte par changement) · (02/11/2026) commentaire sans initiales réelles · (27/10/2026) demi-journées de vacances VM/VA (planning, paie, notifications) · (27/10/2026) journée mobile 2027 (lundi 7 juin) ajoutée aux fériés · (18/10/2026) vue paie : tri G/G2/V (_planningPaie_) et mail aux secrétaires de paie (_paieEnvoyerAnnee_)
+const GAS_VERSION_CODE = '2026-12-03.1';   // (03/12/2026) .1 : traçabilité — chaque case du planning changée a sa ligne TRACES, ancienne → nouvelle valeur · (01/12/2026) .1 : planning publié — un jour fixe de temps partiel affiche TP même s'il porte V, VM ou VA dans GARDES (semaine de vacances posée en entier) : la vue paie n'y lit plus des vacances à décompter · (29/11/2026) .1 : vocabulaire — « garde Mater/Bloc » dans les mails (plus « garde maternité » ni « garde mater ») · (26/11/2026) .1 : mail « mode d'emploi » aux secrétaires (paieEnvoyerModeEmploi_, bouton de la page Maintenance) · (25/11/2026) .4 : V de week-end et de férié retirés du planning (décision du responsable) — ni le mail des absences ni le mail aux MAR ne les annoncent, la page des absences ne les affiche plus · (25/11/2026) .3 : mail des absences — plus le mot « paie » ; au-delà de 40 changements, forme courte par médecin ; mail trop gros → mail minimal (plus de blocage, défaut du 20/11 : ~500 changements 2027 refusés en boucle) · (25/11/2026) .2 : mail paie — objet « À saisir : quoi · qui », aperçu de la boîte de réception = résumé des changements (_paieApercu_) · (25/11/2026) .1 : mail paie — vacances, TP et formation toujours, gardes seulement jusqu'au dimanche de la semaine prochaine (passé compris) ; formation (F) servie à la page paie · (19/11/2026) .1 : planning_{Y}.json porte les notes du planning (interne en réa, infos du jour) · (17/11/2026) .2 : seuilsPresence_() — LES seuils d'effectif de tout le portail, lus dans l'onglet SEUILS (alerte, confort) · (17/11/2026) colonne HORS_EFFECTIF de MEDECINS (repérée par son titre) : MAR jamais compté dans l'effectif présent (getMedecinFlags().horsEffectif) · (15/11/2026) instantané d'équité : un jeudi férié compte comme férié, plus comme jeudi (même règle que le calcul) · (15/11/2026) instantané d'équité : à partir de 2028, Noël et le Jour de l'An (et leur jour couplé) restent dans le total mais sortent des compteurs fins, comme dans le calcul · (14/11/2026) écran d'équité : la part de chaque compteur (PART VISEE) et le nombre de week-ends servis à l'écran, pour afficher la fourchette (champsWeStats_, computeStatsLive) · (12/11/2026) week-ends : V (vendredis), WE = samedis + dimanches et sa part, lus dans l'onglet de statistiques (champsWeStats_) · (11/11/2026) vue paie : jours de TP (TP, CTP, semaine off du rythme 2/2) affichés, sans mail · (11/11/2026) mail paie lisible sur téléphone (une carte par changement) · (02/11/2026) commentaire sans initiales réelles · (27/10/2026) demi-journées de vacances VM/VA (planning, paie, notifications) · (27/10/2026) journée mobile 2027 (lundi 7 juin) ajoutée aux fériés · (18/10/2026) vue paie : tri G/G2/V (_planningPaie_) et mail aux secrétaires de paie (_paieEnvoyerAnnee_)
 
 // ── Reconstruire STATS_GARDES_2026 depuis GARDES_2026 (année reconstruite) ──
 // Renvoie le classeur contenant l'onglet demandé : classeur actif si présent,
@@ -1455,9 +1455,25 @@ function onEdit(e) {
   }
 }
 
+// (03/12/2026) TRAÇABILITÉ — une ligne TRACES par case du planning réellement changée,
+// avec l'ancienne valeur (« — » = rien de posé, le planning de base s'applique).
+// Appelée par les deux écritures ci-dessous, donc quel que soit le chemin : appel
+// direct de la page admin ou relais du comité (journal.gs). Jamais bloquant.
+function _tracePlacement_(lignes, date, marId, avM, avA, setM, setA, morning, afternoon, par) {
+  try {
+    const t = function (v) { const x = String(v == null ? '' : v).trim(); return x === '' ? '—' : x; };
+    const bouts = [];
+    if (setM && t(avM) !== t(morning)) bouts.push('matin : ' + t(avM) + ' → ' + t(morning));
+    if (setA && t(avA) !== t(afternoon)) bouts.push('après-midi : ' + t(avA) + ' → ' + t(afternoon));
+    if (!bouts.length) return;
+    lignes.push({ annee: String(date).slice(0, 4), quoi: 'case du planning', mar: String(marId).toUpperCase(), jour: date,
+                  par: par || 'comité', detail: bouts.join(' ; ') });
+  } catch (e) {}
+}
+
 // ── ÉCRIRE UN PLANNING OVERRIDE (appelé depuis admin.html via API) ────
 // Quand le comité place un MAR dans une case flash
-function savePlanningOverride(date, marId, morning, afternoon, comment) {
+function savePlanningOverride(date, marId, morning, afternoon, comment, par) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName('PLANNING_OVERRIDES');
   if (!sheet) {
@@ -1487,8 +1503,10 @@ function savePlanningOverride(date, marId, morning, afternoon, comment) {
         : String(rawDate).trim();
       if (existDate === date && String(data[r][1]).trim().toUpperCase() === marId.toUpperCase()) rows.push(r);
     }
+    const _traces = [];   // (03/12/2026) ancienne → nouvelle valeur
     if (rows.length) {
       const keep = rows[0];                     // on met à jour la 1re ligne
+      (typeof _tracePlacement_ === 'function') && _tracePlacement_(_traces, date, marId, data[keep][2], data[keep][3], setM, setA, morning, afternoon, par);
       if (setM) sheet.getRange(keep+1, 3).setValue(morning);
       if (setA) sheet.getRange(keep+1, 4).setValue(afternoon);
       if (comment) sheet.getRange(keep+1, 5).setValue(comment);
@@ -1498,7 +1516,9 @@ function savePlanningOverride(date, marId, morning, afternoon, comment) {
     } else {
       sheet.appendRow([date, marId.toUpperCase(), setM ? morning : '', setA ? afternoon : '', comment || '']);
       Logger.log(`✅ Override ajouté : ${marId} le ${date} → M:${setM?morning:'—'} A:${setA?afternoon:'—'}`);
+      (typeof _tracePlacement_ === 'function') && _tracePlacement_(_traces, date, marId, '', '', setM, setA, morning, afternoon, par);
     }
+    if (_traces.length && typeof historiser_ === 'function') historiser_(_traces);
   } finally {
     try { lock.releaseLock(); } catch(e) {}
   }
@@ -1512,7 +1532,7 @@ function savePlanningOverride(date, marId, morning, afternoon, comment) {
 // Sémantique par demi-jour identique à l'unitaire : null ou '' = « ne pas toucher ».
 // REJOUABLE sans risque : chaque ligne est visée par le couple (date, MAR) —
 // renvoyer le même lot met à jour, ne duplique jamais.
-function savePlanningOverridesBatch(items) {
+function savePlanningOverridesBatch(items, par) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName('PLANNING_OVERRIDES');
   if (!sheet) {
@@ -1557,6 +1577,7 @@ function savePlanningOverridesBatch(items) {
     // 3. Mises à jour des lignes existantes + collecte des ajouts et des doublons
     const toAppend = [];
     const toDelete = [];
+    const traces = [];   // (03/12/2026) ancienne → nouvelle valeur, une ligne par case changée
     let updated = 0;
     order.forEach(function(key) {
       const it = merged[key];
@@ -1565,6 +1586,7 @@ function savePlanningOverridesBatch(items) {
       const setA = (it.afternoon != null && it.afternoon !== '');
       if (rows && rows.length) {
         const keep = rows[0];
+        (typeof _tracePlacement_ === 'function') && _tracePlacement_(traces, it.date, it.marId, data[keep][2], data[keep][3], setM, setA, it.morning, it.afternoon, par);
         if (setM) sheet.getRange(keep+1, 3).setValue(it.morning);
         if (setA) sheet.getRange(keep+1, 4).setValue(it.afternoon);
         if (it.comment) sheet.getRange(keep+1, 5).setValue(it.comment);
@@ -1572,6 +1594,7 @@ function savePlanningOverridesBatch(items) {
         updated++;
       } else {
         toAppend.push([it.date, it.marId, setM ? it.morning : '', setA ? it.afternoon : '', it.comment || '']);
+        (typeof _tracePlacement_ === 'function') && _tracePlacement_(traces, it.date, it.marId, '', '', setM, setA, it.morning, it.afternoon, par);
       }
     });
     // 4. Doublons : suppression APRÈS toutes les mises à jour, de la FIN vers le
@@ -1580,6 +1603,7 @@ function savePlanningOverridesBatch(items) {
     // 5. Ajouts en un seul bloc
     if (toAppend.length) sheet.getRange(sheet.getLastRow()+1, 1, toAppend.length, 5).setValues(toAppend);
     Logger.log(`✅ Batch overrides : ${updated} mise(s) à jour, ${toAppend.length} ajout(s), ${toDelete.length} doublon(s) supprimé(s)`);
+    if (traces.length && typeof historiser_ === 'function') historiser_(traces);
     return {saved: updated + toAppend.length};
   } finally {
     try { lock.releaseLock(); } catch(e) {}
