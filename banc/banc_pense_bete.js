@@ -873,6 +873,64 @@ V('compteur abîmé : la page s\'ouvre, réglages demandés', o5.window.document
   V('axe NGAP : « Ajouter une consultation », bouton Réglages revenu (NGAP non réglé)', $q('cAjT').textContent === 'Ajouter une consultation' && !$q('cVersR').hidden);
   V('Compteur redessiné : aucun appel réseau, aucune erreur JavaScript', Q.reseau.length === 0 && Z.reseau.length === 0 && Q.erreurs.length === 0 && Z.erreurs.length === 0, [Q.erreurs, Z.erreurs]);
   }
+
+  /* ── 20. CARTE D'UN ASSURÉ MONACO (03/12/2026) ──────────────────────────
+     Verte, rose, bulle, NAS : facultative, proposée seulement pour Monaco,
+     remise à zéro après chaque ajout ; France l'efface ; elle suit la
+     sauvegarde (valeur inconnue ou assuré France écartés). Valeurs fictives. */
+  {
+  console.log('\n[20] Carte d\'un assuré Monaco — verte, rose, bulle, NAS');
+  const K = ouvrir(), Kd = K.w.document, $k = K.$;
+  const carte = c => { const b = Kd.querySelector('#pCarte .chip[data-c="' + c + '"]'); b && b.click(); return !!b; };
+  const choisie = () => { const b = Kd.querySelector('#pCarte .chip[aria-checked="true"]'); return b ? b.dataset.c : ''; };
+  V('quatre cartes Verte / Rose / Bulle / NAS', [...Kd.querySelectorAll('#pCarte .chip')].map(b => b.dataset.c + ':' + b.textContent).join('|') === 'verte:Verte|rose:Rose|bulle:Bulle|nas:NAS');
+  $k('pPlus').click();
+  V('à l\'ouverture (aucune assurance) : choix de carte caché', $k('pCarteF').hidden);
+  K.assure('fr');
+  V('France : choix de carte caché', $k('pCarteF').hidden);
+  K.assure('mc');
+  V('Monaco : choix de carte affiché, aucune choisie', !$k('pCarteF').hidden && choisie() === '');
+  carte('rose');
+  V('toucher Rose : Rose choisie', choisie() === 'rose');
+  carte('rose');
+  V('retoucher Rose : plus aucune carte (facultative)', choisie() === '');
+  carte('verte'); K.assure('fr'); K.assure('mc');
+  V('passer par France efface la carte', choisie() === '');
+  K.secteur('Endos'); carte('nas'); K.ajouter('2026-10-08', 'AA', null);
+  const P = id => K.liste().find(x => x.i === id);
+  V('ajout Monaco + NAS : carte enregistrée', P('AA') && P('AA').a === 'mc' && P('AA').c === 'nas', K.liste());
+  V('après ajout : carte remise à zéro, choix caché (assurance vidée)', choisie() === '' && $k('pCarteF').hidden);
+  K.ajouter(null, 'BB', 'mc');
+  V('ajout Monaco sans carte : accepté, aucun champ carte', P('BB') && P('BB').a === 'mc' && !('c' in P('BB')), K.liste());
+  K.assure('mc'); carte('bulle'); K.assure('fr'); K.ajouter(null, 'CC', null);
+  V('ajout France : aucune carte enregistrée', P('CC') && P('CC').a === 'fr' && !('c' in P('CC')), K.liste());
+  const ligne = ini => [...$k('next').querySelectorAll('.pt')].find(x => x.querySelector('.i').textContent === ini);
+  V('liste : étiquette « NAS » après le nom', !!ligne('AA').querySelector('.ca.nas') && ligne('AA').querySelector('.ca').textContent === 'NAS'
+    && ligne('AA').querySelector('.i').nextElementSibling.classList.contains('ca'));
+  V('liste : pas d\'étiquette sans carte ni pour France', !ligne('BB').querySelector('.ca') && !ligne('CC').querySelector('.ca'));
+  // Modifier : la carte revient dans le panneau, on la change
+  ligne('AA').dispatchEvent(new K.w.MouseEvent('click', { bubbles: true }));
+  V('modifier : panneau ouvert avec Monaco et NAS', $k('pSheet').classList.contains('on') && !$k('pCarteF').hidden && choisie() === 'nas');
+  carte('verte'); $k('frm').dispatchEvent(new K.w.Event('submit', { cancelable: true }));
+  V('modifier : carte changée en Verte, même patient', P('AA').c === 'verte' && K.liste().length === 3 && ligne('AA').querySelector('.ca.verte'));
+  // Pastille MC → FR : la carte disparaît
+  ligne('AA').querySelector('.as').click();
+  V('pastille passée sur FR : carte effacée', P('AA').a === 'fr' && !('c' in P('AA')) && !ligne('AA').querySelector('.ca'));
+  // Patient injecté avec une carte inconnue : pas d'étiquette
+  const KX = ouvrir(JSON.stringify([{ id: 'z1', d: '2026-10-09', s: 'ORL', i: 'ZZ', a: 'mc', c: 'xx', t: 1 }]));
+  V('carte inconnue : aucune étiquette', !KX.$('next').querySelector('.pt .ca'));
+  // Sauvegarde / restauration
+  const sauv = JSON.stringify({ app: 'pense-bete-lib', format: 1, patients: [
+    { id: 's1', d: '2026-10-07', s: 'ORL', i: 'NX', a: 'mc', c: 'bulle', t: 2 },
+    { id: 's2', d: '2026-10-07', s: 'ORL', i: 'QR', a: 'mc', c: 'xx', t: 3 },
+    { id: 's3', d: '2026-10-07', s: 'ORL', i: 'TU', a: 'fr', c: 'rose', t: 4 }], compteur: { actes: [] } });
+  const KR = ouvrir(), prep = KR.w.svPreparer(sauv), np = (prep && prep.np) || [];
+  const r = id => np.find(x => x.id === id) || {};
+  V('restauration : carte gardée, inconnue ou assuré France écartée', r('s1').c === 'bulle' && !('c' in r('s2')) && !('c' in r('s3')), np);
+  V('couleurs de carte en clair et en sombre', (PAGE.match(/--c-verte:#[0-9A-F]{6}; --c-rose:#[0-9A-F]{6}; --c-bulle:#[0-9A-F]{6}; --c-nas:#[0-9A-F]{6};/g) || []).length === 3);
+  V('carte : aucun appel réseau, aucune erreur JavaScript', K.reseau.length + KX.reseau.length + KR.reseau.length === 0
+    && K.erreurs.length + KX.erreurs.length + KR.erreurs.length === 0, [K.erreurs, KX.erreurs, KR.erreurs]);
+  }
   console.log(`\n${ok} ✓  ${ko} ✗`);
   process.exit(ko ? 1 : 0);
 })();

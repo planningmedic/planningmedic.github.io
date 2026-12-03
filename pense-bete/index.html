@@ -44,6 +44,7 @@
   --bg:#F2F2F7; --card:#FFFFFF; --ink:#000000; --mute:#8E8E93; --line:#E5E5EA;
   --acc:#C8102E; --acc-ink:#FFFFFF; --acc-soft:#FBE9EC; --past:#AEAEB2; --warn:#B4541A;
   --mc:#C8102E; --fr:#1F4FA3; --as-ink:#FFFFFF; --mc-bg:#FBE9EC; --fr-bg:#E8EEFA;
+  --c-verte:#1E8A4C; --c-rose:#D1478F; --c-bulle:#1A8FC4; --c-nas:#8A6A12;
   --sep:#C6C6C8; --bar:rgba(249,249,249,.94); --ok:#248A3D; --ok-soft:#E3F2E7; --del:#FF3B30; --seg:#E3E3E8; --segon:#FFFFFF;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
@@ -53,6 +54,7 @@
     --bg:#000000; --card:#1C1C1E; --ink:#FFFFFF; --mute:#8E8E93; --line:#38383A;
     --acc:#E5243B; --acc-ink:#FFFFFF; --acc-soft:#3A1E23; --past:#636366; --warn:#E59560;
     --mc:#FF6B7A; --fr:#7EA8FF; --as-ink:#10171D; --mc-bg:#3A2228; --fr-bg:#1E2B44;
+    --c-verte:#4CD38A; --c-rose:#FF8CC6; --c-bulle:#6FC8F0; --c-nas:#E3BE5A;
     --sep:#38383A; --bar:rgba(22,22,24,.94); --ok:#30D158; --ok-soft:#17301E; --del:#FF453A; --seg:#2C2C2E; --segon:#636366;
   }
 }
@@ -60,6 +62,7 @@
   --bg:#000000; --card:#1C1C1E; --ink:#FFFFFF; --mute:#8E8E93; --line:#38383A;
   --acc:#E5243B; --acc-ink:#FFFFFF; --acc-soft:#3A1E23; --past:#636366; --warn:#E59560;
   --mc:#FF6B7A; --fr:#7EA8FF; --as-ink:#10171D; --mc-bg:#3A2228; --fr-bg:#1E2B44;
+  --c-verte:#4CD38A; --c-rose:#FF8CC6; --c-bulle:#6FC8F0; --c-nas:#E3BE5A;
   --sep:#38383A; --bar:rgba(22,22,24,.94); --ok:#30D158; --ok-soft:#17301E; --del:#FF453A; --seg:#2C2C2E; --segon:#636366;
 }
 *,*::before,*::after{box-sizing:inherit}
@@ -144,6 +147,17 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-of
 .pt.fr .as{background:var(--fr);border:1px solid var(--fr);color:var(--as-ink)}
 .pt.mc .i{color:var(--mc)} .pt.fr .i{color:var(--fr)}
 .past .pt.mc .i,.past .pt.fr .i,.past .pt .as{opacity:.55}
+/* (03/12/2026) Carte d'un assuré Monaco (verte, rose, bulle, NAS) : facultative,
+   proposée seulement quand Monaco est choisi ; petite étiquette après le nom. */
+#pCarte{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pCarte .chip[data-c="verte"][aria-checked="true"]{background:var(--c-verte);border-color:var(--c-verte);color:var(--as-ink)}
+#pCarte .chip[data-c="rose"][aria-checked="true"]{background:var(--c-rose);border-color:var(--c-rose);color:var(--as-ink)}
+#pCarte .chip[data-c="bulle"][aria-checked="true"]{background:var(--c-bulle);border-color:var(--c-bulle);color:var(--as-ink)}
+#pCarte .chip[data-c="nas"][aria-checked="true"]{background:var(--c-nas);border-color:var(--c-nas);color:var(--as-ink)}
+.pt .ca{flex:0 0 auto;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;color:var(--as-ink)}
+.pt .ca.verte{background:var(--c-verte)} .pt .ca.rose{background:var(--c-rose)}
+.pt .ca.bulle{background:var(--c-bulle)} .pt .ca.nas{background:var(--c-nas)}
+.past .pt .ca{opacity:.55}
 section{margin-top:22px}
 h2{font-size:16px;margin:0 0 2px;color:var(--mute);font-weight:700}
 details summary{cursor:pointer;color:var(--mute);font-size:15px;padding:10px 0}
@@ -462,6 +476,12 @@ button.jr{font:inherit;color:inherit;background:none;border:0;border-bottom:1px 
       <div class="chips deux" id="pAss" role="radiogroup" aria-labelledby="assLbl">
         <button type="button" class="chip" role="radio" data-a="mc" aria-checked="false">Monaco</button>
         <button type="button" class="chip" role="radio" data-a="fr" aria-checked="false">France</button></div></div>
+    <div class="f" id="pCarteF" style="margin-top:12px" hidden><span class="lbl" id="carteLbl">Carte (facultatif)</span>
+      <div class="chips" id="pCarte" role="radiogroup" aria-labelledby="carteLbl">
+        <button type="button" class="chip" role="radio" data-c="verte" aria-checked="false">Verte</button>
+        <button type="button" class="chip" role="radio" data-c="rose" aria-checked="false">Rose</button>
+        <button type="button" class="chip" role="radio" data-c="bulle" aria-checked="false">Bulle</button>
+        <button type="button" class="chip" role="radio" data-c="nas" aria-checked="false">NAS</button></div></div>
     <div class="f" style="margin-top:12px"><label for="ini">Patient</label><input id="ini" maxlength="40" required autocapitalize="words" placeholder="Nom prénom"></div>
     <button class="add" type="submit" id="pGo">Ajouter</button>
     <p class="msg" id="msg" role="status"></p>
@@ -496,7 +516,16 @@ let SEC='';
    n'ont pas forcément la même, un choix gardé par erreur serait invisible. */
 let PASS='';
 const PA_LIB={mc:'MC', fr:'FR'}, PA_NOM={mc:'Monaco', fr:'France'};
-function renderAss(){ $('pAss').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-checked', String(b.dataset.a===PASS))); }
+/* (03/12/2026) Carte d'un assuré Monaco : facultative, remise à zéro comme
+   l'assurance ; choisir France (ou repasser la pastille sur FR) l'efface. */
+let PCARTE='';
+const CARTES={verte:'Verte', rose:'Rose', bulle:'Bulle', nas:'NAS'};
+function renderAss(){
+  $('pAss').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-checked', String(b.dataset.a===PASS)));
+  if(PASS!=='mc') PCARTE='';
+  $('pCarteF').hidden = PASS!=='mc';
+  $('pCarte').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-checked', String(b.dataset.c===PCARTE)));
+}
 function renderChips(){
   $('chips').innerHTML=SECTEURS.map(s=>'<button type="button" role="radio" class="chip" aria-checked="'+(s===SEC)+'" data-s="'+esc(s)+'">'+esc(s)+'</button>').join('');
 }
@@ -516,7 +545,9 @@ function ligneP(p){
   return '<div class="ptw"><button type="button" class="x" tabindex="-1" aria-label="Effacer '+esc(p.i)+'" data-id="'+p.id+'">Effacer</button>'
     +'<div class="pt'+(PA_LIB[p.a]?' '+p.a:'')+(p.id===freshId?' fresh':'')+'" data-id="'+p.id+'" tabindex="0">'
     +'<button type="button" class="as" data-id="'+p.id+'" aria-label="'+(PA_LIB[p.a]?'Assuré '+PA_NOM[p.a]:'Assurance non renseignée')+' — toucher pour changer">'+(PA_LIB[p.a]||'?')+'</button>'
-    +'<span class="i">'+esc(p.i)+'</span><span class="s">'+esc(p.s)+'</span><span class="chev" aria-hidden="true">›</span></div></div>';
+    +'<span class="i">'+esc(p.i)+'</span>'
+    +(p.a==='mc' && CARTES.hasOwnProperty(p.c) ? '<span class="ca '+p.c+'">'+CARTES[p.c]+'</span>' : '')
+    +'<span class="s">'+esc(p.s)+'</span><span class="chev" aria-hidden="true">›</span></div></div>';
 }
 function dayBlock(date, pts, cls, today){
   return '<div class="day '+cls+'"><div class="dh"><span>'+titreJour(date, today)+'</span><b>'+pts.length+'</b></div>'
@@ -556,8 +587,8 @@ function render(){
 let edit=null, avantEdit=null;
 function ouvrirFiche(p){
   edit=p||null; $('msg').textContent=''; $('pRes').textContent='';
-  if(p){ avantEdit={d:$('dt').value, s:SEC}; $('dt').value=p.d; SEC=p.s; PASS=PA_LIB[p.a]?p.a:''; $('ini').value=p.i; }
-  else { PASS=''; $('ini').value=''; }
+  if(p){ avantEdit={d:$('dt').value, s:SEC}; $('dt').value=p.d; SEC=p.s; PASS=PA_LIB[p.a]?p.a:''; PCARTE=PASS==='mc' && CARTES.hasOwnProperty(p.c)?p.c:''; $('ini').value=p.i; }
+  else { PASS=''; PCARTE=''; $('ini').value=''; }
   $('pTit').textContent=p?'Modifier le patient':'Nouveau patient';
   $('pGo').textContent=p?'Enregistrer':'Ajouter';
   $('pDel').hidden=!p;
@@ -566,7 +597,7 @@ function ouvrirFiche(p){
   $('pDim').classList.add('on'); $('pSheet').classList.add('on'); $('pSheet').setAttribute('aria-hidden','false');
 }
 function fermerFiche(){
-  if(edit && avantEdit){ $('dt').value=avantEdit.d; SEC=avantEdit.s; PASS=''; $('ini').value=''; }
+  if(edit && avantEdit){ $('dt').value=avantEdit.d; SEC=avantEdit.s; PASS=''; PCARTE=''; $('ini').value=''; }
   edit=null; avantEdit=null; $('msg').textContent=''; $('pRes').textContent='';
   $('pDim').classList.remove('on'); $('pSheet').classList.remove('on'); $('pSheet').setAttribute('aria-hidden','true');
   renderChips(); renderAss();
@@ -584,11 +615,12 @@ $('frm').addEventListener('submit',e=>{
   if(!d||!s||!PASS||!i){ $('msg').textContent=!s?'Touchez un secteur.':!PASS?'Touchez Monaco ou France.':'Date et patient sont nécessaires.'; return; }
   if(edit){                                       // (30/10) modifier : même patient, même identifiant
     const p=L.find(x=>x.id===edit.id);
-    if(p){ p.d=d; p.s=s; p.i=i; p.a=PASS; save(); freshId=p.id; }
+    if(p){ p.d=d; p.s=s; p.i=i; p.a=PASS; if(PASS==='mc' && PCARTE) p.c=PCARTE; else delete p.c; save(); freshId=p.id; }
     fermerFiche(); render(); return;
   }
   const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), d, s, i, t:Date.now(), a:PASS};
-  PASS='';
+  if(PASS==='mc' && PCARTE) p.c=PCARTE;
+  PASS=''; PCARTE='';
   L.push(p); save(); freshId=p.id;
   $('msg').textContent='';
   $('pRes').textContent='✓ '+i+' ajouté · '+s+' — patient suivant ?';
@@ -597,11 +629,13 @@ $('frm').addEventListener('submit',e=>{
 });
 $('chips').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; SEC=b.dataset.s; renderChips(); $('ini').focus(); });
 $('pAss').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; PASS=b.dataset.a; renderAss(); $('msg').textContent=''; $('ini').focus(); });
+// (03/12/2026) Carte : un toucher la choisit, un second toucher sur la même l'enlève
+$('pCarte').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; PCARTE = PCARTE===b.dataset.c ? '' : b.dataset.c; renderAss(); });
 // Pastille d'un patient de la liste : ? → Monaco → France → Monaco…
 document.addEventListener('click',e=>{
   const b=e.target.closest('.pt .as'); if(!b) return;
   const p=L.find(x=>x.id===b.dataset.id); if(!p) return;
-  p.a = p.a==='mc' ? 'fr' : 'mc'; save(); freshId=null; render();
+  p.a = p.a==='mc' ? 'fr' : 'mc'; if(p.a!=='mc') delete p.c; save(); freshId=null; render();
 });
 function effacerPatient(id){
   const k=L.findIndex(p=>p.id===id); if(k<0) return;
@@ -1117,6 +1151,7 @@ function svPreparer(txt){
     if(idsP.has(p.id)){ dejaP++; continue; }
     idsP.add(p.id); const q={id:p.id, d:p.d, s:p.s, i:p.i, t:Number(p.t)||0};
     if(p.a==='mc'||p.a==='fr') q.a=p.a;              // (26/10/2026) assurance, si renseignée
+    if(q.a==='mc' && CARTES.hasOwnProperty(p.c)) q.c=p.c;   // (03/12/2026) carte Monaco, si renseignée
     np.push(q);
   }
   const ic=o.compteur, reg={};
