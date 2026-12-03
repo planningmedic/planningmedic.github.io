@@ -210,6 +210,7 @@ window.SessionPortail = window.SessionPortail || { lire:function(){try{return se
             <th style="padding:8px 10px;text-align:right">Marge / excédent CCAM</th>
             <th style="padding:8px 10px;text-align:right">NGAP %</th>
             <th style="padding:8px 10px;text-align:right">Marge / excédent NGAP</th>
+            <th style="padding:8px 10px;text-align:right" title="Part libérale de ce qui s'est ajouté entre les deux derniers relevés">Dernier mois</th>
             <th style="padding:8px 10px">D'ici décembre</th>
           </tr>
         </thead>
@@ -234,7 +235,14 @@ window.SessionPortail = window.SessionPortail || { lire:function(){try{return se
       à courir — une pastille par mois, aux couleurs du planning, le mois en cours entouré de pointillés. C'est un <strong>descriptif</strong> : une affectation est un plan,
       elle peut changer, et un secteur ne garantit pas une production libérale — il la rend seulement possible.
       <br><br>
-      ⚠️ Ces chiffres sont un <strong>cumul</strong>, pas un flux : le relevé contient tout depuis janvier.
+      La colonne <strong>« Dernier mois »</strong> donne la part de libéral dans ce qui s'est
+      <strong>ajouté</strong> entre les deux derniers relevés, par axe (sur deux mois si un relevé
+      manque&nbsp;; la période s'affiche au survol). Sous 30&nbsp;% (vert), le
+      pourcentage du cumul baisse&nbsp;; au-dessus (rose), il monte. C'est elle qui dit si la façon
+      de travailler en ce moment tient sur l'année. ⚠️ Le libéral est facturé avec retard&nbsp;: le dernier
+      mois est souvent un peu sous-estimé, il se rattrape au relevé suivant.
+      <br><br>
+      ⚠️ Les autres chiffres sont un <strong>cumul</strong> : le relevé contient tout depuis janvier.
       Aucune projection à fin décembre n'est affichée — sur une activité saisonnière, extrapoler « au rythme »
       produit un chiffre faux. La réanimation ne corrige que l'axe <strong>CCAM</strong> ; un excédent
       <strong>NGAP</strong> ne se rattrape que par des consultations publiques.
@@ -280,6 +288,33 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;'
 function marge(T, pctVal){
   if (T == null || pctVal == null) return null;
   return T * (3 - 10 * (pctVal / 100)) / 7;
+}
+
+/* (03/12/2026) DERNIER MOIS — part libérale de ce qui s'est AJOUTÉ entre les deux
+   derniers relevés d'un MAR, par axe. Le cumul seul dit où l'on est, pas où l'on va :
+   le pourcentage du cumul baisse si ce qui s'ajoute est sous 30 %, monte au-dessus.
+   Libéral d'un relevé = T × % ; ajouté = différence entre deux relevés.
+   ⚠️ Précision : le % est arrondi à 2 décimales, soit au plus T × 0,005 % d'erreur
+   sur le libéral (quelques euros) — négligeable devant un mois d'activité, d'où un
+   affichage à une décimale. Ce n'est PAS une projection (décision 10) : on mesure
+   ce qui a eu lieu, sans rien extrapoler.
+   Rien d'affiché (null) si le MAR n'a pas deux relevés, ou si l'axe n'a rien
+   ajouté (total en baisse = correction de l'administration, pas d'activité). */
+function fluxAxe(a, b, kT, kP){
+  const Ta = a[kT], Tb = b[kT], pa = a[kP], pb = b[kP];
+  if (Ta == null || Tb == null || pa == null || pb == null) return null;
+  const t = Tb - Ta;
+  if (!(t >= 1)) return null;
+  const l = Tb * pb / 100 - Ta * pa / 100;
+  return { t: t, l: l, p: 100 * l / t };
+}
+function fluxDernierMois(items, marId){
+  const siens = items.filter(i => i.marId === marId).sort((x, y) => x.mois < y.mois ? -1 : 1);
+  if (siens.length < 2) return null;
+  const a = siens[siens.length - 2], b = siens[siens.length - 1];
+  const ccam = fluxAxe(a, b, 'tCcam', 'pctCcam'), ngap = fluxAxe(a, b, 'tNgap', 'pctNgap');
+  if (!ccam && !ngap) return null;
+  return { de: a.mois, a: b.mois, ccam: ccam, ngap: ngap };
 }
 
 /* (17/08/2026) LECTURE PAR LA COPIE RAPIDE — récit : docs/JOURNAL-Planning-Med.md §66 */
@@ -366,7 +401,20 @@ document.getElementById('btnOut').onclick = () => {
 };
 
 /* ── Rendu ─────────────────────────────────────────────────────────── */
-function carteAxe(titre, T, p, exc){
+// Part libérale de ce qui s'est ajouté : vert jusqu'à 30 % inclus, rose au-delà.
+function pctRecent(fx){
+  if (!fx) return '<span style="color:var(--ink-4)">—</span>';
+  const col = fx.p > 30 ? 'var(--rose)' : 'var(--ok)';
+  return '<span style="color:'+col+';font-weight:600">'+pct(fx.p)+'</span>';
+}
+const moisDe = iso => MOIS_FR[parseInt(String(iso).slice(5,7),10) - 1] || iso;
+function ligneRecente(fx, de){
+  if (!fx) return '';
+  return '<div style="font-size:12.5px;color:var(--ink-2);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)">'
+    + 'Ajouté depuis le relevé de '+esc(moisDe(de))+' : '+pctRecent(fx)+' de libéral'
+    + ' <span style="color:var(--ink-4)">('+eur(fx.l)+' sur '+eur(fx.t)+')</span></div>';
+}
+function carteAxe(titre, T, p, exc, fx, de){
   const m = marge(T, p);
   const over = (exc != null && exc > 0) || (m != null && m < 0);
   const bg = over ? 'var(--rose-soft)' : 'var(--ok-soft)';
@@ -381,7 +429,8 @@ function carteAxe(titre, T, p, exc){
     + '<div style="font-size:12px;font-weight:700;color:var(--ink-3)">'+titre+'</div>'
     + '<div style="font-size:26px;font-weight:800;color:'+fg+';margin:4px 0">'+pct(p)+'</div>'
     + '<div style="font-size:12.5px;color:var(--ink-2)">Cumul : <b>'+eur(T||0)+'</b></div>'
-    + '<div style="font-size:12.5px;color:'+fg+';margin-top:4px">'+bas+'</div></div>';
+    + '<div style="font-size:12.5px;color:'+fg+';margin-top:4px">'+bas+'</div>'
+    + ligneRecente(fx, de) + '</div>';
 }
 
 /* Affectations restantes — DESCRIPTIF SEUL. Aucune interprétation : on n'écrit
@@ -451,10 +500,13 @@ function rendre(items){
 
   // Ma position
   const moi = lignes.find(l => l.marId === MOI);
+  const FLUX = {};
+  lignes.forEach(l => { FLUX[l.marId] = fluxDernierMois(items, l.marId); });
   if(moi){
+    const fm = FLUX[moi.marId];
     document.getElementById('moiAxes').innerHTML =
-      carteAxe('Axe CCAM — actes', moi.tCcam, moi.pctCcam, moi.excCcam)
-    + carteAxe('Axe NGAP — consultations', moi.tNgap, moi.pctNgap, moi.excNgap);
+      carteAxe('Axe CCAM — actes', moi.tCcam, moi.pctCcam, moi.excCcam, fm && fm.ccam, fm && fm.de)
+    + carteAxe('Axe NGAP — consultations', moi.tNgap, moi.pctNgap, moi.excNgap, fm && fm.ngap, fm && fm.de);
     document.getElementById('moiBox').style.display='block';
   }
 
@@ -484,6 +536,14 @@ function rendre(items){
     return '<td style="padding:8px 10px;text-align:right;font-family:var(--mono);color:'+col+';font-weight:600">'
       + txt + pub + '</td>';
   };
+  // « Dernier mois » : CCAM puis NGAP, l'un sous l'autre ; la période au survol.
+  const celluleRecente = fx => {
+    const titre = fx ? 'Ajouté entre le relevé de ' + moisDe(fx.de) + ' et celui de ' + moisDe(fx.a) : '';
+    return '<td style="padding:8px 10px;text-align:right;font-family:var(--mono);font-size:12px;white-space:nowrap"'
+      + (titre ? ' title="'+esc(titre)+'"' : '') + '>'
+      + (fx ? 'CCAM ' + pctRecent(fx.ccam) + '<br>NGAP ' + pctRecent(fx.ngap) : pctRecent(null))
+      + '</td>';
+  };
   document.getElementById('tbody').innerHTML = lignes.map(l => {
     const moiRow = (l.marId === MOI);
     return '<tr style="border-top:1px solid var(--line)'+(moiRow?';background:var(--me-soft)':'')+'">'
@@ -492,6 +552,7 @@ function rendre(items){
       + cell(l.tCcam, l.pctCcam, l.excCcam)
       + '<td style="padding:8px 10px;text-align:right;font-family:var(--mono)">'+pct(l.pctNgap)+'</td>'
       + cell(l.tNgap, l.pctNgap, l.excNgap)
+      + celluleRecente(FLUX[l.marId])
       + '<td style="padding:8px 10px">'+suiteAff(l.marId)+'</td>'
       + '</tr>';
   }).join('');
@@ -499,15 +560,22 @@ function rendre(items){
   // Totaux du groupe, PAR AXE — jamais consolidés.
   const somme = (f) => lignes.reduce((s,l) => s + (f(l)||0), 0);
   const margePos = (T,p) => { const m = marge(T,p); return (m && m > 0) ? m : 0; };
-  const bloc = (titre, exc, dispo) =>
+  // Dernier mois du groupe : sommes des ajouts de chacun (MAR sans deux relevés exclus).
+  const fluxGroupe = axe => {
+    let l = 0, t = 0;
+    lignes.forEach(x => { const f = FLUX[x.marId] && FLUX[x.marId][axe]; if (f) { l += f.l; t += f.t; } });
+    return t >= 1 ? { l: l, t: t, p: 100 * l / t } : null;
+  };
+  const bloc = (titre, exc, dispo, fx) =>
     '<div style="flex:1;min-width:250px;border:1px solid var(--line);border-radius:12px;padding:16px 18px">'
     + '<div style="font-size:12px;font-weight:700;color:var(--ink-3);margin-bottom:8px">'+titre+'</div>'
     + '<div style="font-size:13px;color:var(--rose);font-weight:700">Reversé à l\'hôpital : '+eur(exc)+'</div>'
     + '<div style="font-size:13px;color:var(--ok);font-weight:700;margin-top:3px">Capacité inutilisée : '+eur(dispo)+'</div>'
+    + (fx ? '<div style="font-size:12.5px;color:var(--ink-2);margin-top:6px">Dernier mois : '+pctRecent(fx)+' de libéral</div>' : '')
     + '</div>';
   document.getElementById('totAxes').innerHTML =
-      bloc('Axe CCAM — actes', somme(l=>l.excCcam), somme(l=>margePos(l.tCcam,l.pctCcam)))
-    + bloc('Axe NGAP — consultations', somme(l=>l.excNgap), somme(l=>margePos(l.tNgap,l.pctNgap)));
+      bloc('Axe CCAM — actes', somme(l=>l.excCcam), somme(l=>margePos(l.tCcam,l.pctCcam)), fluxGroupe('ccam'))
+    + bloc('Axe NGAP — consultations', somme(l=>l.excNgap), somme(l=>margePos(l.tNgap,l.pctNgap)), fluxGroupe('ngap'));
   document.getElementById('totBox').style.display='block';
 }
 

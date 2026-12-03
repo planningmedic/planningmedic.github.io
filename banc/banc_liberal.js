@@ -1663,6 +1663,70 @@ console.log('\n═══ 6. La page de cotation ne dit rien qu\'elle ne sache �
       /pitch'\)\.textContent = 'Chargement…'/.test(ab));
   }
 
+  /* ═══════════════════════════════════════════════════════════════
+     10. « DERNIER MOIS » (03/12/2026) — part libérale de ce qui s'est
+     AJOUTÉ entre les deux derniers relevés. Le cumul seul ne dit pas si
+     la façon de travailler du moment tient sur l'année : un cumul à 33 %
+     qui n'ajoute que 20 % se rattrape, un cumul à 28 % qui ajoute 45 %
+     va dépasser. Montants FICTIFS, choisis pour tomber juste.
+     ═══════════════════════════════════════════════════════════════ */
+  console.log('\n═══ 10. Le dernier mois : ce qui s\'ajoute, pas ce qui s\'empile ═══');
+  {
+    const sv = fs.readFileSync('../suivi-liberal.html', 'utf8');
+    const src = (sv.match(/function fluxAxe\([\s\S]*?\n}\nfunction fluxDernierMois\([\s\S]*?\n}/) || [''])[0];
+    V('la page porte le calcul du dernier mois', !!src);
+    const ctx = vm2.createContext({});
+    vm2.runInContext(src + '\nthis.fluxDernierMois = fluxDernierMois;', ctx);
+    const F = ctx.fluxDernierMois;
+    const it = (mois, tC, pC, tN, pN, marId) =>
+      ({ mois, marId: marId || 'ALPHA', tCcam: tC, pctCcam: pC, tNgap: tN, pctNgap: pN });
+    // Juin : 40 000 de libéral sur 100 000 ; juillet : 42 000 sur 120 000 → ajouté 2 000 / 20 000 = 10 %.
+    // NGAP : 5 000 / 10 000 puis 6 000 / 12 000 → ajouté 1 000 / 2 000 = 50 %.
+    const items = [ it('2026-07', 120000, 35, 12000, 50), it('2026-05', 90000, 40, 9000, 50),
+                    it('2026-06', 100000, 40, 10000, 50), it('2026-07', 50000, 10, 5000, 10, 'BETA') ];
+    const f = F(items, 'ALPHA');
+    V('les deux relevés les plus RÉCENTS, dans l\'ordre des mois (pas l\'ordre des lignes)',
+      f && f.de === '2026-06' && f.a === '2026-07', f && [f.de, f.a]);
+    V('CCAM : 10 % de libéral dans ce qui s\'est ajouté, alors que le cumul est à 35 %',
+      f && Math.abs(f.ccam.p - 10) < 1e-9 && Math.abs(f.ccam.t - 20000) < 1e-9 && Math.abs(f.ccam.l - 2000) < 1e-6, f && f.ccam);
+    V('NGAP : 50 % — l\'axe est calculé à part, jamais mélangé au CCAM',
+      f && Math.abs(f.ngap.p - 50) < 1e-9, f && f.ngap);
+    V('contre-épreuve : le cumul (35 %) n\'est pas le dernier mois (10 %)',
+      f && Math.abs(f.ccam.p - 35) > 1);
+    V('un seul relevé : rien à comparer, rien d\'affiché', F(items, 'BETA') === null);
+    V('un MAR absent du relevé : rien', F(items, 'GAMMA') === null);
+    const baisse = F([it('2026-06', 100000, 40, 10000, 50), it('2026-07', 99000, 40, 12000, 50)], 'ALPHA');
+    V('un total en baisse (correction de l\'administration) n\'est pas une activité : axe vide, l\'autre reste',
+      baisse && baisse.ccam === null && baisse.ngap && Math.abs(baisse.ngap.p - 50) < 1e-9, baisse);
+    V('un pourcentage non saisi : axe vide plutôt qu\'un chiffre inventé',
+      F([it('2026-06', 100000, null, 10000, 50), it('2026-07', 120000, 35, 12000, 50)], 'ALPHA').ccam === null);
+    V('aucun axe calculable : rien du tout',
+      F([it('2026-06', 100000, 40, null, null), it('2026-07', 100000, 40, null, null)], 'ALPHA') === null);
+
+    // Le rendu : la page réelle, sans serveur, nourrie directement.
+    const vc = new VirtualConsole();
+    const dom = new JSDOM(sv.replace(/<script src=[^>]*><\/script>/g, ''),
+      { runScripts: 'dangerously', url: 'https://exemple.test/suivi-liberal.html', virtualConsole: vc });
+    const w = dom.window;
+    w.rendre(items.concat([ it('2026-07', 80000, 45, 8000, 20, 'GAMMA'), it('2026-06', 60000, 50, 6000, 20, 'GAMMA') ]));
+    const tb = w.document.getElementById('tbody').innerHTML;
+    V('le tableau du groupe affiche CCAM et NGAP du dernier mois', /CCAM[\s\S]*10,0\s%[\s\S]*NGAP[\s\S]*50,0\s%/.test(tb), tb.slice(0, 400));
+    V('au-dessus de 30 % en rose, en dessous en vert',
+      /var\(--ok\);font-weight:600">10,0\s%/.test(tb) && /var\(--rose\);font-weight:600">50,0\s%/.test(tb));
+    V('un MAR sans relevé précédent affiche un tiret, pas 0 %',
+      (tb.match(/<span style="color:var\(--ink-4\)">—<\/span><\/td>/g) || []).length >= 1);
+    V('la période est donnée au survol', /title="Ajouté entre le relevé de juin et celui de juillet"/.test(tb));
+    const tot = w.document.getElementById('totAxes').textContent;
+    // Groupe CCAM : ALPHA 2 000 / 20 000 + GAMMA (36 000 − 30 000) / 20 000 = 8 000 / 40 000 = 20 %.
+    V('le groupe : somme des ajouts de chacun (20 % en CCAM)', /Dernier mois : 20,0\s% de libéral/.test(tot), tot);
+    V('l\'en-tête de colonne et l\'explication sont là',
+      /Dernier mois<\/th>/.test(sv) && /La colonne <strong>« Dernier mois »<\/strong>/.test(sv));
+    const guide = fs.readFileSync('../docs/guide-liberal.html', 'utf8');
+    V('le guide explique le dernier mois, avec le geste de lecture (vert / rose)',
+      /Dernier mois&nbsp;»<\/strong>&nbsp;: la part de libéral/.test(guide) && /<strong>Vert<\/strong> = sous 30/.test(guide));
+    dom.window.close();
+  }
+
   console.log(`\n${ok} OK · ${ko} en échec`);
   if (ko) process.exit(1);
 })();
