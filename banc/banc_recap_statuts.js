@@ -49,7 +49,7 @@ function monde(o) {
   const H = ['ID','NOM','INITIALES','ACTIF','QUOTITE','PCT_GARDES','CODE_ACCES','EMAIL','DECT','date_debut','date_fin','no_garde','only_18','no_weekend','rythme_2sur2','souhait_plafond','tp_jours_fixes','LIBERAL','RPPS','PRENOM','ORDRE_MC','DERNIERE_CONNEXION','HORS_EFFECTIF'];
   const L = (id, x) => { const r = new Array(H.length).fill(''); r[0] = id; r[1] = 'NOM-' + id; r[2] = id.slice(0, 2); r[3] = 'O'; r[4] = 100; r[5] = 100; Object.entries(x || {}).forEach(([k, v]) => r[+k] = v); return r; };
   cl.ajouter('MEDECINS', [H, L('AAA'), L('BBB'), L('CCC', { 16: 'JEU, VEN' }), L('DDD', { 10: '2027-03-01' }), L('HHH', { 22: 'O' }), L('ZZZ', { 3: 'N' })]);
-  const conf = [['CLE', 'VALEUR'], ['ANNEE_ACTIVE', '2027']];
+  const conf = [['CLE', 'VALEUR'], ['ANNEE_ACTIVE', o.active || '2027']];
   if (o.dest !== null) conf.push(['RECAP_STATUTS_EMAILS', o.dest || 'responsable@exemple.test']);
   cl.ajouter('CONFIG', conf);
   cl.ajouter('GARDES_2026', ongletGardes('2026-01-05', 364, IDS, [['AAA', '2027-01-01', 'G'], ['AAA', '2027-01-02', 'RG'], ['BBB', '2027-01-03', 'G2']]));
@@ -149,13 +149,49 @@ console.log('\n═══ F · les fériés nommés ═══');
   V('F4 lundi de Pâques, Ascension, Pentecôte, Fête-Dieu 2027', f['2027-03-29'] === 'Lundi de Pâques' && f['2027-05-06'] === 'Ascension' && f['2027-05-17'] === 'Lundi de Pentecôte' && f['2027-05-27'] === 'Fête-Dieu');
 }
 
+console.log('\n═══ A · quelles années partent le vendredi (04/12/2026) ═══');
+/* Défaut vu en production le 04/12/2026 : année active 2026 → le PDF est parti
+   pour 2026. Décision du responsable : 2026 hors jeu ; ensuite l'année active +
+   l'année suivante quand elle existe, chacune seulement si elle a changé.
+   Contre-épreuve : avec getActiveYear() seul, A1 tombe ; sans empreinte par
+   année, A5 tombe. */
+{
+  const annees = w => JSON.parse(JSON.stringify(vm.runInContext('_recapStatutsAnnees_()', w.ctx)));
+  const w = monde({ active: '2026' });
+  const r = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w.ctx)));
+  V('A1 année active 2026, gardes 2027 générées : un seul PDF, 2027 → 2028 (2026 hors jeu)',
+    r.envoye && w.mails.length === 1 && w.mails[0].attachments.length === 1
+      && /janvier 2027 → janvier 2028/.test(w.mails[0].subject) && w.mails[0].attachments[0].nom === 'Statuts_MAR_janvier2027-janvier2028.pdf',
+    w.mails[0] && w.mails[0].subject);
+  V('A2 année active 2027, pas de GARDES_2028 : [2027]', JSON.stringify(annees(monde())) === '[2027]');
+  const w3 = monde();
+  w3.cl.ajouter('GARDES_2028', ongletGardes('2028-01-03', 364, IDS, [['AAA', '2028-03-01', 'V']]));
+  V('A3 gardes 2028 générées : [2027, 2028]', JSON.stringify(annees(w3)) === '[2027,2028]', annees(w3));
+  const r3 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w3.ctx)));
+  V('A4 premier vendredi : un mail, deux PDF (2027 et 2028)',
+    r3.envoye && w3.mails.length === 1 && w3.mails[0].attachments.map(a => a.nom).join('|') === 'Statuts_MAR_janvier2027-janvier2028.pdf|Statuts_MAR_janvier2028-janvier2029.pdf'
+      && /2027 et 2028/.test(w3.mails[0].subject), w3.mails[0] && w3.mails[0].subject);
+  w3.cl.getSheetByName('GARDES_2028').getRange(5, 70).setValue('V');   // BBB, mi-mars 2028
+  vm.runInContext('_medecinsInvalider_()', w3.ctx);
+  const r4 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w3.ctx)));
+  V('A5 seule 2028 a changé : un mail avec le seul PDF 2028',
+    r4.envoye && w3.mails.length === 2 && w3.mails[1].attachments.length === 1
+      && w3.mails[1].attachments[0].nom === 'Statuts_MAR_janvier2028-janvier2029.pdf' && /janvier 2028 → janvier 2029/.test(w3.mails[1].subject), r4);
+  const r5 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w3.ctx)));
+  V('A6 rien n\'a bougé dans aucune des deux : pas de mail', !r5.envoye && r5.raison === 'inchangé' && w3.mails.length === 2);
+  const w6 = monde({ active: '2026' });
+  w6.cl.supprimer ? w6.cl.supprimer('GARDES_2027') : w6.cl.deleteSheet(w6.cl.getSheetByName('GARDES_2027'));
+  const r6 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w6.ctx)));
+  V('A7 2026 seule disponible : rien n\'est envoyé (hors jeu)', !r6.envoye && r6.raison === 'aucune année' && !w6.mails.length && !w6.crees.length, r6);
+}
+
 console.log('\n═══ E · l\'envoi du vendredi ═══');
 {
   const w = monde();
   const r1 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w.ctx)));
   V('E1 premier vendredi : un mail, le PDF joint, à l\'adresse de CONFIG', r1.envoye && w.mails.length === 1 && w.mails[0].to === 'responsable@exemple.test' && w.mails[0].attachments.length === 1);
   V('E2 objet et nom du PDF portent la période', /janvier 2027 → janvier 2028/.test(w.mails[0].subject) && w.mails[0].attachments[0].nom === 'Statuts_MAR_janvier2027-janvier2028.pdf');
-  V('E3 empreinte posée après l\'envoi', /^[0-9a-f]{64}$/.test(w.props.get('RECAP_STATUTS_EMPREINTE') || ''));
+  V('E3 empreinte posée après l\'envoi', /^[0-9a-f]{64}$/.test(w.props.get('RECAP_STATUTS_EMPREINTE_2027') || ''));
   const r2 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w.ctx)));
   V('E4 planning inchangé : pas de mail, pas de PDF fabriqué', !r2.envoye && r2.raison === 'inchangé' && w.mails.length === 1 && w.crees.length === 1);
   w.cl.getSheetByName('GARDES_2027').getRange(4, 40).setValue('V');   // une case de la semaine
@@ -169,14 +205,14 @@ console.log('\n═══ E · l\'envoi du vendredi ═══');
 {
   const w = monde({ dest: null });
   const r = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w.ctx)));
-  V('E8 pas d\'adresse dans CONFIG : rien n\'est fabriqué ni envoyé, pas d\'empreinte', !r.envoye && !w.mails.length && !w.crees.length && !w.props.has('RECAP_STATUTS_EMPREINTE'));
+  V('E8 pas d\'adresse dans CONFIG : rien n\'est fabriqué ni envoyé, pas d\'empreinte', !r.envoye && !w.mails.length && !w.crees.length && !w.props.has('RECAP_STATUTS_EMPREINTE_2027'));
   V('E9 …et la raison est dans les logs', w.log().some(l => /RECAP_STATUTS_EMAILS absent/.test(l)));
 }
 {
   const w = monde({ mailEnPanne: true });
   let err = '';
   try { vm.runInContext('recapStatutsHebdo()', w.ctx); } catch (e) { err = e.message; }
-  V('E10 mail en échec : l\'erreur remonte et l\'empreinte n\'est PAS posée (le vendredi suivant réessaie)', err === 'quota' && !w.props.has('RECAP_STATUTS_EMPREINTE'));
+  V('E10 mail en échec : l\'erreur remonte et l\'empreinte n\'est PAS posée (le vendredi suivant réessaie)', err === 'quota' && !w.props.has('RECAP_STATUTS_EMPREINTE_2027'));
 }
 {
   const w = monde({ dest: 'un@exemple.test; deux@exemple.test' });
@@ -207,7 +243,7 @@ console.log('\n═══ P · le PDF ═══');
   let err = '';
   try { vm.runInContext('recapStatutsHebdo()', w.ctx); } catch (e) { err = e.message; }
   V('P9 export en échec : erreur claire, classeur temporaire supprimé quand même, pas de mail ni d\'empreinte',
-    /export PDF : HTTP 500/.test(err) && w.fetchs.some(f => f.method === 'delete') && !w.mails.length && !w.props.has('RECAP_STATUTS_EMPREINTE'));
+    /export PDF : HTTP 500/.test(err) && w.fetchs.some(f => f.method === 'delete') && !w.mails.length && !w.props.has('RECAP_STATUTS_EMPREINTE_2027'));
 }
 
 console.log('\n═══ D · le déclencheur ═══');

@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_DIAG = '2026-12-01.1';   // (01/12/2026) .1 : récap PDF des statuts des MAR (janvier N → janvier N+1) envoyé le vendredi vers 10 h à CONFIG ▸ RECAP_STATUTS_EMAILS, seulement si le planning a changé depuis le dernier envoi (recapStatutsHebdo) ; déclencheur posé par la sentinelle du matin · (30/11/2026) .2 : mail du lundi mis en page (état, points à traiter, tuiles d'activité avec la semaine d'avant, nouveautés, diagnostic résumé) + version texte · .1 : le mail du lundi porte, sous le diagnostic, le récap de la semaine (nouvelles versions du site, activité des MAR en totaux) · (18/11/2026) solveur.gs entre au contrôle de déploiement · (12/11/2026) les lectures du dépôt partent ensemble (21 allers-retours à la file → 2 envois groupés), et le rapport dit quelles étapes ont pris le plus de temps · (12/11/2026) contrôles nouveaux : code inconnu dans une case, MAR actif sans ligne dans les gardes (sentinelle et lundi), sans ligne dans les indisponibilités (vigilance) ; jour ouvré sans 18 h, trois gardes en six jours, demandes d'échange sans objet (lundi) · (12/11/2026) la sentinelle de 6 h contrôle aussi les données (jours à venir, chaque année suivie) ; récupérations et intégrité des gardes pour chaque année suivie ; placements de l'année suivante plus comptés en reliquat · (01/11/2026) diagnostic réservé à la tuile `maintenance` · (24/10/2026) applicateur : filet toutes les 5 min
+const GAS_VERSION_DIAG = '2026-12-04.1';   // (04/12/2026) .1 : PDF des statuts du vendredi = année active + année suivante si ses gardes existent, 2026 exclu ; un PDF par année, seulement l'année qui a changé · (01/12/2026) .1 : récap PDF des statuts des MAR (janvier N → janvier N+1) envoyé le vendredi vers 10 h à CONFIG ▸ RECAP_STATUTS_EMAILS, seulement si le planning a changé depuis le dernier envoi (recapStatutsHebdo) ; déclencheur posé par la sentinelle du matin · (30/11/2026) .2 : mail du lundi mis en page (état, points à traiter, tuiles d'activité avec la semaine d'avant, nouveautés, diagnostic résumé) + version texte · .1 : le mail du lundi porte, sous le diagnostic, le récap de la semaine (nouvelles versions du site, activité des MAR en totaux) · (18/11/2026) solveur.gs entre au contrôle de déploiement · (12/11/2026) les lectures du dépôt partent ensemble (21 allers-retours à la file → 2 envois groupés), et le rapport dit quelles étapes ont pris le plus de temps · (12/11/2026) contrôles nouveaux : code inconnu dans une case, MAR actif sans ligne dans les gardes (sentinelle et lundi), sans ligne dans les indisponibilités (vigilance) ; jour ouvré sans 18 h, trois gardes en six jours, demandes d'échange sans objet (lundi) · (12/11/2026) la sentinelle de 6 h contrôle aussi les données (jours à venir, chaque année suivie) ; récupérations et intégrité des gardes pour chaque année suivie ; placements de l'année suivante plus comptés en reliquat · (01/11/2026) diagnostic réservé à la tuile `maintenance` · (24/10/2026) applicateur : filet toutes les 5 min
 
 // ── LOG ───────────────────────────────────────────────────────────────
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -2105,36 +2105,58 @@ function _recapStatutsDestinataires_() {
 }
 
 /* Le déclencheur du vendredi (et l'envoi forcé : recapStatutsEnvoyerMaintenant). */
+/* (04/12/2026) Années du PDF, décision du responsable : l'année active, plus
+   l'année suivante dès que ses gardes existent (GARDES_N+1). 2026 est hors jeu :
+   rien avant RECAP_STATUTS_PREMIERE_ANNEE. Fin 2026 → [2027] ; en 2027 → [2027]
+   puis [2027, 2028] quand 2028 est généré. Chaque année a sa propre empreinte :
+   seul le PDF d'une année qui a changé part. */
+const RECAP_STATUTS_PREMIERE_ANNEE = 2027;
+function _recapStatutsAnnees_() {
+  const a = getActiveYear(), ss = SpreadsheetApp.getActiveSpreadsheet();
+  const l = [a];
+  if (ss.getSheetByName('GARDES_' + (a + 1))) l.push(a + 1);
+  return l.filter(function (y) { return y >= RECAP_STATUTS_PREMIERE_ANNEE && ss.getSheetByName('GARDES_' + y); });
+}
+
 function recapStatutsHebdo() { return _recapStatutsEnvoyer_(false); }
 function recapStatutsEnvoyerMaintenant() { return _recapStatutsEnvoyer_(true); }
 
 function _recapStatutsEnvoyer_(force) {
   const dest = _recapStatutsDestinataires_();
   if (!dest.length) { logAction('recapStatuts — annulé : ' + RECAP_STATUTS_CLE_DEST + ' absent ou vide dans CONFIG'); return { success: false, envoye: false, raison: 'pas de destinataire' }; }
-  const annee = getActiveYear();
-  const m = _recapStatutsModele_(annee);
-  const emp = _recapStatutsEmpreinte_(m);
+  const annees = _recapStatutsAnnees_();
+  if (!annees.length) { logAction('recapStatuts — aucune année à envoyer (avant ' + RECAP_STATUTS_PREMIERE_ANNEE + ')'); return { success: true, envoye: false, raison: 'aucune année' }; }
   const props = PropertiesService.getScriptProperties();
-  if (!force && props.getProperty(RECAP_STATUTS_CLE_EMPREINTE) === emp) {
-    logAction('recapStatuts — planning inchangé depuis le dernier envoi : pas de mail');
+  const aEnvoyer = [];
+  annees.forEach(function (annee) {
+    const m = _recapStatutsModele_(annee);
+    const emp = _recapStatutsEmpreinte_(m), cle = RECAP_STATUTS_CLE_EMPREINTE + '_' + annee;
+    if (!force && props.getProperty(cle) === emp) return;
+    const nT = m.jours.filter(function (j) { return j.ds.slice(0, 4) === String(annee) && j.p != null && j.p < m.seuils.alerte; }).length;
+    aEnvoyer.push({ annee: annee, m: m, emp: emp, cle: cle, nT: nT });
+  });
+  if (!aEnvoyer.length) {
+    logAction('recapStatuts — planning inchangé depuis le dernier envoi (' + annees.join(', ') + ') : pas de mail');
     return { success: true, envoye: false, raison: 'inchangé' };
   }
-  const pdf = _recapStatutsPdf_(m);
-  const an = m.jours.filter(function (j) { return j.ds.slice(0, 4) === String(annee); });
-  const nT = an.filter(function (j) { return j.p != null && j.p < m.seuils.alerte; }).length;
-  const titre = 'Statuts des MAR — janvier ' + annee + ' → janvier ' + (annee + 1);
-  const texte = 'Le planning a changé depuis le dernier envoi : voici le PDF des statuts à jour (pièce jointe), '
-    + 'à déposer dans le dossier partagé.\n\n' + nT + ' jour(s) tendu(s) en ' + annee + ' (moins de ' + m.seuils.alerte + ' MAR postables).\n\n'
-    + 'Envoyé automatiquement le vendredi, seulement quand le planning a bougé dans la semaine.';
+  const pdfs = aEnvoyer.map(function (x) { return _recapStatutsPdf_(x.m); });
+  const seuil = aEnvoyer[0].m.seuils.alerte;
+  const per = function (y) { return 'janvier ' + y + ' → janvier ' + (y + 1); };
+  const titre = 'Statuts des MAR — ' + (aEnvoyer.length === 1 ? per(aEnvoyer[0].annee) : aEnvoyer.map(function (x) { return x.annee; }).join(' et '));
+  const phrase = aEnvoyer.length === 1 ? 'voici le PDF des statuts à jour' : 'voici les ' + aEnvoyer.length + ' PDF des statuts à jour';
+  const lignesT = aEnvoyer.map(function (x) { return x.nT + ' jour(s) tendu(s) en ' + x.annee; });
+  const texte = 'Le planning a changé depuis le dernier envoi : ' + phrase + ' (pièce jointe), à déposer dans le dossier partagé.\n\n'
+    + lignesT.join('\n') + ' (moins de ' + seuil + ' MAR postables).\n\n'
+    + 'Envoyé automatiquement le vendredi, seulement pour l\'année dont le planning a bougé dans la semaine.';
   const html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;font-size:14px;line-height:1.5">'
-    + '<p style="margin:0 0 10px">Le planning a changé depuis le dernier envoi : voici le PDF des statuts à jour, à déposer dans le dossier partagé.</p>'
-    + '<p style="margin:0 0 10px"><b>' + nT + '</b> jour' + (nT > 1 ? 's' : '') + ' tendu' + (nT > 1 ? 's' : '') + ' en ' + annee
-    + ' (moins de ' + m.seuils.alerte + ' MAR postables).</p>'
-    + '<p style="margin:16px 0 0;font-size:12px;color:#94a3b8">Envoyé automatiquement le vendredi, seulement quand le planning a bougé dans la semaine · inutile de répondre</p></div>';
-  MailApp.sendEmail({ to: dest.join(','), subject: titre, body: texte, htmlBody: html, attachments: [pdf], name: 'Planning-Med' });
-  props.setProperty(RECAP_STATUTS_CLE_EMPREINTE, emp);   // seulement après un envoi réussi
-  logAction('recapStatuts — PDF envoyé (' + dest.length + ' destinataire(s))' + (force ? ' — envoi forcé' : ''));
-  return { success: true, envoye: true };
+    + '<p style="margin:0 0 10px">Le planning a changé depuis le dernier envoi : ' + phrase + ', à déposer dans le dossier partagé.</p>'
+    + aEnvoyer.map(function (x) { return '<p style="margin:0 0 6px"><b>' + x.nT + '</b> jour' + (x.nT > 1 ? 's' : '') + ' tendu' + (x.nT > 1 ? 's' : '') + ' en ' + x.annee + '</p>'; }).join('')
+    + '<p style="margin:0 0 10px;color:#64748b">(moins de ' + seuil + ' MAR postables)</p>'
+    + '<p style="margin:16px 0 0;font-size:12px;color:#94a3b8">Envoyé automatiquement le vendredi, seulement pour l\'année dont le planning a bougé dans la semaine · inutile de répondre</p></div>';
+  MailApp.sendEmail({ to: dest.join(','), subject: titre, body: texte, htmlBody: html, attachments: pdfs, name: 'Planning-Med' });
+  aEnvoyer.forEach(function (x) { props.setProperty(x.cle, x.emp); });   // seulement après un envoi réussi
+  logAction('recapStatuts — PDF envoyé (' + aEnvoyer.map(function (x) { return x.annee; }).join(', ') + ' ; ' + dest.length + ' destinataire(s))' + (force ? ' — envoi forcé' : ''));
+  return { success: true, envoye: true, annees: aEnvoyer.map(function (x) { return x.annee; }) };
 }
 
 /* Posé par la sentinelle du matin s'il manque : vendredi, vers 10 h. */

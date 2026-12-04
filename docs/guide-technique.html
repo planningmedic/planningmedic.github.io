@@ -1988,8 +1988,10 @@ TRACES), connexions (CONNEXIONS, MEDECINS). Aucun nom n'y figure. Une source ill
 vers 10 h, à l'adresse CONFIG ▸ RECAP_STATUTS_EMAILS (lue directement dans l'onglet). Un mois par page, de
 janvier N à janvier N+1, avec une page année et un récapitulatif ; même affichage que le planning publié
 (jour fixe de temps partiel en TP) et mêmes postables que la heatmap des Contrôles
-(<code>_tpMondePresence_</code>, seuils de l'onglet SEUILS). Le mail ne part que si ce que montre le PDF
-a changé depuis le dernier envoi : empreinte dans la propriété RECAP_STATUTS_EMPREINTE, posée après un
+(<code>_tpMondePresence_</code>, seuils de l'onglet SEUILS). Années envoyées (04/12/2026) : l'année active,
+plus l'année suivante dès que GARDES_N+1 existe ; rien avant 2027 (RECAP_STATUTS_PREMIERE_ANNEE). Un PDF par
+année, et seulement pour l'année dont le PDF a changé depuis le dernier envoi : empreinte par année dans la
+propriété RECAP_STATUTS_EMPREINTE_&lt;année&gt;, posée après un
 envoi réussi. Le PDF est un classeur Google temporaire exporté en A4 paysage puis supprimé. Le
 déclencheur est reposé par la sentinelle du matin s'il manque ; <code>recapStatutsEnvoyerMaintenant()</code>
 force un envoi depuis l'éditeur.</p>
