@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_DIAG = '2026-12-04.1';   // (04/12/2026) .1 : PDF des statuts du vendredi = année active + année suivante si ses gardes existent, 2026 exclu ; un PDF par année, seulement l'année qui a changé · (01/12/2026) .1 : récap PDF des statuts des MAR (janvier N → janvier N+1) envoyé le vendredi vers 10 h à CONFIG ▸ RECAP_STATUTS_EMAILS, seulement si le planning a changé depuis le dernier envoi (recapStatutsHebdo) ; déclencheur posé par la sentinelle du matin · (30/11/2026) .2 : mail du lundi mis en page (état, points à traiter, tuiles d'activité avec la semaine d'avant, nouveautés, diagnostic résumé) + version texte · .1 : le mail du lundi porte, sous le diagnostic, le récap de la semaine (nouvelles versions du site, activité des MAR en totaux) · (18/11/2026) solveur.gs entre au contrôle de déploiement · (12/11/2026) les lectures du dépôt partent ensemble (21 allers-retours à la file → 2 envois groupés), et le rapport dit quelles étapes ont pris le plus de temps · (12/11/2026) contrôles nouveaux : code inconnu dans une case, MAR actif sans ligne dans les gardes (sentinelle et lundi), sans ligne dans les indisponibilités (vigilance) ; jour ouvré sans 18 h, trois gardes en six jours, demandes d'échange sans objet (lundi) · (12/11/2026) la sentinelle de 6 h contrôle aussi les données (jours à venir, chaque année suivie) ; récupérations et intégrité des gardes pour chaque année suivie ; placements de l'année suivante plus comptés en reliquat · (01/11/2026) diagnostic réservé à la tuile `maintenance` · (24/10/2026) applicateur : filet toutes les 5 min
+const GAS_VERSION_DIAG = '2026-12-06.1';   // (06/12/2026) .1 : la sonde « le site sert-il le dernier dépôt ? » lit la liste non filtrée des déploiements (le filtre « réussis » de GitHub est servi avec des heures de retard → fausse alerte du 06/12) · (04/12/2026) .1 : PDF des statuts du vendredi = année active + année suivante si ses gardes existent, 2026 exclu ; un PDF par année, seulement l'année qui a changé · (01/12/2026) .1 : récap PDF des statuts des MAR (janvier N → janvier N+1) envoyé le vendredi vers 10 h à CONFIG ▸ RECAP_STATUTS_EMAILS, seulement si le planning a changé depuis le dernier envoi (recapStatutsHebdo) ; déclencheur posé par la sentinelle du matin · (30/11/2026) .2 : mail du lundi mis en page (état, points à traiter, tuiles d'activité avec la semaine d'avant, nouveautés, diagnostic résumé) + version texte · .1 : le mail du lundi porte, sous le diagnostic, le récap de la semaine (nouvelles versions du site, activité des MAR en totaux) · (18/11/2026) solveur.gs entre au contrôle de déploiement · (12/11/2026) les lectures du dépôt partent ensemble (21 allers-retours à la file → 2 envois groupés), et le rapport dit quelles étapes ont pris le plus de temps · (12/11/2026) contrôles nouveaux : code inconnu dans une case, MAR actif sans ligne dans les gardes (sentinelle et lundi), sans ligne dans les indisponibilités (vigilance) ; jour ouvré sans 18 h, trois gardes en six jours, demandes d'échange sans objet (lundi) · (12/11/2026) la sentinelle de 6 h contrôle aussi les données (jours à venir, chaque année suivie) ; récupérations et intégrité des gardes pour chaque année suivie ; placements de l'année suivante plus comptés en reliquat · (01/11/2026) diagnostic réservé à la tuile `maintenance` · (24/10/2026) applicateur : filet toutes les 5 min
 
 // ── LOG ───────────────────────────────────────────────────────────────
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -122,12 +122,24 @@ function _sondePagesDeployee_(check, R, info) {
     if (!token) { info('Site déployé : jeton GitHub absent, sonde sautée'); return; }
     const H = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
     const refR = UrlFetchApp.fetch('https://api.github.com/repos/planningmedic/planningmedic.github.io/git/ref/heads/main', { headers: H, muteHttpExceptions: true });
-    const runR = UrlFetchApp.fetch('https://api.github.com/repos/planningmedic/planningmedic.github.io/actions/runs?per_page=1&status=success', { headers: H, muteHttpExceptions: true });
+    /* (06/12/2026) Fausse alerte du 06/12 : le commit 4f88f02 était déployé avec
+       succès depuis 11 h 18, mais la liste FILTRÉE « ?status=success » de GitHub
+       renvoyait encore, 8 h après, le déploiement du 04/12 — ce filtre est servi
+       avec retard. On lit la liste NON filtrée (la plus récente, toujours à jour)
+       et on y cherche le déploiement du dernier commit. */
+    const runR = UrlFetchApp.fetch('https://api.github.com/repos/planningmedic/planningmedic.github.io/actions/runs?per_page=10', { headers: H, muteHttpExceptions: true });
     if (refR.getResponseCode() !== 200 || runR.getResponseCode() !== 200) { check('Site déployé : GitHub injoignable pour la sonde (réessayer plus tard)', R.WARN); return; }
     const head = JSON.parse(refR.getContentText()).object.sha;
     const runs = JSON.parse(runR.getContentText()).workflow_runs || [];
     if (!runs.length) { check('Site déployé : aucun déploiement trouvé', R.WARN); return; }
-    if (runs[0].head_sha === head) { check('Le site sert le dernier dépôt (déploiement ' + head.slice(0, 7) + ' réussi)', R.OK); return; }
+    const duHead = runs.filter(r => r.head_sha === head);
+    if (duHead.some(r => r.conclusion === 'success')) { check('Le site sert le dernier dépôt (déploiement ' + head.slice(0, 7) + ' réussi)', R.OK); return; }
+    if (duHead.some(r => r.status && r.status !== 'completed')) { check('Déploiement du commit ' + head.slice(0, 7) + ' en cours', R.WARN); return; }
+    if (duHead.length) {
+      check('Le déploiement du commit ' + head.slice(0, 7) + ' a ÉCHOUÉ chez GitHub (' + (duHead[0].conclusion || '?') + ') — le site sert la version d\'avant', R.ERR);
+      check('   → LE GESTE : pousser un commit vide (« redéclencher la publication ») — le dépôt, lui, est juste.', R.OK);
+      return;
+    }
     // HEAD ≠ dernier déploiement : tolérer un déploiement EN COURS (< 15 min)
     const cR = UrlFetchApp.fetch('https://api.github.com/repos/planningmedic/planningmedic.github.io/commits/' + head, { headers: H, muteHttpExceptions: true });
     const age = cR.getResponseCode() === 200 ? (Date.now() - new Date(JSON.parse(cR.getContentText()).commit.committer.date).getTime()) / 60000 : 999;

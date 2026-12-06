@@ -124,7 +124,7 @@ function bac() {
   {
     const gh = (head, runSha, ageMin) => (url) => {
       const rep = url.includes('/git/ref/') ? { object: { sha: head } }
-        : url.includes('/actions/runs') ? { workflow_runs: [{ head_sha: runSha }] }
+        : url.includes('/actions/runs') ? { workflow_runs: [{ head_sha: runSha, status: 'completed', conclusion: 'success' }] }
         : { commit: { committer: { date: new Date(Date.now() - ageMin * 60000).toISOString() } } };
       return { getResponseCode: () => 200, getContentText: () => JSON.stringify(rep) };
     };
@@ -141,6 +141,31 @@ function bac() {
       apres: c => { c.getGithubToken = () => 'jeton'; } });
     b = bac(); ctxEnCours._sondePagesDeployee_(b.check, b.R, b.info);
     V('commit de 4 min → ⚠️ « en cours », pas de fausse alerte', b.lignes.length === 1 && b.lignes[0].startsWith('⚠️'), b.lignes);
+
+    /* (06/12/2026) Le cas réel : 4f88f02 déployé avec succès à 11 h 18, mais la
+       liste filtrée « ?status=success » renvoyait encore le déploiement du 04/12
+       à 18 h 54 → « jamais déployé », faux. La liste non filtrée, elle, est juste. */
+    const ghReel = (url) => {
+      const filtre = /status=/.test(url);
+      const rep = url.includes('/git/ref/') ? { object: { sha: '4f88f026437f' } }
+        : url.includes('/actions/runs') ? { workflow_runs: filtre
+            ? [{ head_sha: '171b3f1aaaaa', status: 'completed', conclusion: 'success' }]
+            : [{ head_sha: '4f88f026437f', status: 'completed', conclusion: 'success' }, { head_sha: '171b3f1aaaaa', status: 'completed', conclusion: 'success' }] }
+        : { commit: { committer: { date: new Date(Date.now() - 8 * 3600000).toISOString() } } };
+      return { getResponseCode: () => 200, getContentText: () => JSON.stringify(rep) };
+    };
+    const ctxReel = monter({ fetch: ghReel, apres: c => { c.getGithubToken = () => 'jeton'; } });
+    b = bac(); ctxReel._sondePagesDeployee_(b.check, b.R, b.info);
+    V('06/12 : commit déployé il y a 8 h, filtre « réussis » de GitHub en retard → ✅, pas de ❌', b.lignes.length === 1 && b.lignes[0].startsWith('✅') && b.lignes[0].includes('4f88f02'), b.lignes);
+    const ghEchec = (url) => {
+      const rep = url.includes('/git/ref/') ? { object: { sha: 'abc123abc123' } }
+        : url.includes('/actions/runs') ? { workflow_runs: [{ head_sha: 'abc123abc123', status: 'completed', conclusion: 'failure' }, { head_sha: 'vieux999', status: 'completed', conclusion: 'success' }] }
+        : { commit: { committer: { date: new Date(Date.now() - 60 * 60000).toISOString() } } };
+      return { getResponseCode: () => 200, getContentText: () => JSON.stringify(rep) };
+    };
+    const ctxEchec = monter({ fetch: ghEchec, apres: c => { c.getGithubToken = () => 'jeton'; } });
+    b = bac(); ctxEchec._sondePagesDeployee_(b.check, b.R, b.info);
+    V('déploiement du dernier commit en échec → ❌ « a échoué » + geste du commit vide', b.lignes.some(l => l.startsWith('❌') && l.includes('ÉCHOUÉ')) && b.lignes.some(l => l.includes('commit vide')), b.lignes);
   }
 
   console.log('— Périodes vs calendrier officiel : la Toussaint fausse d\'une semaine —');
@@ -192,7 +217,7 @@ function bac() {
   {
     const t = Date.now();
     const ghOK = (url) => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(
-      url.includes('/git/ref/') ? { object: { sha: 'x1' } } : url.includes('/actions/runs') ? { workflow_runs: [{ head_sha: 'x1' }] } : url.includes('workers.dev') ? { ok: true, service: 'miroir banc' } : {} ) });
+      url.includes('/git/ref/') ? { object: { sha: 'x1' } } : url.includes('/actions/runs') ? { workflow_runs: [{ head_sha: 'x1', status: 'completed', conclusion: 'success' }] } : url.includes('workers.dev') ? { ok: true, service: 'miroir banc' } : {} ) });
     const propsVerts = {};
     ['journalAppliquer','miroirSyncComplet','miroirDocuments','expirerEchanges','runVeille','diagSentinelle'].forEach(n => propsVerts['BAT_' + n] = String(t - 60000));
     propsVerts['NOTIF_ACTIVE'] = 'N';
@@ -219,7 +244,7 @@ function bac() {
        repos le lendemain. */
     const t = Date.now();
     const ghOK = (url) => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(
-      url.includes('/git/ref/') ? { object: { sha: 'x1' } } : url.includes('/actions/runs') ? { workflow_runs: [{ head_sha: 'x1' }] } : url.includes('workers.dev') ? { ok: true, service: 'miroir banc' } : {} ) });
+      url.includes('/git/ref/') ? { object: { sha: 'x1' } } : url.includes('/actions/runs') ? { workflow_runs: [{ head_sha: 'x1', status: 'completed', conclusion: 'success' }] } : url.includes('workers.dev') ? { ok: true, service: 'miroir banc' } : {} ) });
     const propsVerts = {};
     ['journalAppliquer','miroirSyncComplet','miroirDocuments','expirerEchanges','runVeille','diagSentinelle'].forEach(n => propsVerts['BAT_' + n] = String(t - 60000));
     propsVerts['NOTIF_ACTIVE'] = 'N';
