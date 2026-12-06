@@ -200,6 +200,41 @@ function planning(annee, mois, statuts) {
     V('un champ en cours de saisie sur l\'accueil : pas de rechargement automatique', a.w.__majRechargeAuto() === false);
   }
 
+  /* ── C bis. (06/12/2026) MAR « 18 h seulement » : la carte annonce son prochain 18 h ── */
+  console.log(`\n═══ 33 bis. Carte d'un MAR qui ne fait que des 18 h : « Prochain 18 h » ═══`);
+  {
+    /* Deux mois : novembre (passé au 20/11 pour le 1er) et décembre. */
+    const deuxMois = (nov, dec) => {
+      const mois = (m, st) => ({ year: AN, month: m, days: st.map((_, i) => ({ date: `${AN}-${String(m).padStart(2,'0')}-${String(i+1).padStart(2,'0')}` })),
+        doctors: [{ id: 'ALPHA', days: st.map(x => ({ status: x })) }, { id: 'BETA', days: st.map((_, i) => ({ status: i === 0 ? 'G' : '' })) }] });
+      return { months: [mois(11, nov), mois(12, dec)], equiteInitiale: {} };
+    };
+    const LE_20_NOV = `${AN}-11-20T10:00:00`;
+    const lire = w => ({ l: w.document.getElementById('mgHeroLabel').textContent, m: w.document.getElementById('mgHeroMain').textContent, s: w.document.getElementById('mgHeroSub').textContent });
+
+    const a = await ouvrir({ [`planning_${AN}`]: deuxMois(['18', ''], ['', '', '18']), annees }, LE_20_NOV);
+    const ca = lire(a.w);
+    V('que des 18 h dans l\'année : la carte s\'intitule « Prochain 18 h »', ca.l === 'Prochain 18 h', ca);
+    V('en gros, la date du prochain 18 h (3 décembre), sans ligne de garde', /^\w+\. 3 déc\.$/.test(ca.m), ca.m);
+    V('dessous, le délai seul', ca.s === 'dans 13 jours', ca.s);
+    V('plus de « Aucune garde à venir »', !/Aucune garde/.test(ca.m + ca.s), ca);
+
+    const b = await ouvrir({ [`planning_${AN}`]: deuxMois(['18', ''], ['', '', '']), annees }, LE_20_NOV);
+    const cb = lire(b.w);
+    V('que des 18 h, tous passés : « Prochain 18 h · Aucun 18 h à venir »', cb.l === 'Prochain 18 h' && cb.m === 'Aucun 18 h à venir' && cb.s === '', cb);
+
+    /* Contre-cas : une garde PASSÉE dans l'année suffit à rester un MAR de garde. */
+    const c = await ouvrir({ [`planning_${AN}`]: deuxMois(['G', ''], ['', '', '18']), annees }, LE_20_NOV);
+    const cc = lire(c.w);
+    V('une garde passée dans l\'année : la carte reste « Prochaine garde »', cc.l === 'Prochaine garde', cc);
+    V('…avec « Aucune garde à venir » et le 18 h dessous, comme avant', cc.m === 'Aucune garde à venir' && /18 h · /.test(cc.s), cc);
+
+    const d = await ouvrir({ [`planning_${AN}`]: deuxMois(['', ''], ['G', '', '18']), annees }, LE_20_NOV);
+    const cd = lire(d.w);
+    V('MAR de garde ordinaire : carte inchangée (« Prochaine garde », date · Réa)', cd.l === 'Prochaine garde' && /· Réa$/.test(cd.m), cd);
+    V('aucune erreur JavaScript', [a, b, c, d].every(x => x.erreurs.length === 0), [a, b, c, d].map(x => x.erreurs[0]).filter(Boolean));
+  }
+
   /* ── D. (14/10/2026, v1.24) Pastilles d'information des tuiles ── */
   console.log(`\n═══ 34. Pastilles des tuiles : congés à venir, affectation du jour, J-N des indispos ═══`);
   {

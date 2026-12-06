@@ -2074,9 +2074,41 @@ function _mgCollegue(date, type){
   }
   return null;
 }
+/* (06/12/2026) MAR « 18 h seulement » : la carte disait « Prochaine garde · Aucune
+   garde à venir », comme si son planning était vide. Le réglage du classeur ne
+   descend pas jusqu'au portail : on le reconnaît au planning — aucune garde (G, G2)
+   sur les années chargées, jours passés compris, et au moins un 18 h. Un seul
+   G reçu (bourse, comité) et la carte redevient « Prochaine garde ». */
+function _mgQue18(){
+  const annees=Object.keys(_planCache||{}).map(Number).filter(Boolean);
+  annees.slice().forEach(function(y){ if(annees.indexOf(y+1)<0 && _planDejaLa(y+1)) annees.push(y+1); });
+  let vu=false, garde=false, h18=false;
+  annees.forEach(function(y){
+    const pl=_planCache[y] || _planDejaLa(y);
+    if(!pl || !pl.months) return;
+    pl.months.forEach(function(m){
+      const doc=(m.doctors||[]).find(function(d){ return d.id===MY_ID; });
+      if(!doc || !doc.days) return;
+      vu=true;
+      doc.days.forEach(function(j){ const s=String((j||{}).status); if(s==='G'||s==='G2') garde=true; else if(s==='18') h18=true; });
+    });
+  });
+  return vu && !garde && h18;
+}
 function renderMyGardesHero(){
   const main=document.getElementById('mgHeroMain'), sub=document.getElementById('mgHeroSub');
   if(!main||!sub) return;
+  const lab=document.getElementById('mgHeroLabel');
+  let que18=false; try { que18=_mgQue18(); } catch(e){}
+  if(lab) lab.textContent = que18 ? 'Prochain 18 h' : 'Prochaine garde';
+  if(que18){
+    let h=[]; try { h=_mes18().slice().sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; }); } catch(e){}
+    if(!h.length){ main.textContent='Aucun 18 h à venir'; sub.textContent=''; return; }
+    const n18=_daysUntil(h[0].date);
+    main.textContent=_mgDateCarte(h[0].date);
+    sub.textContent = n18<=0 ? "Aujourd'hui" : n18===1 ? 'Demain' : 'dans '+n18+' jours';
+    return;
+  }
   // (11/11/2026) Le prochain 18 h, sur sa propre ligne : visible d'un coup d'œil.
   let p18=''; try { const h=_mes18(); if(h.length) p18='<br><span class="mg-18">18 h · '+esc(_mgDateCarte(h[0].date))+'</span>'; } catch(e){}
   if(!MY_GARDES || !MY_GARDES.length){ main.textContent='Aucune garde à venir'; sub.innerHTML=p18.replace(/^<br>/,''); return; }
