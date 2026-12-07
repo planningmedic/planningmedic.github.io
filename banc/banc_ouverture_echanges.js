@@ -212,7 +212,7 @@ const iso = ms => new Date(ms).toISOString();
     V('le sous-titre dit le jour et l\'heure d\'ouverture', /^Ouverture \S+ \d+ \S+ à \d+ h/.test(d.getElementById('echHeroSub').textContent), d.getElementById('echHeroSub').textContent);
     V('le compte à rebours est affiché, en jours et heures', d.getElementById('echRebours').style.display !== 'none' && /^3 j 10 h$/.test(d.getElementById('echReboursV').textContent), d.getElementById('echReboursV').textContent);
     V('aucune requête miroir en plus au chargement (l\'instant voyage avec le reste)',
-      !appelsMiroir.some(k => Array.isArray(k) && k.length === 1 && k[0] === 'echanges'), appelsMiroir);
+      !appelsMiroir.some(k => Array.isArray(k) && k[0] === 'echanges' && (k.length === 1 || (k.length === 2 && k[1] === 'notifs'))), appelsMiroir);
     const avant = w.location.hash;
     hero.click();
     V('toucher la tuile ne l\'ouvre PAS', w.location.hash === avant && d.getElementById('echangesView').style.display === 'none');
@@ -247,7 +247,7 @@ const iso = ms => new Date(ms).toISOString();
     const d = w.document, hero = d.getElementById('echangesHero');
     V('verrouillée juste avant l\'heure, en minutes et secondes', hero.classList.contains('verrou') && /^0 min 0\d$/.test(d.getElementById('echReboursV').textContent), d.getElementById('echReboursV').textContent);
     await dodo(3200);
-    V('à l\'heure : la clé a été redemandée toute seule', appelsMiroir.some(k => Array.isArray(k) && k.length === 1 && k[0] === 'echanges'), appelsMiroir);
+    V('à l\'heure : la clé a été redemandée toute seule', appelsMiroir.some(k => Array.isArray(k) && k[0] === 'echanges' && (k.length === 1 || (k.length === 2 && k[1] === 'notifs'))), appelsMiroir);
     V('la tuile n\'est plus verrouillée', !hero.classList.contains('verrou') && hero.style.display === 'flex');
     V('le cadenas s\'ouvre sous les yeux de celui qui est là', hero.classList.contains('ouverture'));
     V('le compte à rebours a disparu', d.getElementById('echRebours').style.display === 'none');

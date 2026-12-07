@@ -169,12 +169,19 @@ self.addEventListener('push', function (e) {
   if (typeof d.pastille === 'number' && navigator.setAppBadge) {
     try { navigator.setAppBadge(d.pastille); } catch (_) {}
   }
-  e.waitUntil(self.registration.showNotification(titre, {
+  /* (07/12/2026) Appli ouverte : la page reçoit aussi la notification, pour
+     l'ajouter tout de suite à la cloche (point « non lu ») sans rechargement. */
+  var prevenir = clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (fen) {
+    fen.forEach(function (f) {
+      try { f.postMessage({ type: 'pm-notif', titre: titre, corps: d.corps || '', url: d.url || './index.html' }); } catch (_) {}
+    });
+  }).catch(function () {});
+  e.waitUntil(Promise.all([self.registration.showNotification(titre, {
     body: d.corps || '',
     icon: 'assets/icon-192.png',
     badge: 'assets/icon-192.png',
     data: { url: d.url || './index.html' },
-  }));
+  }), prevenir]));
 });
 
 self.addEventListener('notificationclick', function (e) {

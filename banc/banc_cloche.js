@@ -184,7 +184,7 @@ console.log('\n═══ C6. Le point « non lu » (07/12/2026) : allumé tant q
     document: { getElementById: id => id === 'bellPoint' ? point : null },
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
   });
-  vm.runInContext("var NOTIFS_REGISTRE = null; var MY_ID = 'ALPHA'; const CLOCHE_VU_CLE = 'pmClocheVu_'; " + (html.match(/const CLOCHE_VU_DEPART = '[^']+';/) || [''])[0] + "\n" + blocs.join('\n'), ctx);
+  vm.runInContext("var NOTIFS_REGISTRE = null; var NOTIFS_DIRECT = []; var MY_ID = 'ALPHA'; const CLOCHE_VU_CLE = 'pmClocheVu_'; " + (html.match(/const CLOCHE_VU_DEPART = '[^']+';/) || [''])[0] + "\n" + blocs.join('\n'), ctx);
   const allume = () => point.style.display !== 'none';
   const registre = r => vm.runInContext('NOTIFS_REGISTRE = ' + JSON.stringify(r), ctx);
 
@@ -225,6 +225,61 @@ console.log('\n═══ C6. Le point « non lu » (07/12/2026) : allumé tant q
   V("notifsOuvrir() appelle _clocheMarquerVu()", /function notifsOuvrir\(\)\{[\s\S]*?_clocheMarquerVu\(\);\s*\n\}/.test(html));
   V("l'arrivée du registre met le point à jour", /function _notifsDepuisMiroir\(env\)\{[\s\S]*?_clocheMajPoint\(\);/.test(html));
   V('le point est dans le bouton de la cloche', /id="notifBell"[^>]*>[^<]*<i data-lucide="bell"><\/i><span id="bellPoint"/.test(html));
+}
+
+console.log('\n═══ C7. Cloche à jour sans recharger (07/12/2026) ═══');
+{
+  const html = fs.readFileSync('../index.html', 'utf8');
+  const sw = fs.readFileSync('../sw.js', 'utf8');
+  const fn = n => { const m = html.match(new RegExp('function ' + n + '\\([^)]*\\)\\{[\\s\\S]*?\\n\\}')); return m ? m[0] : ''; };
+  const blocs = ['_notifsMiennes', '_clocheDerniere', '_clocheMajPoint', '_clocheMarquerVu', '_notifsMaj', '_notifsRecueDirecte'].map(fn);
+  V('les fonctions existent', blocs.every(Boolean), blocs.map(b => !!b));
+  const point = { style: { display: 'none' } }, cloche = { style: { display: 'none' } };
+  const store = {}, minuteurs = [], relectures = [];
+  const ctx = vm.createContext({
+    String, JSON, Date,
+    document: { getElementById: id => id === 'bellPoint' ? point : id === 'notifBell' ? cloche : null },
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+    setTimeout: (f, ms) => { minuteurs.push(ms); },
+    chargerEchanges: f => { relectures.push(f); },
+  });
+  vm.runInContext("var NOTIFS_REGISTRE = null; var NOTIFS_DIRECT = []; var MY_ID = 'ALPHA'; const CLOCHE_VU_CLE = 'pmClocheVu_'; "
+    + (html.match(/const CLOCHE_VU_DEPART = '[^']+';/) || [''])[0] + "\n" + blocs.join('\n'), ctx);
+  const allume = () => point.style.display !== 'none';
+  const iso = ms => new Date(Date.now() + ms).toISOString();
+
+  /* appareil à jour : tout lu */
+  vm.runInContext(`_notifsMaj({ success: true, notifs: { ALPHA: [{ q: '${iso(-86400000)}', t: 'Vieux', c: 'v' }] } })`, ctx);
+  vm.runInContext('_clocheMarquerVu()', ctx);
+  V('registre à jour, tout lu → point éteint', !allume() && cloche.style.display === '');
+
+  /* chemin 1 : retour au premier plan, une nouvelle entrée au serveur */
+  vm.runInContext(`_notifsMaj({ success: true, notifs: { ALPHA: [{ q: '${iso(-60000)}', t: 'Échange confirmé', c: 'x' }, { q: '${iso(-86400000)}', t: 'Vieux', c: 'v' }] } })`, ctx);
+  V('retour au premier plan : la relecture allume le point', allume());
+  vm.runInContext('_clocheMarquerVu()', ctx);
+
+  /* chemin 2 : notification reçue appli ouverte */
+  vm.runInContext(`_notifsRecueDirecte({ titre: 'Échange de gardes', corps: 'Votre garde du 8 mars…', url: './index.html' })`, ctx);
+  V('notification reçue appli ouverte : point allumé aussitôt', allume());
+  const l1 = vm.runInContext('_notifsMiennes()', ctx);
+  V('elle est en tête de la cloche', l1[0].t === 'Échange de gardes', l1.map(n => n.t));
+  V('une relecture est prévue (~90 s) pour la vraie copie du serveur', minuteurs.includes(90000), minuteurs);
+
+  /* le serveur la porte : pas de doublon */
+  vm.runInContext(`_notifsMaj({ success: true, notifs: { ALPHA: [{ q: '${iso(-5000)}', t: 'Échange de gardes', c: 'Votre garde du 8 mars…' }, { q: '${iso(-60000)}', t: 'Échange confirmé', c: 'x' }] } })`, ctx);
+  const l2 = vm.runInContext('_notifsMiennes()', ctx);
+  V('quand le serveur la porte, elle n\'apparaît qu\'une fois', l2.filter(n => n.t === 'Échange de gardes').length === 1 && !l2.some(n => n.direct), l2);
+
+  /* une entrée directe de plus d'une heure disparaît */
+  vm.runInContext(`NOTIFS_DIRECT.push({ q: '${iso(-2 * 3600000)}', t: 'Perdue', c: 'p', direct: true })`, ctx);
+  V('une entrée directe de plus d\'une heure est oubliée', !vm.runInContext('_notifsMiennes()', ctx).some(n => n.t === 'Perdue'));
+
+  V('la relecture au retour au premier plan rapporte la cloche (même requête que les échanges)',
+    /miroirRead\(\['echanges', 'notifs'\]\)/.test(html) && /_notifsMaj\(m\.data\.notifs\)/.test(html));
+  V('_notifsMaj ne remet pas la pastille d\'icône à zéro et n\'écrit rien au relais', !/clearAppBadge|notif-vu/.test(fn('_notifsMaj')));
+  V('la page écoute les messages pm-notif du service worker', /serviceWorker\.addEventListener\('message'[\s\S]{0,160}pm-notif[\s\S]{0,60}_notifsRecueDirecte/.test(html));
+  V('le service worker passe la notification aux fenêtres ouvertes (pm-notif)', /addEventListener\('push'[\s\S]*?postMessage\(\{ type: 'pm-notif', titre: titre/.test(sw));
+  V('le service worker affiche toujours la bannière', /addEventListener\('push'[\s\S]*?showNotification\(titre/.test(sw));
 }
 
 console.log(`\nbanc_cloche : ${ok} ✓ / ${ko} ✗`);

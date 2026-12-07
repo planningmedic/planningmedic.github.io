@@ -3098,6 +3098,37 @@ function _notifsDepuisMiroir(env){
       body: JSON.stringify({ code: VIEW_CODE }), keepalive:true }).catch(function(){});
   } catch(e){}
 }
+/* (07/12/2026) CLOCHE À JOUR SANS RECHARGER — constat du responsable : le point
+   n'arrivait qu'au rechargement complet de l'appli. Deux chemins :
+   1) au retour au premier plan, la relecture des échanges rapporte aussi la clé
+      `notifs` (_notifsMaj : registre et point, sans remettre la pastille d'icône
+      à zéro ni écrire au relais) ;
+   2) une notification reçue appli ouverte : le service worker la passe à la page
+      (message pm-notif), qui l'ajoute aussitôt à la cloche (NOTIFS_DIRECT) — la
+      copie rapide du serveur ne la porte qu'environ une minute plus tard. Une
+      entrée directe disparaît dès que le registre du serveur la contient, ou
+      après une heure. */
+let NOTIFS_DIRECT = [];
+function _notifsMaj(env){
+  if (!env || !env.success || !env.notifs) return;
+  NOTIFS_REGISTRE = env.notifs;
+  const b = document.getElementById('notifBell'); if (b) b.style.display = '';
+  _clocheMajPoint();
+}
+function _notifsRecueDirecte(d){
+  if (!d || !d.titre) return;
+  NOTIFS_DIRECT.push({ q: new Date().toISOString(), t: String(d.titre), c: String(d.corps || ''), u: String(d.url || './index.html'), direct: true });
+  if (!NOTIFS_REGISTRE) NOTIFS_REGISTRE = {};
+  const b = document.getElementById('notifBell'); if (b) b.style.display = '';
+  _clocheMajPoint();
+  /* le serveur la porte d'ici une à deux minutes : relecture, sans compter dessus */
+  setTimeout(function(){ try { chargerEchanges(true); } catch(e){} }, 90000);
+}
+try {
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){
+    if (e.data && e.data.type === 'pm-notif') _notifsRecueDirecte(e.data);
+  });
+} catch(e){}
 const CLOCHE_VU_CLE = 'pmClocheVu_';
 /* (07/12/2026) Départ du point : un appareil qui n'a jamais ouvert la cloche tient pour
    déjà vu tout ce qui précède la mise en ligne — le point ne s'allume pas chez tous les MAR
@@ -3121,6 +3152,11 @@ function _notifsMiennes(){
   let l = [];
   if (MY_ID && NOTIFS_REGISTRE[MY_ID]) l = l.concat(NOTIFS_REGISTRE[MY_ID]);
   if (NOTIFS_REGISTRE['*']) l = l.concat(NOTIFS_REGISTRE['*']);
+  const limite = new Date(Date.now() - 3600000).toISOString();
+  NOTIFS_DIRECT = NOTIFS_DIRECT.filter(function(n){
+    return n.q > limite && !l.some(function(x){ return x.t === n.t && x.c === n.c && x.q >= new Date(Date.parse(n.q) - 300000).toISOString(); });
+  });
+  l = l.concat(NOTIFS_DIRECT);
   l.sort(function(a,b){ return a.q < b.q ? 1 : -1; });
   return l;
 }
@@ -3183,7 +3219,10 @@ function _echDepuisMiroir(env, ouverture, reponses){
 
 async function chargerEchanges(force){
   if (ECH_LISTE !== null && !force) return ECH_LISTE;
-  const m = await miroirRead(['echanges']);
+  /* (07/12/2026) La cloche voyage dans la même relecture : au retour au premier
+     plan, le point « non lu » se met à jour sans requête de plus. */
+  const m = await miroirRead(['echanges', 'notifs']);
+  if (m && m.success && m.data) _notifsMaj(m.data.notifs);
   if (m && m.success) _echNoterOuverture(m.echangesOuverture, m.echangesReponses);
   if (m && m.success && m.data && m.data.echanges && m.data.echanges.success) {
     ECH_AUTORISE = true;
