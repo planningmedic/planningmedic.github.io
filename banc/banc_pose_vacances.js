@@ -173,7 +173,7 @@ function monde(opts) {
    '_tpFermesEntete_', '_tpFermesSheet_', '_tpFermes_', '_tpFermerJour_', '_tpRouvrirJour_', '_tpRouvrirSiLibere_', '_tpJourLisible_', '_tpNotifier_',
   '_tpGrilleEcrire_', '_tpGrilleLire_', '_tpRetirerDIndispos_', '_tpRepublier_', 'tpRepublicationDifferee',
    '_tpDemandesSheet_', '_tpDemandes_', '_tpDemandeAjouter_', '_tpDemandeRetirer_',
-   '_tpMondePresence_', '_poserTp_', '_error',
+   '_tpMondePresence_', '_poseInconnu_', '_poserTp_', '_error',
    '_vacPlusJours_', '_vacJoursFixes_', '_vacPoids_', '_vacGrilleEcrire_', '_vacRetirerDIndispos_', '_poserVac_', '_construirePoseTp_'].forEach(n =>
     vm.runInContext(extraireFonction('../gas/Indispos.gs', n), ctx));
   /* (10/11/2026) Onglet HISTORIQUE : la vraie fonction, extraite du fichier livré. */
@@ -527,6 +527,42 @@ console.log('\n═══ PV17 · janvier N+1 posé pendant N, en attente du plan
   V('l\'initialisation de 2028 appelle bien la recopie', /janvierSuivantCopies = _janvierSuivantTransferer_\(newYear, function \(id, ds, codeInd\)/.test(fs.readFileSync('../gas/Indispos.gs', 'utf8')));
 }
 
+console.log('\n═══ PV18 · copie rapide en retard : un jour inconnu de l\'écran n\'est jamais retiré (07/12/2026) ═══');
+{
+  /* DÉFAUT TROUVÉ AU DIAGNOSTIC DU 07/12/2026. L'écran s'ouvre sur la copie rapide et envoie
+     la photo complète ; un jour absent de la photo est un retrait. Copie en retard de
+     quelques minutes : le jour posé juste avant n'est pas dans la photo → il était retiré.
+     Désormais l'écran envoie `connus` (ce qu'il affichait) : le serveur ne retire que cela. */
+  const decor = () => monde({ gardes: [['PLEIN01', '2027-03-15', 'V'], ['PLEIN01', '2027-03-22', 'V']] });
+  const b = decor();
+  // L'écran en retard ne connaît que le 22/03 ; le MAR ajoute le 01/04.
+  const r = b.appel({ vac: true, year: 2027, vacances: { '2027-03-22': 'V', '2027-04-01': 'V' }, connus: ['2027-03-22'] }, MAR);
+  V('le jour inconnu de l\'écran (15/03) reste au planning', b.lireGarde('PLEIN01', '2027-03-15') === 'V' && r.resultat['2027-03-15'] !== 'retiré', r.resultat);
+  V('…il est rendu à l\'écran : dans `conserves` et dans l\'état final', r.conserves.join() === '2027-03-15' && r.jours['2027-03-15'] === 'V', [r.conserves, r.jours]);
+  V('…et il compte dans le quota (3 jours posés)', r.quota.poses === 3, r.quota);
+  V('le nouveau jour est posé normalement', r.resultat['2027-04-01'] === 'V' && b.lireGarde('PLEIN01', '2027-04-01') === 'V');
+  const h = b.cl.getSheetByName(vm.runInContext('HISTORIQUE_ONGLET', b.ctx));
+  V('aucune ligne « vacances retirées » dans l\'historique', !h.getDataRange().getValues().some(l => /retir/.test(String(l[2]))));
+  const b2 = decor();
+  const r2 = b2.appel({ vac: true, year: 2027, vacances: { '2027-03-22': 'V' }, connus: ['2027-03-15', '2027-03-22'] }, MAR);
+  V('un jour CONNU de l\'écran et absent de l\'envoi reste un retrait voulu', r2.resultat['2027-03-15'] === 'retiré' && b2.lireGarde('PLEIN01', '2027-03-15') === '' && r2.conserves.length === 0, r2);
+  const b3 = decor();
+  const r3 = b3.appel({ vac: true, year: 2027, vacances: { '2027-04-01': 'V' }, connus: [] }, MAR);
+  V('écran qui n\'affichait AUCUN jour (liste vide) : rien n\'est retiré, les deux jours sont conservés',
+    b3.lireGarde('PLEIN01', '2027-03-15') === 'V' && b3.lireGarde('PLEIN01', '2027-03-22') === 'V' && r3.conserves.sort().join() === '2027-03-15,2027-03-22', r3);
+  const b4 = decor();
+  const r4 = b4.appel({ vac: true, year: 2027, vacances: { '2027-03-22': 'V', '2027-04-01': 'V' } }, MAR);
+  V('contre-épreuve — sans `connus` (page d\'avant) : le 15/03 est retiré, comme avant', r4.resultat['2027-03-15'] === 'retiré' && b4.lireGarde('PLEIN01', '2027-03-15') === '', r4.resultat);
+  // Quota plein : le jour conservé empêche bien d'en poser un de trop.
+  const jf = new Set(vm.runInContext('Array.from(getJoursFeries(2027))', decor().ctx));
+  const ouvres = []; const d = new Date(2027, 0, 4, 12);
+  while (ouvres.length < 33) { const w = d.getDay(); const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (w > 0 && w < 6 && !jf.has(ds)) ouvres.push(ds); d.setDate(d.getDate() + 1); }
+  const b5 = monde({ gardes: ouvres.map(ds => ['PLEIN01', ds, 'V']) });
+  const env = {}; ouvres.slice(1).forEach(ds => { env[ds] = 'V'; }); env['2027-04-01'] = 'V';
+  const r5 = b5.appel({ vac: true, year: 2027, vacances: env, connus: ouvres.slice(1) }, MAR);
+  V('quota : le jour conservé compte — le 34e jour est refusé « quota atteint »', /quota atteint/.test(r5.resultat['2027-04-01'] || '') && b5.lireGarde('PLEIN01', ouvres[0]) === 'V', r5.resultat['2027-04-01']);
+}
+
 console.log('\n═══ PV11 · la tuile du portail ═══');
 {
   const src = fs.readFileSync('../index.html', 'utf8');
@@ -624,6 +660,22 @@ async function ouvrir(cle, repondre) {
   V('l\'enregistrement envoie la photo complète : l\'existant ET le nouveau, vac:true, année 2027',
     env && env.vac === true && env.year === 2027 && env.vacances['2027-01-13'] === 'V' && env.vacances['2027-01-15'] === 'V', env);
   V('après la réponse, le récapitulatif s\'ouvre et le jour est bleu', d.getElementById('vcxSheet').classList.contains('show') && caseDu('2027-01-15').classList.contains('v'));
+  V('(07/12/2026) l\'envoi porte `connus` : les vacances que l\'écran affichait (13/01), pas le jour en cours de pose',
+    env && Array.isArray(env.connus) && env.connus.join() === '2027-01-13', env && env.connus);
+  {
+    // Le serveur rend un jour que l'écran ignorait (posé juste avant, copie en retard).
+    const { w: w2 } = await ouvrir(cle, p => (p.action === 'saveIndispos' && p.vac)
+      ? { success: true, resultat: { '2027-01-15': 'V' }, conserves: ['2027-01-20'], jours: Object.assign({ '2027-01-20': 'V' }, p.vacances), quota: { poses: 3, total: 33 } }
+      : { success: false });
+    const d2 = w2.document; w2.eval('VCX.mois = 0; vcxRendre();');
+    const avant = w2.eval('VCX.presents["2027-01-20"]');
+    d2.querySelector('#vcxGrid [data-ds="2027-01-15"]').click();
+    await w2.vcxEnregistrer();
+    V('jour conservé par le serveur : il devient bleu à l\'écran et l\'effectif du jour baisse de 1',
+      d2.querySelector('#vcxGrid [data-ds="2027-01-20"]').classList.contains('v') && w2.eval('VCX.presents["2027-01-20"]') === avant - 1, [avant, w2.eval('VCX.presents["2027-01-20"]')]);
+    V('…et le récapitulatif le dit : « 1 jour(s) déjà à votre planning »', /1 jour\(s\) déjà à votre planning/.test(d2.getElementById('vcxRecap').textContent), d2.getElementById('vcxRecap').textContent.slice(0, 200));
+    V('…sans le compter parmi les retirés', !/retiré/.test(d2.getElementById('vcxRecap').textContent));
+  }
 
   console.log('\n═══ PV15 · la vraie page : le reliquat de l\'année précédente à l\'écran (26/11/2026) ═══');
   {

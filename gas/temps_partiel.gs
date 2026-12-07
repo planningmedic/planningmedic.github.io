@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_TP = '2026-12-07.1';   // (07/12/2026) .1 : récup de samedi — protection 30 → 7 jours (TP_RECUP_PREAVIS_JOURS) ; la récup décalée pour un TP ou des vacances est marquée dans LIENS_R ; la clé de pose porte `cedes` (récups ajoutées à l'effectif, par jour) et les récups de chaque MAR (parMar.recups) · (29/11/2026) .2 : valider un jour déjà validé (même décision envoyée deux fois) répond « déjà fait », plus « échec » ; le lot les compte à part (deja) · (29/11/2026) .1 : vocabulaire — « demandez au comité » (plus « aux admins ») · (27/11/2026) .7 : refus de vacances — le message dit quand les récupérations du jour ne suffisent pas (l'écran les compte présentes) · .6 : tpDemandesCaduques_ — une demande en attente dont le jour est pris (garde, repos, 18 h…) est retirée, le MAR prévenu · .5 : le lot de décisions appelle la décision directement (un seul verrou d'écriture, pris par le routeur) · .4 : janvier N+1 pour le comité (janvierSuivantCampagne_, _janvierSuivantDuComite_) · .3 : janvier N+1 posé pendant N (onglet JANVIER_SUIVANT) — pose libre et clé de pose · (27/11/2026) .2 : reliquatsCampagne_ — reliquats de l'équipe pour l'onglet Récap du comité · (27/11/2026) .1 : reliquatVacDe_ — le reliquat d'un MAR, pour la jauge du staff vacances · (26/11/2026) .3 : exception « toute l'année » du reliquat (ORIGINE de RELIQUATS, retour de congé long) — pose libre et clé de pose · (26/11/2026) .2 : reliquat de vacances de l'année précédente (onglet RELIQUATS, calcul automatique dès 2027) — les vacances de janvier le consomment d'abord : pose libre, clé de pose · (26/11/2026) .1 : LE TP ET LES VACANCES PASSENT AVANT LA RÉCUP DE SAMEDI — un jour qui n'est pas vert à cause de récups devient vert en les déplaçant (_tpLibererRecups_), à la pose d'un TP ou de vacances par le MAR comme à la validation du comité ; jamais une récup à moins de 30 jours (7 depuis le 07/12/2026) ; le MAR concerné est prévenu ; l'écran de pose compte ces récups comme présentes (_tpRecupsCedables_) · (25/11/2026) .1 : POSE LIBRE DES VACANCES après la génération (_poserVac_) — jour vert seulement, 7 jours d'avance, quota de la quotité, jamais sur un jour occupé ; la clé de pose porte le quota de vacances et les jours fixes de chaque MAR ; toute republication différée (TP, vacances, décisions du comité) arme aussi les mails de changement, dont celui du secrétariat · (24/11/2026) .2 : un jour fermé par le comité se rouvre tout seul s'il redevient vert parce que l'équipe s'est étoffée depuis le refus ; les MAR refusés ce jour-là sont prévenus · (24/11/2026) .1 : effectif présent — une fois l'année générée, les absences (V, F, CL, CP, CTP, A) sont lues dans GARDES, plus dans INDISPOS (GARDES fait foi) ; VM/VA comptent présents · (17/11/2026) .2 : seuils de la pose lus dans l'onglet SEUILS (seuilsPresence_), envoyés à l'écran avec l'effectif · (17/11/2026) effectif présent : un MAR marqué HORS_EFFECTIF dans MEDECINS n'est plus compté (pose des TP, points à vérifier) · (16/11/2026) jour de TP dans sa semaine Réa 1 : non bloquant — semaine envoyée à l'écran (grisée, confirmation), signalée au MAR comme au comité · (12/11/2026) plus aucun nom de personne dans le code (effectif présent) · (10/11/2026) chaque jour de TP posé, retiré, demandé ou tranché laisse une ligne dans l'onglet HISTORIQUE
+const GAS_VERSION_TP = '2026-12-07.2';   // (07/12/2026) .2 : RETRAIT INVOLONTAIRE — l'écran de pose envoie les jours qu'il connaissait à son ouverture (`connus`) ; un jour de TP ou de vacances absent de l'envoi ET inconnu de l'écran (copie rapide en retard) n'est plus retiré, il est rendu dans `conserves` · (07/12/2026) .1 : récup de samedi — protection 30 → 7 jours (TP_RECUP_PREAVIS_JOURS) ; la récup décalée pour un TP ou des vacances est marquée dans LIENS_R ; la clé de pose porte `cedes` (récups ajoutées à l'effectif, par jour) et les récups de chaque MAR (parMar.recups) · (29/11/2026) .2 : valider un jour déjà validé (même décision envoyée deux fois) répond « déjà fait », plus « échec » ; le lot les compte à part (deja) · (29/11/2026) .1 : vocabulaire — « demandez au comité » (plus « aux admins ») · (27/11/2026) .7 : refus de vacances — le message dit quand les récupérations du jour ne suffisent pas (l'écran les compte présentes) · .6 : tpDemandesCaduques_ — une demande en attente dont le jour est pris (garde, repos, 18 h…) est retirée, le MAR prévenu · .5 : le lot de décisions appelle la décision directement (un seul verrou d'écriture, pris par le routeur) · .4 : janvier N+1 pour le comité (janvierSuivantCampagne_, _janvierSuivantDuComite_) · .3 : janvier N+1 posé pendant N (onglet JANVIER_SUIVANT) — pose libre et clé de pose · (27/11/2026) .2 : reliquatsCampagne_ — reliquats de l'équipe pour l'onglet Récap du comité · (27/11/2026) .1 : reliquatVacDe_ — le reliquat d'un MAR, pour la jauge du staff vacances · (26/11/2026) .3 : exception « toute l'année » du reliquat (ORIGINE de RELIQUATS, retour de congé long) — pose libre et clé de pose · (26/11/2026) .2 : reliquat de vacances de l'année précédente (onglet RELIQUATS, calcul automatique dès 2027) — les vacances de janvier le consomment d'abord : pose libre, clé de pose · (26/11/2026) .1 : LE TP ET LES VACANCES PASSENT AVANT LA RÉCUP DE SAMEDI — un jour qui n'est pas vert à cause de récups devient vert en les déplaçant (_tpLibererRecups_), à la pose d'un TP ou de vacances par le MAR comme à la validation du comité ; jamais une récup à moins de 30 jours (7 depuis le 07/12/2026) ; le MAR concerné est prévenu ; l'écran de pose compte ces récups comme présentes (_tpRecupsCedables_) · (25/11/2026) .1 : POSE LIBRE DES VACANCES après la génération (_poserVac_) — jour vert seulement, 7 jours d'avance, quota de la quotité, jamais sur un jour occupé ; la clé de pose porte le quota de vacances et les jours fixes de chaque MAR ; toute republication différée (TP, vacances, décisions du comité) arme aussi les mails de changement, dont celui du secrétariat · (24/11/2026) .2 : un jour fermé par le comité se rouvre tout seul s'il redevient vert parce que l'équipe s'est étoffée depuis le refus ; les MAR refusés ce jour-là sont prévenus · (24/11/2026) .1 : effectif présent — une fois l'année générée, les absences (V, F, CL, CP, CTP, A) sont lues dans GARDES, plus dans INDISPOS (GARDES fait foi) ; VM/VA comptent présents · (17/11/2026) .2 : seuils de la pose lus dans l'onglet SEUILS (seuilsPresence_), envoyés à l'écran avec l'effectif · (17/11/2026) effectif présent : un MAR marqué HORS_EFFECTIF dans MEDECINS n'est plus compté (pose des TP, points à vérifier) · (16/11/2026) jour de TP dans sa semaine Réa 1 : non bloquant — semaine envoyée à l'écran (grisée, confirmation), signalée au MAR comme au comité · (12/11/2026) plus aucun nom de personne dans le code (effectif présent) · (10/11/2026) chaque jour de TP posé, retiré, demandé ou tranché laisse une ligne dans l'onglet HISTORIQUE
 
 /* ── (POSE TP · 22/08/2026) PHASE DE POSE DES TEMPS PARTIELS — DÉDUITE, JAMAIS ÉCRITE ──
    Les jours de temps partiel se posent APRÈS la génération des gardes (décision
@@ -257,7 +257,22 @@ function _tpRecupsCedables_(M, ds, auj) {
    Une date absente de l'envoi = retrait (même sémantique que la campagne).
    Renvoie { success, resultat: {date: 'TP'|'TPA'|motif}, quota:{valides,total} } :
    c'est le récapitulatif que l'écran affiche à l'enregistrement. */
-function _poserTp_(user, targetId, envoye, annee) {
+/* (07/12/2026) LE RETRAIT INVOLONTAIRE. L'écran de pose s'ouvre sur la copie rapide et
+   envoie la photo COMPLÈTE des jours voulus : un jour absent de la photo est un retrait.
+   Si la copie est en retard (quelques minutes après une pose, la sienne ou celle du
+   comité), la photo ignore le jour posé juste avant — il était retiré sans que personne
+   l'ait demandé. Désormais l'écran envoie aussi `connus` : les jours qu'il affichait à
+   son ouverture. Un jour absent de la photo n'est retiré que s'il est dans `connus` ;
+   sinon il reste, et il est rendu à l'écran (`conserves`), qui se recale.
+   `connus` absent (page d'avant la mise à jour) : comme avant, tout jour absent est retiré. */
+function _poseInconnu_(connus) {
+  if (!Array.isArray(connus)) return function () { return false; };
+  const sait = {};
+  connus.forEach(function (ds) { sait[String(ds).slice(0, 10)] = true; });
+  return function (ds) { return !sait[ds]; };
+}
+function _poserTp_(user, targetId, envoye, annee, connus) {
+  const inconnu = _poseInconnu_(connus), conserves = [];   // (07/12/2026) voir _poseInconnu_
   /* (23/08/2026 — refonte) LE TP S'ÉCRIT DANS GARDES, L'ONGLET MAÎTRE — récit : docs/JOURNAL-Planning-Med.md §156 */
   const estAdmin = user && user.role === 'admin';
   const M = _tpMondePresence_(annee);
@@ -294,6 +309,7 @@ function _poserTp_(user, targetId, envoye, annee) {
       resultat[ds] = 'TP'; nbTP++;                            // conservé (figé si passé)
       return;
     }
+    if (inconnu(ds)) { resultat[ds] = 'TP'; nbTP++; conserves.push(ds); return; }   // (07/12/2026) l'écran l'ignorait : pas un retrait
     if (_tpGrilleEcrire_(annee, targetId, ds, '')) grilleTouchee = true;
     /* (LOT A · 01/09/2026) Depuis que les TP se posent AUSSI pendant la
        campagne, un même jour peut exister à deux endroits : la case TP dans
@@ -305,6 +321,7 @@ function _poserTp_(user, targetId, envoye, annee) {
   });
   Object.keys(enAttente).forEach(function (ds) {
     if (ds in (envoye || {})) { resultat[ds] = 'TPA'; nbAttente++; return; }
+    if (inconnu(ds)) { resultat[ds] = 'TPA'; nbAttente++; conserves.push(ds); return; }   // (07/12/2026) idem pour une demande en attente
     _tpDemandeRetirer_(annee, ds, targetId);
     resultat[ds] = 'retiré';
   });
@@ -388,9 +405,10 @@ function _poserTp_(user, targetId, envoye, annee) {
 
   logAction('poserTp ' + targetId + ' (' + annee + ') — ' + nbTP + '/' + quotaTotal
             + ' posés, ' + Object.keys(resultat).length + ' jours traités'
-            + (grilleTouchee ? ', planning republié' : ''));
+            + (grilleTouchee ? ', planning republié' : '')
+            + (conserves.length ? ' — ' + conserves.length + ' jour(s) inconnu(s) de l\'écran conservé(s) : ' + conserves.sort().join(' ') : ''));
 
-  return { success: true, resultat: resultat, annee: annee,
+  return { success: true, resultat: resultat, annee: annee, conserves: conserves,
            alertesRea1: alertesRea1.filter(function (ds) { return resultat[ds] === 'TP' || resultat[ds] === 'TPA'; }),
            quota: { valides: nbTP, attente: nbAttente, total: quotaTotal } };
 }
@@ -732,7 +750,8 @@ function _vacRetirerDIndispos_(annee, marId, ds) {
   return false;
 }
 
-function _poserVac_(user, targetId, envoye, annee) {
+function _poserVac_(user, targetId, envoye, annee, connus) {
+  const inconnu = _poseInconnu_(connus), conserves = [];   // (07/12/2026) voir _poseInconnu_
   const estAdmin = user && user.role === 'admin';
   const M = _tpMondePresence_(annee);
   const jf = new Set(getJoursFeries(annee));
@@ -788,6 +807,7 @@ function _poserVac_(user, targetId, envoye, annee) {
       resultat[ds] = 'moins de ' + VAC_PREAVIS_JOURS + ' jours : demandez au comité';
       return;
     }
+    if (!v && inconnu(ds)) { ajoute(c, ds, 1); final[ds] = c; conserves.push(ds); return; }   // (07/12/2026) l'écran l'ignorait : pas un retrait
     if (!v) { ecritures.push({ ds: ds, avant: c, apres: '' }); resultat[ds] = 'retiré'; }
     // v différent de c : changement de type, jugé en passe 2.
   });
@@ -865,8 +885,9 @@ function _poserVac_(user, targetId, envoye, annee) {
 
   logAction('poserVac ' + targetId + ' (' + annee + ') — ' + faits.size + ' jour(s) écrit(s), '
             + String(surAnnee()).replace('.', ',') + '/' + quota + ' posés'
-            + (reliquat ? ' (+ ' + String(_vacSurReliquat_(janvier, reliquat)).replace('.', ',') + '/' + reliquat + ' sur ' + (annee - 1) + ')' : ''));
-  return { success: true, annee: annee, resultat: resultat, jours: final,
+            + (reliquat ? ' (+ ' + String(_vacSurReliquat_(janvier, reliquat)).replace('.', ',') + '/' + reliquat + ' sur ' + (annee - 1) + ')' : '')
+            + (conserves.length ? ' — ' + conserves.length + ' jour(s) inconnu(s) de l\'écran conservé(s) : ' + conserves.sort().join(' ') : ''));
+  return { success: true, annee: annee, resultat: resultat, jours: final, conserves: conserves,
            quota: { poses: surAnnee(), total: quota,
                     reliquat: { annee: annee - 1, droit: reliquat, pris: _vacSurReliquat_(janvier, reliquat), touteAnnee: touteAnnee } }, preavis: VAC_PREAVIS_JOURS };
 }

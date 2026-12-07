@@ -2287,6 +2287,16 @@ souhaitée » de la campagne, elles, ne ferment rien — elles n'avaient de sens
 génération. Le quota de jours découle de la quotité du MAR, et le plafond est <b>commun</b> :
 accordés + en attente ≤ quota. À l'enregistrement, un récapitulatif, puis une notification à
 chaque décision du comité (validé, refusé, remis en attente).</p>
+<p><b>Retrait involontaire — défaut corrigé le 7 décembre 2026.</b> Les écrans de pose (temps partiel
+et vacances) s'ouvrent sur la copie rapide et envoient la photo <em>complète</em> des jours voulus : un
+jour absent de la photo est un retrait. Or la copie suit une écriture avec quelques minutes de retard.
+Un écran rouvert juste après une pose (la sienne ou celle du comité) ignorait donc le jour posé, et
+l'enregistrement suivant le retirait sans que personne l'ait demandé — un jour de temps partiel qui
+n'était plus vert ne pouvait même plus être reposé. Désormais l'écran envoie aussi <code>connus</code> :
+les jours qu'il affichait. Le serveur (<code>_poseInconnu_</code>, <code>_poserTp_</code>,
+<code>_poserVac_</code>) ne retire qu'un jour présent dans cette liste ; un jour inconnu de l'écran
+reste, compte dans le quota, et revient à l'écran dans <code>conserves</code> (« déjà à votre
+planning »). Une page d'avant la mise à jour n'envoie pas la liste : l'ancien comportement s'applique.</p>
 
 <h3>Côté comité : des décisions en lot</h3>
 <p>Les demandes en attente s'affichent dans la tuile Temps partiel de l'onglet Contrôles (2e onglet ; bouton « Valider », qui ouvre la liste dans une fenêtre — depuis le 19/11/2026, avant : un encart dans l'onglet Équipe) de la page d'administration, avec le

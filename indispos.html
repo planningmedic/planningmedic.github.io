@@ -2616,7 +2616,11 @@ async function tpxEnregistrer() {
       if ((v === 'TP' || v === 'TPA') && !TPX.retire.has(ds)) map[ds] = v;
     });
     Object.keys(TPX.pend).forEach(function (ds) { map[ds] = 'TP'; });
-    const res = await apiCall('saveIndispos', { tp: true, year: TPX.annee, indispos: map });
+    /* (07/12/2026) Les jours que CET écran connaît : le serveur ne retire qu'eux. Un jour
+       posé il y a quelques minutes, que la copie rapide n'affiche pas encore, n'est pas
+       dans la photo — sans cette liste il était retiré sans que personne l'ait demandé. */
+    const connus = Object.keys(TPX.jours).filter(function (ds) { const v = String(TPX.jours[ds]).toUpperCase(); return v === 'TP' || v === 'TPA'; });
+    const res = await apiCall('saveIndispos', { tp: true, year: TPX.annee, indispos: map, connus: connus });
     /* Les verdicts sont appliqués localement plus bas : l'écran reste juste
        sans relire quoi que ce soit. C'est voulu — la copie rapide met ~1 min 45
        à se rafraîchir (trace du 23/08), la relire ici afficherait l'état
@@ -2681,6 +2685,13 @@ function tpxRecap(res, nvReserves, refus) {
       + '<div class="tpx-recap-txt">L\'équipe serait en dessous de 15 ces jours-là. Ils ne sont <b>pas</b> '
       + 'inscrits au planning et ne comptent pas encore dans vos ' + TPX.quota + ' jours — parlez-en au comité.</div>'
       + '<div class="tpx-recap-jours">' + tousReserves.map(nomJour).join('<br>') + '</div></div>';
+  }
+  const gardes = (Array.isArray(res.conserves) ? res.conserves : []).slice().sort();   // (07/12/2026)
+  if (gardes.length) {
+    h += '<div class="tpx-recap-bloc" style="background:#F8FAFC;border:1px solid var(--line)">'
+      + '<div class="tpx-recap-titre" style="color:var(--ink-2)">' + gardes.length + ' jour' + (gardes.length > 1 ? 's' : '') + ' déjà à votre planning</div>'
+      + '<div class="tpx-recap-txt">Posés récemment, l\'écran ne les affichait pas encore. Ils sont conservés.</div>'
+      + '<div class="tpx-recap-jours" style="color:var(--ink-3)">' + gardes.map(nomJour).join('<br>') + '</div></div>';
   }
   const retires = Object.keys(res.resultat || {}).filter(function (ds) { return (res.resultat || {})[ds] === 'retiré'; }).sort();
   if (retires.length) {
@@ -2984,7 +2995,10 @@ async function vcxEnregistrer() {
     /* La photo COMPLÈTE de mes vacances : une date absente = un retrait. */
     const map = {};
     new Set(Object.keys(VCX.jours).concat(Object.keys(VCX.pend))).forEach(function (ds) { const c = vcxCode(ds); if (c) map[ds] = c; });
-    const res = await apiCall('saveIndispos', { vac: true, year: VCX.annee, vacances: map });
+    /* (07/12/2026) Les jours de vacances que CET écran connaît : le serveur ne retire qu'eux
+       (copie rapide en retard après une pose : le jour posé juste avant n'est plus retiré). */
+    const connus = Object.keys(VCX.jours).filter(function (ds) { return vcxBase(ds); });
+    const res = await apiCall('saveIndispos', { vac: true, year: VCX.annee, vacances: map, connus: connus });
     if (!res || res.success === false) { showToast('❌ ' + ((res && res.error) || 'Erreur lors de l\'enregistrement')); return; }
     /* Les VERDICTS du serveur font foi : l'écran se recale dessus, l'effectif suit. */
     const fin = res.jours || {}, r = res.resultat || {};
@@ -3011,6 +3025,9 @@ async function vcxEnregistrer() {
     if (poses.length) h += '<div class="tpx-recap-bloc tpx-recap-ok"><div class="tpx-recap-titre">✓ ' + poses.length + ' jour(s) posé(s)</div><div class="tpx-recap-jours">' + poses.join('<br>') + '</div></div>';
     if (retires.length) h += '<div class="tpx-recap-bloc tpx-recap-ok"><div class="tpx-recap-titre">✓ ' + retires.length + ' jour(s) retiré(s)</div><div class="tpx-recap-jours">' + retires.join('<br>') + '</div></div>';
     if (refus.length) h += '<div class="tpx-recap-bloc tpx-recap-ko"><div class="tpx-recap-titre">✗ ' + refus.length + ' jour(s) non posé(s)</div><div class="tpx-recap-jours">' + refus.join('') + '</div></div>';
+    const gardes = (Array.isArray(res.conserves) ? res.conserves : []).slice().sort();   // (07/12/2026)
+    if (gardes.length) h += '<div class="tpx-recap-bloc" style="background:#F8FAFC;border:1px solid var(--line)"><div class="tpx-recap-titre" style="color:var(--ink-2)">' + gardes.length + ' jour(s) déjà à votre planning</div>'
+      + '<div class="tpx-recap-txt">Posés récemment, l\'écran ne les affichait pas encore. Ils sont conservés.</div><div class="tpx-recap-jours" style="color:var(--ink-3)">' + gardes.map(court).join('<br>') + '</div></div>';
     h += '<div class="tpx-recap-txt" style="margin-bottom:12px">Le planning se met à jour dans quelques minutes ; le secrétariat est prévenu automatiquement.</div>';
     document.getElementById('vcxRecap').innerHTML = h;
     document.getElementById('vcxSheetBg').classList.add('show');

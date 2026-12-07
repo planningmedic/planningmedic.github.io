@@ -172,7 +172,7 @@ function monde(opts) {
    '_tpFermesEntete_', '_tpFermesSheet_', '_tpFermes_', '_tpFermerJour_', '_tpRouvrirJour_', '_tpRouvrirSiLibere_', '_tpJourLisible_', '_tpNotifier_',
   '_tpGrilleEcrire_', '_tpGrilleLire_', '_tpRetirerDIndispos_', '_tpRepublier_', 'tpRepublicationDifferee',
    '_tpDemandesSheet_', '_tpDemandes_', '_tpDemandeAjouter_', '_tpDemandeRetirer_',
-   '_tpMondePresence_', '_poserTp_', '_error', '_vacJoursFixes_'].forEach(n =>
+   '_tpMondePresence_', '_poseInconnu_', '_poserTp_', '_error', '_vacJoursFixes_'].forEach(n =>
     vm.runInContext(extraireFonction('../gas/Indispos.gs', n), ctx));
   /* (10/11/2026) Onglet HISTORIQUE : la vraie fonction, extraite du fichier livré. */
   vm.runInContext(extraireConst('HISTORIQUE_ONGLET'), ctx);
@@ -715,7 +715,7 @@ console.log('\n═══ PT20 · l\'écran : mêmes seuils que le serveur, extra
     c.poses === 0 && c.reserves === 2 && c.attente === 2, c);
   const page = fs.readFileSync('../indispos.html', 'utf8');
   V('l\'enregistrement envoie bien le drapeau du circuit TP ({ tp: true, year })',
-    /saveIndispos', \{ tp: true, year: TPX\.annee, indispos: map \}/.test(page));
+    /saveIndispos', \{ tp: true, year: TPX\.annee, indispos: map[,} ]/.test(page));
   V('le bouton « Temps partiel » a quitté l\'écran campagne', !/btnCTP/.test(page.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')));
 }
 
@@ -957,7 +957,7 @@ console.log('\n═══ PT25 · lot 5 écran : le passé figé, le compteur, l\
     c.poses === 1 && c.reserves === 0, c);
   const page = fs.readFileSync('../indispos.html', 'utf8');
   V('l\'enregistrement porte l\'année affichée ({ tp, year })',
-    /saveIndispos', \{ tp: true, year: TPX\.annee, indispos: map \}/.test(page));
+    /saveIndispos', \{ tp: true, year: TPX\.annee, indispos: map[,} ]/.test(page));
   V('un jour passé ne réagit plus au toucher', /e\.passe[\s\S]{0,80}Ce jour est passé/.test(page));
   V('le sélecteur d\'années existe et reste caché à une seule année ouverte',
     /tpxAnnees/.test(page) && /tpxChangerAnnee/.test(page) && /ans\.length < 2/.test(page));
@@ -1551,6 +1551,38 @@ console.log('\n═══ PT42 · une demande en attente dont le jour est pris es
   V('une année sans demande : rien, sans erreur', vm.runInContext('tpDemandesCaduques_(2031).length', b.ctx) === 0);
   const E = fs.readFileSync('../gas/echanges.gs', 'utf8');
   V('branché après un don ou un échange accepté, et au passage horaire', (E.match(/tpDemandesCaduques_\(/g) || []).length >= 2 && /typeof tpDemandesCaduques_ === 'function'/.test(E));
+}
+
+console.log('\n═══ PT43 · copie rapide en retard : un TP inconnu de l\'écran n\'est jamais retiré (07/12/2026) ═══');
+{
+  /* DÉFAUT TROUVÉ AU DIAGNOSTIC DU 07/12/2026 — même mécanisme que les vacances (PV18) :
+     photo complète envoyée par un écran ouvert sur une copie en retard. Pour un TP c'est
+     pire : le jour retiré peut ne plus être vert, donc impossible à reposer. */
+  // POSEUR est à 80 % : 3 jours de TP dans l'année.
+  const decor = () => monde({ indispos: [['POSEUR', '2027-03-01', 'TP'], ['POSEUR', '2027-03-08', 'TP'], ['POSEUR', '2027-03-15', 'TPA']] });
+  const b = decor();
+  // L'écran en retard ne connaît que le 01/03 ; le MAR ajoute le 22/03.
+  const r = b.appel({ tp: true, year: 2027, indispos: { '2027-03-01': 'TP', '2027-03-22': 'TP' }, connus: ['2027-03-01'] }, MAR);
+  V('le TP inconnu de l\'écran (08/03) reste au planning', b.lireGarde('POSEUR', '2027-03-08') === 'TP' && r.resultat['2027-03-08'] === 'TP', r.resultat);
+  V('la demande en attente inconnue (15/03) reste dans le registre', r.resultat['2027-03-15'] === 'TPA' && b.demandes().some(x => x.mar === 'POSEUR' && x.date === '2027-03-15'), [r.resultat, b.demandes()]);
+  V('…les deux sont rendus dans `conserves`', r.conserves.slice().sort().join() === '2027-03-08,2027-03-15', r.conserves);
+  V('…et comptent dans le quota : 2 accordés + 1 en attente = 3 sur 3, le jour de plus est refusé « quota atteint »',
+    r.quota.valides === 2 && r.quota.attente === 1 && /quota atteint/.test(r.resultat['2027-03-22'] || '') && b.lireGarde('POSEUR', '2027-03-22') === '', [r.quota, r.resultat['2027-03-22']]);
+  const bN = monde({ indispos: [['POSEUR', '2027-03-01', 'TP'], ['POSEUR', '2027-03-08', 'TP']] });
+  const rN = bN.appel({ tp: true, year: 2027, indispos: { '2027-03-01': 'TP', '2027-03-22': 'TP' }, connus: ['2027-03-01'] }, MAR);
+  V('avec de la place au quota : le nouveau jour est posé, le jour inconnu conservé (3 sur 3)',
+    rN.resultat['2027-03-22'] === 'TP' && bN.lireGarde('POSEUR', '2027-03-22') === 'TP' && bN.lireGarde('POSEUR', '2027-03-08') === 'TP' && rN.quota.valides === 3, [rN.resultat, rN.quota]);
+  const b2 = decor();
+  const r2 = b2.appel({ tp: true, year: 2027, indispos: { '2027-03-01': 'TP' }, connus: ['2027-03-01', '2027-03-08', '2027-03-15'] }, MAR);
+  V('un TP et une demande CONNUS de l\'écran, absents de l\'envoi : retraits voulus',
+    r2.resultat['2027-03-08'] === 'retiré' && r2.resultat['2027-03-15'] === 'retiré' && b2.lireGarde('POSEUR', '2027-03-08') === '' && r2.conserves.length === 0, r2);
+  const b3 = decor();
+  const r3 = b3.appel({ tp: true, year: 2027, indispos: { '2027-03-01': 'TP', '2027-03-22': 'TP' } }, MAR);
+  V('contre-épreuve — sans `connus` (page d\'avant) : le 08/03 et la demande du 15/03 sont retirés, comme avant',
+    r3.resultat['2027-03-08'] === 'retiré' && r3.resultat['2027-03-15'] === 'retiré' && b3.lireGarde('POSEUR', '2027-03-08') === '', r3.resultat);
+  const pg = fs.readFileSync('../indispos.html', 'utf8');
+  V('l\'écran des TP envoie `connus` avec sa photo', /apiCall\('saveIndispos', \{ tp: true, year: TPX\.annee, indispos: map, connus: connus \}\)/.test(pg));
+  V('…et le routeur le passe aux deux poses', /_poserTp_\(user, targetId, payload\.indispos, anneeTp, payload\.connus\)/.test(SRC_IND) && /_poserVac_\(user, targetId, payload\.vacances, anneeV, payload\.connus\)/.test(SRC_IND));
 }
 
 Promise.all(__attentes).then(() => {
