@@ -168,5 +168,64 @@ console.log('\n═══ C5. Le dashboard : zéro requête ajoutée, cloche pré
   }
 }
 
+console.log('\n═══ C6. Le point « non lu » (07/12/2026) : allumé tant que la cloche n\'a pas été ouverte ═══');
+{
+  /* Les VRAIES fonctions de index.html, sur un DOM et un localStorage simulés. */
+  const html = fs.readFileSync('../index.html', 'utf8');
+  const blocs = ['_notifsMiennes', '_clocheDerniere', '_clocheMajPoint', '_clocheMarquerVu'].map(n => {
+    const m = html.match(new RegExp('function ' + n + '\\(\\)\\{[\\s\\S]*?\\n\\}'));
+    return m ? m[0] : '';
+  });
+  V('les fonctions du point existent dans index.html', blocs.every(Boolean), blocs.map(b => !!b));
+  const point = { style: { display: 'none' } };
+  const store = {};
+  const ctx = vm.createContext({
+    String, JSON,
+    document: { getElementById: id => id === 'bellPoint' ? point : null },
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+  });
+  vm.runInContext("var NOTIFS_REGISTRE = null; var MY_ID = 'ALPHA'; const CLOCHE_VU_CLE = 'pmClocheVu_'; " + (html.match(/const CLOCHE_VU_DEPART = '[^']+';/) || [''])[0] + "\n" + blocs.join('\n'), ctx);
+  const allume = () => point.style.display !== 'none';
+  const registre = r => vm.runInContext('NOTIFS_REGISTRE = ' + JSON.stringify(r), ctx);
+
+  registre({});
+  vm.runInContext('_clocheMajPoint()', ctx);
+  V('aucune notification → point éteint', !allume());
+
+  V('le départ du point est fixé au 07/12/2026 16 h (heure de Monaco)', /const CLOCHE_VU_DEPART = '2026-12-07T15:00:00\.000Z';/.test(html));
+  registre({ ALPHA: [{ q: '2026-12-01T10:00:00.000Z', t: 'Ancien' }], '*': [{ q: '2026-11-27T12:00:00.000Z', t: 'Bourse' }] });
+  vm.runInContext('_clocheMajPoint()', ctx);
+  V('jamais ouverte, messages ANTÉRIEURS à la mise en ligne → point éteint (pas allumé chez tous)', !allume());
+
+  registre({ ALPHA: [{ q: '2026-12-07T15:40:00.000Z', t: 'Échange confirmé' }] });
+  vm.runInContext('_clocheMajPoint()', ctx);
+  V('jamais ouverte, message POSTÉRIEUR à la mise en ligne → point allumé', allume());
+
+  vm.runInContext('_clocheMarquerVu()', ctx);
+  V('ouvrir la cloche éteint le point', !allume());
+  V('la dernière vue est notée par MAR', store.pmClocheVu_ALPHA === '2026-12-07T15:40:00.000Z', store);
+
+  vm.runInContext('_clocheMajPoint()', ctx);
+  V('rechargement sans nouveauté → point toujours éteint', !allume());
+
+  registre({ ALPHA: [{ q: '2026-12-07T15:40:00.000Z' }], '*': [{ q: '2026-12-08T09:00:00.000Z', t: 'Pour tous' }] });
+  vm.runInContext('_clocheMajPoint()', ctx);
+  V('une notification « à tous » plus récente → point rallumé', allume());
+  vm.runInContext('_clocheMarquerVu()', ctx);
+
+  registre({ ALPHA: [{ q: '2026-12-08T09:00:00.000Z' }], BRAVO: [{ q: '2026-12-09T09:00:00.000Z' }] });
+  vm.runInContext('_clocheMajPoint()', ctx);
+  V("la notification d'un AUTRE MAR n'allume pas mon point", !allume());
+
+  vm.runInContext("MY_ID = 'BRAVO'", ctx);
+  vm.runInContext('_clocheMajPoint()', ctx);
+  V('autre MAR sur le même appareil : son propre « vu » (point allumé pour lui)', allume());
+
+  /* Contre-preuve : sans l'appel à l'ouverture, le point ne s'éteindrait jamais. */
+  V("notifsOuvrir() appelle _clocheMarquerVu()", /function notifsOuvrir\(\)\{[\s\S]*?_clocheMarquerVu\(\);\s*\n\}/.test(html));
+  V("l'arrivée du registre met le point à jour", /function _notifsDepuisMiroir\(env\)\{[\s\S]*?_clocheMajPoint\(\);/.test(html));
+  V('le point est dans le bouton de la cloche', /id="notifBell"[^>]*>[^<]*<i data-lucide="bell"><\/i><span id="bellPoint"/.test(html));
+}
+
 console.log(`\nbanc_cloche : ${ok} ✓ / ${ko} ✗`);
 if (ko) process.exit(1);

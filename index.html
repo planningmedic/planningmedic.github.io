@@ -875,6 +875,8 @@ html[data-theme="dark"] .ech-tuile.ouverture .ech-reflet { background:linear-gra
 /* ── LA CLOCHE (v1.77) — journal des notifications ── */
 .bell-btn{position:relative;display:inline-flex;align-items:center;justify-content:center}
 .bell-btn svg{width:17px;height:17px}
+/* (07/12/2026) Point « non lu » : une notification pas encore vue sur cet appareil. */
+.bell-point{position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid var(--bg);box-sizing:border-box;pointer-events:none}
 .notif-panel{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:220;display:flex;align-items:flex-start;justify-content:center;padding:56px 12px 12px}
 .notif-card{background:var(--white);border:1px solid var(--line);border-radius:16px;width:100%;max-width:430px;max-height:78vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(15,23,42,.25)}
 .notif-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -1017,7 +1019,7 @@ html[data-theme="dark"] #tilesView .racc.rouge { background:#CE1126; border-colo
   </div>
   <div class="header-right">
     <a href="./docs/guide-mar.html" class="header-btn pm-b pm-aide" title="Guide du MAR — mode d'emploi du portail et du planning" aria-label="Aide"><span class="hb-ico">?</span><span class="hb-txt">Aide</span></a>
-    <button id="notifBell" class="theme-btn bell-btn pm-b pm-cloche" onclick="notifsOuvrir()" title="Notifications" aria-label="Notifications" style="display:none"><i data-lucide="bell"></i></button>
+    <button id="notifBell" class="theme-btn bell-btn pm-b pm-cloche" onclick="notifsOuvrir()" title="Notifications" aria-label="Notifications" style="display:none"><i data-lucide="bell"></i><span id="bellPoint" class="bell-point" style="display:none"></span></button>
     <button id="themeBtn" class="theme-btn pm-b pm-theme" onclick="cycleTheme()" title="Thème">🌗</button>
     <span id="mePill" class="me-pill pm-compte" style="display:none"></span>
   </div>
@@ -3073,13 +3075,19 @@ document.addEventListener('visibilitychange', function(){
    Servi par la copie rapide DANS l'appel d'ouverture : zéro requête
    ajoutée, zéro milliseconde. Le registre est tenu côté serveur au moment
    de chaque envoi — même liste sur tous les appareils, complète même si la
-   notification n'est pas arrivée. Simple liste, 30 jours, sans lu/non-lu. */
+   notification n'est pas arrivée. Simple liste, 30 jours.
+   (07/12/2026) POINT « NON LU » — demande du responsable : sans repère, personne
+   n'ouvre la cloche. Un point rouge s'allume quand la notification la plus
+   récente du MAR est plus récente que la dernière ouverture de la cloche SUR CET
+   APPAREIL (localStorage, clé par MAR) ; ouvrir la cloche l'éteint. Jamais
+   ouverte sur cet appareil = non lu tout ce qui suit la mise en ligne (CLOCHE_VU_DEPART). */
 let NOTIFS_REGISTRE = null;
 function _notifsDepuisMiroir(env){
   if (!env || !env.success || !env.notifs) return;
   NOTIFS_REGISTRE = env.notifs;
   const b = document.getElementById('notifBell');
   if (b) b.style.display = '';
+  _clocheMajPoint();
   /* L'ouverture du dashboard remet la pastille d'icône à zéro : localement
      tout de suite, côté serveur à fond perdu — aucune attente, aucun impact
      sur le chargement. */
@@ -3089,6 +3097,24 @@ function _notifsDepuisMiroir(env){
       headers:{'Content-Type':'text/plain;charset=utf-8'},
       body: JSON.stringify({ code: VIEW_CODE }), keepalive:true }).catch(function(){});
   } catch(e){}
+}
+const CLOCHE_VU_CLE = 'pmClocheVu_';
+/* (07/12/2026) Départ du point : un appareil qui n'a jamais ouvert la cloche tient pour
+   déjà vu tout ce qui précède la mise en ligne — le point ne s'allume pas chez tous les MAR
+   pour des messages anciens. */
+const CLOCHE_VU_DEPART = '2026-12-07T15:00:00.000Z';
+function _clocheDerniere(){ const l = _notifsMiennes(); return l.length ? String(l[0].q || '') : ''; }
+function _clocheMajPoint(){
+  const p = document.getElementById('bellPoint'); if (!p) return;
+  const der = _clocheDerniere(); let vu = '';
+  try { vu = localStorage.getItem(CLOCHE_VU_CLE + (MY_ID || '')) || ''; } catch(e){}
+  if (!vu) vu = CLOCHE_VU_DEPART;
+  p.style.display = (der && der > vu) ? '' : 'none';
+}
+function _clocheMarquerVu(){
+  const der = _clocheDerniere();
+  if (der) { try { localStorage.setItem(CLOCHE_VU_CLE + (MY_ID || ''), der); } catch(e){} }
+  _clocheMajPoint();
 }
 function _notifsMiennes(){
   if (!NOTIFS_REGISTRE) return [];
@@ -3129,6 +3155,7 @@ function notifsOuvrir(){
     liste.innerHTML = html;
   }
   document.getElementById('notifPanel').style.display = 'flex';
+  _clocheMarquerVu();
 }
 function notifsFermer(){ document.getElementById('notifPanel').style.display = 'none'; }
 
