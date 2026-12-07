@@ -2217,6 +2217,20 @@ compteurs <code>notif_cpt_*</code>, eux, sont scellés : ni lisibles par <code>/
 poussables par <code>/push</code>. Un futur motif de notification — les changements de planning,
 aujourd'hui par mail — rejoindra la cloche par un appel de plus à
 <code>_notifJournalNoter_</code>, sans refonte.</p>
+<p><b>Point « non lu » (07/12/2026, v2.25.0).</b> Un point rouge s'allume sur la cloche quand la
+notification la plus récente du MAR (ou adressée à tous) est plus récente que la dernière ouverture
+de la cloche <b>sur cet appareil</b> (localStorage <code>pmClocheVu_&lt;id&gt;</code>) ; ouvrir la cloche
+l'éteint. Un appareil qui ne l'a jamais ouverte tient pour vu tout ce qui précède
+<code>CLOCHE_VU_DEPART</code> (07/12/2026 16 h), pour ne pas allumer le point chez tous à la mise en
+ligne. Le chiffre sur l'icône de l'appli reste celui des notifications réellement envoyées.</p>
+<p><b>Notification libre (07/12/2026).</b> Carte « Envoyer une notification » de la page Maintenance
+(action <code>envoyerNotif</code>, rôle maintenance, equipe.gs) : titre (40 caractères), message (300),
+destinataires (MAR actifs cochés, ou tout le service : cible <code>mar</code>, une ligne <code>*</code>
+dans la cloche) et page ouverte au toucher, choisie dans une liste fermée
+(<code>NOTIF_LIBRE_PAGES</code>). Chaque envoi passe par <code>notifierPush_</code> : cloche notée
+d'abord, puis bannière chez les abonnés. Le résultat dit, par MAR, si la bannière est partie ou s'il
+n'a que la cloche (pas abonné). La trace centrale note les destinataires et le titre, jamais le
+message.</p>
 
 <div class="attention"><div class="titre">Quatre pièges connus</div>
 <p>1) Une icône demandée par une page mais absente du petit fichier d'icônes local s'affiche en

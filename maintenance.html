@@ -96,6 +96,23 @@ details.grp .card{border:none;border-top:1px solid var(--line-light);border-radi
 #authInput{width:100%;padding:12px 14px;font-size:16px;border:1px solid var(--line);border-radius:10px;text-align:center;letter-spacing:2px;font-family:monospace}
 #authErr{margin-top:12px;font-size:13px;color:var(--red);font-weight:600}
 
+/* (07/12/2026) Carte « Envoyer une notification » */
+.nt-choix{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.nt-choix button{font:inherit;font-size:13px;font-weight:600;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--white);color:var(--ink-2);cursor:pointer}
+.nt-choix button.on{border-color:var(--red);background:#FDECEE;color:var(--red)}
+.nt-lab{font-size:12px;font-weight:700;color:var(--ink-2);margin:12px 0 5px;display:flex;justify-content:space-between}
+.nt-lab span{font-weight:500;color:var(--ink-4)}
+#cNotif input[type=text],#cNotif textarea,#cNotif select{width:100%;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--white);color:var(--ink)}
+#cNotif textarea{min-height:96px;resize:vertical;line-height:1.45}
+.nt-apercu{margin-top:14px;background:var(--line-light);border-radius:16px;padding:12px 10px}
+.nt-apercu .t0{font-size:11px;color:var(--ink-4);text-align:center;margin-bottom:8px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.nt-ban{background:var(--white);border-radius:14px;padding:10px 12px;display:flex;gap:10px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.nt-ban img{width:34px;height:34px;border-radius:8px;flex-shrink:0}
+.nt-ban .a{font-size:11px;color:var(--ink-4);display:flex;justify-content:space-between}
+.nt-ban .t{font-size:13.5px;font-weight:700;margin-top:1px;word-break:break-word}
+.nt-ban .c{font-size:13px;color:var(--ink-2);line-height:1.35;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nt-resume{font-size:12.5px;color:var(--ink-2);background:var(--bg);border-radius:10px;padding:9px 11px;margin:12px 0 10px;line-height:1.5}
+
 /* (26/11/2026) export CPA */
 .cpa-ok{background:#F0FDF4;border:1px solid #BBF7D0;border-radius:12px;padding:10px 12px;margin-top:8px}
 .cpa-warn{background:#FEF3C7;border:1.5px solid #FDE68A;border-radius:12px;padding:10px 12px;margin-top:8px}
@@ -177,6 +194,42 @@ window.SessionPortail = window.SessionPortail || { lire:function(){try{return se
     <div class="barre"><span class="n">Année</span><select id="repubAn"></select></div>
     <button class="btn p" id="btnRepub" type="button">Republier</button>
     <div class="res" id="repubRes"></div>
+  </section>
+
+  <!-- 2 quater. Notification libre (07/12/2026) -->
+  <section class="card" id="cNotif">
+    <h2>🔔 Envoyer une notification</h2>
+    <p class="d">Après une retouche faite à la main, prévenez les MAR concernés : bannière sur le téléphone, chiffre sur l'icône de l'appli, et message dans la cloche.</p>
+    <div class="nt-lab">Destinataires <span id="ntNb">—</span></div>
+    <div class="nt-choix">
+      <button type="button" id="ntCertains" class="on">Certains MAR</button>
+      <button type="button" id="ntTous">Tout le service</button>
+    </div>
+    <div class="liste" id="ntListe"><div class="vide">Chargement de l'équipe…</div></div>
+    <div class="nt-lab">Titre <span id="ntNbT">0/40</span></div>
+    <input type="text" id="ntTitre" maxlength="40" placeholder="Ex. : Échange de gardes">
+    <div class="nt-lab">Message <span id="ntNbM">0/300</span></div>
+    <textarea id="ntMsg" maxlength="300" placeholder="Ce que le MAR doit savoir, en quelques phrases."></textarea>
+    <div class="nt-lab">Toucher la notification ouvre</div>
+    <select id="ntPage">
+      <option value="accueil">L'accueil</option>
+      <option value="gardes">Mes gardes</option>
+      <option value="vacances">Mes vacances</option>
+      <option value="planning">Le planning du jour</option>
+    </select>
+    <div class="nt-apercu">
+      <div class="t0">Aperçu sur le téléphone</div>
+      <div class="nt-ban"><img src="assets/logo.png" alt="">
+        <div style="flex:1;min-width:0">
+          <div class="a"><span>PLANNING-MED</span><span>maintenant</span></div>
+          <div class="t" id="ntApT">Titre</div>
+          <div class="c" id="ntApM">Message</div>
+        </div>
+      </div>
+    </div>
+    <div class="nt-resume" id="ntResume">Cochez au moins un MAR.</div>
+    <button class="btn p" id="btnNotif" type="button" disabled>Envoyer</button>
+    <div class="res" id="ntRes"></div>
   </section>
 
   <!-- 0 bis. Export CPA de la semaine (26/11/2026) -->
@@ -339,6 +392,7 @@ async function doLogin(code){
   MEDECINS = r.medecins || [];
   montrer(true);
   rendreCodes();
+  rendreNotif();
   majCharger();
   clotEtat();
   return r;
@@ -914,6 +968,63 @@ function solvCompteRendu(r, an){
     + '</table></div><div class="d" style="margin:2px 0 0">Entre parenthèses : la cible de chacun. Souhaits : honorés / posés.</div>';
   return h;
 }
+
+/* ── (07/12/2026) Notification libre ──
+   Bannière + chiffre sur l'icône chez ceux qui ont activé les notifications de
+   l'appli, message dans la cloche pour tous. Envoi en deux appuis, comme les
+   autres gestes de la page. */
+let NT_TOUS = false;
+function ntCases(){ return [...document.querySelectorAll('#ntListe input[type=checkbox]')]; }
+function ntDest(){ return NT_TOUS ? MEDECINS.filter(m => m.actif).map(m => m.id) : ntCases().filter(c => c.checked).map(c => c.value); }
+function rendreNotif(){
+  const actifs = MEDECINS.filter(m => m.actif);
+  const zone = $('ntListe');
+  zone.innerHTML = actifs.length ? actifs.map(m => `<label><input type="checkbox" value="${esc(m.id)}"${NT_TOUS ? ' checked disabled' : ''}>`
+      + `<b>${esc(m.initiales || m.id)}</b><span class="nm">${esc(m.nom || '')}</span></label>`).join('')
+    : '<div class="vide">Aucun MAR actif.</div>';
+  zone.querySelectorAll('input').forEach(c => c.addEventListener('change', majNotif));
+  majNotif();
+}
+function majNotif(){
+  const t = $('ntTitre').value.trim(), m = $('ntMsg').value.trim(), d = ntDest();
+  $('ntNbT').textContent = t.length + '/40';
+  $('ntNbM').textContent = m.length + '/300';
+  $('ntApT').textContent = t || 'Titre';
+  $('ntApM').textContent = m || 'Message';
+  $('ntNb').textContent = NT_TOUS ? 'tout le service' : d.length + ' MAR';
+  $('ntResume').textContent = !d.length ? 'Cochez au moins un MAR.'
+    : (NT_TOUS ? 'Tout le service (' + d.length + ' MAR)' : d.length + ' destinataire' + (d.length > 1 ? 's' : ''))
+      + ' : bannière et chiffre sur l\'icône chez ceux qui ont activé les notifications de l\'appli, message dans la cloche pour tous.';
+  $('btnNotif').disabled = !d.length || !t || !m;
+}
+function ntMode(tous){ NT_TOUS = tous; $('ntTous').classList.toggle('on', tous); $('ntCertains').classList.toggle('on', !tous); rendreNotif(); }
+$('ntCertains').addEventListener('click', () => ntMode(false));
+$('ntTous').addEventListener('click', () => ntMode(true));
+$('ntTitre').addEventListener('input', majNotif);
+$('ntMsg').addEventListener('input', majNotif);
+const _ini = id => { const m = MEDECINS.find(x => x.id === id); return (m && (m.initiales || m.id)) || id; };
+deuxAppuis($('btnNotif'), () => NT_TOUS ? 'Confirmer : envoyer à tout le service' : 'Confirmer : envoyer à ' + ntDest().map(_ini).join(', '), async () => {
+  const out = $('ntRes'), btn = $('btnNotif'), ids = ntDest();
+  const titre = $('ntTitre').value.trim(), corps = $('ntMsg').value.trim();
+  if (!ids.length || !titre || !corps) { out.innerHTML = '<span class="err">Destinataires, titre et message sont obligatoires.</span>'; return; }
+  btn.disabled = true; const lib = btn.textContent; btn.textContent = 'Envoi…';
+  try {
+    const p = { action:'envoyerNotif', titre, corps, page: $('ntPage').value };
+    if (NT_TOUS) p.tous = true; else p.ids = ids;
+    const r = await api(p);
+    if (!r || !r.success) out.innerHTML = '<span class="err">' + esc((r && r.error) || 'Échec de l\'envoi') + '</span>';
+    else if (r.tous) out.innerHTML = '<b class="ok">✓ Envoyé à tout le service.</b> Message dans la cloche de chacun'
+      + (r.relais ? ' ; ' + esc(r.envoyees) + ' bannière' + (r.envoyees > 1 ? 's' : '') + ' partie' + (r.envoyees > 1 ? 's' : '') + '.' : '. <span class="warn">Bannières non parties (relais injoignable).</span>');
+    else {
+      const l = a => (a || []).map(_ini).map(esc).join(', ');
+      out.innerHTML = '<b class="ok">✓ Envoyé à ' + esc(r.ids.length) + ' MAR, message dans leur cloche.</b>'
+        + (r.banniere.length ? '<div>Bannière partie : ' + l(r.banniere) + '</div>' : '')
+        + (r.cloche.length ? '<div class="info">Cloche seule (notifications non activées) : ' + l(r.cloche) + '</div>' : '')
+        + (r.relaisKo.length ? '<div class="warn">Bannière non partie, relais injoignable : ' + l(r.relaisKo) + '</div>' : '');
+    }
+  } catch (e) { out.innerHTML = '<span class="err">Serveur injoignable — réessayez.</span>'; }
+  btn.textContent = lib; majNotif();
+});
 
 /* ── 3. Codes ── */
 function cases(){ return [...document.querySelectorAll('#codesListe input[type=checkbox]:not(:disabled)')]; }

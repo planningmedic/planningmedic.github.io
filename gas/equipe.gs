@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_EQUIPE = '2026-11-29.1';   // (29/11/2026) .1 : mail du code d'accès pendant la campagne — indisponibilités et souhaits, plus « congés » (les vacances ne se déclarent pas là) · (27/11/2026) .1 : action declinerBourse (bourse, offre réservée) · (26/11/2026) .1 : action paieModeEmploi (page Maintenance) · (25/11/2026) .3 : action republierPlanning (page Maintenance) · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse) · (25/11/2026) .1 : le bootstrap du comité porte la semaine type des salles (sallesType) · (20/11/2026) _droitResponsable_ : opérations annuelles réservées au responsable · (18/11/2026) action miroirSyncMaintenant (page Maintenance) · (17/11/2026) getMedecins : champ horsEffectif (colonne HORS_EFFECTIF) pour la bande de présence · (11/11/2026) action annulerEchange · (02/11/2026) commentaire : identifiants d'exemple fictifs · (01/11/2026) outils de maintenance réservés à la tuile `maintenance` · (27/10/2026) ordreMc renvoyé au login et au bootstrap
+const GAS_VERSION_EQUIPE = '2026-12-07.1';   // (07/12/2026) .1 : action envoyerNotif — notification libre depuis la page Maintenance (titre, message, destinataires, page ouverte), bannière + cloche · (29/11/2026) .1 : mail du code d'accès pendant la campagne — indisponibilités et souhaits, plus « congés » (les vacances ne se déclarent pas là) · (27/11/2026) .1 : action declinerBourse (bourse, offre réservée) · (26/11/2026) .1 : action paieModeEmploi (page Maintenance) · (25/11/2026) .3 : action republierPlanning (page Maintenance) · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse) · (25/11/2026) .1 : le bootstrap du comité porte la semaine type des salles (sallesType) · (20/11/2026) _droitResponsable_ : opérations annuelles réservées au responsable · (18/11/2026) action miroirSyncMaintenant (page Maintenance) · (17/11/2026) getMedecins : champ horsEffectif (colonne HORS_EFFECTIF) pour la bande de présence · (11/11/2026) action annulerEchange · (02/11/2026) commentaire : identifiants d'exemple fictifs · (01/11/2026) outils de maintenance réservés à la tuile `maintenance` · (27/10/2026) ordreMc renvoyé au login et au bootstrap
 
 // ── Sonde : les interrupteurs des mails sont-ils cohérents ? ──
 function _sondeInterrupteursMails_(check, R, info) {
@@ -324,6 +324,53 @@ function _act_paieModeEmploi(R) {
   let r;
   try { r = paieEnvoyerModeEmploi_(); } catch (err) { r = { success: false, error: String(err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ── (07/12/2026) action "envoyerNotif" — NOTIFICATION LIBRE (page Maintenance) ──
+   Demande du responsable : après une retouche faite à la main dans le classeur,
+   prévenir les MAR concernés comme le ferait l'appli (bannière, chiffre sur
+   l'icône, message dans la cloche). Passe par notifierPush_ : la cloche est notée
+   AVANT l'envoi, donc même si le relais est injoignable le message est dans la
+   cloche. Destinataires : des MAR actifs nommés, ou tout le service (cible `mar`,
+   une seule ligne « à tous » dans la cloche). La page ouverte au toucher est
+   choisie dans une liste fermée : aucune adresse libre ne part vers les téléphones.
+   Tracé par la trace centrale (titre et destinataires, jamais le message). */
+const NOTIF_LIBRE_PAGES = { accueil: './index.html', gardes: './index.html#mes-gardes',
+                            vacances: './indispos.html?vac=1', planning: './planning.html' };
+const NOTIF_LIBRE_TITRE_MAX = 40, NOTIF_LIBRE_CORPS_MAX = 300;
+function _act_envoyerNotif(R) {
+  const { payload, user } = R;
+  if (!_droitMaintenance_(user)) return _deny();
+  const p = payload || {};
+  const sortie = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  const titre = String(p.titre == null ? '' : p.titre).trim(), corps = String(p.corps == null ? '' : p.corps).trim();
+  if (!titre || titre.length > NOTIF_LIBRE_TITRE_MAX) return _error('Titre obligatoire, ' + NOTIF_LIBRE_TITRE_MAX + ' caractères au plus');
+  if (!corps || corps.length > NOTIF_LIBRE_CORPS_MAX) return _error('Message obligatoire, ' + NOTIF_LIBRE_CORPS_MAX + ' caractères au plus');
+  const url = NOTIF_LIBRE_PAGES[String(p.page || 'accueil')];
+  if (!url) return _error('Page inconnue');
+  if (p.tous === true) {
+    const r = notifierPush_(titre, corps, url, { role: 'mar' }) || {};
+    return sortie({ success: true, tous: true, relais: r.success !== false,
+                    envoyees: Number(r.envoyees || 0), abonnes: Number(r.abonnes || 0) });
+  }
+  const actifs = {};
+  _medecinsRows_().slice(1).forEach(function (m) {
+    const id = String(m[COL_MED.ID] == null ? '' : m[COL_MED.ID]).trim();
+    if (id && String(m[COL_MED.ACTIF]).trim().toUpperCase() === 'O') actifs[id] = true;
+  });
+  const demandes = Array.isArray(p.ids) ? p.ids.map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean) : [];
+  const ids = demandes.filter(function (x, i) { return demandes.indexOf(x) === i; });
+  if (!ids.length) return _error('Aucun destinataire');
+  const inconnus = ids.filter(function (x) { return !actifs[x]; });
+  if (inconnus.length) return _error('Destinataire inconnu ou inactif : ' + inconnus.join(', '));
+  const banniere = [], cloche = [], relaisKo = [];
+  ids.forEach(function (id) {
+    const r = notifierPush_(titre, corps, url, { id: id }) || {};
+    if (r.success === false) relaisKo.push(id);
+    else if (Number(r.envoyees || 0) > 0) banniere.push(id);
+    else cloche.push(id);
+  });
+  return sortie({ success: true, tous: false, ids: ids, banniere: banniere, cloche: cloche, relaisKo: relaisKo });
 }
 
 /* ── action "viderCacheConfig" ── */
