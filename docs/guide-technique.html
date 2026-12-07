@@ -628,10 +628,19 @@ de planning qu'un planning à moitié publié. Le modèle de sécurité complet 
 <div class="r2"><div class="titre">En 2 minutes</div>
 <p>Le serveur Google reste le seul à écrire. Mais après chaque écriture réussie, il dépose une copie
 fraîche des données concernées chez Cloudflare, qui les sert aux pages en une fraction de seconde.
-Deux filets garantissent la fraîcheur : un dépôt de copies dans la minute qui suit chaque écriture,
+Deux filets garantissent la fraîcheur : un dépôt de copies dans les 5 minutes qui suivent une écriture (regroupé),
 et un grand rangement complet toutes les heures. Et une trouvaille de plus : le panneau qui liste
 les MARs disponibles pour une case s'affiche <b>sans aucun appel</b> — il est calculé sur place,
-dans le navigateur, par le module partagé ; le serveur vérifie derrière, en silence.</p></div>
+dans le navigateur, par le module partagé ; le serveur vérifie derrière, en silence.</p>
+<p><b>Défaut corrigé le 7 décembre 2026 :</b> du 24/11 au 07/12, le dépôt « dans la minute » ne
+partait plus — seul le rangement horaire rafraîchissait les copies (cloche, échanges acceptés : jusqu'à
+une heure de retard). Un déclencheur <code>miroirRattrapage</code> resté dans la liste sans jamais
+partir empêchait d'en armer un neuf. Désormais son heure d'armement est notée
+(<code>MIROIR_RATTRAPAGE_ARME_LE</code>) : au-delà de 5 minutes, ou d'heure inconnue, il est supprimé et
+remplacé à l'écriture suivante, avec une ligne dans LOGS. <b>Regroupement :</b> la poussée part 5 minutes
+après la première écriture et emporte tout ce qui a été noté entre-temps — au plus une poussée toutes les
+5 minutes, pour tenir le quota gratuit de 1 000 écritures Cloudflare par jour (au-delà de 10 minutes, un
+déclencheur encore présent est tenu pour coincé).</p></div>
 
 <div class="schema">
   <div class="flux">

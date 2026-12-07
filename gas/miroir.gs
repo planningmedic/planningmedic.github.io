@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_MIROIR = '2026-12-07.1';   // (07/12/2026) .1 : deplacerRecup fait suivre la copie rapide (indispos, gardes, planning) · (29/11/2026) .2 : une modification faite depuis la page admin rafraîchit l'année de la garde (lue dans la modification), plus l'année active ; « Vérifier » les récupérations n'écrit rien et ne repousse plus rien ; l'alerte « année absente » ne vise plus que les familles rangées par année · (29/11/2026) .1 : une saisie à la main dans GARDES_{Y} republie le planning de l'année (déjà publiée) et arme les mails de changement · (27/11/2026) .4 : vacances_admin porte janvierSuivant · .3 : declinerBourse repousse les échanges (offre réservée déclinée), année lue dans l'offre · (27/11/2026) .2 : une saisie dans JANVIER_SUIVANT rafraîchit l'écran de pose et les compteurs · .1 : vacances_admin porte les reliquats (onglet Récap du comité) · (26/11/2026) .1 : une saisie dans RELIQUATS rafraîchit les compteurs et l'écran de pose · (25/11/2026) .3 : bourse aux gardes — déposer et retirer repoussent les échanges, prendre comme une acceptation ; année lue dans l'offre · (25/11/2026) .2 : la clé ordre_vac porte trois années (y, y+1, y+2) — rang au prochain staff vacances dans le récapitulatif · (25/11/2026) .1 : semaine type des salles (onglet SALLES_TYPE) dans config_admin, repoussée sur édition manuelle · (20/11/2026) .1 : poussée différée par année — chaque famille n'est repoussée que pour ses années, les familles sans année une seule fois avec l'année active (≈ 3 écritures Cloudflare de moins par échange accepté, config_admin ne bascule plus sur 2027) · (19/11/2026) .1 : notes du planning (PLANNING_NOTES) dans config_admin, poussées après savePlanningNotes et sur édition manuelle · (12/11/2026) copie des statistiques : V, WE = samedis + dimanches et sa part (champsWeStats_) · (11/11/2026) accepter ou annuler un échange repousse le planning de l'année DE LA DEMANDE (lue dans ECHANGES), plus l'année active · (11/11/2026) annulerEchange rafraîchit les échanges · (11/11/2026) recupsReparer rafraîchit planning et gardes · (06/11/2026) retrait d'annonceFinSaisie (envoyée) · (02/11/2026) commentaire : identifiants d'exemple fictifs · (27/10/2026) champ ordreMc dans acces · (20/10/2026) clé etablissement (nom et adresse du devis) · (21/10) setVeilleAbo → veille_marques
+const GAS_VERSION_MIROIR = '2026-12-07.2';   // (07/12/2026) .2 : REGROUPEMENT DES POUSSÉES (au plus une toutes les 5 min, quota Cloudflare) et DÉCLENCHEUR DE POUSSÉE COINCÉ REMPLACÉ — un déclencheur miroirRattrapage armé depuis plus de 10 min (ou d'âge inconnu) est supprimé et réarmé à la note suivante ; constaté : aucune poussée différée depuis le 24/11, copie rapide rafraîchie seulement par la synchro horaire · (07/12/2026) .1 : deplacerRecup fait suivre la copie rapide (indispos, gardes, planning) · (29/11/2026) .2 : une modification faite depuis la page admin rafraîchit l'année de la garde (lue dans la modification), plus l'année active ; « Vérifier » les récupérations n'écrit rien et ne repousse plus rien ; l'alerte « année absente » ne vise plus que les familles rangées par année · (29/11/2026) .1 : une saisie à la main dans GARDES_{Y} republie le planning de l'année (déjà publiée) et arme les mails de changement · (27/11/2026) .4 : vacances_admin porte janvierSuivant · .3 : declinerBourse repousse les échanges (offre réservée déclinée), année lue dans l'offre · (27/11/2026) .2 : une saisie dans JANVIER_SUIVANT rafraîchit l'écran de pose et les compteurs · .1 : vacances_admin porte les reliquats (onglet Récap du comité) · (26/11/2026) .1 : une saisie dans RELIQUATS rafraîchit les compteurs et l'écran de pose · (25/11/2026) .3 : bourse aux gardes — déposer et retirer repoussent les échanges, prendre comme une acceptation ; année lue dans l'offre · (25/11/2026) .2 : la clé ordre_vac porte trois années (y, y+1, y+2) — rang au prochain staff vacances dans le récapitulatif · (25/11/2026) .1 : semaine type des salles (onglet SALLES_TYPE) dans config_admin, repoussée sur édition manuelle · (20/11/2026) .1 : poussée différée par année — chaque famille n'est repoussée que pour ses années, les familles sans année une seule fois avec l'année active (≈ 3 écritures Cloudflare de moins par échange accepté, config_admin ne bascule plus sur 2027) · (19/11/2026) .1 : notes du planning (PLANNING_NOTES) dans config_admin, poussées après savePlanningNotes et sur édition manuelle · (12/11/2026) copie des statistiques : V, WE = samedis + dimanches et sa part (champsWeStats_) · (11/11/2026) accepter ou annuler un échange repousse le planning de l'année DE LA DEMANDE (lue dans ECHANGES), plus l'année active · (11/11/2026) annulerEchange rafraîchit les échanges · (11/11/2026) recupsReparer rafraîchit planning et gardes · (06/11/2026) retrait d'annonceFinSaisie (envoyée) · (02/11/2026) commentaire : identifiants d'exemple fictifs · (27/10/2026) champ ordreMc dans acces · (20/10/2026) clé etablissement (nom et adresse du devis) · (21/10) setVeilleAbo → veille_marques
 
 /* ═══════════════════════════════════════════════════════════════════════
    MIROIR.GS — alimentation du miroir de lecture Cloudflare
@@ -128,6 +128,17 @@ const MIROIR_APRES_ECRITURE = {
    Coût pour les LECTURES : un lookup d'objet, ~0 ms. */
 /* (2026-08-05.6) ACCROCHE DIFFEREE — récit : docs/JOURNAL-Planning-Med.md §131 */
 const MIROIR_CLE_ATTENTE = 'MIROIR_POUSSEES_EN_ATTENTE';
+/* (07/12/2026) Heure d'armement du déclencheur de poussée différée, et âge au-delà
+   duquel un déclencheur encore présent est tenu pour coincé (il part normalement
+   à l'heure prévue et se supprime lui-même en premier). */
+const MIROIR_CLE_ARME = 'MIROIR_RATTRAPAGE_ARME_LE';
+/* (07/12/2026) REGROUPEMENT : la poussée différée part 5 min après la première
+   note ; tout ce qui est noté entre-temps part dans le même envoi. Au plus une
+   poussée toutes les 5 min (≈ 290 par jour au pire), pour tenir le quota gratuit
+   de 1 000 écritures Cloudflare par jour — décision du responsable. La synchro
+   horaire reste le filet. */
+const MIROIR_RATTRAPAGE_DELAI_MS = 5 * 60 * 1000;
+const MIROIR_RATTRAPAGE_PERIME_MS = MIROIR_RATTRAPAGE_DELAI_MS + 5 * 60 * 1000;
 /* (29/11/2026) Les familles dont la clé porte l'année (planning_2027, gardes_2027…) :
    pour elles seules, une année absente de la requête est un vrai risque. */
 const MIROIR_FAMILLES_PAR_ANNEE = ['planning', 'affectations', 'gardes', 'joursferies', 'stats', 'liberal', 'indispos'];
@@ -207,16 +218,38 @@ function _miroirNoterPoussee_(familles, annee) {
      (c) echec de creation du declencheur → idem. Pire cas absolu : copie de
      lecture en retard d'UNE heure, donnees du classeur intactes. */
   /* (23/08/2026) BLOCAGE DÉFINITIF CORRIGÉ — récit : docs/JOURNAL-Planning-Med.md §133 */
-  const deja = ScriptApp.getProjectTriggers().some(function (t) {
+  /* (07/12/2026 — vu en réel) DÉCLENCHEUR COINCÉ. Aucune « poussée différée » dans
+     LOGS du 24/11 au 07/12 : la copie rapide n'était rafraîchie que par la synchro
+     horaire (la cloche, un échange accepté… jusqu'à une heure de retard). Cause la
+     plus probable : un déclencheur miroirRattrapage resté dans la liste sans jamais
+     partir — sa seule présence empêchait d'en armer un neuf. Désormais un
+     déclencheur armé depuis plus de 5 min, ou dont l'heure d'armement est inconnue,
+     est supprimé et remplacé, avec une ligne dans LOGS. Le délai de 5 min (regroupement)
+     laisse 10 min avant de juger un déclencheur coincé. */
+  const props = PropertiesService.getScriptProperties();
+  const presents = ScriptApp.getProjectTriggers().filter(function (t) {
     return t.getHandlerFunction() === 'miroirRattrapage';
   });
-  if (!deja) {
-    try { ScriptApp.newTrigger('miroirRattrapage').timeBased().after(1000).create(); }
+  let armer = !presents.length;
+  if (presents.length) {
+    const arme = Number(props.getProperty(MIROIR_CLE_ARME) || 0);
+    if (!arme || Date.now() - arme > MIROIR_RATTRAPAGE_PERIME_MS) {
+      presents.forEach(function (t) { try { ScriptApp.deleteTrigger(t); } catch (e) {} });
+      armer = true;
+      try { logAction('miroir : déclencheur de poussée coincé remplacé (' + presents.length + ', armé '
+        + (arme ? Math.round((Date.now() - arme) / 60000) + ' min avant' : 'à une heure inconnue') + ')'); } catch (e) {}
+    }
+  }
+  if (armer) {
+    try {
+      ScriptApp.newTrigger('miroirRattrapage').timeBased().after(MIROIR_RATTRAPAGE_DELAI_MS).create();
+      props.setProperty(MIROIR_CLE_ARME, String(Date.now()));
+    }
     catch (e) { try { logAction('miroir : déclencheur impossible — ' + e.message); } catch (e2) {} }
   }
 }
 
-/* Execute par le declencheur (~30-60 s apres la note) : pousse le cumul,
+/* Execute par le declencheur (5 min apres la premiere note — regroupement, 07/12/2026) : pousse le cumul,
    se nettoie. Un echec ici n'est pas grave : la synchro horaire repasse. */
 function miroirRattrapage() {
   // Supprimer NOS declencheurs d'abord : meme si la pousse echoue, pas d'orphelins.
@@ -225,6 +258,7 @@ function miroirRattrapage() {
       try { ScriptApp.deleteTrigger(t); } catch (e) {}
     }
   });
+  try { PropertiesService.getScriptProperties().deleteProperty(MIROIR_CLE_ARME); } catch (e) {}
   const verrou = LockService.getScriptLock();
   let attente = null;
   try { verrou.waitLock(10000); } catch (e) {}
@@ -260,7 +294,8 @@ function miroirRattrapage() {
      supprime). On re-arme pour elle. */
   try {
     if (PropertiesService.getScriptProperties().getProperty(MIROIR_CLE_ATTENTE)) {
-      ScriptApp.newTrigger('miroirRattrapage').timeBased().after(1000).create();
+      ScriptApp.newTrigger('miroirRattrapage').timeBased().after(MIROIR_RATTRAPAGE_DELAI_MS).create();
+      PropertiesService.getScriptProperties().setProperty(MIROIR_CLE_ARME, String(Date.now()));
     }
   } catch (e) { /* synchro horaire */ }
 }

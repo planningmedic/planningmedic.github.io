@@ -16,7 +16,7 @@ const ctx = vm.createContext({
   LockService: { getScriptLock: () => fabriqueVerrou('script') },
   ScriptApp: {
     getProjectTriggers: () => triggers.slice(),
-    newTrigger: nom => ({ timeBased: () => ({ after: () => ({ create: () => triggers.push({ h: nom, getHandlerFunction: () => nom }) }) }) }),
+    newTrigger: nom => ({ timeBased: () => ({ after: ms => ({ create: () => triggers.push({ h: nom, ms: ms, getHandlerFunction: () => nom }) }) }) }),
     deleteTrigger: t => { const i = triggers.findIndex(x => x.h === t.h); if (i >= 0) triggers.splice(i, 1); },
   },
   Logger: { log: () => {} },
@@ -26,6 +26,8 @@ const ctx = vm.createContext({
 });
 ctx.globalThis = ctx;
 vm.runInContext('const MIROIR_CLE_ATTENTE = "MIROIR_POUSSEES_EN_ATTENTE";', ctx);
+['MIROIR_CLE_ARME', 'MIROIR_RATTRAPAGE_DELAI_MS', 'MIROIR_RATTRAPAGE_PERIME_MS'].forEach(n =>
+  vm.runInContext(require('fs').readFileSync('../gas/miroir.gs','utf8').match(new RegExp('const ' + n + '\\s*=\\s*[^;]+;'))[0], ctx));
 ['_miroirNoterPoussee_', 'miroirRattrapage', 'miroirSurEdition', '_miroirPlanRattrapage_'].forEach(n =>
   vm.runInContext(extraireFonction('../gas/miroir.gs', n), ctx));
 vm.runInContext(require('fs').readFileSync('../gas/miroir.gs','utf8').match(/const MIROIR_FAMILLES_SANS_ANNEE = \{[\s\S]*?\};/)[0], ctx);
@@ -43,6 +45,7 @@ vm.runInContext(`_miroirNoterPoussee_(['config_admin'], 2027)`, ctx);
 vm.runInContext(`_miroirNoterPoussee_(['gardes','indispos'], 2027)`, ctx);
 vm.runInContext(`_miroirNoterPoussee_(['config_admin'], 2026)`, ctx);
 V('un seul déclencheur pour 4 écritures', triggers.length === 1, triggers.length);
+V('regroupement : la poussée part 5 min après la première note (07/12/2026)', triggers[0] && triggers[0].ms === 5 * 60 * 1000, triggers[0] && triggers[0].ms);
 V('la note cumule les familles', JSON.parse(PROPS.MIROIR_POUSSEES_EN_ATTENTE).familles.config_admin === true);
 vm.runInContext('miroirRattrapage()', ctx);
 V('une seule poussée par année (2 années touchées)', pousses.length === 2, pousses);
@@ -66,6 +69,31 @@ V('file pleine SANS déclencheur → un déclencheur est quand même armé',
   triggers.length === 1, triggers);
 vm.runInContext(`_miroirNoterPoussee_(['acces'], 2027)`, ctx);
 V('…et il n\'en crée pas un deuxième', triggers.length === 1, triggers);
+/* (07/12/2026 — vu en réel) DÉCLENCHEUR COINCÉ : aucune poussée différée dans LOGS du
+   24/11 au 07/12. Un déclencheur resté dans la liste sans jamais partir suffisait à
+   empêcher d'en armer un neuf. Il est désormais remplacé au-delà de 5 min. */
+{
+  V('l\'heure d\'armement est notée', Number(PROPS.MIROIR_RATTRAPAGE_ARME_LE) > Date.now() - 5000, PROPS.MIROIR_RATTRAPAGE_ARME_LE);
+  vm.runInContext(`_miroirNoterPoussee_(['planning'], 2027)`, ctx);
+  V('déclencheur armé il y a quelques secondes : gardé, pas de doublon', triggers.length === 1 && !journal.some(m => /coincé/.test(m)), triggers);
+  PROPS.MIROIR_RATTRAPAGE_ARME_LE = String(Date.now() - 8 * 60000);    // armé il y a 8 min : encore dans son délai
+  vm.runInContext(`_miroirNoterPoussee_(['planning'], 2027)`, ctx);
+  V('armé depuis 8 min (délai de 5 min + marge) : gardé', triggers.length === 1 && !journal.some(m => /coincé/.test(m)), journal);
+  PROPS.MIROIR_RATTRAPAGE_ARME_LE = String(Date.now() - 15 * 60000);   // armé il y a 15 min, jamais parti
+  const ancien = triggers[0];
+  vm.runInContext(`_miroirNoterPoussee_(['notifs'], 2026)`, ctx);
+  V('armé depuis 15 min et toujours là : remplacé par un neuf', triggers.length === 1 && triggers[0] !== ancien, triggers);
+  V('le remplacement est écrit dans LOGS', journal.some(m => /déclencheur de poussée coincé remplacé \(1, armé 15 min avant\)/.test(m)), journal);
+  V('la nouvelle heure d\'armement est notée', Number(PROPS.MIROIR_RATTRAPAGE_ARME_LE) > Date.now() - 5000);
+  delete PROPS.MIROIR_RATTRAPAGE_ARME_LE;                               // cas du premier passage après la mise à jour
+  const ancien2 = triggers[0];
+  vm.runInContext(`_miroirNoterPoussee_(['notifs'], 2026)`, ctx);
+  V('déclencheur d\'heure inconnue (déjà là avant la mise à jour) : remplacé', triggers.length === 1 && triggers[0] !== ancien2
+    && journal.some(m => /à une heure inconnue/.test(m)), journal);
+  vm.runInContext('miroirRattrapage()', ctx);
+  V('la poussée efface l\'heure d\'armement et son déclencheur', !PROPS.MIROIR_RATTRAPAGE_ARME_LE && triggers.length === 0, { p: PROPS.MIROIR_RATTRAPAGE_ARME_LE, t: triggers.length });
+  V('la note (planning, notifs) est bien partie', pousses.some(p => p.familles.includes('notifs')), pousses.slice(-3));
+}
 /* (23/08/2026) La poussée était MUETTE : quand la copie rapide ne se
    rafraîchissait pas, rien ne disait si l'écriture avait été notée, avec
    quelle année, ni si la poussée avait eu lieu. Deux symptômes en production
