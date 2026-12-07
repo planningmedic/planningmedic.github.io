@@ -2193,9 +2193,13 @@ d'une autre garde.</p>
 <h3>Les notifications : ciblées, avec une pastille unifiée</h3>
 <p>Les notifications d'échange ne partent qu'à la personne concernée — jamais de bruit pour les
 autres. Depuis le 23 août 2026, la <b>pastille rouge</b> de l'icône de l'app obéit à une seule
-logique, tous motifs confondus : c'est un <b>compteur de non-vus</b>, tenu par le relais (une clé
-<code>notif_cpt_&lt;id&gt;</code> par MAR, +1 à chaque envoi), remis à zéro quand le MAR ouvre son
-dashboard (route <code>/notif-vu</code>, et le chiffre local s'efface aussitôt). Le nombre de
+logique, tous motifs confondus : c'est un <b>compteur de non-vus</b>. <b>Depuis le 7 décembre 2026,
+c'est le téléphone qui le tient</b> (service worker, copie locale <code>__pm_pastille</code> : +1 à
+chaque notification reçue, remis à zéro quand le MAR ouvre son dashboard — message
+<code>pm-vu</code>). Avant, le relais le tenait (clé <code>notif_cpt_&lt;id&gt;</code>, route
+<code>/notif-vu</code>) : une écriture par notification et une autre à l'ouverture suivante, jusqu'à
+un tiers du quota gratuit un jour d'échanges. Conséquence : le chiffre est propre à chaque appareil
+(ouvrir le portail sur le téléphone n'efface pas celui d'une tablette). Le nombre de
 demandes en attente que les échanges calculaient de leur côté est désormais <b>ignoré</b> par le
 relais — deux chiffres qui se disputent l'icône, c'est un chiffre faux ; son calcul, devenu
 inerte, sera retiré au prochain lot <code>echanges.gs</code>. Deux garanties de conception

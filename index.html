@@ -3035,8 +3035,18 @@ const ECH_ANIM_JOURS = 7;    // l'animation du cadenas : une fois, dans les 7 jo
 const ECH_ANIM_CLE = 'pmEchOuvertureVue';
 
 /* (pastille) Effacée dès que le portail s'ouvre : ce qu'on est venu voir
-   est vu. Sans effet sur les navigateurs qui ne savent pas faire. */
-try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){}); } catch(e) {}
+   est vu. Sans effet sur les navigateurs qui ne savent pas faire.
+   (07/12/2026) Le chiffre est compté par le téléphone (service worker) : on lui dit de
+   repartir de zéro (message pm-vu). Plus aucun appel au relais pour cela. */
+function _pastilleVue(){
+  try { if (navigator.clearAppBadge) { const p = navigator.clearAppBadge(); if (p && p.catch) p.catch(function(){}); } } catch(e) {}
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function(reg){
+      if (reg && reg.active) reg.active.postMessage({ type: 'pm-vu' });
+    }).catch(function(){});
+  } catch(e) {}
+}
+_pastilleVue();
 
 /* (17/08/2026) La carte ne se propose plus sur ORDINATEUR — récit : docs/JOURNAL-Planning-Med.md §54 */
 function _appareilMobile(){
@@ -3089,15 +3099,9 @@ function _notifsDepuisMiroir(env){
   if (b) b.style.display = '';
   _clocheMajPoint();
   _notifsTelephone();   // (07/12/2026) ce que le téléphone a reçu, sans attendre le serveur
-  /* L'ouverture du dashboard remet la pastille d'icône à zéro : localement
-     tout de suite, côté serveur à fond perdu — aucune attente, aucun impact
-     sur le chargement. */
-  try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch(e){}
-  try {
-    fetch(MIROIR_URL + '/notif-vu', { method:'POST',
-      headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ code: VIEW_CODE }), keepalive:true }).catch(function(){});
-  } catch(e){}
+  /* L'ouverture du dashboard remet la pastille d'icône à zéro, sur le téléphone
+     (07/12/2026 : plus d'appel au relais pour cela — une écriture de moins par ouverture). */
+  _pastilleVue();
 }
 /* (07/12/2026) CLOCHE À JOUR SANS RECHARGER — constat du responsable : le point
    n'arrivait qu'au rechargement complet de l'appli. Deux chemins :

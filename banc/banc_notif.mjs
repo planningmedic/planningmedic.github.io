@@ -148,7 +148,7 @@ console.log('\n═══ N5. sw.js : les gestionnaires existent, la version a mo
   V('le cache porte un numéro de version', /^pm-sw-v\d+$/.test(vSw), vSw);
   V('ce numéro a monté depuis la bascule de la racine',
     Number((vSw.match(/v(\d+)$/) || [, 0])[1]) >= 2, vSw);
-V("v4 : la pastille est posée à l'arrivée d'une notification", /setAppBadge\(d\.pastille\)/.test(sw));
+  V("la pastille est posée à l'arrivée d'une notification, comptée par le téléphone (07/12/2026)", /setAppBadge\(n\)/.test(sw) && !/setAppBadge\(d\.pastille\)/.test(sw));
   V("gestionnaire 'push' présent", /addEventListener\('push'/.test(sw));
   V("gestionnaire 'notificationclick' présent", /addEventListener\('notificationclick'/.test(sw));
   V('le toucher ouvre une page (openWindow)', sw.includes('clients.openWindow'));
@@ -186,35 +186,31 @@ console.log('\n═══ N6. La cloche : compteur de pastille, /notif-vu, clés 
   await appel('/notif-abonner', { code: ADMIN, subscription: {
     endpoint: 'https://web.push.apple.com/QP-test', keys: { p256dh: b64u(navPub), auth: b64u(authSecret) } } });
 
-  const e1 = await appel('/notif-envoyer', { token: 'JETON-BANC', titre: 'Un', corps: 'x' });
-  V('premier envoi : le compteur du destinataire passe à 1', e1.success && M.get('notif_cpt_DURAND') === '1', M.get('notif_cpt_DURAND'));
-  await appel('/notif-envoyer', { token: 'JETON-BANC', titre: 'Deux', corps: 'x' });
-  V('deuxième envoi : compteur à 2', M.get('notif_cpt_DURAND') === '2');
-  const m2 = await dechiffrer(envoisHTTP[envoisHTTP.length - 1]);
-  V('la pastille voyage dans la charge chiffrée (= le compteur)', m2.pastille === 2, m2);
-
-  V('/notif-vu sans code → refus', !(await appel('/notif-vu', {})).success);
-  V('/notif-vu mauvais code → refus', !(await appel('/notif-vu', { code: 'FAUX' })).success);
-  const rv = await appel('/notif-vu', { code: ADMIN });
-  V('/notif-vu remet le compteur à zéro', rv.success && rv.id === 'DURAND' && M.get('notif_cpt_DURAND') === '0', rv);
-
-  /* Économie du quota : déjà à zéro → AUCUNE écriture KV. */
+  /* (07/12/2026) LA PASTILLE EST COMPTÉE PAR LE TÉLÉPHONE (sw.js, banc_cloche C8). Le relais
+     tenait un compteur notif_cpt_<id> : une écriture à chaque notification, une autre à
+     l'ouverture suivante. Un envoi n'écrit désormais plus rien. */
   const putOrig = KV.put; let nbPuts = 0;
-  KV.put = async (k, v) => { nbPuts++; return putOrig(k, v); };
-  await appel('/notif-vu', { code: ADMIN });
-  V('déjà à zéro → aucune écriture KV (le quota est compté)', nbPuts === 0, nbPuts);
+  KV.put = async (k, v, o) => { nbPuts++; return putOrig(k, v, o); };
+  const e1 = await appel('/notif-envoyer', { token: 'JETON-BANC', titre: 'Un', corps: 'x' });
+  await appel('/notif-envoyer', { token: 'JETON-BANC', titre: 'Deux', corps: 'x' });
+  V('deux envois réussis : AUCUNE écriture au relais, aucun compteur créé', e1.success && e1.envoyees === 1 && nbPuts === 0 && !M.has('notif_cpt_DURAND'), [nbPuts, M.get('notif_cpt_DURAND')]);
+  const m2 = await dechiffrer(envoisHTTP[envoisHTTP.length - 1]);
+  V('la charge chiffrée ne porte plus de nombre : titre, corps, adresse', m2.titre === 'Deux' && m2.pastille === undefined && !!m2.url, m2);
+  const e4 = await appel('/notif-envoyer', { token: 'JETON-BANC', titre: 'Quatre', corps: 'x', pastille: 7 });
+  V('un nombre imposé par l\'appelant reste ignoré', e4.success && (await dechiffrer(envoisHTTP[envoisHTTP.length - 1])).pastille === undefined);
   KV.put = putOrig;
 
-  await appel('/notif-envoyer', { token: 'JETON-BANC', titre: 'Trois', corps: 'x' });
-  V('après la remise à zéro, la pastille repart à 1',
-    M.get('notif_cpt_DURAND') === '1' && (await dechiffrer(envoisHTTP[envoisHTTP.length - 1])).pastille === 1);
-
-  /* (unifiée, 23/08) Les échanges envoyaient leur propre chiffre (demandes
-     en attente) : il est désormais IGNORÉ — un seul chiffre sur l'icône,
-     le compteur de non-vus. */
-  const e4 = await appel('/notif-envoyer', { token: 'JETON-BANC', titre: 'Quatre', corps: 'x', pastille: 7 });
-  V('une pastille imposée par l\'appelant est IGNORÉE : le compteur gagne (2)',
-    e4.success && (await dechiffrer(envoisHTTP[envoisHTTP.length - 1])).pastille === 2);
+  /* /notif-vu reste pour les pages d'avant la mise à jour : il solde un ancien compteur, une fois. */
+  V('/notif-vu sans code → refus', !(await appel('/notif-vu', {})).success);
+  V('/notif-vu mauvais code → refus', !(await appel('/notif-vu', { code: 'FAUX' })).success);
+  M.set('notif_cpt_DURAND', '2');   // compteur laissé par l'ancien relais
+  const rv = await appel('/notif-vu', { code: ADMIN });
+  V('/notif-vu (page d\'avant) remet un ancien compteur à zéro', rv.success && rv.id === 'DURAND' && M.get('notif_cpt_DURAND') === '0', rv);
+  nbPuts = 0; KV.put = async (k, v, o) => { nbPuts++; return putOrig(k, v, o); };
+  await appel('/notif-vu', { code: ADMIN });
+  await appel('/notif-envoyer', { token: 'JETON-BANC', titre: 'Cinq', corps: 'x' });
+  V('…puis plus rien : ni /notif-vu ni un envoi n\'écrivent', nbPuts === 0 && M.get('notif_cpt_DURAND') === '0', nbPuts);
+  KV.put = putOrig;
 
   /* Les clés : `notifs` circule FILTRÉE À L'IDENTITÉ, compteurs et
      abonnements restent scellés. */
@@ -231,9 +227,7 @@ console.log('\n═══ N6. La cloche : compteur de pastille, /notif-vu, clés 
   const rp = await appel('/push', { token: 'JETON-BANC', items: { notifs: '{"success":true,"notifs":{}}', notif_cpt_DURAND: '"99"' } });
   V('/push accepte `notifs` (la copie rapide) et refuse les compteurs',
     !(rp.refuses || []).includes('notifs') && (rp.refuses || []).includes('notif_cpt_DURAND'), rp);
-  /* Le compteur monte à CHAQUE envoi, pastille imposée comprise : 'Trois'
-     puis 'Quatre' → 2. Un /push pirate n'y a pas touché. */
-  V('le compteur en KV est exactement celui des envois (2), intouché par /push', M.get('notif_cpt_DURAND') === '2');
+  V('l\'ancien compteur en KV est intouché par /push', M.get('notif_cpt_DURAND') === '0');
 }
 
 console.log(`\nbanc_notif : ${ok} ✓ / ${ko} ✗`);

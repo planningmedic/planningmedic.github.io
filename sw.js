@@ -15,6 +15,7 @@ var FONT_CACHE  = VERSION + '-fonts';
 var PAGE_CACHE  = VERSION + '-pages';   // (29/10/2026) dernière version vue de chaque page
 var PAGE_DELAI  = 6000;                 // au-delà, sans réponse du réseau : la copie
 var NOTIFS_RECUES = self.location.origin + '/__pm_notifs_recues';   // (07/12/2026) notifications reçues par ce téléphone (cloche instantanée)
+var PASTILLE = self.location.origin + '/__pm_pastille';             // (07/12/2026) chiffre de l'icône, compté par ce téléphone
 var META_CACHE  = VERSION + '-meta';    // (27/11/2026) le dernier numéro de version du site vu par cet appareil
 var MAJ_DELAI   = 1500;                 // attente maximale du numéro de version, une fois la page reçue
 var CODE_DELAI  = 4000;                 // script d'une version précédente : au-delà, sans réponse du réseau, la copie
@@ -165,11 +166,21 @@ self.addEventListener('push', function (e) {
   var titre = d.titre || 'Planning-Med';
   /* (v4) Pastille sur l'icône de l'app : bannière et pastille sont deux
      mécanismes séparés sur iPhone — la pastille se demande explicitement
-     (iOS 16.4+, app installée). Posée seulement si la charge porte un
-     nombre ; effacée par le portail à son ouverture. Jamais bloquant. */
-  if (typeof d.pastille === 'number' && navigator.setAppBadge) {
-    try { navigator.setAppBadge(d.pastille); } catch (_) {}
-  }
+     (iOS 16.4+, app installée) ; effacée par le portail à son ouverture.
+     (07/12/2026) LE TÉLÉPHONE COMPTE LUI-MÊME. Le chiffre était tenu par le relais :
+     une écriture à chaque notification et une autre à l'ouverture suivante — jusqu'à
+     un tiers du quota gratuit un jour d'échanges. Il est désormais gardé ici (copie
+     locale PASTILLE) : +1 à chaque notification reçue, remis à zéro quand le portail
+     s'ouvre (message pm-vu). Un nombre porté par la charge (ancien relais) est ignoré.
+     Jamais bloquant : la bannière part quoi qu'il arrive. */
+  var compter = caches.open(META_CACHE).then(function (c) {
+    return c.match(PASTILLE).then(function (r) { return r ? r.text() : '0'; }).catch(function () { return '0'; })
+      .then(function (t) {
+        var n = Math.min((Number(t) || 0) + 1, 99);
+        if (navigator.setAppBadge) { try { navigator.setAppBadge(n); } catch (_) {} }
+        return c.put(PASTILLE, new Response(String(n)));
+      });
+  }).catch(function () {});
   /* (07/12/2026) LA CLOCHE INSTANTANÉE — demande du responsable. Le téléphone garde
      chaque notification reçue (copie locale NOTIFS_RECUES, 30 au plus, 30 jours) : à
      l'ouverture de l'appli, la cloche et son point rouge l'affichent aussitôt, sans
@@ -194,7 +205,15 @@ self.addEventListener('push', function (e) {
     icon: 'assets/icon-192.png',
     badge: 'assets/icon-192.png',
     data: { url: d.url || './index.html' },
-  }), prevenir]));
+  }), prevenir, compter]));
+});
+
+/* (07/12/2026) Le portail vient de s'ouvrir : ce qu'on est venu voir est vu, le chiffre
+   de l'icône repart de zéro. */
+self.addEventListener('message', function (e) {
+  if (!e.data || e.data.type !== 'pm-vu') return;
+  var zero = caches.open(META_CACHE).then(function (c) { return c.put(PASTILLE, new Response('0')); }).catch(function () {});
+  if (e.waitUntil) e.waitUntil(zero);
 });
 
 self.addEventListener('notificationclick', function (e) {

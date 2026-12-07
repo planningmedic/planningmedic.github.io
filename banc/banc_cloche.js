@@ -141,14 +141,14 @@ console.log('\n═══ C5. Le dashboard : zéro requête ajoutée, cloche pré
   const html = fs.readFileSync('../index.html', 'utf8');
   V("la clé `notifs` voyage dans L'APPEL D'OUVERTURE (pas une requête de plus)",
     /miroirRead\(\['annees'[^\]]*'echanges', 'notifs'[^\]]*\]\)/.test(html));   // (14/10/2026) d'autres clés peuvent suivre (staffs, v1.24.1)
-  V('aucun autre appel réseau dédié à la cloche',
-    (html.match(/notif-vu/g) || []).length === 1);   // le seul : la remise à zéro, à fond perdu
+  V('aucun appel réseau dédié à la cloche (07/12/2026 : plus de remise à zéro au relais)',
+    (html.match(/notif-vu/g) || []).length === 0);
   V('la cloche est dans l\'en-tête', html.includes('id="notifBell"') && html.includes('data-lucide="bell"'));
   V('le panneau existe et est unique', (html.match(/id="notifPanel"/g) || []).length === 1);
   V('le rendu passe par l\'échappement HTML', /_notifEchap\(n\.t\)/.test(html) && /_notifEchap\(n\.c\)/.test(html));
   V("l'ouverture remet la pastille d'icône à zéro", /clearAppBadge/.test(html));
-  V('la remise à zéro serveur part à fond perdu (keepalive, échec avalé)',
-    /notif-vu[\s\S]{0,200}keepalive:true/.test(html));
+  V('la remise à zéro est demandée au téléphone (message pm-vu au service worker), à l\'ouverture de la page et de la cloche du serveur',
+    /function _pastilleVue\(\)\{[\s\S]*?clearAppBadge[\s\S]*?postMessage\(\{ type: 'pm-vu' \}\)/.test(html) && (html.match(/_pastilleVue\(\);/g) || []).length === 2);
   V('la cloche filtre sur MY_ID + les entrées pour tous',
     /NOTIFS_REGISTRE\[MY_ID\]/.test(html) && /NOTIFS_REGISTRE\['\*'\]/.test(html));
   /* (25/08/2026) Le test figeait « v1.77 » et cassait à la nouveauté suivante. Il
@@ -289,6 +289,44 @@ console.log('\n═══ C7. Cloche instantanée : le téléphone garde ce qu\'i
     /addEventListener\('push'[\s\S]*?c\.put\(NOTIFS_RECUES[\s\S]*?slice\(-30\)[\s\S]*?postMessage\(\{ type: 'pm-notif' \}\)/.test(sw));
   V('même adresse de copie des deux côtés', /NOTIFS_RECUES = self\.location\.origin \+ '\/__pm_notifs_recues'/.test(sw) && /NOTIFS_RECUES_URL = location\.origin \+ '\/__pm_notifs_recues'/.test(html));
   V('le service worker affiche toujours la bannière', /addEventListener\('push'[\s\S]*?showNotification\(titre/.test(sw));
+  console.log('\n═══ C8. La pastille de l\'icône est comptée par le téléphone (07/12/2026) ═══');
+  {
+    /* Le VRAI sw.js tourne dans un navigateur simulé. Avant : le relais tenait le chiffre —
+       une écriture par notification, une autre à l'ouverture suivante (~170 notifications
+       le 11/11/2026, jusqu'à ~340 écritures sur 1 000 par jour). */
+    const vm = require('vm'), { execSync } = require('child_process');
+    const telephone = (src) => {
+      const magasins = {}, badges = [], bannieres = [], ecouteurs = {};
+      const magasin = nom => magasins[nom] || (magasins[nom] = { _m: new Map(),
+        async match(u) { const v = this._m.get(String(u)); return v === undefined ? undefined : new Response(v); },
+        async put(u, res) { this._m.set(String(u), await res.text()); } });
+      const self = { location: { origin: 'https://site.test' }, registration: { scope: 'https://site.test/', showNotification: async (t) => { bannieres.push(t); } },
+        addEventListener: (t, f) => { ecouteurs[t] = f; }, skipWaiting() {}, clients: { claim: async () => {} } };
+      const ctx = { self, caches: { open: async n => magasin(n), keys: async () => Object.keys(magasins), match: async () => undefined },
+        clients: { matchAll: async () => [] }, navigator: { setAppBadge: n => { badges.push(n); } },
+        fetch: async () => new Response(''), URL, Response, Headers, console, setTimeout, clearTimeout, Promise, Date, Math, Number, String, JSON, Array };
+      vm.createContext(ctx); vm.runInContext(src, ctx);
+      const recevoir = async (charge) => { let p = null; ecouteurs.push({ data: { json: () => charge }, waitUntil(x) { p = x; } }); await p; };
+      const ouvrir = async () => { let p = null; ecouteurs.message && ecouteurs.message({ data: { type: 'pm-vu' }, waitUntil(x) { p = x; } }); await p; };
+      return { badges, bannieres, recevoir, ouvrir, aMessage: () => !!ecouteurs.message };
+    };
+    const t = telephone(fs.readFileSync('../sw.js', 'utf8'));
+    await t.recevoir({ titre: 'Un', corps: 'x' });
+    await t.recevoir({ titre: 'Deux', corps: 'x' });
+    V('deux notifications reçues, sans nombre dans la charge : l\'icône affiche 1 puis 2', t.badges.join() === '1,2', t.badges);
+    V('…et les deux bannières sont parties', t.bannieres.join() === 'Un,Deux', t.bannieres);
+    await t.recevoir({ titre: 'Trois', corps: 'x', pastille: 9 });
+    V('un nombre porté par la charge (ancien relais) est ignoré : 3, pas 9', t.badges[2] === 3, t.badges);
+    await t.ouvrir();
+    await t.recevoir({ titre: 'Quatre', corps: 'x' });
+    V('après l\'ouverture du portail (pm-vu), le chiffre repart à 1', t.badges[3] === 1, t.badges);
+    for (let i = 0; i < 120; i++) await t.recevoir({ titre: 'n', corps: '' });
+    V('plafonné à 99', t.badges[t.badges.length - 1] === 99, t.badges[t.badges.length - 1]);
+    // Contre-épreuve : le sw.js d'avant (commit 1857e3f) ne pose rien sans nombre dans la charge.
+    const avant = telephone(execSync('git show 1857e3f:sw.js', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 24 }));
+    await avant.recevoir({ titre: 'Un', corps: 'x' });
+    V('contre-épreuve — ancien sw.js : aucune pastille sans nombre du relais, et pas de message pm-vu', avant.badges.length === 0 && !avant.aMessage(), avant.badges);
+  }
   console.log(`\nbanc_cloche : ${ok} ✓ / ${ko} ✗`);
   if (ko) process.exit(1);
 })();

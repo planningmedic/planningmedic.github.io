@@ -629,8 +629,11 @@ console.log('\n═══ 18. La pastille d\'icône : la chaîne complète, du co
      l'IGNORE : la charge porte le compteur de non-vus, plafonné à 99 —
      prouvé dynamiquement par banc_notif N6, charge déchiffrée à l'appui.
      Le calcul côté échanges est inerte, à retirer au prochain lot echanges. */
-  V('le Worker met le COMPTEUR de non-vus dans la charge (plafonné à 99), pas le chiffre imposé',
-    /notif_cpt_/.test(worker) && /pastille: pastille/.test(worker) && !/pastilleImposee/.test(worker));
+  /* (07/12/2026) Le chiffre de l'icône est compté par le TÉLÉPHONE (sw.js, banc_cloche C8) : le Worker
+     n'écrit plus de compteur et ne met plus aucun nombre dans la charge — prouvé par banc_notif N6. */
+  V('le Worker ne met plus de nombre dans la charge (ni compteur, ni chiffre imposé) : le téléphone compte',
+    /const message = JSON\.stringify\(base\);/.test(worker) && !/pastille: pastille/.test(worker) && !/pastilleImposee/.test(worker)
+    && /setAppBadge\(n\)/.test(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8')));
   /* La pose par sw.js (v4) est vérifiée dans banc_notif.mjs : elle part avec
      lui dans le SECOND push (le gel du canal tient jusqu'au 4/09). */
   V('le portail l\'efface à l\'ouverture', /clearAppBadge/.test(dash));

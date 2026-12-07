@@ -72,7 +72,7 @@
    poussée : le client se replie sur le circuit GAS.
    ═══════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'miroir 2026-11-27.1';   // (27/11/2026) bourse : une offre RÉSERVÉE à un collègue (receveur renseigné) n'est servie qu'au donneur et à ce collègue · (25/11/2026) bourse aux gardes : les offres en vitrine sont servies à tous les MAR (filtreEchanges) · (18/11/2026) fin du dépôt : deux notifications À LA MINUTE (1 h avant l'heure des réponses, puis à l'heure) par la tâche planifiée du Worker (scheduled) · (15/11/2026) dépôt sans course : heure des réponses (notif_config.reponses) servie à la page · (15/11/2026) annonce sans date (« prochainement ») · (14/11/2026) ouverture programmée des échanges (notif_config.ouverture), instant servi à la page
+const VERSION = 'miroir 2026-12-07.1';   // (07/12/2026) pastille de l'icône comptée par le téléphone : /notif-envoyer n'écrit plus de compteur (2 écritures de moins par notification) ; /notif-vu reste pour les pages d'avant · (27/11/2026) bourse : une offre RÉSERVÉE à un collègue (receveur renseigné) n'est servie qu'au donneur et à ce collègue · (25/11/2026) bourse aux gardes : les offres en vitrine sont servies à tous les MAR (filtreEchanges) · (18/11/2026) fin du dépôt : deux notifications À LA MINUTE (1 h avant l'heure des réponses, puis à l'heure) par la tâche planifiée du Worker (scheduled) · (15/11/2026) dépôt sans course : heure des réponses (notif_config.reponses) servie à la page · (15/11/2026) annonce sans date (« prochainement ») · (14/11/2026) ouverture programmée des échanges (notif_config.ouverture), instant servi à la page
 
 // Clés admissibles — tout le reste est refusé à l'écriture comme à la
 // lecture. Garde-fou contre une faute de frappe côté GAS qui créerait
@@ -679,7 +679,9 @@ async function notifAbonner(corps, env) {
 /* corps : { code } — le MAR vient d'ouvrir son dashboard : le compteur de
    la pastille repart de zéro. Lecture d'abord, écriture SEULEMENT si le
    compteur n'était pas déjà à zéro (le quota d'écritures KV est compté).
-   Même authentification que /read : l'empreinte du code. */
+   Même authentification que /read : l'empreinte du code.
+   (07/12/2026) Plus appelé par les pages à jour (le téléphone compte lui-même) ;
+   gardé pour les pages d'avant, où il n'écrit plus qu'une fois par ancien compteur. */
 async function notifVu(corps, env) {
   const code = String(corps && corps.code == null ? '' : corps.code).trim().toUpperCase();
   if (!code) return reponse({ success: false, error: 'Code requis' }, 403);
@@ -761,7 +763,7 @@ async function notifEnvoyer(corps, env) {
     corps: String(corps.corps || '').slice(0, 300),
     url: String(corps.url || './index.html').slice(0, 300),
   };
-  /* (pastille, 23/08/2026 — UNIFIÉE) Une seule logique — récit : docs/JOURNAL-Planning-Med.md §162 */
+  /* (pastille, 23/08/2026 — UNIFIÉE) Une seule logique — récit : docs/JOURNAL-Planning-Med.md §162 · (07/12/2026) comptée par le téléphone, voir plus bas */
 
   /* Quelles clés d'abonnement viser ? Les clés étant nominatives
      (notif_sub_<id>), une cible par id est un accès direct ; une cible par
@@ -785,14 +787,12 @@ async function notifEnvoyer(corps, env) {
     if (!brut) return; // pas abonné : rien à envoyer, rien à signaler
     nbVises++;
     let sub; try { sub = JSON.parse(brut); } catch (e) { return; }
-    let pastille = null;
-    try {
-      const cleCpt = 'notif_cpt_' + nom.slice(10);
-      pastille = Math.min(Number((await env.KV.get(cleCpt)) || 0) + 1, 99);
-      await env.KV.put(cleCpt, String(pastille));
-    } catch (e) { pastille = null; /* la pastille est un confort, jamais bloquante */ }
-    const message = JSON.stringify(pastille === null ? base
-      : { titre: base.titre, corps: base.corps, url: base.url, pastille: pastille });
+    /* (07/12/2026) LA PASTILLE N'EST PLUS COMPTÉE ICI. Le compteur notif_cpt_<id> coûtait
+       une écriture à chaque notification et une autre à l'ouverture suivante (/notif-vu) :
+       ~170 notifications le 11/11/2026, soit jusqu'à ~340 écritures sur un quota gratuit
+       de 1 000 par jour. Le téléphone compte lui-même (sw.js, copie locale) : la charge
+       ne porte plus de nombre, et un envoi n'écrit plus rien. */
+    const message = JSON.stringify(base);
     try {
       const statut = await notifExpedier(sub, message, env);
       if (statut === 404 || statut === 410) {
