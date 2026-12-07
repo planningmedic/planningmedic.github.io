@@ -328,7 +328,7 @@ console.log('\n═══ PV10 · la clé de pose porte le quota de vacances et l
 console.log('\n═══ PV13 · les vacances passent avant la récup de samedi ; l\'écran compte ces récups présentes ═══');
 {
   /* (26/11/2026) Décision du responsable : comme le TP, une vacance n'est pas
-     bloquée par une récup de samedi à plus de 30 jours — la récup part sur un
+     bloquée par une récup de samedi à plus de 30 jours (7 depuis le 07/12/2026) — la récup part sur un
      autre jour vert. L'écran de pose colore en comptant ces récups présentes. */
   const SRC_ECH = fs.readFileSync('../gas/echanges.gs', 'utf8'), SRC_TP = fs.readFileSync('../gas/temps_partiel.gs', 'utf8');
   const constDe = (src, nom) => { const m = src.match(new RegExp('const\\s+' + nom + '[^;\\n]*;')); if (!m) throw new Error(nom); return m[0]; };
@@ -347,16 +347,16 @@ console.log('\n═══ PV13 · les vacances passent avant la récup de samedi 
   const deuxR = [['PLEIN05', JOUR, 'R'], ['PLEIN06', JOUR, 'R'], ['PLEIN05', '2027-03-13', 'G']];
   let b = mondeR(deuxR);
   let k = vm.runInContext('JSON.parse(JSON.stringify(_construirePoseTp_(2027)))', b.ctx);
-  V('écran : les deux récups à plus de 30 jours comptent présentes (16, vert) au lieu de 14', k.presents[JOUR] === 16, k.presents[JOUR]);
+  V('écran : les deux récups à plus de 7 jours comptent présentes (16, vert) au lieu de 14', k.presents[JOUR] === 16, k.presents[JOUR]);
   const r = b.appel({ vac: true, year: 2027, vacances: { [JOUR]: 'V' } }, MAR);
   V('pose : la vacance est ACCORDÉE, les deux récups ont quitté ce jour',
     r.resultat[JOUR] === 'V' && b.lireGarde('PLEIN01', JOUR) === 'V' && b.lireGarde('PLEIN05', JOUR) === '' && b.lireGarde('PLEIN06', JOUR) === '', r.resultat);
   const notif = b.envois.filter(e => e.titre === 'Récupération déplacée');
   V('…les deux MAR sont prévenus (« jour de vacances »)', notif.length === 2 && notif.every(e => /jour de vacances le 15\/03\/2027/.test(e.corps)), notif);
   b = mondeR(deuxR);
-  b.ctx.Utilities = { formatDate: () => '2027-02-20' };
+  b.ctx.Utilities = { formatDate: () => '2027-03-10' };   // (07/12/2026) protection 30 → 7 jours
   k = vm.runInContext('JSON.parse(JSON.stringify(_construirePoseTp_(2027)))', b.ctx);
-  V('écran : récups dans 23 jours → comptées absentes (14), comme le serveur', k.presents[JOUR] === 14, k.presents[JOUR]);
+  V('écran : récups dans 5 jours → comptées absentes (14), comme le serveur', k.presents[JOUR] === 14, k.presents[JOUR]);
   b = mondeR([['PLEIN05', JOUR, 'R']].concat(tendu(JOUR, 1).map(x => [x[0], x[1], 'V'])));
   const r2 = b.appel({ vac: true, year: 2027, vacances: { [JOUR]: 'V' } }, MAR);
   V('une récup ne suffit pas (une vacance en plus ce jour) : elle reste, la vacance est refusée',
@@ -545,9 +545,10 @@ console.log('\n═══ PV11 · la tuile du portail ═══');
   V('temps partiel : « Mes vacances et TP », jamais les deux', etat(Object.assign({ MY_QUOTITE: 80 }, ph)).includes('tp') && !etat(Object.assign({ MY_QUOTITE: 80 }, ph)).includes('vac'));
   const bac = vm.createContext({}); vm.runInContext(mTiles[0] + ';this.T=TILES;', bac);
   const tp = bac.T.find(t => t.key === 'tp'), vac = bac.T.find(t => t.key === 'vac');
-  V('« Mes vacances et TP » ouvre trois choix : vacances (?vac=1), temps partiel (?tp=1), récapitulatif (#conges)',
-    tp && tp.title === 'Mes vacances et TP' && tp.split && tp.split.length === 3 && /\?vac=1$/.test(tp.split[0].href) && /\?tp=1$/.test(tp.split[1].href) && tp.split[2].href === '#conges', tp);
-  V('« Mes vacances » : deux choix, vacances et récapitulatif (lot 2)', vac && vac.split && vac.split.length === 2 && /indispos\.html\?vac=1$/.test(vac.split[0].href) && vac.split[1].href === '#conges', vac);
+  /* (07/12/2026) + « Gérer mes récups de samedi » (?recup=1), avant le récapitulatif. */
+  V('« Mes vacances et TP » ouvre quatre choix : vacances (?vac=1), temps partiel (?tp=1), récups (?recup=1), récapitulatif (#conges)',
+    tp && tp.title === 'Mes vacances et TP' && tp.split && tp.split.length === 4 && /\?vac=1$/.test(tp.split[0].href) && /\?tp=1$/.test(tp.split[1].href) && /\?recup=1$/.test(tp.split[2].href) && tp.split[3].href === '#conges', tp);
+  V('« Mes vacances » : trois choix, vacances, récups et récapitulatif', vac && vac.split && vac.split.length === 3 && /indispos\.html\?vac=1$/.test(vac.split[0].href) && /indispos\.html\?recup=1$/.test(vac.split[1].href) && vac.split[2].href === '#conges', vac);
   const avant = etat({}), apres = etat(Object.assign({ MY_QUOTITE: 100 }, ph));
   V('« Mon récapitulatif » seul avant la génération, puis il passe dans les choix', avant.includes('conges') && !apres.includes('conges'), { avant, apres });
   const miroirSrc = fs.readFileSync('../gas/miroir.gs', 'utf8');

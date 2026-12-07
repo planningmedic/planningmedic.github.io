@@ -42,7 +42,7 @@
    depuis l'éditeur : installerDeclencheurEchanges().
    ═══════════════════════════════════════════════════════════════════════ */
 
-const GAS_VERSION_ECHANGES = '2026-11-29.3';   // (29/11/2026) .3 : une acceptation reçue deux fois n'est plus une erreur (« déjà acceptée », rien rejoué) et une demande déjà close n'est jamais réécrite « impossible » — vu en réel le 20/11 · (29/11/2026) .2 : ÉCHANGE ENTRE DEUX ANNÉES (gardes ou 18 h, entre MAR, dans la bourse et par le comité) — joué comme deux dons croisés, chacun dans son année, vérifiés à blanc avant d'écrire ; une année sans suivi des récupérations (2026) en est exclue · (29/11/2026) .1 : notification de la bourse — la ligne et le jour de la semaine (« sa garde de Réa du mardi 2 mars ») · (27/11/2026) .3 : le preneur doit pouvoir tenir ce qu'il reçoit (sans garde, hors contrat : refus avec message) ; preneur de 18 h prévenu avant de prendre ([18P]) ; demande de temps partiel retirée quand son jour est pris · .2 : la confirmation d'un don (garde ou 18 h, ciblé ou bourse) s'intitule « Don confirmé », plus « Échange confirmé » · (27/11/2026) .1 : BOURSE — offre RÉSERVÉE à un collègue (deposerBourse avec `reserve`, écrit dans RECEVEUR) : lui seul la voit et peut la prendre ou proposer un échange, elle reste réservée jusqu'à ce que le donneur la retire ; le collègue peut la décliner (declinerBourse), le donneur est prévenu · (25/11/2026) .2 : (25/11/2026) .2 : PAIRE À ÉVITER — celui qui prend une garde ou un 18 h la nuit où son binôme de la paire (CONFIG / PAIRES_A_EVITER) est de garde ou de 18 h est prévenu et confirme ([COUPLE], accepteCouple), sans blocage · (25/11/2026) .1 : BOURSE AUX GARDES — on met sa garde ou son 18 h en vitrine (deposerBourse), le premier qui la prend l'obtient (prendreBourse), un échange se propose sur l'offre (creerEchange avec offre) et le donneur choisit (repondreEchange) ; retirerBourse ; colonnes OFFRE, MODE, SOUHAIT · (23/11/2026) .1 : les vacances scolaires n'excluent plus une récupération — seule la présence du jour compte (jour vert), comme au calcul des gardes ; décision du responsable : « l'important c'est la présence du jour » · (20/11/2026) .1 : récupération seulement sur un jour qui RESTE VERT après la pose (seuil de confort de l'onglet SEUILS, 15) — décision du responsable : « un jour de récup ne peut être mis que sur des jours verts » ; sans jour vert possible, aucun R n'est posé · (19/11/2026) .2 : INVERSION des rôles d'un jour — le MAR de 18 h propose au collègue de garde ce jour-là (don de 18 h → [INV], accepteInversion) ; jouée comme le don de la garde du collègue au demandeur, le 18 h repris par le collègue · (19/11/2026) .1 : échange de gardes avec un 18 h sur la garde reçue — permis, le 18 h passe à l'autre MAR ; celui qui propose confirme ([18]), le collègue le lit dans la proposition · (18/11/2026) .3 : fin du dépôt — la cloche seule ici, le téléphone est prévenu par le Worker à la minute (1 h avant et à l'heure) · (18/11/2026) .2 : celui qui envoie est prévenu quand la garde ou le 18 h tombe dans la semaine Réa 1 du collègue ([REA1L], accepteRea1Lui), sans blocage · (18/11/2026) semaine Réa 1 : une garde entre MAR n'est plus bloquante, le MAR est prévenu et confirme ([REA1], accepteRea1), comme un 18 h · (17/11/2026) récupération recalée : plancher = seuil d'alerte de l'onglet SEUILS, effectif compté comme partout (hors effectif exclu, demi-journée de vacances présente) · (16/11/2026) semaine Réa 1 : garde BLOQUANTE entre MAR (envoi et acceptation), 18 h sur confirmation, confirmation gardée pour le comité · (16/11/2026) ouverture programmée mercredi 18/11 10 h, réponses vendredi 20/11 10 h ; notification d'ouverture au passage horaire · (16/11/2026) réponses le mercredi 18/11 à 10 h, notification à tous à l'ouverture du dépôt · (15/11/2026) dépôt sans course : seconde heure ECHANGES_REPONSES — avant elle on propose, refuse, annule, on n'accepte pas ; 48 h et rappel comptés depuis elle ; une notification à chacun à la fin du dépôt · (15/11/2026) annonce sans date : annoncerOuvertureEchanges, tuile verrouillée « Ouverture prochainement » (ECHANGES_ANNONCE) · (14/11/2026) ouverture programmée : ECHANGES_OUVERTURE, fermé avant l'instant, ouvert à tous ensuite à la seconde, sans déclencheur (programmerOuvertureEchanges) ; ouvrirEchanges note l'instant, fermerEchanges l'efface · (12/11/2026) les gardes ET les 18 h d'une année sans suivi des récupérations (2026) ne se donnent ni ne s'échangent plus entre MAR (_echangesFermee_) : refus à l'envoi, demande en attente fermée « sans objet » ; le comité n'est pas concerné · (12/11/2026) don d'un 18 h entre MAR (type don18, demande de l'équipe) : le receveur doit être libre ce jour-là ; 18 h reçu la veille, le lendemain ou la même semaine qu'un autre 18 h : dit au MAR, qui confirme ([18H], accepte18h) · (12/11/2026) semaine Réa 1 : une garde ou un 18 h pris dans sa propre semaine Réa 1 est dit au MAR, qui confirme ([REA1], accepteRea1) ; le comité en est averti dans les suites de son geste · (12/11/2026) demandes « sans objet » fermées toutes seules quand la garde a changé de mains ou est passée (_echangesSansObjet_), doublon refusé à l'envoi, garde passée refusée à l'envoi et à l'acceptation · (11/11/2026) échange samedi ↔ samedi : les R gardent leur date, les liens LIENS_R suivent le samedi tenu ; « Réparer » recolle de même un échange passé au lieu de déplacer les R · (11/11/2026) annulerEchange : le demandeur annule sa proposition en attente, le collègue est prévenu · (11/11/2026) don et échange sur un jour d'absence : le MAR concerné confirme ([ABS], accepteAbsence) et ses jours d'absence sont écrasés par la garde et son repos · (11/11/2026) gestes du comité (don, échange) : mêmes suites que entre MAR (_gesteSuites_, appliquerGesteComite_) · (11/11/2026) échange de deux 18 h entre MAR (type echange18) · (11/11/2026) un 18 h écrasé par un don passe au donneur, prévenu avant d'envoyer (accepte18) · (11/11/2026) récupérations automatiques : R neuf quand il ne peut pas suivre son samedi, R écrasé reposé, bouton Réparer (recupsReparer), lien recollé à la pose manuelle · (10/11/2026) l'historique dit qui a accepté (onglet HISTORIQUE)
+const GAS_VERSION_ECHANGES = '2026-12-07.1';   // (07/12/2026) .1 : le MAR déplace lui-même sa récup de samedi (deplacerRecupMar_, action deplacerRecup) ; marque « décalée par le TP d'un collègue » dans LIENS_R (colonnes D-F) ; liens par MAR pour l'écran (_recupsLiensParMar_) · (29/11/2026) .3 : une acceptation reçue deux fois n'est plus une erreur (« déjà acceptée », rien rejoué) et une demande déjà close n'est jamais réécrite « impossible » — vu en réel le 20/11 · (29/11/2026) .2 : ÉCHANGE ENTRE DEUX ANNÉES (gardes ou 18 h, entre MAR, dans la bourse et par le comité) — joué comme deux dons croisés, chacun dans son année, vérifiés à blanc avant d'écrire ; une année sans suivi des récupérations (2026) en est exclue · (29/11/2026) .1 : notification de la bourse — la ligne et le jour de la semaine (« sa garde de Réa du mardi 2 mars ») · (27/11/2026) .3 : le preneur doit pouvoir tenir ce qu'il reçoit (sans garde, hors contrat : refus avec message) ; preneur de 18 h prévenu avant de prendre ([18P]) ; demande de temps partiel retirée quand son jour est pris · .2 : la confirmation d'un don (garde ou 18 h, ciblé ou bourse) s'intitule « Don confirmé », plus « Échange confirmé » · (27/11/2026) .1 : BOURSE — offre RÉSERVÉE à un collègue (deposerBourse avec `reserve`, écrit dans RECEVEUR) : lui seul la voit et peut la prendre ou proposer un échange, elle reste réservée jusqu'à ce que le donneur la retire ; le collègue peut la décliner (declinerBourse), le donneur est prévenu · (25/11/2026) .2 : (25/11/2026) .2 : PAIRE À ÉVITER — celui qui prend une garde ou un 18 h la nuit où son binôme de la paire (CONFIG / PAIRES_A_EVITER) est de garde ou de 18 h est prévenu et confirme ([COUPLE], accepteCouple), sans blocage · (25/11/2026) .1 : BOURSE AUX GARDES — on met sa garde ou son 18 h en vitrine (deposerBourse), le premier qui la prend l'obtient (prendreBourse), un échange se propose sur l'offre (creerEchange avec offre) et le donneur choisit (repondreEchange) ; retirerBourse ; colonnes OFFRE, MODE, SOUHAIT · (23/11/2026) .1 : les vacances scolaires n'excluent plus une récupération — seule la présence du jour compte (jour vert), comme au calcul des gardes ; décision du responsable : « l'important c'est la présence du jour » · (20/11/2026) .1 : récupération seulement sur un jour qui RESTE VERT après la pose (seuil de confort de l'onglet SEUILS, 15) — décision du responsable : « un jour de récup ne peut être mis que sur des jours verts » ; sans jour vert possible, aucun R n'est posé · (19/11/2026) .2 : INVERSION des rôles d'un jour — le MAR de 18 h propose au collègue de garde ce jour-là (don de 18 h → [INV], accepteInversion) ; jouée comme le don de la garde du collègue au demandeur, le 18 h repris par le collègue · (19/11/2026) .1 : échange de gardes avec un 18 h sur la garde reçue — permis, le 18 h passe à l'autre MAR ; celui qui propose confirme ([18]), le collègue le lit dans la proposition · (18/11/2026) .3 : fin du dépôt — la cloche seule ici, le téléphone est prévenu par le Worker à la minute (1 h avant et à l'heure) · (18/11/2026) .2 : celui qui envoie est prévenu quand la garde ou le 18 h tombe dans la semaine Réa 1 du collègue ([REA1L], accepteRea1Lui), sans blocage · (18/11/2026) semaine Réa 1 : une garde entre MAR n'est plus bloquante, le MAR est prévenu et confirme ([REA1], accepteRea1), comme un 18 h · (17/11/2026) récupération recalée : plancher = seuil d'alerte de l'onglet SEUILS, effectif compté comme partout (hors effectif exclu, demi-journée de vacances présente) · (16/11/2026) semaine Réa 1 : garde BLOQUANTE entre MAR (envoi et acceptation), 18 h sur confirmation, confirmation gardée pour le comité · (16/11/2026) ouverture programmée mercredi 18/11 10 h, réponses vendredi 20/11 10 h ; notification d'ouverture au passage horaire · (16/11/2026) réponses le mercredi 18/11 à 10 h, notification à tous à l'ouverture du dépôt · (15/11/2026) dépôt sans course : seconde heure ECHANGES_REPONSES — avant elle on propose, refuse, annule, on n'accepte pas ; 48 h et rappel comptés depuis elle ; une notification à chacun à la fin du dépôt · (15/11/2026) annonce sans date : annoncerOuvertureEchanges, tuile verrouillée « Ouverture prochainement » (ECHANGES_ANNONCE) · (14/11/2026) ouverture programmée : ECHANGES_OUVERTURE, fermé avant l'instant, ouvert à tous ensuite à la seconde, sans déclencheur (programmerOuvertureEchanges) ; ouvrirEchanges note l'instant, fermerEchanges l'efface · (12/11/2026) les gardes ET les 18 h d'une année sans suivi des récupérations (2026) ne se donnent ni ne s'échangent plus entre MAR (_echangesFermee_) : refus à l'envoi, demande en attente fermée « sans objet » ; le comité n'est pas concerné · (12/11/2026) don d'un 18 h entre MAR (type don18, demande de l'équipe) : le receveur doit être libre ce jour-là ; 18 h reçu la veille, le lendemain ou la même semaine qu'un autre 18 h : dit au MAR, qui confirme ([18H], accepte18h) · (12/11/2026) semaine Réa 1 : une garde ou un 18 h pris dans sa propre semaine Réa 1 est dit au MAR, qui confirme ([REA1], accepteRea1) ; le comité en est averti dans les suites de son geste · (12/11/2026) demandes « sans objet » fermées toutes seules quand la garde a changé de mains ou est passée (_echangesSansObjet_), doublon refusé à l'envoi, garde passée refusée à l'envoi et à l'acceptation · (11/11/2026) échange samedi ↔ samedi : les R gardent leur date, les liens LIENS_R suivent le samedi tenu ; « Réparer » recolle de même un échange passé au lieu de déplacer les R · (11/11/2026) annulerEchange : le demandeur annule sa proposition en attente, le collègue est prévenu · (11/11/2026) don et échange sur un jour d'absence : le MAR concerné confirme ([ABS], accepteAbsence) et ses jours d'absence sont écrasés par la garde et son repos · (11/11/2026) gestes du comité (don, échange) : mêmes suites que entre MAR (_gesteSuites_, appliquerGesteComite_) · (11/11/2026) échange de deux 18 h entre MAR (type echange18) · (11/11/2026) un 18 h écrasé par un don passe au donneur, prévenu avant d'envoyer (accepte18) · (11/11/2026) récupérations automatiques : R neuf quand il ne peut pas suivre son samedi, R écrasé reposé, bouton Réparer (recupsReparer), lien recollé à la pose manuelle · (10/11/2026) l'historique dit qui a accepté (onglet HISTORIQUE)
 
 const ECHANGES_ONGLET = 'ECHANGES';
 const ECHANGES_ENTETE = ['ID', 'CREE_LE', 'TYPE', 'ANNEE', 'DATE', 'DATE2',
@@ -1894,6 +1894,86 @@ function _recupsCroiserLiens_(year, s1, s2, a, b) {
   if (!la && !lb) return '';
   try { logAction('récups — échange de samedis ' + s1 + ' ↔ ' + s2 + ' (' + a + ', ' + b + ') : R à leur date, liens croisés'); } catch (e) {}
   return 'R à leur date, liens des samedis croisés';
+}
+/* ═══ (07/12/2026) LE MAR DÉPLACE LUI-MÊME SA RÉCUP DE SAMEDI ═══════════════════
+   Décision du responsable (07/12/2026), maquette validée : chaque MAR déplace sa
+   récupération depuis « Mes vacances » → « Gérer mes récups de samedi ».
+     · le nouveau jour doit rester VERT : au moins le seuil de confort (15) de
+       présents APRÈS la récup (repos de garde et MAR hors effectif non comptés,
+       récups des collègues comptées absentes) — même juge que la pose
+       automatique (_recupsPresents_) ;
+     · aucun délai : n'importe quel jour à venir de l'année (pas aujourd'hui) ;
+     · jamais un week-end, un férié, un jour déjà pris, un jour hors contrat,
+       ni la semaine Réa 1 du MAR ;
+     · le lien samedi → R suit la nouvelle date ; un éventuel « décalée par le
+       TP d'un collègue » est effacé (le MAR a repris la main) ;
+     · le planning est republié en différé (comme une pose de vacances) : les
+       mails de changement, dont celui du secrétariat, suivent.
+   La priorité du TP et des vacances ne change pas (_tpLibererRecups_) : une
+   récup choisie par le MAR peut encore céder sa place, à plus de 7 jours. */
+const RECUP_COLS_DECALEE = ['DECALEE_LE', 'DECALEE_DE', 'DECALEE_A'];   // colonnes D, E, F de LIENS_R_{Y}
+function _recupsMarquerDecale_(cx, lien, avant, apres) {
+  if (!cx.liensSh || !lien || !lien.row) return;
+  try {
+    if (String(cx.liensSh.getRange(1, 4).getValue() || '') !== RECUP_COLS_DECALEE[0]) cx.liensSh.getRange(1, 4, 1, 3).setValues([RECUP_COLS_DECALEE]);
+    cx.liensSh.getRange(lien.row, 4, 1, 3).setNumberFormat('@');
+    cx.liensSh.getRange(lien.row, 4, 1, 3).setValues([apres ? [cx.aujourdhui, avant, apres] : ['', '', '']]);
+  } catch (e) { try { logAction('récups — marque « décalée » impossible : ' + e.message); } catch (e2) {} }
+}
+/* Les récups d'un MAR pour l'écran : { dateR: { samedi, decaleLe, decaleDe } }. Lecture
+   seule de LIENS_R_{Y} ; la marque « décalée » ne vaut que si elle désigne la date
+   actuelle du R (un échange ultérieur ne la fait pas resurgir). */
+function _recupsLiensParMar_(annee) {
+  const out = {};
+  try {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('LIENS_R_' + annee);
+    if (!sh) return out;
+    sh.getDataRange().getValues().forEach(function (l, i) {
+      if (i === 0) return;
+      const s = _echangesTexteDate_(l[0]).slice(0, 10), m = String(l[1] == null ? '' : l[1]).trim(), d = _echangesTexteDate_(l[2]).slice(0, 10);
+      if (!s || !m || !d) return;
+      const a = l.length > 5 ? _echangesTexteDate_(l[5]).slice(0, 10) : '';
+      const x = { samedi: s };
+      if (a && a === d) { x.decaleLe = _echangesTexteDate_(l[3]).slice(0, 10); x.decaleDe = _echangesTexteDate_(l[4]).slice(0, 10); }
+      (out[m] = out[m] || {})[d] = x;
+    });
+  } catch (e) {}
+  return out;
+}
+function deplacerRecupMar_(user, payload) {
+  const id = String((user && user.id) || '').trim();
+  const annee = Number(payload && payload.year);
+  const avant = String((payload && payload.avant) || '').slice(0, 10), apres = String((payload && payload.date) || '').slice(0, 10);
+  if (!id) return { success: false, error: 'Identité inconnue.' };
+  if (!annee || !/^\d{4}-\d{2}-\d{2}$/.test(avant) || !/^\d{4}-\d{2}-\d{2}$/.test(apres)) return { success: false, error: 'Demande incomplète.' };
+  let cx;
+  try { cx = _recupsContexte_(annee); } catch (e) { return { success: false, error: 'Le planning ' + annee + ' n\'existe pas.' }; }
+  if (cx.ligne[id] === undefined) return { success: false, error: 'Vous n\'êtes pas dans le planning ' + annee + '.' };
+  if (_recupsCase_(cx, id, avant) !== 'R') return { success: false, error: 'Cette récupération n\'est plus le ' + _echangesJoli_(avant) + ' : rechargez l\'écran.' };
+  if (avant <= cx.aujourdhui) return { success: false, error: 'Cette récupération est passée : elle ne se déplace plus.' };
+  const refus = function (motif) { return { success: false, refus: true, error: 'Le ' + _echangesJoli_(apres) + ' n\'est pas possible : ' + motif + '.' }; };
+  if (apres === avant) return refus('c\'est déjà le jour de cette récupération');
+  if (apres.slice(0, 4) !== String(annee) || cx.col[apres] === undefined) return refus('hors de l\'année ' + annee);
+  if (apres <= cx.aujourdhui) return refus('jour passé');
+  const dw = _recupsDow_(apres);
+  if (dw === 0 || dw === 6) return refus('week-end');
+  if (cx.feries.has(apres)) return refus('jour férié');
+  if (_recupsCase_(cx, id, apres) !== '') return refus('jour déjà pris');
+  if (_recupsHorsService_(cx, id, apres)) return refus('jour hors contrat ou de temps partiel fixe');
+  if (cx.rea1[id] && cx.rea1[id][apres]) return refus('semaine Réa 1');
+  const plancher = (typeof seuilsPresence_ === 'function') ? seuilsPresence_().confort : RECUP_PLANCHER_REPLI;
+  const reste = _recupsPresents_(cx, apres) - 1;
+  if (reste < plancher) return refus('il resterait ' + reste + ' présents après votre récup (' + plancher + ' au moins)');
+  // Écriture : l'ancienne case d'abord, puis la nouvelle, puis le lien.
+  _recupsEcrireCase_(cx, id, avant, '', true);
+  _recupsEcrireCase_(cx, id, apres, 'R', true);
+  const lien = cx.liens.find(function (x) { return x.med === id && x.dateR === avant; }) || null;
+  if (lien) { _recupsLier_(cx, lien.samedi, id, apres, true); _recupsMarquerDecale_(cx, lien, '', ''); }
+  try { (typeof historiser_ === 'function') && historiser_([{ annee: annee, quoi: 'récupération déplacée (par le MAR)', mar: id, jour: apres, jour2: avant,
+    autre: '', par: id, detail: (lien ? 'samedi ' + lien.samedi + ' — ' : '') + 'du ' + avant + ' au ' + apres + ' · ' + reste + ' présents après la récup' }]); } catch (eH) {}
+  try { logAction('récups — ' + id + ' déplace sa récup ' + avant + ' → ' + apres + (lien ? ' (samedi ' + lien.samedi + ')' : '') + ', ' + reste + ' présents'); } catch (eL) {}
+  try { if (typeof _tpRepublier_ === 'function') _tpRepublier_(annee); else generatePlanning(annee); } catch (eR) {}
+  return { success: true, annee: annee, avant: avant, date: apres, samedi: lien ? lien.samedi : '', presents: reste };
 }
 /* Pose un R neuf pour (samedi, id), lien compris. Renvoie la date ou ''. */
 function _recupsPoserNeuf_(cx, id, samedi, ecrire, ancienMed) {

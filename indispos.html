@@ -615,6 +615,32 @@ html[data-theme="dark"]{ --vcx:#7BAAF7; --vcx-pale:#152341; }
 .vcx-save button{background:var(--ink);color:var(--white);border:0;border-radius:9px;padding:11px 18px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
 .vcx-save button:disabled{opacity:.35;cursor:default}
 .vcx-ans{display:flex;gap:6px;margin-top:9px}
+/* ══ (07/12/2026) MES RÉCUPS DE SAMEDI — ?recup=1 ═══════════════════════════
+   Maquette validée par le responsable (07/12/2026), préfixe rcx- : mêmes blocs
+   que la pose des vacances (vcx-phase, vcx-jauge, vcx-grid, vcx-leg, vcx-bas),
+   accent vert de la récupération. Vert = il reste au moins 15 présents après
+   la récup (les récups des collègues comptent absentes), noir = moins. */
+#recApp{--vcx:#16A34A;--vcx-pale:#DCFCE7}
+html[data-theme="dark"] #recApp{--vcx:#4ADE80;--vcx-pale:#12301F}
+.vcx-d.r{background:var(--vcx);border-color:transparent}.vcx-d.r .vcx-n{color:#fff}.vcx-d.r .vcx-b{background:rgba(255,255,255,.22);color:#fff;font-size:7.5px}
+.vcx-d.r.cible{box-shadow:0 0 0 3px var(--tpx-libre-border)}
+.vcx-d.ancien{background:var(--white);border:2px dashed var(--vcx)}.vcx-d.ancien .vcx-n{color:var(--vcx);text-decoration:line-through}.vcx-d.ancien .vcx-b{background:var(--vcx-pale);color:var(--vcx)}
+.rcx-liste{padding:12px 14px 4px;display:flex;flex-direction:column;gap:10px}
+.rcx-c{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center}
+.rcx-d{background:var(--vcx-pale);color:var(--vcx);border-radius:10px;text-align:center;padding:6px 0 7px;line-height:1.05}
+.rcx-d b{display:block;font-size:20px;font-weight:800}.rcx-d span{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.rcx-t{font-size:14px;font-weight:700;color:var(--ink)}.rcx-s{font-size:12px;color:var(--ink-3);margin-top:2px;line-height:1.35}
+.rcx-btn{border:1.5px solid var(--vcx);color:var(--vcx);background:var(--white);border-radius:9px;padding:8px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.rcx-chip{display:inline-block;margin-top:5px;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#FEF3C7;color:#92400E}
+.rcx-vide{margin:16px 14px;font-size:13px;color:var(--ink-3);line-height:1.5}
+.rcx-info{margin:6px 14px 18px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:12.5px;color:var(--ink-3);line-height:1.5}
+.rcx-info b{color:var(--ink-2)}.rcx-info ul{margin:6px 0 0;padding-left:18px}.rcx-info li{margin:3px 0}
+.rcx-alerte{margin:12px 14px 0;background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#92400E;line-height:1.45}
+.rcx-alerte b{color:#78350F}
+html[data-theme="dark"] .rcx-alerte,html[data-theme="dark"] .rcx-chip{background:#3A2A0A;border-color:#6B4E16;color:#FCD34D}
+html[data-theme="dark"] .rcx-alerte b{color:#FDE68A}
+.rcx-sel{background:var(--white);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;align-items:center}
+.rcx-sel .rcx-d{width:52px;flex:none}
 /* ══ (25/11/2026) LOT 3 — LA POSE DES TP PREND L'HABILLAGE DES VACANCES ══════
    Mêmes blocs (vcx-phase, vcx-jauge, vcx-grid, vcx-leg, vcx-bas) ; la couleur
    d'accent devient le violet du temps partiel. Les cases gardent leurs états
@@ -841,6 +867,15 @@ html[data-theme="dark"]{ --vcx:#7BAAF7; --vcx-pale:#152341; }
   <button class="tpx-sheet-btn" style="background:var(--vcx);border-color:var(--vcx)" onclick="vcxFermerRecap()">Fermer</button>
 </div>
 
+<!-- ══ (07/12/2026) MES RÉCUPS DE SAMEDI — ?recup=1 — maquette validée ══ -->
+<div class="app" id="recApp"><div id="rcxCorps"></div></div>
+<div class="tpx-sheet-bg" id="rcxSheetBg" onclick="rcxFermerRecap()"></div>
+<div class="tpx-sheet" id="rcxSheet">
+  <h2>Votre récup est déplacée</h2>
+  <div id="rcxRecap" style="font-size:13.5px;color:var(--ink-2);line-height:1.55;margin:6px 0 4px"></div>
+  <button class="tpx-sheet-btn" style="background:#16A34A;border-color:#16A34A" onclick="rcxFermerRecap()">Fermer</button>
+</div>
+
 <!-- Toast -->
 <div class="toast" id="toast"></div>
 
@@ -919,6 +954,8 @@ let displayYear = YEAR;
 const MODE_TP = new URLSearchParams(location.search).get('tp') === '1';
 /* (25/11/2026) Troisième visage : la pose libre des vacances (?vac=1), ouverte par la tuile « Mes vacances et TP ». */
 const MODE_VAC = !MODE_TP && new URLSearchParams(location.search).get('vac') === '1';
+/* (07/12/2026) Quatrième visage : « Mes récups de samedi » (?recup=1), ouvert depuis « Mes vacances » / « Mes vacances et TP ». */
+const MODE_RECUP = !MODE_TP && !MODE_VAC && new URLSearchParams(location.search).get('recup') === '1';
   
 // ── LOGIN ─────────────────────────────────────────────────────────────
 document.getElementById('codeInput').addEventListener('keydown', e => {
@@ -948,6 +985,17 @@ async function doLogin(codeAuto, silencieux) {
   /* (LOT 3 · 22/08/2026) Mode POSE DES TP (?tp=1) : même code, même session,
      mais un circuit de démarrage dédié — la clé pose_tp_{Y} de la copie
      rapide, repli GAS getPoseTp. L'écran campagne n'est jamais monté. */
+  if (MODE_RECUP) {
+    const btnR = document.getElementById('loginBtn');
+    if (!silencieux) { btnR.textContent = 'Connexion...'; btnR.disabled = true; }
+    let okR = false;
+    try { okR = await rcxBoot(code, silencieux); } catch (eR) { okR = false; }
+    if (!silencieux) {
+      btnR.textContent = 'Accéder →'; btnR.disabled = false;
+      if (!okR) document.getElementById('loginError').style.display = 'block';
+    }
+    return okR;
+  }
   if (MODE_VAC) {
     const btnV = document.getElementById('loginBtn');
     if (!silencieux) { btnV.textContent = 'Connexion...'; btnV.disabled = true; }
@@ -2981,6 +3029,220 @@ document.getElementById('vcxGrid').addEventListener('click', function (ev) {
   const d = ev.target.closest ? ev.target.closest('[data-ds]') : null;
   if (d && VCX) vcxClic(d.dataset.ds);
 });
+/* ══ (07/12/2026) MES RÉCUPS DE SAMEDI — ?recup=1 ══════════════════════════════
+   Règles du responsable (07/12/2026), tranchées par le serveur (deplacerRecupMar_,
+   echanges.gs) — l'écran les annonce avant le geste :
+   · le nouveau jour doit rester VERT : au moins le seuil de confort (15) de
+     présents APRÈS la récup ; les récups des collègues comptent ABSENTES ici
+     (la clé de pose les ajoute pour l'écran des TP et des vacances : `cedes`
+     dit combien, on les retire) ;
+   · aucun délai : tout jour à venir de l'année ;
+   · jamais un week-end, un férié, un jour déjà pris, la semaine Réa 1.
+   Données : la clé pose_tp_{Y} de la copie rapide (effectif, seuils, fériés,
+   mes codes, mes récups et leur samedi), repli GAS getPoseTp. */
+let RCX = null;
+const RCX_CLES = {};
+const RCX_ETIQ = { G: ['GARDE', 'g'], G2: ['GARDE', 'g'], RG: ['REPOS', 'g'], '18': ['18 h', 'g'], VAC: ['VAC.', 'f'], V: ['VAC.', 'f'],
+  VM: ['VAC. ½', 'f'], VA: ['VAC. ½', 'f'], FORM: ['FORM.', 'f'], F: ['FORM.', 'f'], TP: ['TP', 'tp'], TPA: ['TP DEM.', 'tp'], CTP: ['TP', 'tp'],
+  CL: ['CONGÉ', ''], CP: ['CONGÉ', ''], A: ['ABSENT', ''] };
+const RCX_MOIS_C = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+function rcxJoli(ds, sansJour) {
+  const d = new Date(ds + 'T12:00:00');
+  return d.toLocaleDateString('fr-FR', sansJour ? { day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^1 /, '1er ').replace(/ 1 /, ' 1er ');
+}
+function rcxCap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+function rcxEsc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function rcxMesR() { return Object.keys(RCX.jours).filter(function (ds) { return RCX.jours[ds] === 'R'; }).sort(); }
+function rcxInit(cle, identite) {
+  const mien = (cle.parMar && cle.parMar[identite.id]) || null;
+  const raw = {};
+  Object.keys(cle.presents || {}).forEach(function (ds) { raw[ds] = Number(cle.presents[ds]) - Number((cle.cedes || {})[ds] || 0); });
+  RCX = {
+    annee: Number(cle.year), raw: raw,
+    seuils: (cle.seuils && cle.seuils.confort) ? cle.seuils : { alerte: 13, confort: 15 },
+    feries: new Set(Array.isArray(cle.joursFeries) ? cle.joursFeries : []),
+    jours: Object.assign({}, (mien && mien.jours) || {}),
+    recups: Object.assign({}, (mien && mien.recups) || {}),
+    rea1: new Set((mien && mien.rea1) || []),
+    fixes: (mien && Array.isArray(mien.joursFixes)) ? mien.joursFixes.map(Number) : [],
+    vue: 'liste', cur: null, choisi: null, mois: 0, hint: '', err: false,
+  };
+  document.getElementById('recApp').style.display = 'block';
+  rcxRendre();
+}
+function rcxEtat(ds) {
+  const w = new Date(ds + 'T12:00:00').getDay();
+  if (w === 0 || w === 6) return { s: 'we' };
+  if (RCX.feries.has(ds)) return { s: 'bloque', b: ['FÉRIÉ', ''] };
+  if (ds === RCX.choisi) return { s: 'r', b: ['CHOISI', ''] };
+  const c = String(RCX.jours[ds] || '').toUpperCase();
+  if (c === 'R') return ds === RCX.cur ? (RCX.choisi ? { s: 'ancien', b: ['AVANT', ''] } : { s: 'r cible', b: ['À BOUGER', ''] }) : { s: 'r', b: ['RÉCUP', ''] };
+  if (RCX_ETIQ[c]) return { s: 'bloque', b: RCX_ETIQ[c] };
+  if (c) return { s: 'bloque', b: [c, ''] };
+  if (ds <= tpxAujourdhui()) return { s: 'bloque', b: ['PASSÉ', ''] };
+  if (RCX.rea1.has(ds)) return { s: 'bloque', b: ['RÉA 1', ''] };
+  if (RCX.fixes.indexOf(w) !== -1) return { s: 'bloque', b: ['TP', 'tp'] };
+  const p = RCX.raw[ds];
+  if (p === undefined) return { s: 'bloque', b: ['—', ''] };
+  return { s: p - 1 >= RCX.seuils.confort ? 'libre' : 'ferme', p: p - 1 };
+}
+function rcxCarte(ds) {
+  const d = new Date(ds + 'T12:00:00'), l = RCX.recups[ds] || {};
+  const passe = ds <= tpxAujourdhui();
+  return '<div class="rcx-c"><div class="rcx-d"><b>' + d.getDate() + '</b><span>' + RCX_MOIS_C[d.getMonth()] + '</span></div><div><div class="rcx-t">' + rcxCap(rcxJoli(ds)) + '</div>'
+    + '<div class="rcx-s">' + (l.samedi ? 'Pour le samedi ' + rcxJoli(l.samedi, true) + ' travaillé' : 'Récupération de samedi') + '</div>'
+    + (l.decaleLe ? '<span class="rcx-chip">Décalée le ' + l.decaleLe.slice(8, 10) + '/' + l.decaleLe.slice(5, 7) + '</span>' : '') + '</div>'
+    + (passe ? '<span class="rcx-s">Passée</span>' : '<button class="rcx-btn" onclick="rcxOuvrir(\'' + ds + '\')">Déplacer</button>') + '</div>';
+}
+function rcxListe() {
+  const auj = tpxAujourdhui(), tous = rcxMesR(), avenir = tous.filter(function (ds) { return ds > auj; }), passees = tous.length - avenir.length;
+  const C = RCX.seuils.confort;
+  let h = '<div class="vcx-phase"><b>Vos récups de samedi · ' + RCX.annee + '</b><p>Une récupération par samedi travaillé. Déplacez-la vous-même, quand vous voulez, sur un jour vert : il doit rester <b>au moins ' + C + ' présents</b> après votre récup.</p></div>'
+    + '<div class="vcx-jauge"><div class="vcx-jt"><span>Récups ' + RCX.annee + '</span><b>' + avenir.length + ' <i>à venir</i></b></div><div class="vcx-js">'
+    + passees + ' passée' + (passees > 1 ? 's' : '') + ' · ' + avenir.length + ' à venir' + (avenir.length ? ' · la prochaine le ' + rcxJoli(avenir[0]) : '') + '</div></div>';
+  const dec = avenir.filter(function (ds) { return (RCX.recups[ds] || {}).decaleLe; });
+  dec.forEach(function (ds) {
+    const l = RCX.recups[ds];
+    h += '<div class="rcx-alerte"><b>Récup décalée</b> — un collègue a posé un temps partiel ou des vacances le ' + rcxJoli(l.decaleDe) + ' et le jour n\'était plus vert : votre récup'
+      + (l.samedi ? ' du samedi ' + rcxJoli(l.samedi, true) : '') + ' passe au <b>' + rcxJoli(ds) + '</b>. Une autre date vous convient mieux ? Touchez Déplacer.</div>';
+  });
+  h += tous.length ? '<div class="rcx-liste">' + avenir.concat(tous.filter(function (ds) { return ds <= auj; }).reverse()).map(rcxCarte).join('') + '</div>'
+                   : '<div class="rcx-vide">Aucune récupération de samedi en ' + RCX.annee + ' pour le moment.</div>';
+  h += '<div class="rcx-info"><b>Bon à savoir</b><ul><li>Les vacances et le temps partiel de vos collègues passent avant une récup. À plus de 7 jours, votre récup peut être décalée sur un autre jour vert : vous êtes prévenu, et vous pouvez la redéplacer ici.</li>'
+    + '<li>À moins de 7 jours, elle ne bouge plus toute seule.</li><li>Le secrétariat est prévenu à chaque déplacement.</li></ul></div>';
+  return h;
+}
+function rcxCalendrier() {
+  const ds0 = RCX.cur, d0 = new Date(ds0 + 'T12:00:00'), l = RCX.recups[ds0] || {}, an = RCX.annee, mo = RCX.mois;
+  let h = '<div class="rcx-sel"><div class="rcx-d"><b>' + d0.getDate() + '</b><span>' + RCX_MOIS_C[d0.getMonth()] + '</span></div><div><div class="rcx-t">'
+    + (l.samedi ? 'Récup du samedi ' + rcxJoli(l.samedi, true) : 'Récupération de samedi') + '</div><div class="rcx-s">Actuellement le ' + rcxJoli(ds0) + '. Touchez un jour vert pour la déplacer.</div></div></div>'
+    + '<div class="month-nav"><button class="month-nav-btn" onclick="rcxMois(-1)"' + (mo === 0 ? ' disabled' : '') + '>← Préc.</button><span class="month-title">' + MONTHS_FR[mo] + ' ' + an + '</span>'
+    + '<button class="month-nav-btn" onclick="rcxMois(1)"' + (mo === 11 ? ' disabled' : '') + '>Suiv. →</button></div><div class="vcx-grid" id="rcxGrid">';
+  ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].forEach(function (x) { h += '<div class="vcx-h">' + x + '</div>'; });
+  for (let i = 0; i < (new Date(an, mo, 1).getDay() + 6) % 7; i++) h += '<div class="vcx-d vide"></div>';
+  const nb = new Date(an, mo + 1, 0).getDate();
+  for (let d = 1; d <= nb; d++) {
+    const ds = vcxIso(an, mo, d), e = rcxEtat(ds);
+    h += '<div class="vcx-d ' + e.s + '" data-ds="' + ds + '"><span class="vcx-n">' + d + '</span>' + (e.b ? '<span class="vcx-b ' + e.b[1] + '">' + e.b[0] + '</span>' : '')
+      + (e.p !== undefined ? '<span class="vcx-e">' + e.p + '</span>' : '') + '</div>';
+  }
+  const C = RCX.seuils.confort;
+  h += '</div><div class="vcx-leg"><span><i style="background:var(--vcx)"></i>Vos récups</span><span><i style="background:var(--tpx-libre);border:1px solid var(--tpx-libre-border)"></i>Vert : présents après votre récup</span>'
+    + '<span><i style="background:var(--tpx-ferme)"></i>Moins de ' + C + ' présents</span><span><i style="background:var(--tpx-garde)"></i>Garde · 18 h · repos</span>'
+    + '<span><i style="background:var(--white);border:1px solid var(--line)"></i>Vacances · férié</span></div>'
+    + '<div class="vcx-hint' + (RCX.err ? ' err' : '') + '" id="rcxHint">' + (RCX.hint || 'Touchez un jour vert.') + '</div>'
+    + '<div class="vcx-bas"><div class="vcx-save"><span id="rcxSt">' + (RCX.choisi ? rcxCap(rcxJoli(ds0)) + ' → ' + rcxJoli(RCX.choisi) : 'Rien en attente') + '</span>'
+    + '<button id="rcxBs" onclick="rcxEnregistrer()"' + (RCX.choisi ? '' : ' disabled') + '>Enregistrer</button></div></div>';
+  return h;
+}
+function rcxRendre() {
+  const ht = document.querySelector('.header-title');
+  if (ht) ht.textContent = RCX && RCX.vue === 'cal' ? 'Déplacer ma récup' : 'Mes récups';
+  document.getElementById('rcxCorps').innerHTML = RCX.vue === 'cal' ? rcxCalendrier() : rcxListe();
+}
+function rcxOuvrir(ds) {
+  RCX.vue = 'cal'; RCX.cur = ds; RCX.choisi = null; RCX.hint = ''; RCX.err = false;
+  RCX.mois = new Date(ds + 'T12:00:00').getMonth();
+  rcxRendre(); window.scrollTo(0, 0);
+}
+function rcxMois(k) { RCX.mois = Math.max(0, Math.min(11, RCX.mois + k)); rcxRendre(); }
+function rcxDire(t, err) { RCX.hint = t; RCX.err = !!err; const h = document.getElementById('rcxHint'); if (h) { h.innerHTML = t; h.className = 'vcx-hint' + (err ? ' err' : ''); } }
+function rcxClic(ds) {
+  const e = rcxEtat(ds), l = RCX.recups[RCX.cur] || {};
+  if (e.s === 'we') return;
+  if (e.s === 'libre') {
+    RCX.choisi = ds;
+    RCX.hint = (l.samedi ? 'Récup du samedi ' + rcxJoli(l.samedi, true) : 'Votre récup') + ' : <b>' + rcxJoli(ds) + '</b> (' + e.p + ' présents après votre récup). Touchez <b>Enregistrer</b> pour valider.';
+    RCX.err = false; rcxRendre(); return;
+  }
+  if (e.s === 'ferme') return rcxDire('Le ' + rcxJoli(ds) + ' n\'est pas possible : il resterait ' + e.p + ' présents après votre récup (' + RCX.seuils.confort + ' au moins). Choisissez un jour vert.', true);
+  if (e.s === 'ancien' || e.s === 'r cible') { RCX.choisi = null; RCX.hint = 'C\'est la date actuelle de cette récup. Touchez un jour vert pour la déplacer.'; RCX.err = false; rcxRendre(); return; }
+  if (e.s === 'r') {
+    if (ds === RCX.choisi) { RCX.choisi = null; RCX.hint = 'Choix annulé.'; RCX.err = false; rcxRendre(); return; }
+    return rcxDire('Vous avez déjà une récup le ' + rcxJoli(ds) + '.', true);
+  }
+  rcxDire('Le ' + rcxJoli(ds) + ' : ' + e.b[0].toLowerCase() + '. Pas de récup ce jour-là.', true);
+}
+async function rcxEnregistrer() {
+  if (!RCX || !RCX.choisi) return;
+  const avant = RCX.cur, apres = RCX.choisi, btn = document.getElementById('rcxBs');
+  if (btn) { btn.textContent = '⏳ Enregistrement...'; btn.disabled = true; }
+  let res = null;
+  try { res = await apiCall('deplacerRecup', { year: RCX.annee, avant: avant, date: apres }); } catch (e) { res = null; }
+  if (!res || res.success === false) {
+    const msg = (res && res.error) || 'Erreur réseau : rien n\'a changé, réessayez.';
+    RCX.choisi = null; rcxRendre(); rcxDire(rcxEsc(msg), true); showToast('❌ ' + msg);
+    return;
+  }
+  /* Le verdict du serveur fait foi : l'écran se recale dessus. */
+  const l = RCX.recups[avant] || {};
+  delete RCX.jours[avant]; RCX.jours[res.date] = 'R';
+  delete RCX.recups[avant]; RCX.recups[res.date] = { samedi: res.samedi || l.samedi || '' };
+  if (RCX.raw[avant] !== undefined) RCX.raw[avant] += 1;
+  if (RCX.raw[res.date] !== undefined) RCX.raw[res.date] -= 1;
+  RCX.vue = 'liste'; RCX.cur = null; RCX.choisi = null; RCX.hint = '';
+  rcxRendre();
+  document.getElementById('rcxRecap').innerHTML = (l.samedi ? 'Samedi ' + rcxJoli(l.samedi, true) + ' travaillé : récup' : 'Récup') + ' le <b>' + rcxJoli(res.date) + '</b> (au lieu du ' + rcxJoli(avant) + ').<br>'
+    + '<span style="color:var(--ink-3)">Le planning est à jour et le secrétariat est prévenu.</span>';
+  document.getElementById('rcxSheetBg').classList.add('show');
+  document.getElementById('rcxSheet').classList.add('show');
+}
+function rcxFermerRecap() {
+  document.getElementById('rcxSheetBg').classList.remove('show');
+  document.getElementById('rcxSheet').classList.remove('show');
+}
+async function rcxBoot(code, silencieux) {
+  const Y = new Date().getFullYear();
+  if (silencieux) document.getElementById('loginScreen').style.display = 'none';
+  let identite = null, cles = [];
+  const m = await miroirRead(['pose_tp_' + Y, 'pose_tp_' + (Y + 1)], code);
+  if (m && m.success && m.identite) {
+    identite = m.identite;
+    [Y, Y + 1].forEach(function (yK) { const k = m.data && m.data['pose_tp_' + yK]; if (k && k.success && !k.ferme) cles.push(k); });
+  }
+  if (!identite) {
+    const res = await apiCall('login', { code });
+    if (!res || !res.success) { document.getElementById('loginScreen').style.display = ''; return false; }
+    identite = res;
+  }
+  if (_refusComite(identite)) { document.getElementById('loginScreen').style.display = ''; return false; }
+  currentUser = identite; currentCode = code; SessionPortail.memoriser(code);
+  document.getElementById('loginScreen').style.display = 'none';
+  const ht = document.querySelector('.header-title'); if (ht) ht.textContent = 'Mes récups';
+  _poserPastilleUser(identite.initials || identite.id || identite.name);
+  if (!cles.length) {
+    const r = await apiCall('getPoseTp');
+    if (r && r.success && !r.ferme) {
+      cles = [r];
+      for (const yA of (r.annees || [])) {
+        if (yA !== Number(r.year)) { const r2 = await apiCall('getPoseTp', { year: yA }); if (r2 && r2.success && !r2.ferme) cles.push(r2); }
+      }
+    }
+  }
+  /* Les années où le portail relie les récups à leur samedi (2027 et suivantes) ; à défaut, la plus récente ouverte. */
+  const avecLiens = cles.filter(function (k) { const mi = k.parMar && k.parMar[identite.id]; return mi && mi.recups && Object.keys(mi.recups).length; });
+  const choix = (avecLiens.length ? avecLiens : cles).sort(function (a, b) { return Number(a.year) - Number(b.year); });
+  if (!choix.length) {
+    document.getElementById('recApp').style.display = 'block';
+    document.getElementById('rcxCorps').innerHTML = '<div class="rcx-vide">Le déplacement des récups n\'est pas ouvert pour le moment : les gardes de l\'année ne sont pas encore générées.<br><br>'
+      + '<a href="index.html" style="color:#1D4ED8;font-weight:600;text-decoration:none">← Retour au portail</a></div>';
+    return true;
+  }
+  choix.forEach(function (k) { RCX_CLES[Number(k.year)] = k; });
+  rcxInit(choix[0], identite);
+  return true;
+}
+if (MODE_RECUP) {
+  document.getElementById('rcxCorps').addEventListener('click', function (ev) {
+    const d = ev.target.closest ? ev.target.closest('#rcxGrid [data-ds]') : null;
+    if (d && RCX) rcxClic(d.dataset.ds);
+  });
+  /* La flèche de l'en-tête : du calendrier, elle ramène à la liste ; de la liste, à l'accueil. */
+  const _retourR = document.getElementById('btnPortail');
+  if (_retourR) _retourR.addEventListener('click', function (ev) {
+    if (RCX && RCX.vue === 'cal') { ev.preventDefault(); RCX.vue = 'liste'; RCX.cur = null; RCX.choisi = null; RCX.hint = ''; rcxRendre(); }
+  });
+}
 applyTheme();   /* (14/09/2026) second appel : le bouton 🌗 existe maintenant, son icône suit le réglage */
 </script>
 </body>

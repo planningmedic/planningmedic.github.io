@@ -109,7 +109,8 @@ function fenetre(opts) {
        performance pour le navigateur, pas une copie de l'adresse dans le code. */
     V('plus de miroirRead locale ni de const MIROIR_URL', !/function miroirRead\(/.test(page) && !/const MIROIR_URL/.test(page));
     /* (25/11/2026) 4e lecture : l'écran de pose libre des vacances (?vac=1), même clé pose_tp que les TP. */
-    V('ses 4 lectures du miroir sont intactes', (page.match(/miroirRead\(/g) || []).length === 4, (page.match(/miroirRead\(/g) || []).length);
+    /* (07/12/2026) 5e lecture : « Mes récups de samedi » (?recup=1), même clé pose_tp. */
+    V('ses 5 lectures du miroir sont intactes', (page.match(/miroirRead\(/g) || []).length === 5, (page.match(/miroirRead\(/g) || []).length);
   }
   console.log('\n═══ planning.html a rejoint le socle ═══');
   {
@@ -351,7 +352,7 @@ function fenetre(opts) {
     V('plus de « Déconnexion » en toutes lettres : c\'est l\'icône du compte', ['absences.html', 'paie.html', 'maintenance.html', 'suivi-liberal.html'].every(p => /class="[^"]*pm-sortir[^"]*" id="btnOut"[^>]*aria-label="Se déconnecter"/.test(src[p])) && /\.pm-sortir \{ font-size: 0;/.test(theme));
     V('le secrétariat et la paie n\'ont toujours pas de retour (ils n\'ont pas de portail) : c\'est le même élément qu\'avant', /id="lnkBack"/.test(entete('absences.html')) && /id="lnkBack"/.test(entete('paie.html')) && /getElementById\('lnkBack'\)\.style\.display = \(ROLE === 'secretariat'\) \? 'none' : ''/.test(src['absences.html']) && /getElementById\('lnkBack'\)\.style\.display = \(ROLE === 'paie'\) \? 'none' : ''/.test(src['paie.html']));
     V('indisponibilités : plus de bandeau rouge ; pose des vacances et des TP gardent leur titre', !/class="header"/.test(src['indispos.html']) && /ht\.textContent = 'Mon temps partiel'/.test(src['indispos.html']) && /ht\.textContent = 'Mes vacances'/.test(src['indispos.html']));
-    V('la pastille du compte montre les initiales, comme sur l\'accueil', (src['indispos.html'].match(/_poserPastilleUser\([a-z.]*initials \|\| /gi) || []).length === 4 && /r\.initials \|\| r\.moi/.test(src['absences.html']));
+    V('la pastille du compte montre les initiales, comme sur l\'accueil', (src['indispos.html'].match(/_poserPastilleUser\([a-z.]*initials \|\| /gi) || []).length === 5 && /r\.initials \|\| r\.moi/.test(src['absences.html']));
     V('le chapeau de Noël suit le logo du nouvel en-tête', /\.noel \.header\.pm-h \.noel-chapeau\{/.test(fs.readFileSync(path.join(racine, 'partage', 'noel.js'), 'utf8')) && entete('index.html').indexOf('pm-retour') < entete('index.html').indexOf('header-brand'));
     /* Le comportement, sur l'accueil : le VRAI code de index.html dans une petite page. */
     const fn = n => { const m = src['index.html'].match(new RegExp('function ' + n + '\\(\\)\\{[\\s\\S]*?\\n\\}')); return m ? m[0] : ''; };

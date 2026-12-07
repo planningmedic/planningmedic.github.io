@@ -15,8 +15,16 @@
      (window.AnnonceVersion absent), l'accueil s'ouvre comme avant.
    - Mouvement réduit demandé par le téléphone : carte fixe, sans feu.
 
+   (07/12/2026) NOUVEAUTÉ D'UNE FONCTIONNALITÉ — même carte (baie de nuit, feu
+   d'artifice), « Nouveau » à la place du grand numéro, deux ou trois lignes,
+   un bouton qui ouvre la fonctionnalité et « Plus tard ». Une fois par appareil
+   et par nouveauté (clé locale pmNouveautesVues), seulement si la condition de
+   la nouveauté est remplie (ex. : la pose libre est ouverte), et jamais le même
+   jour qu'une annonce de version majeure (une carte à la fois).
+
    USAGE
-     AnnonceVersion.verifier();   // après l'ouverture du portail ; rappelable
+     AnnonceVersion.verifier(ctx);   // après l'ouverture du portail ; rappelable
+       ctx = { poseOuverte: bool, libelleTuile: 'Mes vacances' | 'Mes vacances et TP' }
    ═════════════════════════════════════════════════════════════════════════ */
 (function () {
   var CLE = 'pmVersionMajeureVue';
@@ -31,9 +39,24 @@
     ]
   };
 
-  var dejaVerifie = false;
+  /* (07/12/2026) Les nouveautés de fonctionnalité, de la plus ancienne à la plus récente.
+     `si` : la carte n'a de sens que si le MAR peut s'en servir. Texte simple, sans nom. */
+  var CLE_NOUV = 'pmNouveautesVues';
+  var NOUVEAUTES_FONCTION = [
+    { id: 'recups-samedi',
+      si: function (c) { return !!(c && c.poseOuverte); },
+      titre: 'Vos récups de samedi, en libre-service',
+      sous: 'Vous déplacez maintenant vous-même vos récupérations de samedi :',
+      points: function (c) { return [['Où', ((c && c.libelleTuile) || 'Mes vacances') + ' → Gérer mes récups de samedi'],
+                                     ['Quand vous voulez', 'sur un jour vert : au moins 15 présents après votre récup']]; },
+      bouton: 'Voir mes récups', href: 'indispos.html?recup=1' }
+  ];
+
+  var dejaVerifie = false, carteMontree = false;
 
   function majeure(v) { var m = /^v?(\d+)/.exec(String(v || '')); return m ? Number(m[1]) : 0; }
+  function vues() { try { var v = JSON.parse(localStorage.getItem(CLE_NOUV) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function marquerVue(id) { try { var v = vues(); if (v.indexOf(id) < 0) v.push(id); localStorage.setItem(CLE_NOUV, JSON.stringify(v)); } catch (e) {} }
   function lire() { try { return Number(localStorage.getItem(CLE)) || 0; } catch (e) { return 0; } }
   function ecrire(n) { try { localStorage.setItem(CLE, String(n)); } catch (e) {} }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -87,6 +110,10 @@
       + 'font:600 15px "DM Sans",-apple-system,sans-serif;color:#fff;background:linear-gradient(135deg,#D97706,#F59E0B);'
       + 'box-shadow:0 6px 18px rgba(217,119,6,.35)}'
       + '.av-btn:active{transform:scale(.98)}'
+      /* (07/12/2026) nouveauté : « Nouveau » plus petit que le grand numéro, et « Plus tard » */
+      + '.av-num.petit{font-size:50px;margin-top:-25px}'
+      + '.av-tard{display:block;width:100%;margin-top:8px;border:0;background:none;padding:10px;cursor:pointer;'
+      + 'font:600 14px "DM Sans",-apple-system,sans-serif;color:var(--ink-3,#64748B)}'
       + '@media (prefers-reduced-motion:reduce){.av-fond,.av-carte{transition:none}.av-feu,.av-fusee{display:none}'
       + '.av-fond .av-num,.av-fond .av-liste li{animation:none!important;opacity:1;transform:none}'
       + '.av-scene .att-baie *{animation:none!important}}';
@@ -112,26 +139,39 @@
   }
 
   function afficher(n) {
+    return carte({ num: '<small>v</small>' + n + '.0', aria: 'Planning-Med passe en version ' + n + '.0',
+                   titre: 'Planning-Med passe en version ' + n + '.0',
+                   sous: 'Le portail du service fait peau neuve. Ce qui change pour vous :',
+                   points: NOUVEAUTES[n] || [], bouton: 'Découvrir' });
+  }
+  /* (07/12/2026) La carte d'une nouveauté de fonctionnalité. */
+  function afficherNouveaute(f, c) {
+    return carte({ num: 'Nouveau', petit: true, aria: 'Nouveau : ' + f.titre, titre: f.titre, sous: f.sous,
+                   points: f.points(c), bouton: f.bouton, plusTard: true,
+                   aller: function () { try { location.href = f.href; } catch (e) {} } });
+  }
+  function carte(o) {
     if (!document.getElementById(CSS_ID)) {
       var s = document.createElement('style'); s.id = CSS_ID; s.textContent = css();
       (document.head || document.documentElement).appendChild(s);
     }
     var scene = '';
     if (window.AttenteBaie && AttenteBaie.dessin) scene = '<div class="att-baie vu" aria-hidden="true">' + AttenteBaie.dessin() + '</div>';
-    var items = (NOUVEAUTES[n] || []).map(function (l, i) {
+    var items = (o.points || []).map(function (l, i) {
       return '<li><span class="n">' + (i + 1) + '</span><span><b>' + esc(l[0]) + '</b> — ' + esc(l[1]) + '</span></li>';
     }).join('');
     var fond = document.createElement('div');
     fond.className = 'av-fond';
     fond.setAttribute('role', 'dialog');
     fond.setAttribute('aria-modal', 'true');
-    fond.setAttribute('aria-label', 'Planning-Med passe en version ' + n + '.0');
+    fond.setAttribute('aria-label', o.aria);
     fond.innerHTML = '<div class="av-carte">'
-      + '<div class="av-scene"><div class="av-ciel">' + feux() + '<div class="av-num"><small>v</small>' + n + '.0</div></div>' + scene + '</div>'
-      + '<div class="av-corps"><p class="av-titre">Planning-Med passe en version ' + n + '.0</p>'
-      + '<p class="av-sous">Le portail du service fait peau neuve. Ce qui change pour vous :</p>'
+      + '<div class="av-scene"><div class="av-ciel">' + feux() + '<div class="av-num' + (o.petit ? ' petit' : '') + '">' + o.num + '</div></div>' + scene + '</div>'
+      + '<div class="av-corps"><p class="av-titre">' + esc(o.titre) + '</p>'
+      + '<p class="av-sous">' + esc(o.sous) + '</p>'
       + (items ? '<ul class="av-liste">' + items + '</ul>' : '')
-      + '<button type="button" class="av-btn">Découvrir</button></div></div>';
+      + '<button type="button" class="av-btn">' + esc(o.bouton) + '</button>'
+      + (o.plusTard ? '<button type="button" class="av-tard">Plus tard</button>' : '') + '</div></div>';
     document.body.appendChild(fond);
     var fini = false;
     function fermer() {
@@ -141,24 +181,34 @@
       setTimeout(function () { if (fond.parentNode) fond.parentNode.removeChild(fond); }, 460);
     }
     function clavier(e) { if (e.key === 'Escape') fermer(); }
-    fond.querySelector('.av-btn').addEventListener('click', fermer);
+    fond.querySelector('.av-btn').addEventListener('click', function () { fermer(); if (o.aller) setTimeout(o.aller, 350); });
+    var tard = fond.querySelector('.av-tard'); if (tard) tard.addEventListener('click', fermer);
     fond.addEventListener('click', function (e) { if (e.target === fond) fermer(); });
     document.addEventListener('keydown', clavier);
     requestAnimationFrame(function () { requestAnimationFrame(function () { fond.classList.add('vu'); }); });
     return fond;
   }
 
-  function verifier() {
+  function verifier(ctx) {
     try {
-      if (dejaVerifie) return false;
-      dejaVerifie = true;
-      var n = majeure(window.SITE_VERSION);
-      if (n < 2 || lire() >= n) return false;
-      ecrire(n);
-      afficher(n);
-      return true;
+      if (!dejaVerifie) {
+        dejaVerifie = true;
+        var n = majeure(window.SITE_VERSION);
+        if (n >= 2 && lire() < n) { ecrire(n); afficher(n); carteMontree = true; return true; }
+      }
+      /* (07/12/2026) Puis, une carte à la fois, la première nouveauté pas encore vue dont la
+         condition est remplie. Rappelable : l'accueil rappelle verifier quand l'identité arrive. */
+      if (carteMontree) return false;
+      var deja = vues();
+      for (var i = 0; i < NOUVEAUTES_FONCTION.length; i++) {
+        var f = NOUVEAUTES_FONCTION[i];
+        if (deja.indexOf(f.id) >= 0 || !f.si(ctx)) continue;
+        marquerVue(f.id); carteMontree = true; afficherNouveaute(f, ctx);
+        return true;
+      }
+      return false;
     } catch (e) { return false; }
   }
 
-  window.AnnonceVersion = { verifier: verifier, majeure: majeure, CLE: CLE, _afficher: afficher };
+  window.AnnonceVersion = { verifier: verifier, majeure: majeure, CLE: CLE, CLE_NOUV: CLE_NOUV, _afficher: afficher, _nouveautes: NOUVEAUTES_FONCTION };
 })();

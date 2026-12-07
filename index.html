@@ -1535,11 +1535,14 @@ const TILES = [
     split:[
       {t:'Gérer mes vacances',      s:'Ajouter, déplacer ou retirer un jour, au moins 7 jours à l\'avance.', icon:'calendar-days',  tint:'bleu', href:'indispos.html?vac=1'},
       {t:'Gérer mon temps partiel', s:'Poser ou retirer vos jours de temps partiel.',                     icon:'calendar-clock', tint:'viol', href:'indispos.html?tp=1'},
+      /* (07/12/2026) Maquette validée : le MAR déplace lui-même sa récup de samedi (pas de tuile à part, « peu utilisé »). */
+      {t:'Gérer mes récups de samedi', s:'Déplacer une récup sur un jour vert (15 présents au moins après la récup).', icon:'calendar-check', tint:'vert', href:'indispos.html?recup=1'},
       {t:'Mon récapitulatif',       s:'L\'année entière : compteurs, 12 mois, rang au prochain staff, PDF.', icon:'clipboard-list', tint:'peche', href:'#conges'},
     ] },
   { key:'vac', title:'Mes vacances', sub:'Posez, déplacez ou retirez vos jours {ANTP}, sur un jour vert.', icon:'tree-palm', ready:true, vacSeul:true, tint:'turq', bloc:'moi', large:true,
     split:[
       {t:'Gérer mes vacances', s:'Ajouter, déplacer ou retirer un jour, au moins 7 jours à l\'avance.', icon:'calendar-days', tint:'bleu', href:'indispos.html?vac=1'},
+      {t:'Gérer mes récups de samedi', s:'Déplacer une récup sur un jour vert (15 présents au moins après la récup).', icon:'calendar-check', tint:'vert', href:'indispos.html?recup=1'},
       {t:'Mon récapitulatif',  s:'L\'année entière : compteurs, 12 mois, rang au prochain staff, PDF.', icon:'clipboard-list', tint:'peche', href:'#conges'},
     ] },
   { key:'planning', title:'Planning', sub:'Qui est où, jour par jour, et l\'année entière.', icon:'calendar-days', href:'planning.html', tint:'bleu', ready:true, bloc:'service', large:true },
@@ -1839,7 +1842,9 @@ function showPortal(){
   loadMyGardes();
   route();
   /* (25/11/2026) Passage à une version majeure : carte d'annonce, une fois par appareil. */
-  try { if (window.AnnonceVersion) AnnonceVersion.verifier(); } catch(e) {}
+  /* (07/12/2026) …et la carte d'une nouveauté (récups de samedi), si la pose libre est ouverte pour ce MAR. */
+  try { if (window.AnnonceVersion) AnnonceVersion.verifier({ poseOuverte: !!PHASE_TP,
+    libelleTuile: (PHASE_TP && MY_QUOTITE < 100 && !MY_TPFIXE) ? 'Mes vacances et TP' : 'Mes vacances' }); } catch(e) {}
 }
 
 // ── MES GARDES (perso — MAR connecté) ──

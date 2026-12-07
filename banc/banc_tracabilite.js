@@ -149,7 +149,7 @@ console.log('\n═══ T5. La table elle-même ═══');
   const absentes = Object.keys(table).filter(a => !new RegExp('"' + a + '"\\s*:\\s*\\{ role:').test(srcInd) && !srcPortail.includes("case '" + a + "'"));
   V('chaque action de la table existe (routeur ou portail) : ' + Object.keys(table).length + ' actions', absentes.length === 0, absentes);
   const dejaTracees = ['applyModification', 'deciderJourTp', 'deciderJourTpLot', 'creerEchange', 'repondreEchange', 'prendreBourse',
-                       'saveIndispos', 'getPoseTp', 'recupsReparer', 'savePlanningOverride', 'savePlanningOverridesBatch', 'setDailyStatus'];
+                       'saveIndispos', 'getPoseTp', 'recupsReparer', 'deplacerRecup', 'savePlanningOverride', 'savePlanningOverridesBatch', 'setDailyStatus'];
   V('aucune action qui se trace déjà elle-même n\'y figure (pas de doublon)', dejaTracees.every(a => !table[a]), dejaTracees.filter(a => table[a]));
   /* Toute écriture sous verrou est tracée, soit par la table, soit par elle-même. */
   const W = srcInd.match(/WRITE_ACTIONS_LOCK = new Set\(\[([\s\S]*?)\]\);/)[1].match(/'([A-Za-z0-9_]+)'/g).map(s => s.slice(1, -1));
