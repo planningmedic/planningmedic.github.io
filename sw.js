@@ -14,6 +14,7 @@ var ASSET_CACHE = VERSION + '-assets';
 var FONT_CACHE  = VERSION + '-fonts';
 var PAGE_CACHE  = VERSION + '-pages';   // (29/10/2026) dernière version vue de chaque page
 var PAGE_DELAI  = 6000;                 // au-delà, sans réponse du réseau : la copie
+var NOTIFS_RECUES = self.location.origin + '/__pm_notifs_recues';   // (07/12/2026) notifications reçues par ce téléphone (cloche instantanée)
 var META_CACHE  = VERSION + '-meta';    // (27/11/2026) le dernier numéro de version du site vu par cet appareil
 var MAJ_DELAI   = 1500;                 // attente maximale du numéro de version, une fois la page reçue
 var CODE_DELAI  = 4000;                 // script d'une version précédente : au-delà, sans réponse du réseau, la copie
@@ -169,12 +170,24 @@ self.addEventListener('push', function (e) {
   if (typeof d.pastille === 'number' && navigator.setAppBadge) {
     try { navigator.setAppBadge(d.pastille); } catch (_) {}
   }
-  /* (07/12/2026) Appli ouverte : la page reçoit aussi la notification, pour
-     l'ajouter tout de suite à la cloche (point « non lu ») sans rechargement. */
-  var prevenir = clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (fen) {
-    fen.forEach(function (f) {
-      try { f.postMessage({ type: 'pm-notif', titre: titre, corps: d.corps || '', url: d.url || './index.html' }); } catch (_) {}
-    });
+  /* (07/12/2026) LA CLOCHE INSTANTANÉE — demande du responsable. Le téléphone garde
+     chaque notification reçue (copie locale NOTIFS_RECUES, 30 au plus, 30 jours) : à
+     l'ouverture de l'appli, la cloche et son point rouge l'affichent aussitôt, sans
+     attendre la copie du serveur. Puis la page ouverte est prévenue (pm-notif).
+     Jamais bloquant : la bannière part quoi qu'il arrive. */
+  var recue = { q: new Date().toISOString(), t: titre, c: d.corps || '', u: d.url || './index.html' };
+  var prevenir = caches.open(META_CACHE).then(function (c) {
+    return c.match(NOTIFS_RECUES).then(function (r) { return r ? r.json() : []; }).catch(function () { return []; })
+      .then(function (l) {
+        var limite = Date.now() - 30 * 86400000;
+        l = (Array.isArray(l) ? l : []).filter(function (n) { return n && Date.parse(n.q) > limite; });
+        l.push(recue);
+        return c.put(NOTIFS_RECUES, new Response(JSON.stringify(l.slice(-30)), { headers: { 'Content-Type': 'application/json' } }));
+      });
+  }).catch(function () {}).then(function () {
+    return clients.matchAll({ type: 'window', includeUncontrolled: true });
+  }).then(function (fen) {
+    (fen || []).forEach(function (f) { try { f.postMessage({ type: 'pm-notif' }); } catch (_) {} });
   }).catch(function () {});
   e.waitUntil(Promise.all([self.registration.showNotification(titre, {
     body: d.corps || '',

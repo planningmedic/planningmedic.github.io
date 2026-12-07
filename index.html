@@ -3088,6 +3088,7 @@ function _notifsDepuisMiroir(env){
   const b = document.getElementById('notifBell');
   if (b) b.style.display = '';
   _clocheMajPoint();
+  _notifsTelephone();   // (07/12/2026) ce que le téléphone a reçu, sans attendre le serveur
   /* L'ouverture du dashboard remet la pastille d'icône à zéro : localement
      tout de suite, côté serveur à fond perdu — aucune attente, aucun impact
      sur le chargement. */
@@ -3103,11 +3104,13 @@ function _notifsDepuisMiroir(env){
    1) au retour au premier plan, la relecture des échanges rapporte aussi la clé
       `notifs` (_notifsMaj : registre et point, sans remettre la pastille d'icône
       à zéro ni écrire au relais) ;
-   2) une notification reçue appli ouverte : le service worker la passe à la page
-      (message pm-notif), qui l'ajoute aussitôt à la cloche (NOTIFS_DIRECT) — la
-      copie rapide du serveur ne la porte qu'environ une minute plus tard. Une
-      entrée directe disparaît dès que le registre du serveur la contient, ou
-      après une heure. */
+   2) LA CLOCHE INSTANTANÉE : le téléphone garde chaque notification qu'il reçoit
+      (service worker, copie locale __pm_notifs_recues). La page la lit à
+      l'ouverture, au retour au premier plan et à chaque notification reçue
+      appli ouverte (message pm-notif) : elle entre aussitôt dans la cloche
+      (NOTIFS_DIRECT) et allume le point, sans attendre la copie du serveur. Une
+      entrée du téléphone disparaît dès que le registre du serveur la contient,
+      ou après 30 jours. Zéro écriture au relais. */
 let NOTIFS_DIRECT = [];
 function _notifsMaj(env){
   if (!env || !env.success || !env.notifs) return;
@@ -3115,20 +3118,29 @@ function _notifsMaj(env){
   const b = document.getElementById('notifBell'); if (b) b.style.display = '';
   _clocheMajPoint();
 }
-function _notifsRecueDirecte(d){
-  if (!d || !d.titre) return;
-  NOTIFS_DIRECT.push({ q: new Date().toISOString(), t: String(d.titre), c: String(d.corps || ''), u: String(d.url || './index.html'), direct: true });
-  if (!NOTIFS_REGISTRE) NOTIFS_REGISTRE = {};
-  const b = document.getElementById('notifBell'); if (b) b.style.display = '';
-  _clocheMajPoint();
-  /* le serveur la porte d'ici une à deux minutes : relecture, sans compter dessus */
-  setTimeout(function(){ try { chargerEchanges(true); } catch(e){} }, 90000);
+const NOTIFS_RECUES_URL = location.origin + '/__pm_notifs_recues';
+async function _notifsTelephone(){
+  try {
+    if (!window.caches) return;
+    const r = await caches.match(NOTIFS_RECUES_URL);
+    const l = r ? await r.json() : [];
+    if (!Array.isArray(l) || !l.length) return;
+    l.forEach(function(n){
+      if (!n || !n.q || !n.t) return;
+      if (NOTIFS_DIRECT.some(function(x){ return x.q === n.q && x.t === n.t; })) return;
+      NOTIFS_DIRECT.push({ q: String(n.q), t: String(n.t), c: String(n.c || ''), u: String(n.u || './index.html'), direct: true });
+    });
+    if (!NOTIFS_REGISTRE) NOTIFS_REGISTRE = {};
+    const b = document.getElementById('notifBell'); if (b) b.style.display = '';
+    _clocheMajPoint();
+  } catch(e){ /* la cloche du serveur reste là */ }
 }
 try {
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){
-    if (e.data && e.data.type === 'pm-notif') _notifsRecueDirecte(e.data);
+    if (e.data && e.data.type === 'pm-notif') _notifsTelephone();
   });
 } catch(e){}
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && MY_ID) _notifsTelephone(); });
 const CLOCHE_VU_CLE = 'pmClocheVu_';
 /* (07/12/2026) Départ du point : un appareil qui n'a jamais ouvert la cloche tient pour
    déjà vu tout ce qui précède la mise en ligne — le point ne s'allume pas chez tous les MAR
@@ -3152,7 +3164,7 @@ function _notifsMiennes(){
   let l = [];
   if (MY_ID && NOTIFS_REGISTRE[MY_ID]) l = l.concat(NOTIFS_REGISTRE[MY_ID]);
   if (NOTIFS_REGISTRE['*']) l = l.concat(NOTIFS_REGISTRE['*']);
-  const limite = new Date(Date.now() - 3600000).toISOString();
+  const limite = new Date(Date.now() - 30 * 86400000).toISOString();
   NOTIFS_DIRECT = NOTIFS_DIRECT.filter(function(n){
     return n.q > limite && !l.some(function(x){ return x.t === n.t && x.c === n.c && x.q >= new Date(Date.parse(n.q) - 300000).toISOString(); });
   });

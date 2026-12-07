@@ -2223,12 +2223,13 @@ de la cloche <b>sur cet appareil</b> (localStorage <code>pmClocheVu_&lt;id&gt;</
 l'éteint. Un appareil qui ne l'a jamais ouverte tient pour vu tout ce qui précède
 <code>CLOCHE_VU_DEPART</code> (07/12/2026 16 h), pour ne pas allumer le point chez tous à la mise en
 ligne. Le chiffre sur l'icône de l'appli reste celui des notifications réellement envoyées.</p>
-<p><b>Cloche à jour sans recharger (07/12/2026, v2.26.1).</b> Au retour au premier plan, la relecture
-des échanges rapporte aussi la clé <code>notifs</code> (même requête, <code>_notifsMaj</code> : registre et
-point, sans remise à zéro de la pastille d'icône ni écriture au relais). Une notification reçue appli
-ouverte est passée par le service worker à la page (message <code>pm-notif</code>), qui l'ajoute aussitôt à
-la cloche (<code>NOTIFS_DIRECT</code>), le temps que la copie rapide la porte (une à deux minutes) ;
-l'entrée directe disparaît dès que le registre du serveur la contient, ou au bout d'une heure.</p>
+<p><b>Cloche instantanée (07/12/2026, v2.26.2).</b> Le service worker garde chaque notification reçue
+par le téléphone (copie locale <code>__pm_notifs_recues</code>, 30 au plus, 30 jours) puis prévient la page
+ouverte (message <code>pm-notif</code>). La page la lit à l'ouverture, au retour au premier plan et à
+chaque message (<code>_notifsTelephone</code>) : elle entre aussitôt dans la cloche et allume le point,
+sans attendre la copie du serveur, et sans écriture au relais. Elle s'efface dès que le registre du
+serveur la contient. Au retour au premier plan, la relecture des échanges rapporte aussi la clé
+<code>notifs</code> (même requête). Les MAR sans notifications activées n'ont que la copie du serveur.</p>
 <p><b>Notification libre (07/12/2026).</b> Carte « Envoyer une notification » de la page Maintenance
 (action <code>envoyerNotif</code>, rôle maintenance, equipe.gs) : titre (40 caractères), message (300),
 destinataires (MAR actifs cochés, ou tout le service : cible <code>mar</code>, une ligne <code>*</code>
