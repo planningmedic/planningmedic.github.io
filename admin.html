@@ -2414,6 +2414,7 @@ function _journalSuivre() {
         if (r.enAttente === 0) {
           clearInterval(_jSuiviTimer); _jSuiviTimer = null;
           _jRelances = 0;
+          _tsEcriturePlanning = Date.now();   // (08/12/2026) tout est appliqué : la garde repart de CE constat
           _batchBadge();   // plus rien en route : badge au repos
           return;
         }
@@ -2935,6 +2936,14 @@ async function api(payload) {
   }
   const _suivant = _fileAPI.then(() => _apiAvecFilet(payload), () => _apiAvecFilet(payload));
   _fileAPI = _suivant.catch(() => {});
+  /* (08/12/2026) La garde compte à partir de la FIN de l'écriture, pas de son départ : une
+     écriture qui met 10 s à aboutir ne doit pas rogner d'autant le délai laissé à la copie
+     rapide. Réarmée aussi sur un échec : on ne sait pas ce que le serveur a eu le temps d'écrire. */
+  if (payload && (_ACTIONS_ECRITURE_PLANNING.has(payload.action) || _ACTIONS_ECRITURE_DISPO.has(payload.action))) {
+    const _plan = _ACTIONS_ECRITURE_PLANNING.has(payload.action), _disp = _ACTIONS_ECRITURE_DISPO.has(payload.action);
+    const _rearmer = () => { if (_plan) _tsEcriturePlanning = Date.now(); if (_disp) _tsEcritureDispo = Date.now(); };
+    _suivant.then(_rearmer, _rearmer);
+  }
   return _suivant;
 }
 
@@ -5426,6 +5435,32 @@ let _ETAGE2 = null;
       copie perimee : une fois la garde des 90 s passee, elle est relue sur la
       copie rapide ; d'ici la, le panneau passe par le serveur. */
 let _etage2Perime = false, _etage2Relecture = null;
+/* (08/12/2026) LA RELECTURE DES STATUTS SE CONFIRME. Après une écriture qui change les
+   disponibles (absence longue, modification de garde, affectations…), le panneau relit les
+   statuts sur la copie rapide dès 90 s. Or la copie met aujourd'hui de 1 à 3 min 30 à suivre :
+   la relecture pouvait rapporter l'état d'AVANT, et le panneau le gardait pour toute la
+   séance. On ne ralentit rien — la relecture à 90 s reste — mais une seconde relecture, 4 min
+   après la dernière écriture, remplace les statuts par ceux d'une copie à coup sûr à jour. */
+const ETAGE2_CONFIRMATION_MS = 240000;
+let _etage2Confirmation = null;
+function _etage2Confirmer_() {
+  if (_etage2Confirmation) return;
+  const attente = Math.max(1000, ETAGE2_CONFIRMATION_MS - (Date.now() - _tsEcritureDispo) + 1000);
+  _etage2Confirmation = setTimeout(function () {
+    _etage2Confirmation = null;
+    if (!_ETAGE2) return;
+    /* Une écriture plus récente : on attend qu'elle ait 4 min à son tour (sinon la copie
+       effacerait un statut que le panneau vient de recopier lui-même). */
+    if (Date.now() - _tsEcritureDispo < ETAGE2_CONFIRMATION_MS) { _etage2Confirmer_(); return; }
+    if (_etage2Perime || _etage2Relecture) return;            // une relecture normale est déjà due ou en cours
+    const annee = _ETAGE2.annee;
+    miroirRead(['gardes_' + annee], ADMIN_CODE).then(function (m) {
+      const g = m && m.success && m.data && m.data['gardes_' + annee];
+      if (g && g.success && g.data && _ETAGE2 && _ETAGE2.annee === annee && !_etage2Perime
+          && Date.now() - _tsEcritureDispo >= ETAGE2_CONFIRMATION_MS) _ETAGE2.gardes = g.data;
+    }).catch(function () {});
+  }, attente);
+}
 function _etage2PoserStatuts_(annee, marId, paires) {
   try {
     if (!_ETAGE2 || !_ETAGE2.gardes || _ETAGE2.annee !== Number(annee)) return;
@@ -5445,6 +5480,7 @@ function _etage2Rafraichir_() {
         && Date.now() - _tsEcritureDispo >= 90000) {
       _ETAGE2.gardes = g.data;
       _etage2Perime = false;
+      _etage2Confirmer_();   // (08/12/2026) seconde relecture à 4 min : la copie a pu ne pas avoir suivi
     }
   }).catch(function () {}).finally(function () { _etage2Relecture = null; });
 }
@@ -7135,6 +7171,28 @@ function toggleTension() {
 // ── VACANCES ──────────────────────────────────────────────────────────
 /* (13/08/2026) Periodes et groupes par la copie rapide — récit : docs/JOURNAL-Planning-Med.md §32 */
 let _tsEcritureVacances = 0;
+/* (08/12/2026) LES GARDES DE FRAÎCHEUR SURVIVENT À UN RECHARGEMENT. Elles vivaient en mémoire :
+   recharger la page juste après une écriture les remettait à zéro, et tout repartait de la
+   copie rapide — pas encore à jour. Elles sont gardées dans l'onglet (sessionStorage) à la
+   fermeture de la page et reprises à l'ouverture si elles ont moins de 5 min. Une écriture
+   récente sur les disponibles marque aussi les statuts du panneau « à relire ». */
+(function () {
+  const CLE = 'pmGardesFraicheur';
+  try {
+    const o = JSON.parse(sessionStorage.getItem(CLE) || 'null'), t = Date.now();
+    const vaut = function (x) { return typeof x === 'number' && x > 0 && x <= t && t - x < 300000; };
+    if (o && typeof o === 'object') {
+      if (vaut(o.p)) { _tsEcriturePlanning = o.p; _tsEcritureAnnee = (o.a != null && isFinite(Number(o.a))) ? Number(o.a) : null; }
+      if (vaut(o.d)) { _tsEcritureDispo = o.d; _etage2Perime = true; }
+      if (vaut(o.v)) _tsEcritureVacances = o.v;
+    }
+  } catch (e) {}
+  const garder = function () {
+    try { sessionStorage.setItem(CLE, JSON.stringify({ p: _tsEcriturePlanning, a: _tsEcritureAnnee, d: _tsEcritureDispo, v: _tsEcritureVacances })); } catch (e) {}
+  };
+  window.addEventListener('pagehide', garder);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') garder(); });
+})();
 async function loadVacances(force) {
   document.getElementById('vacLoading').style.display = 'flex';
   document.getElementById('vacContent').style.display = 'none';

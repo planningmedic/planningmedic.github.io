@@ -29,11 +29,12 @@ const V = (t, c, d) => { if (c) { ok++; console.log('  ✓ ' + t); } else { ko++
 const dodo = ms => new Promise(r => setTimeout(r, ms));
 const RACINE = path.join(__dirname, '..');
 
-async function monter(html) {
+async function monter(html, session) {
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
     url: 'https://planningmedic.github.io/admin.html', pretendToBeVisual: true,
     beforeParse(win) {
+      Object.keys(session || {}).forEach(k => win.sessionStorage.setItem(k, session[k]));   // (08/12/2026) l'onglet avant rechargement
       win.eval(fs.readFileSync(path.join(RACINE, 'partage', 'portail.js'), 'utf8'));
       win.eval(fs.readFileSync(path.join(RACINE, 'partage', 'rendu_equite.js'), 'utf8'));
     },
@@ -147,6 +148,83 @@ const local = w => w.eval(`(function(){ const r = _dispoLocale('2027-03-02'); re
   V('… et le panneau repart des statuts relus (BBB en formation, plus proposé)',
     JSON.stringify(proposes(w)) === JSON.stringify(['AAA']), proposes(w));
   V('… l\'onglet Statuts ne recopie plus une mémoire périmée', w.eval(`_etage2Perime`) === false);
+
+  console.log('\n═══ (08/12/2026) LA RELECTURE DES STATUTS SE CONFIRME — la copie rapide peut suivre après 90 s ═══');
+  {
+    /* Mesuré le 08/12 : la copie rapide suit un geste en 1 à 3 min 30. À 90 s, la relecture du
+       panneau pouvait donc rapporter les statuts d'AVANT — et les garder toute la séance. */
+    const AVANT = { '2027-03-02': {} }, APRES = { '2027-03-02': { BBB: 'F' } };
+    const scenario = async (page, copie) => {
+      const x = await monter(page);
+      x.__minuteries = [];
+      x.eval('window.setTimeout = function (f, ms) { window.__minuteries.push({ f: f, ms: ms }); return 1; };');
+      let lect = 0;
+      x.miroirRead = async () => { lect++; return { success: true, data: { gardes_2027: { success: true, data: JSON.parse(JSON.stringify(copie.etat)) } } }; };
+      raz(x);
+      x.eval(`api({ action: 'poserAbsenceLongue', year: 2027 })`);         // BBB part en absence : la copie ne le sait pas encore
+      await dodo(50);
+      x.eval(`_tsEcritureDispo = Date.now() - 91000`);
+      local(x); await dodo(50);                                             // relecture à 90 s : copie en retard
+      return { x, lectures: () => lect };
+    };
+    const copie = { etat: AVANT };
+    const s = await scenario(fs.readFileSync(path.join(RACINE, 'admin.html'), 'utf8'), copie);
+    V('90 s après, copie en retard : le panneau repart tout de suite (aucun ralentissement)', local(s.x) === 2 && s.lectures() === 1, [local(s.x), s.lectures()]);
+    V('…mais BBB, absent, est encore proposé à ce moment-là (état d\'avant)', proposes(s.x).includes('BBB'), proposes(s.x));
+    const minut = s.x.__minuteries.filter(m => m.ms > 60000);
+    V('une seconde relecture est programmée, ~4 min après l\'écriture', minut.length === 1 && minut[0].ms > 100000 && minut[0].ms <= 241000, s.x.__minuteries.map(m => m.ms));
+    copie.etat = APRES;                                                     // la copie rapide a suivi
+    s.x.eval(`_tsEcritureDispo = Date.now() - 241000`);
+    minut[0].f(); await dodo(50);
+    V('à 4 min : les statuts sont relus (2e lecture) et BBB n\'est plus proposé', s.lectures() === 2 && JSON.stringify(proposes(s.x)) === JSON.stringify(['AAA']), [s.lectures(), proposes(s.x)]);
+
+    /* Une écriture plus récente : la confirmation attend, elle n'efface pas ce que le panneau vient de recopier. */
+    const copie2 = { etat: AVANT };
+    const s2 = await scenario(fs.readFileSync(path.join(RACINE, 'admin.html'), 'utf8'), copie2);
+    const m2 = s2.x.__minuteries.filter(m => m.ms > 60000)[0];
+    s2.x.eval(`_ETAGE2.gardes['2027-03-02'].AAA = 'V'; _tsEcritureDispo = Date.now() - 30000;`);   // statut posé il y a 30 s, recopié par le panneau
+    s2.x.__minuteries.length = 0;
+    m2.f(); await dodo(50);
+    V('statut posé depuis : la confirmation ne relit pas (elle effacerait ce statut)', s2.lectures() === 1 && s2.x.eval(`_ETAGE2.gardes['2027-03-02'].AAA`) === 'V', [s2.lectures()]);
+    V('…elle se reprogramme pour quand cette écriture aura 4 min', s2.x.__minuteries.filter(m => m.ms > 60000).length === 1, s2.x.__minuteries.map(m => m.ms));
+
+    let avant = null;
+    try { avant = execSync('git show 862fb7b:admin.html', { cwd: RACINE, encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+    if (avant) {
+      const c0 = { etat: AVANT };
+      const s0 = await scenario(avant, c0);
+      c0.etat = APRES;
+      s0.x.eval(`_tsEcritureDispo = Date.now() - 241000`);
+      s0.x.__minuteries.filter(m => m.ms > 60000).forEach(m => m.f()); await dodo(50);
+      V('CONTRE-ÉPREUVE — page d\'avant (v2.26.13) : aucune seconde relecture, BBB reste proposé toute la séance', s0.lectures() === 1 && proposes(s0.x).includes('BBB'), [s0.lectures(), proposes(s0.x)]);
+    } else V('la version v2.26.13 est lisible dans l\'historique', false);
+  }
+
+  console.log('\n═══ (08/12/2026) LA GARDE COMPTE DEPUIS LA FIN DE L\'ÉCRITURE, ET SURVIT À UN RECHARGEMENT ═══');
+  {
+    const x = await monter(fs.readFileSync(path.join(RACINE, 'admin.html'), 'utf8'));
+    let lacher = null;
+    x.fetch = () => new Promise(r => { lacher = () => r({ ok: true, status: 200, json: async () => ({ success: true }), text: async () => '{"success":true}' }); });
+    raz(x);
+    const p = x.eval(`api({ action: 'poserAbsenceLongue', year: 2027 })`);
+    await dodo(30);
+    x.eval(`_tsEcritureDispo = Date.now() - 60000`);                       // l'écriture traîne : une minute déjà
+    lacher(); await p; await dodo(30);
+    V('écriture lente : à sa réponse, la garde repart de maintenant', x.eval(`Date.now() - _tsEcritureDispo`) < 2000, x.eval(`Date.now() - _tsEcritureDispo`));
+    x.eval(`_tsEcriturePlanning = Date.now() - 20000; _tsEcritureAnnee = 2027; _tsEcritureVacances = Date.now() - 10000;`);
+    x.dispatchEvent(new x.Event('pagehide'));
+    const garde = x.sessionStorage.getItem('pmGardesFraicheur');
+    V('à la fermeture de la page, les gardes sont rangées dans l\'onglet', !!garde && JSON.parse(garde).a === 2027, garde);
+    const y = await monter(fs.readFileSync(path.join(RACINE, 'admin.html'), 'utf8'), { pmGardesFraicheur: garde });
+    V('page rechargée : la garde du planning est reprise (année comprise)', y.eval(`_ecritureRecentePour_(2027)`) === true && y.eval(`_ecritureRecentePour_(2026)`) === false);
+    V('…celle des vacances aussi', y.eval(`Date.now() - _tsEcritureVacances`) < 90000);
+    V('…et les statuts du panneau sont marqués « à relire » : pas de calcul sur une copie d\'avant', y.eval(`_etage2Perime`) === true && local(y) === null);
+    const vieux = JSON.stringify({ p: Date.now() - 600000, a: 2027, d: Date.now() - 600000, v: Date.now() - 600000 });
+    const z = await monter(fs.readFileSync(path.join(RACINE, 'admin.html'), 'utf8'), { pmGardesFraicheur: vieux });
+    V('gardes de plus de 5 min : ignorées, la page s\'ouvre comme d\'habitude', z.eval(`_tsEcriturePlanning`) === 0 && z.eval(`_etage2Perime`) === false && local(z) === 2, local(z));
+    const k = await monter(fs.readFileSync(path.join(RACINE, 'admin.html'), 'utf8'), { pmGardesFraicheur: 'illisible{' });
+    V('rangement illisible : sans effet', k.eval(`_tsEcriturePlanning`) === 0 && local(k) === 2);
+  }
 
   console.log('\n═══ CONTRE-ÉPREUVE — version v1.54.3 (27233d4) ═══');
   let ancien = null;

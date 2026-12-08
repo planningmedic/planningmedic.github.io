@@ -684,6 +684,16 @@ gardait que les 100 dates les plus récentes au-delà ; avec 157 documents, une 
 puis recopiés en boucle. Elle est désormais rangée en morceaux de 7 500 caractères
 (<code>MIROIR_DOCS_DATES</code>, <code>_1</code>, <code>_2</code>…). Au premier passage après la mise à jour,
 les documents oubliés sont recopiés une dernière fois (15 au plus par heure), puis plus rien.
+<b>v2.26.14 — page du comité : trois ajustements des gardes de fraîcheur, sans ralentissement.</b>
+(1) Après une écriture qui change les disponibles, le panneau relit toujours les statuts sur la copie rapide
+à 90 s, mais une seconde relecture, 4 min après la dernière écriture, les remplace
+(<code>_etage2Confirmer_</code>) : la copie suit aujourd'hui en 1 à 3 min 30, et l'état d'avant pouvait
+rester toute la séance. (2) Les gardes comptent depuis la fin de l'écriture (réponse du serveur, ou file
+vide), plus depuis son départ. (3) Elles sont rangées dans l'onglet à la fermeture de la page
+(<code>sessionStorage</code>, <code>pmGardesFraicheur</code>) et reprises à l'ouverture si elles ont moins
+de 5 min. Les 90 s des onglets Statuts, Équité, Vacances et du planning sont inchangées : y mettre 4 min
+aurait fait passer ces chargements par le serveur (jusqu'à 15 s) bien plus souvent. Reste donc connu :
+entre 90 s et ~3 min 30 après un geste, un de ces onglets peut afficher l'état d'avant jusqu'à sa réouverture.
 <b>Depuis le 8 décembre 2026 (v2.26.10), la page du comité nomme les fiches qu'elle dépose.</b> Constat du
 jour : un placement déposé à 9 h 54 n'a été appliqué qu'à 10 h 00, par le filet de 5 minutes ; l'appel
 immédiat de la page n'avait rien trouvé (le drapeau <code>jsignal</code> et le listage de la file ne sont pas

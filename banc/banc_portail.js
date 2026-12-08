@@ -191,7 +191,8 @@ function fenetre(opts) {
     V('plus de miroirRead locale ni de const MIROIR_URL', !/function miroirRead\(/.test(page) && !/const MIROIR_URL/.test(page));
     V('le délai de 10 s du comité est conservé, posé par la page', /window\.MIROIR_DELAI = 10000;/.test(page));
     // (01/11/2026) 11 → 12 : relecture des statuts du panneau après une écriture qui les change (_etage2Rafraichir_, v1.54.5).
-    V('ses 12 lectures du miroir sont intactes', (page.match(/miroirRead\(/g) || []).length === 12, (page.match(/miroirRead\(/g) || []).length);
+    // (08/12/2026) 12 → 13 : seconde relecture des statuts, 4 min après une écriture (_etage2Confirmer_, v2.26.14).
+    V('ses 13 lectures du miroir sont intactes', (page.match(/miroirRead\(/g) || []).length === 13, (page.match(/miroirRead\(/g) || []).length);
     V('le dépôt au journal (_journalDeposer) utilise toujours MIROIR_URL', /fetch\(MIROIR_URL \+ '\/ecrire'/.test(page));
   }
   console.log('\n═══ Thème et _authErr dans le socle (brique 2) ═══');
