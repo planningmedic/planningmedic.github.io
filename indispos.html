@@ -3215,6 +3215,18 @@ async function rcxEnregistrer() {
   delete RCX.recups[avant]; RCX.recups[res.date] = { samedi: res.samedi || l.samedi || '' };
   if (RCX.raw[avant] !== undefined) RCX.raw[avant] += 1;
   if (RCX.raw[res.date] !== undefined) RCX.raw[res.date] -= 1;
+  /* (08/12/2026) La page retient 10 min ce déplacement : rouvrir l'écran (ou l'accueil, ou la pose des
+     vacances) avant que la copie rapide ait suivi montre la récup à sa nouvelle date. */
+  { const chgR = {};
+    chgR[avant] = { de: 'R', c: '' };
+    chgR[res.date] = { de: '', c: 'R', rec: RCX.recups[res.date] };
+    SouvenirPose.noter(currentUser && currentUser.id, RCX.annee, chgR);
+    const kC = RCX_CLES[RCX.annee], mC = kC && kC.parMar && currentUser && kC.parMar[currentUser.id];   // la clé gardée par la page suit aussi
+    if (mC) {
+      mC.jours = Object.assign({}, RCX.jours); mC.recups = Object.assign({}, RCX.recups);
+      if (!kC.cedes) kC.cedes = {};
+      kC.cedes[avant] = (Number(kC.cedes[avant]) || 0) - 1; kC.cedes[res.date] = (Number(kC.cedes[res.date]) || 0) + 1;
+    } }
   RCX.vue = 'liste'; RCX.cur = null; RCX.choisi = null; RCX.hint = '';
   rcxRendre();
   document.getElementById('rcxRecap').innerHTML = (l.samedi ? 'Samedi ' + rcxJoli(l.samedi, true) + ' travaillé : récup' : 'Récup') + ' le <b>' + rcxJoli(res.date) + '</b> (au lieu du ' + rcxJoli(avant) + ').<br>'

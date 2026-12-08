@@ -179,9 +179,14 @@
        appliquer(cle, id) : corrige cle.parMar[id].jours et cle.presents ; rend
                             le nombre de jours reposés.
      Trois cas par jour retenu, selon ce que dit la copie :
-       · le code d'après  → elle a rattrapé, le souvenir s'efface ;
+       · le code d'après  → elle a rattrapé : ce jour ne sera plus jamais reposé sur une clé de pose ;
        · un code d'avant  → elle est en retard, le souvenir s'applique ;
-       · autre chose      → quelqu'un a changé le jour depuis : la copie gagne. */
+       · autre chose      → quelqu'un a changé le jour depuis : la copie gagne, le souvenir s'efface.
+     (08/12/2026, v2.26.11) Le planning de l'année suit la clé de pose avec quelques minutes de
+     retard de plus (il est republié après coup). Le souvenir vit donc ses 10 minutes entières,
+     et `vivants(id, annee)` le rend à l'accueil, qui le pose sur ce qu'il lit du planning
+     (récapitulatif « Mes congés », « prochain congé »). Une récup déplacée se retient aussi :
+     `rec` porte son samedi, et `cedes` suit pour que l'écran des récups compte juste. */
   if (!window.SouvenirPose) {
     var S_CLE = 'pmSouvenirPose', S_DUREE = 10 * 60 * 1000;
     var sNorme = function (c) { c = String(c || '').toUpperCase(); return c === 'VAC' ? 'V' : c; };
@@ -198,11 +203,12 @@
           var deja = (b[ds] && t - b[ds].t <= S_DUREE) ? b[ds] : null;
           /* Deux enregistrements de suite sur le même jour : la copie peut en être
              restée à l'un ou l'autre des états d'avant — on les garde tous. */
-          var avant = deja ? deja.de.concat([deja.c]) : [];
+          var avant = deja ? (deja.vu ? [deja.c] : deja.de.concat([deja.c])) : [];
           if (avant.indexOf(de) === -1) avant.push(de);
           avant = avant.filter(function (x) { return x !== c; });
           if (!avant.length) { delete b[ds]; return; }
           b[ds] = { de: avant, c: c, t: t };
+          if (ch.rec && typeof ch.rec === 'object') b[ds].rec = ch.rec;
         });
         if (Object.keys(b).length) o[k] = b; else delete o[k];
         sEcrire(o);
@@ -221,16 +227,49 @@
             var e = b[ds];
             if (!e || !Array.isArray(e.de) || t - e.t > S_DUREE || t < e.t) { delete b[ds]; return; }
             var cur = sNorme(mien.jours[ds]);
-            if (cur === e.c) { delete b[ds]; return; }                 // la copie a rattrapé
+            if (cur === e.c) { e.vu = 1; return; }                     // la copie a rattrapé : gardé pour le planning, plus jamais reposé ici
+            if (e.vu) return;                                          // elle avait rattrapé, puis a changé : la copie gagne
             if (e.de.indexOf(cur) === -1) { delete b[ds]; return; }    // changé par quelqu'un d'autre : la copie gagne
             if (e.c) mien.jours[ds] = (e.c === 'V' ? 'VAC' : e.c); else delete mien.jours[ds];
             if (cle.presents && cle.presents[ds] !== undefined) cle.presents[ds] += sAbsent(cur) - sAbsent(e.c);
+            /* Une récup déplacée : la clé compte les récups « présentes » (cedes) pour les écrans de
+               pose — l'effectif affiché là ne bouge pas, c'est `cedes` qui suit, et l'écran des
+               récups (effectif − cedes) retrouve le compte exact. */
+            if (cur === 'R' || e.c === 'R') {
+              if (!cle.cedes) cle.cedes = {};
+              cle.cedes[ds] = (Number(cle.cedes[ds]) || 0) + (e.c === 'R' ? 1 : 0) - (cur === 'R' ? 1 : 0);
+              if (!mien.recups) mien.recups = {};
+              if (e.c === 'R') mien.recups[ds] = e.rec || {}; else delete mien.recups[ds];
+            }
             n++;
           });
           if (Object.keys(b).length) o[k] = b; else delete o[k];
           sEcrire(o);
           return n;
         } catch (e) { return 0; }
+      },
+      /* Les jours retenus encore vivants, pour qui lit le PLANNING : { 'AAAA-MM-JJ': { de:[…], c } }.
+         Lecture seule. Une demande de TP en attente (TPA) n'est pas au planning : laissée de côté. */
+      vivants: function (id, annee) {
+        var out = {};
+        try {
+          var b = sLire()[id + '|' + Number(annee)] || {}, t = Date.now();
+          Object.keys(b).forEach(function (ds) {
+            var e = b[ds];
+            if (!e || !Array.isArray(e.de) || t - e.t > S_DUREE || t < e.t) return;
+            if (e.c === 'TPA' || e.de.indexOf('TPA') !== -1) return;
+            out[ds] = { de: e.de.slice(), c: e.c };
+          });
+        } catch (e) {}
+        return out;
+      },
+      /* Le statut à afficher pour un jour lu dans le planning : le souvenir s'il s'applique, sinon le planning. */
+      surStatut: function (vivants, ds, statut) {
+        var e = vivants && vivants[ds];
+        if (!e) return statut;
+        var cur = sNorme(statut);
+        if (cur === e.c || e.de.indexOf(cur) === -1) return statut;
+        return e.c;
       },
     };
   }

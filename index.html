@@ -2480,14 +2480,20 @@ let MY_CONGES = null;   // { days:[{date,type}], periods:[{type,start,end,n}], c
 let MY_ORDRE_VAC = null;   // reponse de getOrdreVacances : { annees:[...], anneePrincipale }
 const OV_ETAT = {};        // par annee : { ouvert, periode, tout }
 
+/* (08/12/2026) Mes poses des 10 dernières minutes, posées sur ce que l'accueil lit du planning :
+   le planning de l'année est republié quelques minutes après une pose, la page n'attend pas. */
+function _souvenirVivants(y){ try { return (window.SouvenirPose && MY_ID) ? SouvenirPose.vivants(MY_ID, y) : {}; } catch (e) { return {}; } }
 function _extractMyConges(planning, today){
   const out=[];
   if(!planning || !planning.months) return out;
+  const viv = {};
   planning.months.forEach(function(m){
     const doc=(m.doctors||[]).find(function(d){ return d.id===MY_ID; });
     if(!doc || !doc.days) return;
     for(let i=0;i<doc.days.length;i++){
-      const st=(doc.days[i]||{}).status;
+      const dsJ = m.days[i] && m.days[i].date, yJ = dsJ ? dsJ.slice(0, 4) : '';
+      if (yJ && !viv[yJ]) viv[yJ] = _souvenirVivants(Number(yJ));
+      const st = SouvenirPose.surStatut(viv[yJ], dsJ, (doc.days[i]||{}).status);
       if(CONGE_CODE_TO_CAT[st] && m.days[i] && m.days[i].date>=today) out.push({date:m.days[i].date, cat:CONGE_CODE_TO_CAT[st]});
     }
   });
@@ -2800,6 +2806,13 @@ function _recapStatuts(y){
     const doc = (m.doctors || []).find(function(d){ return d.id === MY_ID; });
     if (!doc || !doc.days) return;
     doc.days.forEach(function(j, i){ const st = String((j || {}).status || '').toUpperCase(); if (st && m.days[i] && m.days[i].date) S[m.days[i].date] = st; });
+  });
+  /* (08/12/2026) Mes poses des 10 dernières minutes : le récapitulatif n'attend pas la republication du planning. */
+  const viv = _souvenirVivants(y);
+  Object.keys(viv).forEach(function(ds){
+    if (ds.slice(0, 4) !== String(y)) return;
+    const st = String(SouvenirPose.surStatut(viv, ds, S[ds] || '') || '').toUpperCase();
+    if (st) S[ds] = st; else delete S[ds];
   });
   return { S: S, F: F };
 }

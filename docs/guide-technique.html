@@ -661,7 +661,14 @@ de temps partiel ou de vacances, le verdict du serveur est gardé 10 minutes sur
 <code>partage/portail.js</code>). À l'ouverture d'un écran de pose ou de l'accueil, il est reposé sur la clé
 <code>pose_tp_{Y}</code> tant qu'elle montre encore l'état d'avant ; il s'efface dès qu'elle a rattrapé, et il
 cède si elle montre autre chose (jour changé par quelqu'un d'autre). Aucune lecture réseau en plus.
-Non couvert : le déplacement d'une récup, et les gestes de la page du comité.
+Depuis la v2.26.11 : le déplacement d'une récup est retenu lui aussi (son samedi, et <code>cedes</code>
+pour que l'écran des récups compte juste), et l'accueil pose le souvenir sur ce qu'il lit du planning
+(<code>SouvenirPose.vivants</code> / <code>surStatut</code> dans <code>_recapStatuts</code> et
+<code>_extractMyConges</code>) : « Mes congés » n'attend plus la republication du planning. Un jour rattrapé
+par la clé de pose reste retenu ses 10 minutes pour le planning, mais n'est plus jamais reposé sur une clé de
+pose. Limite connue : une récup déplacée vers ou depuis un jour à moins de 7 jours peut fausser d'une unité,
+10 minutes au plus, l'effectif affiché sur les écrans de pose TP et vacances de ce même appareil ; le serveur
+reste juge. Non couvert : les gestes de la page du comité.
 <b>Depuis le 8 décembre 2026 (v2.26.10), la page du comité nomme les fiches qu'elle dépose.</b> Constat du
 jour : un placement déposé à 9 h 54 n'a été appliqué qu'à 10 h 00, par le filet de 5 minutes ; l'appel
 immédiat de la page n'avait rien trouvé (le drapeau <code>jsignal</code> et le listage de la file ne sont pas

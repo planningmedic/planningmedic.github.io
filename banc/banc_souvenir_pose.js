@@ -124,7 +124,10 @@ const vieillir = function (memoire, minutes) {
   const apresTP = cleDePose({ [D1]: 'TP', [D2]: 'TP' }, { [D1]: 15, [D2]: 15 });
   const d = await ouvrir('tp', stockage(apresTP), memoire);
   V('le jour est affiché une fois, l\'effectif reste à 15', d.etat('TPX').jours[D2] === 'TP' && d.etat('TPX').presents[D2] === 15, d.etat('TPX'));
-  V('le souvenir s\'efface de l\'appareil', !d.w.localStorage.getItem('pmSouvenirPose'), d.mem());
+  V('le souvenir reste 10 min pour le planning, mais marqué « rattrapé »', (d.souvenir()[D2] || {}).vu === 1, d.souvenir());
+  /* …et un jour rattrapé n'est plus jamais reposé : si le comité le retire ensuite, la copie gagne. */
+  const d2 = await ouvrir('tp', stockage(avantTP), d.mem());
+  V('rattrapé puis retiré par quelqu\'un d\'autre : la copie gagne, le jour ne revient pas', d2.etat('TPX').jours[D2] === undefined && d2.etat('TPX').presents[D2] === 16, d2.etat('TPX'));
 
   console.log('\n═══ 3. Quelqu\'un a changé le jour depuis : la copie gagne ═══');
   const autre = cleDePose({ [D1]: 'TP', [D2]: 'G' }, { [D1]: 15 });
@@ -194,12 +197,83 @@ const vieillir = function (memoire, minutes) {
     V('…ni une autre année', S.appliquer(x7, 'POSEUR') === 0 && x7.parMar.POSEUR.jours[D1] === undefined);
   }
 
+  console.log('\n═══ 7 bis. (v2.26.11) Une récup déplacée se retient aussi ═══');
+  {
+    const SAM = J(LUNDI - 2);                                              // le samedi travaillé
+    const cleR = function (jourR, cedes) {
+      const c = cleDePose({ [jourR]: 'R' }, {});
+      c.cedes = Object.assign({}, cedes); c.parMar.POSEUR.recups = { [jourR]: { samedi: SAM } };
+      return c;
+    };
+    /* La copie rapide : ma récup le D1, comptée « présente » (cedes 1) — l'écran des récups lit 16 − 1 = 15 ce jour-là. */
+    const avantR = cleR(D1, { [D1]: 1 });
+    const serveurR = function () { return { success: true, date: D3, samedi: SAM }; };
+    const o = await ouvrir('recup', stockage(avantR), {}, function () { return null; });
+    V('l\'écran des récups s\'ouvre sans erreur', !o.erreurs.length && !o.jete, o.erreurs.slice(0, 2));
+    o.w.fetch = (function (f) { return async function (url, opt) {
+      if (String(url).includes('workers.dev')) return f(url, opt);
+      o.envoyes.push(JSON.parse(opt.body)); return { ok: true, json: async function () { return serveurR(); } }; }; })(o.w.fetch);
+    o.w.eval('RCX.cur = ' + JSON.stringify(D1) + '; RCX.choisi = ' + JSON.stringify(D3) + '; rcxEnregistrer()');
+    await new Promise(function (r) { setTimeout(r, 300); });
+    const etatR = function (x) { return JSON.parse(x.w.eval('JSON.stringify({ jours: RCX.jours, recups: RCX.recups, raw: RCX.raw })')); };
+    V('le déplacement part au serveur', o.envoyes.some(function (p) { return p.action === 'deplacerRecup' && p.avant === D1 && p.date === D3; }), o.envoyes);
+    V('l\'écran montre la récup à sa nouvelle date', etatR(o).jours[D3] === 'R' && etatR(o).jours[D1] === undefined, etatR(o).jours);
+    const p = await ouvrir('recup', stockage(avantR), o.mem());
+    V('réouverture, copie en retard : la récup est à sa nouvelle date', etatR(p).jours[D3] === 'R' && etatR(p).jours[D1] === undefined, etatR(p).jours);
+    V('…avec son samedi', (etatR(p).recups[D3] || {}).samedi === SAM && etatR(p).recups[D1] === undefined, etatR(p).recups);
+    V('…et le compte des présents suit : +1 sur l\'ancien jour, −1 sur le nouveau', etatR(p).raw[D1] === 16 && etatR(p).raw[D3] === 15, etatR(p).raw);
+    V('…identique à ce que l\'écran affichait juste après l\'enregistrement', etatR(p).raw[D1] === etatR(o).raw[D1] && etatR(p).raw[D3] === etatR(o).raw[D3], [etatR(o).raw, etatR(p).raw]);
+    const q = await ouvrir('recup', stockage(avantR), {});
+    V('contre-épreuve — sans souvenir : la récup est encore à l\'ancienne date (le défaut)', etatR(q).jours[D1] === 'R' && etatR(q).jours[D3] === undefined);
+    const apresR = cleR(D3, { [D3]: 1 });
+    const r2 = await ouvrir('recup', stockage(apresR), o.mem());
+    V('copie rattrapée : rien n\'est compté deux fois', etatR(r2).jours[D3] === 'R' && etatR(r2).raw[D3] === 15 && etatR(r2).raw[D1] === 16, etatR(r2));
+    const v = await ouvrir('vac', stockage(avantR), o.mem());
+    V('l\'écran des vacances voit la récup à sa nouvelle date (jour pris) et l\'ancien jour libre', v.etat('VCX').jours[D3] === 'R' && v.etat('VCX').jours[D1] === undefined, v.etat('VCX').jours);
+    V('…l\'effectif affiché à la pose ne bouge pas (les récups y comptent présentes)', v.etat('VCX').presents[D1] === 16 && v.etat('VCX').presents[D3] === 16, v.etat('VCX').presents);
+  }
+
+  console.log('\n═══ 7 ter. (v2.26.11) L\'accueil : « Mes congés » n\'attend pas la republication du planning ═══');
+  {
+    const w = k.w, S = w.SouvenirPose, idx0 = lire('index.html');
+    const planning = { months: [{ days: [{ date: D1 }, { date: D2 }, { date: D3 }, { date: D4 }],
+      doctors: [{ id: 'POSEUR', days: [{ status: 'TP' }, { status: '' }, { status: 'V' }, { status: 'G' }] }, { id: 'AUTRE', days: [{}, {}, {}, {}] }] }] };
+    const src = function (nom) { const i = idx0.indexOf('function ' + nom + '('); let n = 0, j = idx0.indexOf('{', i); for (let x = j; x < idx0.length; x++) { if (idx0[x] === '{') n++; else if (idx0[x] === '}') { n--; if (!n) return idx0.slice(i, x + 1); } } };
+    w.__plan = planning;
+    w.eval('var MY_ID = "POSEUR"; var CONGE_CODE_TO_CAT = { A:"vac", V:"vac", F:"form", TP:"tp", R:"recup", CL:"cl" }; function _planDejaLa(){ return window.__plan; }\n'
+      + src('_souvenirVivants') + '\n' + src('_extractMyConges') + '\n' + src('_recapStatuts'));
+    const recap = function () { return JSON.parse(w.eval('JSON.stringify(_recapStatuts(' + AN + ').S)')); };
+    const conges = function () { return JSON.parse(w.eval('JSON.stringify(_extractMyConges(window.__plan, "2000-01-01"))')); };
+    w.localStorage.clear();
+    V('sans souvenir : le récapitulatif lit le planning tel quel', JSON.stringify(recap()) === JSON.stringify({ [D1]: 'TP', [D3]: 'V', [D4]: 'G' }), recap());
+    S.noter('POSEUR', AN, { [D2]: { de: '', c: 'V' }, [D1]: { de: 'TP', c: '' } });       // une journée posée, un TP retiré
+    V('jour posé à l\'instant : il est au récapitulatif', recap()[D2] === 'V', recap());
+    V('jour retiré à l\'instant : il n\'y est plus', recap()[D1] === undefined, recap());
+    V('les autres jours ne bougent pas', recap()[D3] === 'V' && recap()[D4] === 'G', recap());
+    V('« prochain congé » de la tuile suit aussi', conges().some(function (x) { return x.date === D2 && x.cat === 'vac'; }) && !conges().some(function (x) { return x.date === D1; }), conges());
+    S.noter('POSEUR', AN, { [D4]: { de: '', c: 'V' } });                                  // le planning dit autre chose (garde) sur ce jour
+    V('le planning dit autre chose que l\'état d\'avant : il gagne', recap()[D4] === 'G', recap());
+    S.noter('POSEUR', AN, { [D2]: { de: 'V', c: 'TPA' } });
+    w.localStorage.clear(); S.noter('POSEUR', AN, { [D2]: { de: '', c: 'TPA' } });
+    V('une demande de TP en attente n\'est pas au planning : rien n\'est ajouté', recap()[D2] === undefined, recap());
+    w.localStorage.clear(); S.noter('POSEUR', AN, { [D2]: { de: '', c: 'V' } });
+    const cleRattrapee = cleDePose({ [D2]: 'VAC' }, { [D2]: 15 });
+    S.appliquer(cleRattrapee, 'POSEUR');                                                  // la clé de pose a rattrapé…
+    V('clé de pose rattrapée, planning pas encore republié : le jour reste au récapitulatif', recap()[D2] === 'V', recap());
+    const o = JSON.parse(w.localStorage.getItem('pmSouvenirPose')); Object.keys(o).forEach(function (kk) { Object.keys(o[kk]).forEach(function (ds) { o[kk][ds].t -= 11 * 60000; }); });
+    w.localStorage.setItem('pmSouvenirPose', JSON.stringify(o));
+    V('au bout de 10 minutes : le planning fait de nouveau seul foi', recap()[D2] === undefined, recap());
+    V('lire le souvenir ne l\'efface pas (lecture seule)', !!w.localStorage.getItem('pmSouvenirPose'));
+  }
+
   console.log('\n═══ 8. L\'accueil et l\'écran des récups lisent la même mémoire ═══');
   const idx = lire('index.html'), ind = lire('indispos.html');
   V('accueil : la pastille « X j à poser » passe par le souvenir, sans appel réseau de plus',
     /POSE_CLES\[yK\] = k; \}\);\s*\/\*[^*]*\*\/\s*if \(m\.identite && window\.SouvenirPose\) Object\.keys\(POSE_CLES\)\.forEach\(function \(yK\) \{ SouvenirPose\.appliquer\(POSE_CLES\[yK\], m\.identite\.id\); \}\);/.test(idx));
   V('les trois écrans de pose (TP, vacances, récups) l\'appliquent à l\'ouverture', (ind.match(/SouvenirPose\.appliquer\(k, identite\.id\)/g) || []).length === 3);
-  V('les deux enregistrements (TP, vacances) le notent', (ind.match(/SouvenirPose\.noter\(currentUser && currentUser\.id/g) || []).length === 2);
+  V('les trois enregistrements (TP, vacances, récup) le notent', (ind.match(/SouvenirPose\.noter\(currentUser && currentUser\.id/g) || []).length === 3);
+  const anc2 = require('child_process').execSync('git show fe92039:index.html', { cwd: RACINE, encoding: 'utf8', maxBuffer: 1 << 26 });
+  V('contre-épreuve — version d\'avant (v2.26.10) : l\'accueil lisait le planning sans le souvenir', !/_souvenirVivants/.test(anc2) && /_souvenirVivants/.test(idx));
   const anc = require('child_process').execSync('git show cfa5969:partage/portail.js', { cwd: RACINE, encoding: 'utf8' });
   V('contre-épreuve — version d\'avant (v2.26.8) : aucun souvenir', !/SouvenirPose/.test(anc) && /SouvenirPose/.test(lire('partage/portail.js')));
 
