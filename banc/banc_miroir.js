@@ -122,7 +122,7 @@ console.log('\n═══ 6 ter. Échange 2027 + notification : pas de produit cr
   V('2027 pousse planning, gardes, stats — et rien d\'autre', p27.familles.join(',') === 'gardes,planning,stats', p27);
   V('config_admin n\'est bâtie qu\'UNE fois', pousses.filter(p => p.familles.includes('config_admin')).length === 1, pousses);
 
-  console.log('\n═══ 6 a. Les échanges partent tout de suite, le reste reste regroupé (07/12/2026) ═══');
+  console.log('\n═══ 6 a. Échanges : la réponse repart tout de suite, la page demande la copie juste après (08/12/2026) ═══');
   {
     /* DIAGNOSTIC DU 07/12/2026. Avec le regroupement à 5 min, la notification d'une
        proposition arrivait jusqu'à ~6 min avant la proposition elle-même dans l'appli. */
@@ -152,34 +152,52 @@ console.log('\n═══ 6 ter. Échange 2027 + notification : pas de produit cr
       return { c, imm, jr, trg, geste, note };
     };
     const src = fsM.readFileSync('../gas/miroir.gs', 'utf8');
+    /* (08/12/2026) RÈGLE DU RESPONSABLE : ce que fait un MAR doit lui paraître immédiat. Du 07 au
+       08/12 le serveur poussait la clé des échanges AVANT de répondre : celui qui cliquait
+       attendait l'envoi. Désormais la réponse repart tout de suite, et c'est la page qui
+       demande la poussée juste après, dans un appel qu'elle n'attend pas. */
     const m = monter(src);
     m.geste({ action: 'creerEchange', year: 2027 });
-    V('proposition créée : la seule clé des échanges part dans la requête', m.imm.length === 1 && m.imm[0].familles.join() === 'echanges' && m.imm[0].annee === 2027, m.imm);
-    V('…et c\'est écrit dans LOGS', m.jr.some(l => /creerEchange[\s\S]*échanges poussés tout de suite \(1 écrite\(s\)\)/.test(l)), m.jr);
-    V('…la famille reste notée : la poussée différée rattrape un éventuel échec', m.note().familles.echanges === true && m.trg.length === 1, [m.note(), m.trg]);
-    m.imm.length = 0;
-    m.geste({ action: 'repondreEchange', year: 2027 });
-    V('échange accepté : seuls les échanges partent tout de suite ; planning, gardes, stats restent regroupés',
-      m.imm.length === 1 && m.imm[0].familles.join() === 'echanges' && ['planning', 'gardes', 'stats', 'config_admin'].every(f => m.note().familles[f]), [m.imm, m.note()]);
-    m.imm.length = 0;
-    ['deposerBourse', 'retirerBourse', 'declinerBourse', 'prendreBourse', 'annulerEchange'].forEach(a => m.geste({ action: a, year: 2027 }));
-    V('bourse (déposer, retirer, décliner, prendre) et annulation : une poussée immédiate chacune', m.imm.length === 5 && m.imm.every(x => x.familles.join() === 'echanges'), m.imm);
-    m.imm.length = 0;
-    m.geste({ action: 'saveIndispos', year: 2027, tp: true });
-    V('pose de TP ou de vacances : aucune poussée immédiate (regroupée, comme avant)', m.imm.length === 0 && m.note().familles.planning === true, m.imm);
-    m.geste({ action: 'creerEchange', year: 2027 }, '{"success":false,"error":"refus"}');
-    V('geste refusé par le serveur : rien ne part', m.imm.length === 0);
-    m.c.__mode = 'panne'; m.jr.length = 0;
-    let leve = null; try { m.geste({ action: 'creerEchange', year: 2027 }); } catch (e) { leve = e.message; }
-    V('relais muet : jamais bloquant, l\'échec est écrit dans LOGS, la poussée groupée rattrapera',
-      leve === null && m.jr.some(l => /échanges NON poussés tout de suite \(relais muet\) — rattrapés par la poussée groupée/.test(l)) && m.note().familles.echanges === true, [leve, m.jr]);
-    m.c.__mode = 'refus'; m.jr.length = 0;
-    m.geste({ action: 'creerEchange', year: 2027 });
-    V('poussée refusée (jeton absent) : dit dans LOGS', m.jr.some(l => /NON poussés tout de suite \(jeton absent\)/.test(l)), m.jr);
-    // Contre-épreuve : le miroir.gs d'avant (commit 9be946e) ne pousse rien dans la requête.
-    const avant = monter(execSync('git show 9be946e:gas/miroir.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 26 }));
-    avant.geste({ action: 'creerEchange', year: 2027 });
-    V('contre-épreuve — ancien serveur : aucune poussée immédiate, seulement la note', avant.imm.length === 0 && avant.note().familles.echanges === true, avant.imm);
+    V('proposition créée : PLUS AUCUNE poussée dans la requête — la réponse repart sans attendre', m.imm.length === 0, m.imm);
+    V('…la famille est notée : la poussée différée suivra de toute façon', m.note().familles.echanges === true && m.trg.length === 1, [m.note(), m.trg]);
+    ['repondreEchange', 'deposerBourse', 'retirerBourse', 'declinerBourse', 'prendreBourse', 'annulerEchange'].forEach(a => m.geste({ action: a, year: 2027 }));
+    V('accepter, bourse (déposer, retirer, décliner, prendre), annuler : aucune poussée dans la requête non plus', m.imm.length === 0, m.imm);
+    V('…planning, gardes, stats restent notés pour la poussée différée', ['planning', 'gardes', 'stats', 'config_admin', 'echanges'].every(f => m.note().familles[f]), m.note());
+    V('LOGS ne parle plus de poussée « tout de suite »', !m.jr.some(l => /tout de suite/.test(l)), m.jr);
+    // Contre-épreuve : le serveur de la veille (v2.26.14) poussait dans la requête.
+    const veille = monter(execSync('git show e0a992a:gas/miroir.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 26 }));
+    veille.geste({ action: 'creerEchange', year: 2027 });
+    V('contre-épreuve — serveur d\'avant (v2.26.14) : une poussée DANS la requête, donc une attente pour celui qui clique', veille.imm.length === 1 && veille.imm[0].familles.join() === 'echanges', veille.imm);
+
+    /* L'action demandée par la page : elle pousse la seule clé des échanges. */
+    {
+      const eq = fsM.readFileSync('../gas/equipe.gs', 'utf8');
+      const pousses = [], jl = [];
+      const c2 = vm.createContext({ JSON, Number, String, Object, Array, Error,
+        ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => ({ getContent: () => t }) }) },
+        getActiveYear: () => 2026, logAction: x => jl.push(x), _deny: () => ({ getContent: () => '{"success":false,"error":"Accès refusé"}' }) });
+      c2.__mode = 'ok'; c2.__ok = true; c2.__p = pousses;
+      vm.runInContext(`function _echangesAutorise_(u) { return __ok; }
+        function miroirPousserFamilles_(f, y) { __p.push({ f: f.slice(), y: y }); if (__mode === 'panne') throw new Error('relais muet');
+          return __mode === 'rien' ? { success: true, ecrites: 0 } : { success: true, ecrites: 1 }; }`, c2);
+      const i2 = eq.indexOf('function _act_pousserEchanges('); let j2 = eq.indexOf('{', i2), n2 = 0;
+      for (; j2 < eq.length; j2++) { if (eq[j2] === '{') n2++; else if (eq[j2] === '}' && --n2 === 0) break; }
+      vm.runInContext(eq.slice(i2, j2 + 1), c2);
+      const appel = (payload) => JSON.parse(vm.runInContext(`_act_pousserEchanges({ payload: ${JSON.stringify(payload)}, user: { role: 'mar', id: 'AA' } })`, c2).getContent());
+      const r1 = appel({ year: 2027 });
+      V('pousserEchanges : la SEULE clé des échanges est poussée, pour l\'année du geste', r1.success === true && pousses.length === 1 && pousses[0].f.join() === 'echanges' && pousses[0].y === 2027, pousses);
+      V('…une ligne dans LOGS quand quelque chose est écrit', jl.length === 1 && /échanges poussés à la demande de la page \(1 écrite\(s\)\)/.test(jl[0]), jl);
+      c2.__mode = 'rien'; jl.length = 0; appel({});
+      V('rien n\'a changé : aucune ligne dans LOGS (pas de bruit), année active par défaut', jl.length === 0 && pousses[1].y === 2026, [jl, pousses[1]]);
+      c2.__mode = 'panne'; jl.length = 0; const r3 = appel({ year: 2027 });
+      V('relais muet : pas d\'erreur levée, c\'est dit dans LOGS, la poussée différée rattrape', r3.success === false && /NON poussés à la demande de la page \(relais muet\)/.test(jl[0] || ''), [r3, jl]);
+      c2.__ok = false; pousses.length = 0; const r4 = appel({ year: 2027 });
+      V('réservée à qui a droit aux échanges', r4.success === false && pousses.length === 0, r4);
+      const routeur = fsM.readFileSync('../gas/Indispos.gs', 'utf8');
+      V('l\'action est au routeur, hors du verrou d\'écriture', /"pousserEchanges"\s*:\s*\{ role: 'tout code valide'\s*, fn: _act_pousserEchanges \}/.test(routeur)
+        && !/WRITE_ACTIONS_LOCK = new Set\(\[[^\]]*pousserEchanges/.test(routeur));
+      V('…et hors des actions qui notent une poussée (elle ne se rappelle pas elle-même)', !/pousserEchanges\s*:/.test(src.match(/const MIROIR_APRES_ECRITURE = \{[\s\S]*?\n\};/)[0]));
+    }
   }
 
   console.log('\n═══ 6 b. Le regroupement ne sert que quand le quota chauffe (08/12/2026) ═══');

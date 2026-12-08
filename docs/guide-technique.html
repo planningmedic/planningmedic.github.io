@@ -694,6 +694,13 @@ vide), plus depuis son départ. (3) Elles sont rangées dans l'onglet à la ferm
 de 5 min. Les 90 s des onglets Statuts, Équité, Vacances et du planning sont inchangées : y mettre 4 min
 aurait fait passer ces chargements par le serveur (jusqu'à 15 s) bien plus souvent. Reste donc connu :
 entre 90 s et ~3 min 30 après un geste, un de ces onglets peut afficher l'état d'avant jusqu'à sa réouverture.
+<b>v2.26.15 — échanges et bourse : la réponse n'attend plus la copie.</b> Du 7 au 8 décembre, le serveur
+poussait la clé <code>echanges</code> dans la requête du geste : celui qui cliquait attendait l'envoi
+(2 à 4 s estimées). Règle retenue le 8 décembre : ce que fait un MAR doit lui paraître immédiat. Le
+serveur ne pousse plus rien dans la requête ; l'accueil, sitôt la réponse reçue, appelle
+<code>pousserEchanges</code> (<code>_echCopieSuivre</code>, appel séparé, jamais attendu, sans barre de
+chargement). Les collègues voient l'offre en quelques secondes ; un appel perdu est rattrapé par la
+poussée différée (1 à 2 min).
 <b>Depuis le 8 décembre 2026 (v2.26.10), la page du comité nomme les fiches qu'elle dépose.</b> Constat du
 jour : un placement déposé à 9 h 54 n'a été appliqué qu'à 10 h 00, par le filet de 5 minutes ; l'appel
 immédiat de la page n'avait rien trouvé (le drapeau <code>jsignal</code> et le listage de la file ne sont pas

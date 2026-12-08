@@ -1309,7 +1309,26 @@ function _apiBar(on){
    Le second envoi apparait comme une ligne distincte dans chrono() : le
    probleme reste visible au lieu d'etre masque par le correctif. */
 const ERR_CORPS_PERDU = 'Code absent de la requête';
+/* (08/12/2026) APRÈS UN GESTE D'ÉCHANGE OU DE BOURSE RÉUSSI, la page demande au serveur de
+   recopier les échanges — dans un appel séparé, jamais attendu, sans barre de chargement.
+   Avant (07-08/12), le serveur faisait cet envoi AVANT de répondre : celui qui cliquait
+   attendait quelques secondes de plus. Un échec ne coûte rien : la copie suit de toute
+   façon dans la minute ou deux. */
+const ECH_GESTES_COPIE = { creerEchange:1, repondreEchange:1, annulerEchange:1, deposerBourse:1, retirerBourse:1, declinerBourse:1, prendreBourse:1 };
+function _echCopieSuivre(payload, r) {
+  try {
+    if (!r || r.success !== true || !payload || !ECH_GESTES_COPIE[payload.action]) return;
+    const p = fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'pousserEchanges', code: VIEW_CODE, year: payload.year }), redirect: 'follow', keepalive: true });
+    if (p && p.catch) p.catch(function () {});
+  } catch (e) {}
+}
 async function apiPost(payload) {
+  const r = await _apiPostAvecRejeu(payload);
+  _echCopieSuivre(payload, r);
+  return r;
+}
+async function _apiPostAvecRejeu(payload) {
   let r;
   try {
     r = await _apiPostDirect(payload);

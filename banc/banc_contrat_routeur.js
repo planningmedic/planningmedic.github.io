@@ -47,6 +47,7 @@ const CONTRAT = {
   'creerEchange'              : 'tout code valide',
   'repondreEchange'           : 'tout code valide',
   'annulerEchange'            : 'tout code valide',
+  'pousserEchanges'           : 'tout code valide',   // (08/12/2026)
   'deposerBourse'             : 'tout code valide',   // (25/11/2026) bourse aux gardes
   'prendreBourse'             : 'tout code valide',
   'retirerBourse'             : 'tout code valide',
@@ -155,7 +156,7 @@ console.log('═══ Le routeur répond au contrat des 72 actions ═══');
 const { fichier, actions, corps } = contratActuel();
 const attendu = Object.assign({}, CONTRAT, { getActiveYear: 'sans code', getAnneesDisponibles: 'sans code' });
 V('le routeur est lu dans ' + fichier, !!fichier);
-V('89 actions, ni plus ni moins', Object.keys(actions).length === 89, Object.keys(actions).length);   // (07/12/2026) + envoyerNotif · (07/12/2026) + deplacerRecup · (27/11/2026) + decline, + solveurRecapsrBourse · (26/11/2026) + importCpa · (26/11/2026) + patientsLib · (26/11/2026) + paieModeEmploi · (25/11/2026) + getRecapPdf, + trois actions de la bourse aux gardes, + republierPlanning
+V('90 actions, ni plus ni moins', Object.keys(actions).length === 90, Object.keys(actions).length);   // (08/12/2026) + pousserEchanges · (07/12/2026) + envoyerNotif · (07/12/2026) + deplacerRecup · (27/11/2026) + decline, + solveurRecapsrBourse · (26/11/2026) + importCpa · (26/11/2026) + patientsLib · (26/11/2026) + paieModeEmploi · (25/11/2026) + getRecapPdf, + trois actions de la bourse aux gardes, + republierPlanning
 const manquantes = Object.keys(attendu).filter(a => !(a in actions));
 const enTrop = Object.keys(actions).filter(a => !(a in attendu));
 V('aucune action du contrat ne manque', manquantes.length === 0, manquantes);

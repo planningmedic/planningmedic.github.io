@@ -539,6 +539,49 @@ const dodo = ms => new Promise(r => setTimeout(r, ms));
       ferme.w.document.getElementById('notifCard').style.display === 'none');
   }
 
+  console.log('\n═══ (08/12/2026) Après un geste d\'échange, la page demande la copie SANS la faire attendre ═══');
+  {
+    const fsM = require('fs'), vm = require('vm');
+    const src = fsM.readFileSync(require('path').join(__dirname, '..', 'gas', 'miroir.gs'), 'utf8');
+    /* La page : elle demande la poussée APRÈS la réponse, sans l'attendre. */
+    {
+      const idx = fsM.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+      const bloc = idx.slice(idx.indexOf('const ECH_GESTES_COPIE'), idx.indexOf('async function _apiPostAvecRejeu('));
+      const envois = []; let finGeste = null;
+      const c3 = vm.createContext({ JSON, Promise, API_URL: 'https://gas', VIEW_CODE: 'C',
+        fetch: (u, o) => { envois.push(JSON.parse(o.body)); return new Promise(() => {}); },          // la poussée ne répond JAMAIS
+        _apiPostAvecRejeu: (p) => new Promise(r => { finGeste = () => r({ success: true }); }) });
+      vm.runInContext(bloc, c3);
+      let rendu = null;
+      vm.runInContext('apiPost', c3)({ action: 'deposerBourse', year: 2027 }).then(r => { rendu = r; });
+      await new Promise(r => setTimeout(r, 5));
+      V('pendant le geste : aucune demande de poussée n\'est partie', envois.length === 0 && rendu === null, envois);
+      finGeste(); await new Promise(r => setTimeout(r, 5));
+      V('le geste rend la main SANS attendre la poussée (qui ne répond jamais ici)', rendu && rendu.success === true, rendu);
+      V('…et la demande est partie juste après, avec le code et l\'année', envois.length === 1 && envois[0].action === 'pousserEchanges' && envois[0].code === 'C' && envois[0].year === 2027, envois);
+      const c4 = vm.createContext({ JSON, Promise, API_URL: 'x', VIEW_CODE: 'C', fetch: () => { throw new Error('hors ligne'); },
+        _apiPostAvecRejeu: async (p) => (p.action === 'annulerEchange' ? { success: false, error: 'refus' } : { success: true }) });
+      vm.runInContext(bloc, c4);
+      const r5 = await vm.runInContext('apiPost', c4)({ action: 'creerEchange' });
+      V('poussée impossible (hors ligne) : le geste réussi reste réussi', r5.success === true);
+      const envois6 = []; const c6 = vm.createContext({ JSON, Promise, API_URL: 'x', VIEW_CODE: 'C', fetch: (u, o) => { envois6.push(JSON.parse(o.body)); return Promise.resolve({}); },
+        _apiPostAvecRejeu: async (p) => (p.action === 'annulerEchange' ? { success: false, error: 'refus' } : { success: true }) });
+      vm.runInContext(bloc, c6);
+      await vm.runInContext('apiPost', c6)({ action: 'annulerEchange' });
+      await vm.runInContext('apiPost', c6)({ action: 'getPlanningJson', year: 2027 });
+      await vm.runInContext('apiPost', c6)({ action: 'saveIndispos' });
+      V('geste refusé, ou action qui n\'est pas un échange : aucune demande de poussée', envois6.length === 0, envois6);
+      for (const a of ['creerEchange', 'repondreEchange', 'annulerEchange', 'deposerBourse', 'retirerBourse', 'declinerBourse', 'prendreBourse']) {
+        if (a !== 'annulerEchange') await vm.runInContext('apiPost', c6)({ action: a });
+      }
+      V('les gestes d\'échange et de bourse réussis la demandent tous (6 sur 6 ici)', envois6.length === 6 && envois6.every(x => x.action === 'pousserEchanges'), envois6.length);
+      V('la liste de la page couvre exactement les actions que le serveur range dans « échanges »',
+        JSON.stringify(Object.keys(vm.runInContext('ECH_GESTES_COPIE', c6)).sort()) === JSON.stringify((src.match(/const MIROIR_APRES_ECRITURE = \{[\s\S]*?\n\};/)[0].match(/^\s*(\w+):\s*\[[^\]]*'echanges'/gm) || []).map(l => l.trim().split(':')[0]).sort()),
+        [Object.keys(vm.runInContext('ECH_GESTES_COPIE', c6)).sort()]);
+      V('sans barre de chargement : la demande ne passe pas par l\'appel habituel de la page', !/_apiPostDirect|_apiBar/.test(bloc.slice(0, bloc.indexOf('async function apiPost('))));
+    }
+  }
+
   console.log('\n' + ok + ' OK · ' + ko + ' en échec');
   if (ko) process.exit(1);
 })();

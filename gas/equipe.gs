@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_EQUIPE = '2026-12-07.1';   // (07/12/2026) .1 : action envoyerNotif — notification libre depuis la page Maintenance (titre, message, destinataires, page ouverte), bannière + cloche · (29/11/2026) .1 : mail du code d'accès pendant la campagne — indisponibilités et souhaits, plus « congés » (les vacances ne se déclarent pas là) · (27/11/2026) .1 : action declinerBourse (bourse, offre réservée) · (26/11/2026) .1 : action paieModeEmploi (page Maintenance) · (25/11/2026) .3 : action republierPlanning (page Maintenance) · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse) · (25/11/2026) .1 : le bootstrap du comité porte la semaine type des salles (sallesType) · (20/11/2026) _droitResponsable_ : opérations annuelles réservées au responsable · (18/11/2026) action miroirSyncMaintenant (page Maintenance) · (17/11/2026) getMedecins : champ horsEffectif (colonne HORS_EFFECTIF) pour la bande de présence · (11/11/2026) action annulerEchange · (02/11/2026) commentaire : identifiants d'exemple fictifs · (01/11/2026) outils de maintenance réservés à la tuile `maintenance` · (27/10/2026) ordreMc renvoyé au login et au bootstrap
+const GAS_VERSION_EQUIPE = '2026-12-08.1';   // (08/12/2026) .1 : action pousserEchanges — copie des échanges demandée par la page après un geste, sans l'attendre · (07/12/2026) .1 : action envoyerNotif — notification libre depuis la page Maintenance (titre, message, destinataires, page ouverte), bannière + cloche · (29/11/2026) .1 : mail du code d'accès pendant la campagne — indisponibilités et souhaits, plus « congés » (les vacances ne se déclarent pas là) · (27/11/2026) .1 : action declinerBourse (bourse, offre réservée) · (26/11/2026) .1 : action paieModeEmploi (page Maintenance) · (25/11/2026) .3 : action republierPlanning (page Maintenance) · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse) · (25/11/2026) .1 : le bootstrap du comité porte la semaine type des salles (sallesType) · (20/11/2026) _droitResponsable_ : opérations annuelles réservées au responsable · (18/11/2026) action miroirSyncMaintenant (page Maintenance) · (17/11/2026) getMedecins : champ horsEffectif (colonne HORS_EFFECTIF) pour la bande de présence · (11/11/2026) action annulerEchange · (02/11/2026) commentaire : identifiants d'exemple fictifs · (01/11/2026) outils de maintenance réservés à la tuile `maintenance` · (27/10/2026) ordreMc renvoyé au login et au bootstrap
 
 // ── Sonde : les interrupteurs des mails sont-ils cohérents ? ──
 function _sondeInterrupteursMails_(check, R, info) {
@@ -580,6 +580,25 @@ function _act_declinerBourse(R) {
 }
 
 /* ── action "annulerEchange" ── (11/11/2026) le demandeur retire sa proposition */
+/* ── action "pousserEchanges" (08/12/2026) ──
+   Appelée par l'accueil juste APRÈS un geste d'échange ou de bourse réussi, dans un appel
+   séparé qu'il n'attend pas : la copie rapide des échanges suit en quelques secondes sans
+   que celui qui a cliqué attende l'envoi. Ne lit que le classeur, n'écrit que la clé
+   `echanges` du relais — et seulement si elle a changé (empreinte) : l'appeler pour rien ne
+   coûte aucune écriture. Hors du verrou d'écriture. */
+function _act_pousserEchanges(R) {
+  const { e, payload, action, code, user } = R;
+  if (!_echangesAutorise_(user)) return _deny();
+  let r = null;
+  try { r = miroirPousserFamilles_(['echanges'], Number(payload && payload.year) || getActiveYear()); }
+  catch (err) { r = { success: false, error: String(err.message) }; }
+  try {
+    if (!(r && r.success)) logAction('miroir : échanges NON poussés à la demande de la page (' + ((r && r.error) || 'échec') + ') — rattrapés par la poussée différée');
+    else if (Number(r.ecrites) > 0) logAction('miroir : échanges poussés à la demande de la page (' + Number(r.ecrites) + ' écrite(s))');
+  } catch (eL) {}
+  return ContentService.createTextOutput(JSON.stringify({ success: !!(r && r.success) })).setMimeType(ContentService.MimeType.JSON);
+}
+
 function _act_annulerEchange(R) {
   const { e, payload, action, code, user } = R;
   if (!_echangesAutorise_(user)) return _deny();
