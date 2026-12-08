@@ -144,6 +144,7 @@ console.log('\n═══ 6 ter. Échange 2027 + notification : pas de produit cr
       vm.runInContext(source.match(/const MIROIR_APRES_ECRITURE = \{[\s\S]*?\n\};/)[0], c);
       const fonction = n => { const i = source.indexOf('function ' + n + '('); let j = source.indexOf('{', i), p = 0;
         for (; j < source.length; j++) { if (source[j] === '{') p++; else if (source[j] === '}' && --p === 0) break; } return source.slice(i, j + 1); };
+      vm.runInContext('var _ECRITURE_SOUS_VERROU_ = false; function _rendreVerrou_(v) { if (_ECRITURE_SOUS_VERROU_) return false; try { v.releaseLock(); } catch (e) {} return true; }', c);   // (08/12/2026) hors routeur
       ['_miroirAnneeDuPayload_', '_miroirNoterPoussee_', 'miroirApresRequete_'].forEach(n => vm.runInContext(fonction(n), c));
       const geste = (payload, reponse) => vm.runInContext(`miroirApresRequete_(${JSON.stringify({ parameter: { payload: JSON.stringify(payload) } })}, ${JSON.stringify(reponse === undefined ? '{"success":true}' : reponse)})`, c);
       const note = () => JSON.parse(P.MIROIR_POUSSEES_EN_ATTENTE || '{}');

@@ -2307,6 +2307,16 @@ les jours qu'il affichait. Le serveur (<code>_poseInconnu_</code>, <code>_poserT
 <code>_poserVac_</code>) ne retire qu'un jour présent dans cette liste ; un jour inconnu de l'écran
 reste, compte dans le quota, et revient à l'écran dans <code>conserves</code> (« déjà à votre
 planning »). Une page d'avant la mise à jour n'envoie pas la liste : l'ancien comportement s'applique.</p>
+<p><b>Deux gestes au même instant — durci le 8 décembre 2026.</b> Chaque écriture prend le verrou du
+script dans le routeur et le garde jusqu'à la fin de l'exécution : c'est ce qui empêche deux MAR de
+prendre la même dernière place d'un jour vert. Quatre fonctions appelées <em>pendant</em> une action
+prenaient ce même verrou pour leur petite section puis le rendaient (note de poussée, republication
+différée, réouverture d'un jour fermé, retrait de placements) — et une notification passe par la
+première. La suite de l'action tournait alors sans protection : le jour posé s'écrivait après la
+notification du collègue dont la récupération venait d'être déplacée ; les récupérations de samedi se
+replaçaient après les notifications d'un échange accepté. Ces fonctions rendent désormais le verrou par
+<code>_rendreVerrou_</code>, qui ne rend rien tant qu'une écriture du routeur est en cours
+(<code>_ECRITURE_SOUS_VERROU_</code>). Hors routeur (tâches programmées), rien ne change.</p>
 
 <h3>Côté comité : des décisions en lot</h3>
 <p>Les demandes en attente s'affichent dans la tuile Temps partiel de l'onglet Contrôles (2e onglet ; bouton « Valider », qui ouvre la liste dans une fenêtre — depuis le 19/11/2026, avant : un encart dans l'onglet Équipe) de la page d'administration, avec le

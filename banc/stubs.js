@@ -123,7 +123,21 @@ function extraireFonction(fichier, nom) {
     if (src[j] === '{') prof++;
     else if (src[j] === '}') { prof--; if (prof === 0) break; }
   }
-  return src.slice(i, j + 1);
+  const corps = src.slice(i, j + 1);
+  /* (08/12/2026) Quatre fonctions du serveur rendent le verrou par _rendreVerrou_ (Indispos.gs),
+     qui lit le drapeau _ECRITURE_SOUS_VERROU_ du routeur. Un scénario qui n'extrait que l'une
+     d'elles reçoit avec elle le VRAI _rendreVerrou_ et le drapeau à faux (hors routeur) — sans
+     écraser un drapeau déjà posé par le scénario. */
+  if (nom !== '_rendreVerrou_' && corps.indexOf('_rendreVerrou_(') > -1) {
+    const ind = fs.readFileSync(require('path').join(__dirname, '..', 'gas', 'Indispos.gs'), 'utf8');
+    const k = ind.indexOf('function _rendreVerrou_(');
+    if (k >= 0) {
+      let p = 0, q = ind.indexOf('{', k);
+      for (; q < ind.length; q++) { if (ind[q] === '{') p++; else if (ind[q] === '}' && --p === 0) break; }
+      return corps + '\nvar _ECRITURE_SOUS_VERROU_ = (typeof _ECRITURE_SOUS_VERROU_ === "undefined") ? false : _ECRITURE_SOUS_VERROU_;\n' + ind.slice(k, q + 1);
+    }
+  }
+  return corps;
 }
 
 /* (14/09/2026 — chantier 8) MEDECINS se lit désormais par _medecinsRows_() (memo
