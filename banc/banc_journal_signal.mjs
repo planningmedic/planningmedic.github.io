@@ -247,5 +247,54 @@ console.log('\n═══ 89. Une fiche qui arrive PENDANT l\'ouverture n\'est pa
   V('aucune fiche perdue', w.enFile() === cles.length && cles.length >= 1, { file: w.enFile(), rendues: cles.length });
 }
 
+console.log('\n═══ 90. (08/12/2026) Une fiche demandée par son NOM n\'attend ni le drapeau ni le listage ═══');
+{
+  /* Constaté en production le 08/12 : placement déposé à 9 h 54 min 51 s, appliqué à 10 h 00
+     par le filet. L'appel de la page, parti aussitôt, n'avait rien trouvé. On reproduit ce
+     que le serveur voit quand la recopie du relais n'a pas encore eu lieu : la fiche existe,
+     mais ni le drapeau ni le listage ne la montrent. */
+  const w = await monter(1);                                   // minute 1 : hors filet
+  const d = await w.deposer('placements');
+  const cle = d.j.cle;
+  V('le dépôt rend le nom de la fiche', /^j_\d{14}_[a-z0-9]{0,8}$/.test(cle), cle);
+  w.M.delete('jsignal');                                       // le drapeau n'est pas (encore) visible d'ici
+  w.remise();
+  const r0 = await w.tirer();
+  V('contre-épreuve — sans le nom : rien n\'est relevé, la fiche dort jusqu\'au filet (le défaut)', r0.j.survole === true && r0.j.fiches.length === 0 && w.enFile() === 1, r0.j);
+  w.remise();
+  const r1 = await w.tirer({ cles: [cle] });
+  V('avec le nom : la fiche est rendue tout de suite', r1.j.fiches.length === 1 && r1.j.fiches[0].cle === cle && r1.j.ouverte === 'nommees', r1.j);
+  V('…sans listage ni écriture : des lectures seulement', w.cpt.list === 0 && w.cpt.put === 0 && w.cpt.delete === 0, w.cpt);
+
+  /* La fiche est vue par les deux chemins à la fois (drapeau levé + nom donné). */
+  const w2 = await monter(1);
+  const d2 = await w2.deposer('publier');
+  const cache = d2.j.cle;                                      // la fiche est à la fois listée ET nommée
+  const r2 = await w2.tirer({ cles: [cache] });
+  V('drapeau levé, fiche nommée : elle est rendue une seule fois, pas en double', r2.j.fiches.filter(f => f.cle === cache).length === 1, r2.j.fiches.map(f => f.cle));
+
+  /* Les autres fiches en attente partent AVEC elle quand la file est ouverte : l'ordre est gardé. */
+  const w3 = await monter(1);
+  const a1 = await w3.deposer('placements'); const a2 = await w3.deposer('publier');
+  const r3 = await w3.tirer({ cles: [a2.j.cle] });
+  V('file ouverte (drapeau) + un nom : toutes les fiches en attente sont rendues', r3.j.fiches.length === 2 && r3.j.ouverte === 'drapeau', r3.j.fiches.map(f => f.cle));
+
+  /* Garde-fous. */
+  const w4 = await monter(1);
+  w4.M.set('acces_secret', '"x"'); w4.M.set('j_pas_une_fiche', '{"type":"publier"}');
+  w4.remise();
+  const r4 = await w4.tirer({ cles: ['acces', 'acces_secret', 'jfait_00000000000001_ab', 'j_pas_une_fiche', 42, null, 'j_00000000000001_zz'] });
+  V('un nom qui n\'a pas la forme d\'une fiche est ignoré : aucune autre donnée du relais ne sort par là', r4.j.fiches.length === 0 && w4.cpt.get <= 2, { fiches: r4.j.fiches, cpt: w4.cpt });
+  const r5 = await w4.appel('/tirer', { token: 'FAUX', cles: ['j_00000000000001_zz'] });
+  V('le jeton reste exigé', r5.statut === 403, r5);
+  const w5 = await monter(1);
+  const r6 = await w5.tirer({ cles: [] });
+  V('liste de noms vide : comportement d\'avant (survol)', r6.j.survole === true, r6.j);
+  const r7 = await w5.tirer({ cles: ['j_00000000000001_zz'] });
+  V('fiche nommée déjà appliquée (absente) : rien, sans erreur', r7.j.success === true && r7.j.fiches.length === 0, r7.j);
+  const avant = (await import('child_process')).execSync('git show 6f0b867:cloudflare/worker.js', { encoding: 'utf8', maxBuffer: 1 << 26 });
+  V('contre-épreuve — relais d\'avant : il ne connaît pas les fiches nommées', !/corps\.cles/.test(avant));
+}
+
 console.log(`\n${ok} OK · ${ko} en échec`);
 if (ko) process.exit(1);

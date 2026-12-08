@@ -72,7 +72,7 @@
    poussée : le client se replie sur le circuit GAS.
    ═══════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'miroir 2026-12-07.1';   // (07/12/2026) pastille de l'icône comptée par le téléphone : /notif-envoyer n'écrit plus de compteur (2 écritures de moins par notification) ; /notif-vu reste pour les pages d'avant · (27/11/2026) bourse : une offre RÉSERVÉE à un collègue (receveur renseigné) n'est servie qu'au donneur et à ce collègue · (25/11/2026) bourse aux gardes : les offres en vitrine sont servies à tous les MAR (filtreEchanges) · (18/11/2026) fin du dépôt : deux notifications À LA MINUTE (1 h avant l'heure des réponses, puis à l'heure) par la tâche planifiée du Worker (scheduled) · (15/11/2026) dépôt sans course : heure des réponses (notif_config.reponses) servie à la page · (15/11/2026) annonce sans date (« prochainement ») · (14/11/2026) ouverture programmée des échanges (notif_config.ouverture), instant servi à la page
+const VERSION = 'miroir 2026-12-08.1';   // (08/12/2026) /tirer accepte les NOMS des fiches que la page vient de déposer : lues par leur nom, sans attendre le drapeau ni le listage (placement appliqué en quelques secondes au lieu du filet de 5 min) ; aucune écriture en plus · (07/12/2026) pastille de l'icône comptée par le téléphone : /notif-envoyer n'écrit plus de compteur (2 écritures de moins par notification) ; /notif-vu reste pour les pages d'avant · (27/11/2026) bourse : une offre RÉSERVÉE à un collègue (receveur renseigné) n'est servie qu'au donneur et à ce collègue · (25/11/2026) bourse aux gardes : les offres en vitrine sont servies à tous les MAR (filtreEchanges) · (18/11/2026) fin du dépôt : deux notifications À LA MINUTE (1 h avant l'heure des réponses, puis à l'heure) par la tâche planifiée du Worker (scheduled) · (15/11/2026) dépôt sans course : heure des réponses (notif_config.reponses) servie à la page · (15/11/2026) annonce sans date (« prochainement ») · (14/11/2026) ouverture programmée des échanges (notif_config.ouverture), instant servi à la page
 
 // Clés admissibles — tout le reste est refusé à l'écriture comme à la
 // lecture. Garde-fou contre une faute de frappe côté GAS qui créerait
@@ -423,22 +423,38 @@ async function jTirer(corps, env) {
   if (!env.PUSH_TOKEN || corps.token !== env.PUSH_TOKEN) {
     return reponse({ success: false, error: 'Jeton invalide' }, 403);
   }
+  /* (2026-12-08.1) FICHES NOMMÉES. Constaté le 08/12 : un placement déposé à 9 h 54 n'a été
+     appliqué qu'à 10 h 00, par le filet. L'appel de la page, parti aussitôt, n'avait rien
+     trouvé : le drapeau et le listage de la file se recopient de proche en proche, et le
+     serveur ne lit pas au même endroit que le téléphone qui vient d'écrire. Désormais la
+     page donne les NOMS des fiches qu'elle vient de déposer (/ecrire les lui rend) : une
+     fiche se lit par son nom sans attendre cette recopie — son nom n'a jamais été demandé
+     auparavant, rien de périmé ne peut être servi. Aucune écriture ni listage en plus : des
+     lectures seulement. Le drapeau et le filet restent tels quels, pour tout le reste. */
+  const nommees = (Array.isArray(corps.cles) ? corps.cles : [])
+    .filter((c) => typeof c === 'string' && /^j_\d{14}_[a-z0-9]{0,8}$/.test(c)).slice(0, 200);
   const signal = await env.KV.get(J_CLE_SIGNAL);
   /* `forcer` permet aussi de déclencher une ouverture à la main depuis le
      diagnostic, sans attendre le filet. */
   const filet = (new Date().getUTCMinutes() % J_FILET_MINUTES) === 0;
-  if (!signal && !filet && corps.forcer !== true) {
+  const ouvrir = !!signal || filet || corps.forcer === true;
+  if (!ouvrir && !nommees.length) {
     return reponse({ success: true, fiches: [], survole: true, version: VERSION });
   }
-  if (signal) await env.KV.delete(J_CLE_SIGNAL);   // baissé AVANT l'ouverture
-  const liste = await env.KV.list({ prefix: 'j_', limit: 200 });
-  const fiches = await Promise.all(liste.keys.map(async (k) => {
-    const v = await env.KV.get(k.name);
+  let noms = [];
+  if (ouvrir) {
+    if (signal) await env.KV.delete(J_CLE_SIGNAL);   // baissé AVANT l'ouverture
+    const liste = await env.KV.list({ prefix: 'j_', limit: 200 });
+    noms = liste.keys.map((k) => k.name);
+  }
+  nommees.forEach((c) => { if (noms.indexOf(c) === -1) noms.push(c); });
+  const fiches = await Promise.all(noms.map(async (nom) => {
+    const v = await env.KV.get(nom);
     if (!v) return null;
-    try { return { cle: k.name, valeur: JSON.parse(v) }; } catch (e) { return null; }
+    try { return { cle: nom, valeur: JSON.parse(v) }; } catch (e) { return null; }
   }));
   return reponse({ success: true, fiches: fiches.filter(Boolean),
-                   ouverte: signal ? 'drapeau' : 'filet', version: VERSION });
+                   ouverte: signal ? 'drapeau' : (ouvrir ? 'filet' : 'nommees'), version: VERSION });
 }
 
 async function jPurger(corps, env) {

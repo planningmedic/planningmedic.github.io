@@ -26,9 +26,11 @@ const KV = new Map();
 let n = 0;
 const deposer = it => KV.set('j_' + String(Date.now() * 1000 + (n++)).padStart(14, '0') + '_z', JSON.stringify(it));
 const enFile = () => [...KV.keys()].filter(k => k.startsWith('j_')).length;
+const TIRAGES = [];   // (08/12/2026) ce que le serveur envoie à /tirer
 const transport = (url, opt) => {
   const corps = JSON.parse(opt.payload);
   if (url.endsWith('/tirer')) {
+    TIRAGES.push(corps);
     const f = [...KV.keys()].filter(k => k.startsWith('j_')).sort().map(cle => ({ cle, valeur: JSON.parse(KV.get(cle)) }));
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ success: true, fiches: f }) };
   }
@@ -129,6 +131,21 @@ console.log('\n═══ 5. L\'action est réservée au comité ═══');
     !/WRITE_ACTIONS_LOCK = new Set\(\[[^\]]*journalAppliquerMaintenant/.test(idx));
 }
 
+console.log('\n═══ 5 bis. (08/12/2026) Le serveur transmet au relais les noms des fiches déposées ═══');
+{
+  KV.clear();
+  const b = monde();
+  TIRAGES.length = 0;
+  vm.runInContext('_act_journalAppliquerMaintenant({ user: { role: "admin" }, payload: { cles: ["j_01796720091878_im8z", "acces", 7, "j_x", "j_01796720094762_1njh"] } })', b.ctx);
+  V('seuls les noms qui ont la forme d\'une fiche partent au relais', JSON.stringify(TIRAGES[0].cles) === '["j_01796720091878_im8z","j_01796720094762_1njh"]', TIRAGES[0]);
+  TIRAGES.length = 0;
+  vm.runInContext('_act_journalAppliquerMaintenant({ user: { role: "admin" }, payload: {} })', b.ctx);
+  V('sans nom : la demande d\'avant, inchangée', TIRAGES[0] && !('cles' in TIRAGES[0]) && TIRAGES[0].token === 'JETON', TIRAGES[0]);
+  TIRAGES.length = 0;
+  vm.runInContext('journalAppliquer({ authMode: "FULL" })', b.ctx);
+  V('le passage du filet n\'envoie aucun nom', TIRAGES[0] && !('cles' in TIRAGES[0]), TIRAGES[0]);
+}
+
 console.log('\n═══ 6. La page : un appel en vol, un de plus au retour, jamais un par clic ═══');
 {
   const page = fs.readFileSync('../admin.html', 'utf8');
@@ -145,8 +162,12 @@ console.log('\n═══ 6. La page : un appel en vol, un de plus au retour, jam
     const corps = JSON.parse(appels[0].opt.body);
     V('il demande journalAppliquerMaintenant avec le code du comité', corps.action === 'journalAppliquerMaintenant' && corps.code === 'C', corps);
     V('il survit à la fermeture de la page (keepalive)', appels[0].opt.keepalive === true);
+    V('(08/12/2026) sans dépôt nommé, la liste des noms est vide', Array.isArray(corps.cles) && corps.cles.length === 0, corps);
+    vm.runInContext('_jClesAEnvoyer.push("j_00000000000002_bb", "j_00000000000003_cc")', ctx);   // deux dépôts pendant le vol
     finir({}); await new Promise(r => setTimeout(r, 0)); await new Promise(r => setTimeout(r, 0));
     V('au retour : UN appel de plus pour les dépôts arrivés entre-temps', appels.length === 2, appels.length);
+    V('(08/12/2026) …qui porte les noms des fiches déposées pendant le vol', JSON.stringify(JSON.parse(appels[1].opt.body).cles) === '["j_00000000000002_bb","j_00000000000003_cc"]', appels[1].opt.body);
+    V('(08/12/2026) …et la liste est vidée : un nom ne part qu\'une fois', vm.runInContext('_jClesAEnvoyer.length', ctx) === 0);
     finir({}); await new Promise(r => setTimeout(r, 0)); await new Promise(r => setTimeout(r, 0));
     V('puis plus rien', appels.length === 2, appels.length);
     // Un échec réseau ne bloque pas le suivant
@@ -163,6 +184,32 @@ console.log('\n═══ 6. La page : un appel en vol, un de plus au retour, jam
     V('tant que la file n\'est pas vide, la garde de fraîcheur est réarmée',
       /enAttente === 0\)[\s\S]*?return;[\s\S]*?_tsEcriturePlanning = Date\.now\(\);/.test(suivi));
     V('plus de promesse « dans la minute » sur l\'écran de publication', !/Le serveur publie dans la minute/.test(page));
+
+    V('(08/12/2026) le dépôt retient le nom de la fiche avant de demander l\'application', /if \(r\.cle\) _jClesAEnvoyer\.push\(r\.cle\);[^\n]*\n\s*_journalDeclencher\(\);/.test(dep));
+
+    console.log('\n═══ 7 bis. (08/12/2026) Une fiche qui attend encore 20 s plus tard est redemandée, par son nom ═══');
+    {
+      const blocS = page.slice(page.indexOf('let _jSuiviTimer = null'), page.indexOf('async function _publierCombine('));
+      const blocD = bloc[0];
+      const gas = []; let etat = { success: true, enAttente: 1, fiches: [{ cle: 'j_00000000000009_zz', type: 'publier' }], dernieresAppliquees: [] };
+      let tour = null, arrete = false;
+      const c = vm.createContext({ Promise, JSON, Date, API_URL: 'https://gas', MIROIR_URL: 'https://relais', ADMIN_CODE: 'C',
+        document: { getElementById: () => null }, toast: () => {}, _batchBadge: () => {}, _tsEcriturePlanning: 0,
+        setInterval: (f) => { tour = f; return 1; }, clearInterval: () => { arrete = true; },
+        fetch: (url, opt) => { if (String(url).indexOf('relais') !== -1) return Promise.resolve({ json: async () => etat });
+                               gas.push(JSON.parse(opt.body)); return Promise.resolve({}); } });
+      vm.runInContext(blocD + '\n' + blocS, c);
+      const attendre = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0)); };
+      vm.runInContext('_journalSuivre()', c); await attendre();
+      V('1er contrôle (au dépôt) : pas de relance, l\'appel normal est en route', gas.length === 0, gas);
+      await tour(); await attendre();
+      V('2e contrôle, la fiche attend toujours : UNE relance, avec son nom', gas.length === 1 && gas[0].action === 'journalAppliquerMaintenant' && JSON.stringify(gas[0].cles) === '["j_00000000000009_zz"]', gas);
+      await tour(); await attendre(); await tour(); await attendre(); await tour(); await attendre();
+      V('deux relances au plus par série : ensuite le filet de 5 min, comme avant', gas.length === 2, gas.length);
+      etat = { success: true, enAttente: 0, fiches: [], dernieresAppliquees: [] };
+      await tour(); await attendre();
+      V('file vide : le suivi s\'arrête et le compteur de relances repart de zéro', arrete === true && vm.runInContext('_jRelances', c) === 0);
+    }
 
     console.log('\n═══ 8. Le filet de 5 minutes ouvre toujours la file sous 15 minutes ═══');
     const w = fs.readFileSync('../cloudflare/worker.js', 'utf8');

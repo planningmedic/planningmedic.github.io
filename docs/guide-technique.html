@@ -661,7 +661,14 @@ de temps partiel ou de vacances, le verdict du serveur est gardé 10 minutes sur
 <code>partage/portail.js</code>). À l'ouverture d'un écran de pose ou de l'accueil, il est reposé sur la clé
 <code>pose_tp_{Y}</code> tant qu'elle montre encore l'état d'avant ; il s'efface dès qu'elle a rattrapé, et il
 cède si elle montre autre chose (jour changé par quelqu'un d'autre). Aucune lecture réseau en plus.
-Non couvert : le déplacement d'une récup, et les gestes de la page du comité.</p></div>
+Non couvert : le déplacement d'une récup, et les gestes de la page du comité.
+<b>Depuis le 8 décembre 2026 (v2.26.10), la page du comité nomme les fiches qu'elle dépose.</b> Constat du
+jour : un placement déposé à 9 h 54 n'a été appliqué qu'à 10 h 00, par le filet de 5 minutes ; l'appel
+immédiat de la page n'avait rien trouvé (le drapeau <code>jsignal</code> et le listage de la file ne sont pas
+à jour partout dans la seconde). <code>/ecrire</code> rendait déjà le nom de la fiche : la page le transmet
+(<code>journalAppliquerMaintenant</code>, champ <code>cles</code>), le serveur le passe à <code>/tirer</code>,
+qui lit la fiche par son nom. Si une fiche attend encore au contrôle suivant (20 s), la page redemande, deux
+fois au plus. Aucune écriture ni listage en plus au relais. Le drapeau et le filet restent inchangés.</p></div>
 
 <div class="schema">
   <div class="flux">

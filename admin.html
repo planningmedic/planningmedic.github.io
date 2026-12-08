@@ -2355,6 +2355,7 @@ async function _journalDeposer(intention) {
     _tsEcriturePlanning = Date.now();   // meme garde de fraicheur que les ecritures directes
     _tsEcritureAnnee = _anneeEcriture_(intention);   // (18/08/2026) les 4 intentions portent toutes `year`
     if (intention && intention.type === 'statut') _tsEcritureDispo = Date.now();   // (01/11/2026) seul geste du journal qui change les disponibles
+    if (r.cle) _jClesAEnvoyer.push(r.cle);   // (08/12/2026) le serveur ira chercher CETTE fiche par son nom
     _journalDeclencher();
     _journalSuivre();
     return r;
@@ -2367,15 +2368,20 @@ async function _journalDeposer(intention) {
    Des depots rapproches ne lancent pas un appel chacun : pendant qu'un appel
    est en vol, les suivants se resument en UN appel de plus a son retour (les
    fiches deposees apres la releve du premier). */
-let _jDeclEnVol = false, _jDeclEncore = false;
+/* (08/12/2026) L'appel porte les NOMS des fiches deposees depuis l'appel precedent. Constate
+   le 08/12 : un placement de 9 h 54 applique a 10 h 00 seulement, par le filet — l'appel
+   parti aussitot n'avait rien trouve (le drapeau et le listage du relais ne sont pas a jour
+   partout dans la seconde). Une fiche demandee par son nom, elle, se lit tout de suite. */
+let _jDeclEnVol = false, _jDeclEncore = false, _jClesAEnvoyer = [], _jRelances = 0;
 function _journalDeclencher() {
   if (_jDeclEnVol) { _jDeclEncore = true; return; }
   _jDeclEnVol = true;
+  const cles = _jClesAEnvoyer.slice(0, 200); _jClesAEnvoyer = [];
   let p;
   try {
     p = fetch(API_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'journalAppliquerMaintenant', code: ADMIN_CODE }),
+      body: JSON.stringify({ action: 'journalAppliquerMaintenant', code: ADMIN_CODE, cles: cles }),
       redirect: 'follow', keepalive: true,
     });
   } catch (e) { p = Promise.reject(e); }
@@ -2387,9 +2393,10 @@ function _journalDeclencher() {
 
 /* Suivi : tant que des fiches attendent, interroger l'etat toutes les 20 s.
    Echec d'application (fiche ok:false posterieure a l'ouverture) → alerte. */
-let _jSuiviTimer = null, _jOuvertA = new Date().toISOString(), _jEchecsVus = {};
+let _jSuiviTimer = null, _jOuvertA = new Date().toISOString(), _jEchecsVus = {}, _jVuesEnAttente = 0;
 function _journalSuivre() {
   if (_jSuiviTimer) return;
+  _jVuesEnAttente = 0;
   const boucle = async () => {
     try {
       const rep = await fetch(MIROIR_URL + '/journal-etat', {
@@ -2406,8 +2413,18 @@ function _journalSuivre() {
         });
         if (r.enAttente === 0) {
           clearInterval(_jSuiviTimer); _jSuiviTimer = null;
+          _jRelances = 0;
           _batchBadge();   // plus rien en route : badge au repos
           return;
+        }
+        /* (08/12/2026) Des fiches attendent encore au controle suivant (20 s apres le depot) :
+           on redemande leur application, par leur nom. Deux relances au plus par serie —
+           au-dela le filet de 5 min prend le relais, comme avant. */
+        _jVuesEnAttente++;
+        if (_jVuesEnAttente >= 2 && _jRelances < 2 && !_jDeclEnVol) {
+          _jRelances++;
+          (r.fiches || []).forEach(f => { if (f && f.cle && _jClesAEnvoyer.indexOf(f.cle) === -1) _jClesAEnvoyer.push(f.cle); });
+          _journalDeclencher();
         }
         /* (24/10/2026) Tant que la file n'est pas vide, la garde de fraicheur
            reste armee : les lectures evitent la copie rapide, qui ne contient

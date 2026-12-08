@@ -1,5 +1,5 @@
 // ⚠️ RÈGLE : incrémenter à CHAQUE push. Fichier Apps Script : `journal`.
-const GAS_VERSION_JOURNAL = '2026-12-03.1';   // (03/12/2026) .1 : traçabilité — la publication par le relais a sa ligne TRACES · (24/10/2026) application déclenchée par la page admin + filet toutes les 5 min
+const GAS_VERSION_JOURNAL = '2026-12-08.1';   // (08/12/2026) .1 : l'appel de la page transmet au relais les noms des fiches déposées (lues par leur nom, sans attendre drapeau ni listage) · (03/12/2026) .1 : traçabilité — la publication par le relais a sa ligne TRACES · (24/10/2026) application déclenchée par la page admin + filet toutes les 5 min
 
 /* ═══════════════════════════════════════════════════════════════════════
    JOURNAL D'INTENTIONS — L'APPLICATEUR (05/08/2026)
@@ -112,9 +112,15 @@ function journalAppliquer(opts) {
   const verrou = LockService.getDocumentLock();
   if (!verrou.tryLock(direct ? 25000 : 5000)) return -1;
   try {
+    /* (08/12/2026) La page donne les noms des fiches qu'elle vient de déposer : le relais les
+       lit par leur nom, sans attendre son drapeau ni son listage (voir worker.js, jTirer). */
+    const cles = (opts && Array.isArray(opts.cles) ? opts.cles : [])
+      .filter(function (c) { return typeof c === 'string' && /^j_\d{14}_[a-z0-9]{0,8}$/.test(c); }).slice(0, 200);
+    const demande = { token: _journalJeton_() };
+    if (cles.length) demande.cles = cles;
     const rep = UrlFetchApp.fetch(MIROIR_URL + '/tirer', {
       method: 'post', contentType: 'application/json',
-      payload: JSON.stringify({ token: _journalJeton_() }),
+      payload: JSON.stringify(demande),
       muteHttpExceptions: true,
     });
     if (rep.getResponseCode() !== 200) return 0;   // Worker indisponible : on repassera
