@@ -640,7 +640,13 @@ partir empêchait d'en armer un neuf. Désormais son heure d'armement est notée
 remplacé à l'écriture suivante, avec une ligne dans LOGS. <b>Regroupement :</b> la poussée part 5 minutes
 après la première écriture et emporte tout ce qui a été noté entre-temps — au plus une poussée toutes les
 5 minutes, pour tenir le quota gratuit de 1 000 écritures Cloudflare par jour (au-delà de 10 minutes, un
-déclencheur encore présent est tenu pour coincé).</p></div>
+déclencheur encore présent est tenu pour coincé). <b>Exception, depuis le 7 décembre 2026 : les échanges
+partent tout de suite.</b> Après un geste d'échange ou de bourse (proposer, répondre, annuler, déposer,
+retirer, décliner, prendre), la seule clé <code>echanges</code> est poussée dans la requête
+(<code>miroirApresRequete_</code>) : une écriture par geste, aucune si rien n'a changé. Sans cela, la
+notification d'une proposition arrivait jusqu'à 6 minutes avant la proposition dans l'appli, et une offre
+de la bourse restait affichée après avoir été prise. Le planning, les gardes et les statistiques, eux,
+restent regroupés ; la poussée groupée rattrape aussi une poussée immédiate qui aurait échoué.</p></div>
 
 <div class="schema">
   <div class="flux">

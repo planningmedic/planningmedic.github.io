@@ -122,6 +122,64 @@ console.log('\n═══ 6 ter. Échange 2027 + notification : pas de produit cr
   V('2027 pousse planning, gardes, stats — et rien d\'autre', p27.familles.join(',') === 'gardes,planning,stats', p27);
   V('config_admin n\'est bâtie qu\'UNE fois', pousses.filter(p => p.familles.includes('config_admin')).length === 1, pousses);
 
+  console.log('\n═══ 6 a. Les échanges partent tout de suite, le reste reste regroupé (07/12/2026) ═══');
+  {
+    /* DIAGNOSTIC DU 07/12/2026. Avec le regroupement à 5 min, la notification d'une
+       proposition arrivait jusqu'à ~6 min avant la proposition elle-même dans l'appli. */
+    const fsM = require('fs'), { execSync } = require('child_process');
+    const monter = (source) => {
+      const P = {}, trg = [], imm = [], jr = [];
+      const c = vm.createContext({ console, JSON, Date, Number, String, Object, Array, Set, Math, Error,
+        PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in P ? P[k] : null), setProperty: (k, v) => { P[k] = String(v); }, deleteProperty: k => { delete P[k]; } }) },
+        LockService: { getScriptLock: () => fabriqueVerrou('script') },
+        ScriptApp: { getProjectTriggers: () => trg.slice(), newTrigger: nom => ({ timeBased: () => ({ after: ms => ({ create: () => trg.push({ h: nom, ms, getHandlerFunction: () => nom }) }) }) }), deleteTrigger: () => {} },
+        getActiveYear: () => 2026, logAction: m => jr.push(m) });
+      c.__imm = imm; c.__mode = 'ok';
+      vm.runInContext(`function miroirPousserFamilles_(f, y) { __imm.push({ familles: f.slice(), annee: y });
+        if (__mode === 'panne') throw new Error('relais muet'); if (__mode === 'refus') return { success: false, error: 'jeton absent' };
+        return { success: true, ecrites: 1 }; }`, c);
+      vm.runInContext('const MIROIR_CLE_ATTENTE = "MIROIR_POUSSEES_EN_ATTENTE";', c);
+      ['MIROIR_CLE_ARME', 'MIROIR_RATTRAPAGE_DELAI_MS', 'MIROIR_RATTRAPAGE_PERIME_MS', 'MIROIR_FAMILLES_PAR_ANNEE'].forEach(n =>
+        vm.runInContext(source.match(new RegExp('const ' + n + '\\s*=\\s*[^;]+;'))[0], c));
+      vm.runInContext(source.match(/const MIROIR_APRES_ECRITURE = \{[\s\S]*?\n\};/)[0], c);
+      const fonction = n => { const i = source.indexOf('function ' + n + '('); let j = source.indexOf('{', i), p = 0;
+        for (; j < source.length; j++) { if (source[j] === '{') p++; else if (source[j] === '}' && --p === 0) break; } return source.slice(i, j + 1); };
+      ['_miroirAnneeDuPayload_', '_miroirNoterPoussee_', 'miroirApresRequete_'].forEach(n => vm.runInContext(fonction(n), c));
+      const geste = (payload, reponse) => vm.runInContext(`miroirApresRequete_(${JSON.stringify({ parameter: { payload: JSON.stringify(payload) } })}, ${JSON.stringify(reponse === undefined ? '{"success":true}' : reponse)})`, c);
+      const note = () => JSON.parse(P.MIROIR_POUSSEES_EN_ATTENTE || '{}');
+      return { c, imm, jr, trg, geste, note };
+    };
+    const src = fsM.readFileSync('../gas/miroir.gs', 'utf8');
+    const m = monter(src);
+    m.geste({ action: 'creerEchange', year: 2027 });
+    V('proposition créée : la seule clé des échanges part dans la requête', m.imm.length === 1 && m.imm[0].familles.join() === 'echanges' && m.imm[0].annee === 2027, m.imm);
+    V('…et c\'est écrit dans LOGS', m.jr.some(l => /creerEchange[\s\S]*échanges poussés tout de suite \(1 écrite\(s\)\)/.test(l)), m.jr);
+    V('…la famille reste notée : la poussée groupée rattrape un éventuel échec (délai 5 min)', m.note().familles.echanges === true && m.trg.length === 1 && m.trg[0].ms === 5 * 60 * 1000, [m.note(), m.trg]);
+    m.imm.length = 0;
+    m.geste({ action: 'repondreEchange', year: 2027 });
+    V('échange accepté : seuls les échanges partent tout de suite ; planning, gardes, stats restent regroupés',
+      m.imm.length === 1 && m.imm[0].familles.join() === 'echanges' && ['planning', 'gardes', 'stats', 'config_admin'].every(f => m.note().familles[f]), [m.imm, m.note()]);
+    m.imm.length = 0;
+    ['deposerBourse', 'retirerBourse', 'declinerBourse', 'prendreBourse', 'annulerEchange'].forEach(a => m.geste({ action: a, year: 2027 }));
+    V('bourse (déposer, retirer, décliner, prendre) et annulation : une poussée immédiate chacune', m.imm.length === 5 && m.imm.every(x => x.familles.join() === 'echanges'), m.imm);
+    m.imm.length = 0;
+    m.geste({ action: 'saveIndispos', year: 2027, tp: true });
+    V('pose de TP ou de vacances : aucune poussée immédiate (regroupée, comme avant)', m.imm.length === 0 && m.note().familles.planning === true, m.imm);
+    m.geste({ action: 'creerEchange', year: 2027 }, '{"success":false,"error":"refus"}');
+    V('geste refusé par le serveur : rien ne part', m.imm.length === 0);
+    m.c.__mode = 'panne'; m.jr.length = 0;
+    let leve = null; try { m.geste({ action: 'creerEchange', year: 2027 }); } catch (e) { leve = e.message; }
+    V('relais muet : jamais bloquant, l\'échec est écrit dans LOGS, la poussée groupée rattrapera',
+      leve === null && m.jr.some(l => /échanges NON poussés tout de suite \(relais muet\) — rattrapés par la poussée groupée/.test(l)) && m.note().familles.echanges === true, [leve, m.jr]);
+    m.c.__mode = 'refus'; m.jr.length = 0;
+    m.geste({ action: 'creerEchange', year: 2027 });
+    V('poussée refusée (jeton absent) : dit dans LOGS', m.jr.some(l => /NON poussés tout de suite \(jeton absent\)/.test(l)), m.jr);
+    // Contre-épreuve : le miroir.gs d'avant (commit 9be946e) ne pousse rien dans la requête.
+    const avant = monter(execSync('git show 9be946e:gas/miroir.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 26 }));
+    avant.geste({ action: 'creerEchange', year: 2027 });
+    V('contre-épreuve — ancien serveur : aucune poussée immédiate, seulement la note', avant.imm.length === 0 && avant.note().familles.echanges === true, avant.imm);
+  }
+
   // Note posée par l'ANCIEN code juste avant la mise à jour : pas de parAnnee → comportement d'avant
   pousses.length = 0; triggers.length = 0;
   PROPS.MIROIR_POUSSEES_EN_ATTENTE = JSON.stringify({ familles: { gardes: true, config_admin: true }, annees: { 2026: true, 2027: true } });
