@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_INDISPOS_METIER = '2026-12-07.1';   // (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
+const GAS_VERSION_INDISPOS_METIER = '2026-12-08.1';   // (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
 // précédente : '2026-10-22.2'
 
 // La campagne de saisie des indispos est-elle EN COURS ?
@@ -735,8 +735,28 @@ function _act_saveIndispos(R) {
      jamais seul, et le compter ici ferme seulement la porte à un envoi qui
      contournerait l'écran. */
   const weVusC = {};
-  Object.keys(payload.indispos || {}).forEach(function (ds) {
-    const v = String(payload.indispos[ds] || '').trim().toUpperCase();
+  /* (08/12/2026) L'ÉCRAN PEUT ÊTRE EN RETARD — même protection que la pose des TP et des vacances
+     (_poseInconnu_, temps_partiel.gs). L'écran de campagne s'ouvre sur la copie rapide et envoie la
+     photo complète de ses jours : « absent de la photo = retiré ». Rouvert dans les minutes qui
+     suivent un enregistrement, il ignorait les jours saisis juste avant — et le suivant les effaçait
+     sans un mot. Désormais l'écran envoie aussi `connus`, les jours qu'il affichait à l'ouverture.
+     Un jour du MAR présent en base, absent de la photo ET inconnu de l'écran, est CONSERVÉ : il est
+     remis dans l'envoi, EN TÊTE, pour compter dans les quotas avant les nouveaux jours. Les cases
+     du comité et les demi-journées ne sont pas concernées (la fusion les garde déjà). Le comité
+     écrit par un autre circuit : rien ne change pour lui. `connus` absent (page d'avant) : comme avant. */
+  const envoiC = {}, conservesC = [];
+  if (user.role !== 'admin' && Array.isArray(payload.connus)) {
+    const inconnuC = _poseInconnu_(payload.connus);
+    Object.keys(existantC || {}).sort().forEach(function (ds) {
+      const vE = String(existantC[ds] || '').trim(), vU = vE.toUpperCase();
+      if (!vE || CODES_COMITE.has(vU) || CODES_DEMI_VAC.has(vU)) return;
+      if ((payload.indispos || {})[ds] !== undefined || !inconnuC(ds)) return;
+      envoiC[ds] = vE; conservesC.push(ds);
+    });
+  }
+  Object.keys(payload.indispos || {}).forEach(function (ds) { envoiC[ds] = payload.indispos[ds]; });
+  Object.keys(envoiC).forEach(function (ds) {
+    const v = String(envoiC[ds] || '').trim().toUpperCase();
     if (v === 'INDISPO' && user.role !== 'admin') {
       if (nbIndC >= QUOTA_INDISPO) { indRefuses.push(ds); return; }
       const _dowI = new Date(ds + 'T12:00:00').getDay();
@@ -749,9 +769,9 @@ function _act_saveIndispos(R) {
           weVusC[_cleWe] = true; nbIndWeC++;
         }
       }
-      nbIndC++; envoyeC[ds] = payload.indispos[ds]; return;
+      nbIndC++; envoyeC[ds] = envoiC[ds]; return;
     }
-    if (v !== 'TP' && v !== 'TPA') { envoyeC[ds] = payload.indispos[ds]; return; }
+    if (v !== 'TP' && v !== 'TPA') { envoyeC[ds] = envoiC[ds]; return; }
     /* TPA n'a pas de sens dans la campagne : il n'y a pas encore de
        planning, donc rien à mettre « sous réserve ». Tout devient TP. */
     if (sansTpProfil) { tpRefuses.push(ds + ' (profil sans jours de temps partiel)'); return; }
@@ -765,6 +785,8 @@ function _act_saveIndispos(R) {
   if (indRefuses.length) logAction('saveIndispos ' + targetId + ' (' + anneeInd + ') : ' +
     indRefuses.length + ' indispo(s) refusée(s), quota de ' + QUOTA_INDISPO +
     ' atteint — ' + indRefuses.slice(0, 20).join(', '));
+  if (conservesC.length) logAction('saveIndispos ' + targetId + ' (' + anneeInd + ') : ' +
+    conservesC.length + ' jour(s) inconnu(s) de l\'écran conservé(s) — ' + conservesC.slice(0, 20).join(', '));
   // Fusion par proprietaire de code — voir _fusionIndispos_.
   // NE PAS remonter cette logique dans saveIndisposForDoctor : ce helper
   // sert aussi a l'absence longue, qui doit continuer a poser une ligne
@@ -779,8 +801,11 @@ function _act_saveIndispos(R) {
     try { historiser_([{ annee: anneeInd, quoi: 'indispos enregistrées', mar: targetId,
                          par: user.role === 'admin' ? 'comité (' + user.id + ')' : String(targetId) }]); } catch (e) {}
   }
+  /* (08/12/2026) La réponse dit ce qui est réellement en base : l'écran s'y recale (jours conservés,
+     jours refusés par un quota). Avant, elle ne disait que « réussi ». */
   return ContentService.createTextOutput(JSON.stringify({
-    success: enregistre
+    success: enregistre, indispos: enregistre ? fusion : undefined,
+    conserves: conservesC, refuses: indRefuses.concat(tpRefuses)
   })).setMimeType(ContentService.MimeType.JSON);
 }
 

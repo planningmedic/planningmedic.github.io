@@ -195,9 +195,11 @@
     var sEcrire = function (o) { try { if (Object.keys(o).length) localStorage.setItem(S_CLE, JSON.stringify(o)); else localStorage.removeItem(S_CLE); } catch (e) {} };
     window.SouvenirPose = {
       DUREE: S_DUREE,
-      noter: function (id, annee, changements) {
+      /* `espace` (facultatif) range à part : 'camp' pour l'écran de campagne des indispos, dont les
+         jours ne doivent pas se mêler aux poses TP et vacances de la même année. */
+      noter: function (id, annee, changements, espace) {
         if (!id || !annee || !changements) return;
-        var o = sLire(), k = id + '|' + Number(annee), b = o[k] || {}, t = Date.now();
+        var o = sLire(), k = (espace ? espace + ':' : '') + id + '|' + Number(annee), b = o[k] || {}, t = Date.now();
         Object.keys(changements).forEach(function (ds) {
           var ch = changements[ds] || {}, de = sNorme(ch.de), c = sNorme(ch.c);
           var deja = (b[ds] && t - b[ds].t <= S_DUREE) ? b[ds] : null;
@@ -213,13 +215,13 @@
         if (Object.keys(b).length) o[k] = b; else delete o[k];
         sEcrire(o);
       },
-      appliquer: function (cle, id) {
+      appliquer: function (cle, id, espace) {
         try {
           if (!cle || !id || cle.__souvenir) return 0;
           var mien = cle.parMar && cle.parMar[id];
           if (!mien) return 0;
           cle.__souvenir = true;                    // une clé ne se corrige qu'une fois
-          var o = sLire(), k = id + '|' + Number(cle.year), b = o[k];
+          var o = sLire(), k = (espace ? espace + ':' : '') + id + '|' + Number(cle.year), b = o[k];
           if (!b) return 0;
           if (!mien.jours) mien.jours = {};
           var t = Date.now(), n = 0;

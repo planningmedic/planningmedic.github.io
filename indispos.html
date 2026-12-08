@@ -942,6 +942,18 @@ let currentMonth = 0; // toujours démarrer sur janvier
 let currentTool = 'INDISPO';   // JAMAIS 'VAC' : les vacances sont posees au staff,
                                // l'outil VAC est refuse au MAR (voir applyTool).
 let indispos = {}; // {date: status}
+/* (08/12/2026) Ce que l'écran SAIT du serveur : ses jours à l'ouverture, puis après chaque
+   enregistrement. Envoyé avec la photo (`connus`) : le serveur ne retire que ces jours-là. */
+let INDISPOS_SERVEUR = {};
+function _campagneRetenir(annee) {   // mes saisies des 10 dernières minutes, sur une copie rapide en retard
+  try {
+    if (!currentUser || !currentUser.id) return;
+    const cF = { year: Number(annee), parMar: {} };
+    cF.parMar[currentUser.id] = { jours: indispos };
+    SouvenirPose.appliquer(cF, currentUser.id, 'camp');
+    indispos = cF.parMar[currentUser.id].jours || {};
+  } catch (e) {}
+}
 let isDragging = false;
 let hasChanges = false;
 let vacConfig = null;
@@ -1043,6 +1055,8 @@ async function doLogin(codeAuto, silencieux) {
       document.getElementById('app').style.display = 'block';
       _poserPastilleUser(mb.identite.initials || mb.identite.id || mb.identite.name);
       indispos = mb.indispos || {};
+      _campagneRetenir(YEAR);                          // (08/12/2026)
+      INDISPOS_SERVEUR = Object.assign({}, indispos);
       SessionPortail.memoriser(code);
       /* (25/11/2026) Le verrou part de la copie rapide, avant le premier dessin. */
       const verdict = verdictDepuisIdentite(mb.identite);
@@ -1246,6 +1260,7 @@ async function loadIndispos() {
   const res = await apiCall('getIndispos');
   if (res.success) {
     indispos = res.indispos || {};
+    INDISPOS_SERVEUR = Object.assign({}, indispos);   // (08/12/2026) lu au serveur : c'est l'état réel
     updateStats();
   }
 }
@@ -1392,10 +1407,26 @@ async function saveIndispos() {
   }, 5000);
 
   try {
-    const res = await apiCall('saveIndispos', {indispos});
+    /* (08/12/2026) `connus` : les jours que cet écran affichait. Un jour saisi il y a quelques
+       minutes, que la copie rapide ne montrait pas encore, n'est pas dans la photo — sans cette
+       liste le serveur le retirait sans que personne l'ait demandé. */
+    const res = await apiCall('saveIndispos', { indispos, connus: Object.keys(INDISPOS_SERVEUR) });
     if (res.success) {
       hasChanges = false;
-      showToast('✅ Indisponibilités sauvegardées');
+      /* Le serveur rend l'état réel : l'écran s'y recale, et la page le retient 10 min. */
+      const reel = (res.indispos && typeof res.indispos === 'object') ? res.indispos : indispos;
+      const chgC = {};
+      new Set(Object.keys(INDISPOS_SERVEUR).concat(Object.keys(reel))).forEach(function (ds) {
+        const d = String(INDISPOS_SERVEUR[ds] || ''), c = String(reel[ds] || '');
+        if (d !== c) chgC[ds] = { de: d, c: c };
+      });
+      SouvenirPose.noter(currentUser && currentUser.id, YEAR, chgC, 'camp');
+      indispos = Object.assign({}, reel);
+      INDISPOS_SERVEUR = Object.assign({}, reel);
+      updateStats(); renderMonth();
+      const nC = Array.isArray(res.conserves) ? res.conserves.length : 0, nR = Array.isArray(res.refuses) ? res.refuses.length : 0;
+      showToast(nR ? '⚠️ Sauvegardé, sauf ' + nR + ' jour' + (nR > 1 ? 's' : '') + ' : quota atteint'
+        : '✅ Indisponibilités sauvegardées' + (nC ? ' — ' + nC + ' jour' + (nC > 1 ? 's' : '') + ' déjà enregistré' + (nC > 1 ? 's' : '') + ' conservé' + (nC > 1 ? 's' : '') : ''));
     } else {
       /* (LOT 3 · 22/08/2026) Le serveur porte désormais un verrou de campagne
          (Indispos.gs) : son message dit POURQUOI — il doit être visible. */

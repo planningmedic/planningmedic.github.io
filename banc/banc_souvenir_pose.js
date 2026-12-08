@@ -54,7 +54,7 @@ async function ouvrir(mode, M, memoire, reponseServeur) {
   const vc = new VirtualConsole(); const erreurs = [];
   vc.on('jsdomError', function (e) { erreurs.push(e.message); });
   const dom = new JSDOM(lire('indispos.html'), { runScripts: 'dangerously', virtualConsole: vc,
-    url: 'https://planningmedic.github.io/indispos.html?' + mode + '=1', pretendToBeVisual: true,
+    url: 'https://planningmedic.github.io/indispos.html' + (mode === 'camp' ? '' : '?' + mode + '=1'), pretendToBeVisual: true,
     beforeParse: function (win) {
       win.matchMedia = function () { return { matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }; };
       win.Element.prototype.scrollIntoView = function () {}; win.HTMLElement.prototype.scrollIntoView = function () {};
@@ -73,7 +73,7 @@ async function ouvrir(mode, M, memoire, reponseServeur) {
     }
     appels.push('SERVEUR');
     const p = JSON.parse(opt.body || '{}'); envoyes.push(p);
-    const rep = (p.action === 'saveIndispos' && reponseServeur) ? reponseServeur(p) : { success: false, error: 'serveur injoignable (banc)' };
+    const rep = ((p.action === 'saveIndispos' && reponseServeur) ? reponseServeur(p) : null) || { success: false, error: 'serveur injoignable (banc)' };
     return { ok: true, json: async function () { return rep; } };
   };
   await new Promise(function (r) { setTimeout(r, 300); });
@@ -266,12 +266,71 @@ const vieillir = function (memoire, minutes) {
     V('lire le souvenir ne l\'efface pas (lecture seule)', !!w.localStorage.getItem('pmSouvenirPose'));
   }
 
+  console.log('\n═══ 7 quater. (v2.26.12) L\'écran de CAMPAGNE des indispos ═══');
+  {
+    const stockCamp = function (jours) { const M = stockage(cleDePose({}, {})); M.set('indispos_' + AN, JSON.stringify({ success: true, parMar: { POSEUR: Object.assign({}, jours) }, annee: AN })); return M; };
+    const etatC = function (x) { return JSON.parse(x.w.eval('JSON.stringify(indispos)')); };
+    const pret = function (x) { x.w.eval('VERDICT_ATTENDU = false; if (typeof ECRAN_FIGE !== "undefined") ECRAN_FIGE = false;'); };
+    /* Le serveur simulé applique la vraie règle : jours envoyés + jours en base inconnus de l'écran. */
+    const base = {};
+    const serveurC = function (p) {
+      const sait = {}; (p.connus || []).forEach(function (d) { sait[d] = 1; });
+      const fin = {}, conserves = [];
+      Object.keys(base).forEach(function (d) { if (p.indispos[d] === undefined && !sait[d]) { fin[d] = base[d]; conserves.push(d); } });
+      Object.keys(p.indispos).forEach(function (d) { fin[d] = p.indispos[d]; });
+      Object.keys(base).forEach(function (d) { delete base[d]; }); Object.assign(base, fin);
+      return { success: true, indispos: Object.assign({}, fin), conserves: conserves, refuses: [] };
+    };
+    const c1 = await ouvrir('camp', stockCamp({}), {}, serveurC);
+    V('l\'écran de campagne s\'ouvre sans erreur', !c1.erreurs.length && !c1.jete, c1.erreurs.slice(0, 2));
+    pret(c1);
+    c1.w.eval('indispos[' + JSON.stringify(D1) + '] = "INDISPO"; indispos[' + JSON.stringify(D2) + '] = "SOUHAIT"; hasChanges = true; saveIndispos()');
+    await new Promise(function (r) { setTimeout(r, 400); });
+    const env1 = c1.envoyes.filter(function (p) { return p.action === 'saveIndispos'; })[0];
+    V('l\'enregistrement envoie la photo ET les jours connus (aucun à l\'ouverture)', env1 && Array.isArray(env1.connus) && env1.connus.length === 0 && env1.indispos[D1] === 'INDISPO', env1);
+    V('la page retient les deux jours, dans un rangement à part des poses', JSON.stringify(Object.keys(JSON.parse(c1.w.localStorage.getItem('pmSouvenirPose')))) === JSON.stringify(['camp:POSEUR|' + AN]), c1.mem());
+
+    const c2 = await ouvrir('camp', stockCamp({}), c1.mem(), serveurC);       // copie rapide en retard : elle ne montre rien
+    V('réouverture, copie en retard : les deux jours saisis sont affichés', etatC(c2)[D1] === 'INDISPO' && etatC(c2)[D2] === 'SOUHAIT', etatC(c2));
+    V('…sans aucune lecture en plus pour les jours (un appel au relais)', c2.appels.filter(function (a) { return a === 'RELAIS'; }).length === 1, c2.appels);
+    pret(c2);
+    c2.w.eval('indispos[' + JSON.stringify(D3) + '] = "INDISPO"; hasChanges = true; saveIndispos()');
+    await new Promise(function (r) { setTimeout(r, 400); });
+    const env2 = c2.envoyes.filter(function (p) { return p.action === 'saveIndispos'; })[0];
+    V('3e jour ajouté : la photo porte les 3, et l\'écran dit connaître les 2 premiers', Object.keys(env2.indispos).length === 3 && env2.connus.length === 2, env2);
+    V('en base : les 3 jours', Object.keys(base).length === 3, base);
+
+    /* Le cas du défaut : téléphone SANS souvenir (autre appareil), copie en retard. */
+    const c3 = await ouvrir('camp', stockCamp({}), {}, serveurC);
+    V('autre appareil, copie en retard : l\'écran ne montre rien (attendu)', Object.keys(etatC(c3)).length === 0, etatC(c3));
+    pret(c3);
+    c3.w.eval('indispos[' + JSON.stringify(D4) + '] = "INDISPO"; hasChanges = true; saveIndispos()');
+    await new Promise(function (r) { setTimeout(r, 400); });
+    V('il ajoute un jour : RIEN n\'est effacé en base (4 jours)', Object.keys(base).length === 4, base);
+    V('…l\'écran se recale sur l\'état réel : les 4 jours apparaissent', Object.keys(etatC(c3)).length === 4 && etatC(c3)[D1] === 'INDISPO', etatC(c3));
+    V('…et le message dit que 3 jours ont été conservés', /3 jours déjà enregistrés conservés/.test(c3.w.document.body.textContent), (c3.w.document.getElementById('toast') || {}).textContent);
+    /* Un retrait voulu reste un retrait. */
+    c3.w.eval('delete indispos[' + JSON.stringify(D1) + ']; hasChanges = true; saveIndispos()');
+    await new Promise(function (r) { setTimeout(r, 400); });
+    V('retirer un jour affiché : il est bien retiré en base', base[D1] === undefined && Object.keys(base).length === 3, base);
+    const c4 = await ouvrir('camp', stockCamp({ [D1]: 'INDISPO', [D2]: 'SOUHAIT', [D3]: 'INDISPO', [D4]: 'INDISPO' }), c3.mem(), serveurC);   // copie encore à l'état d'avant le retrait
+    V('réouverture, copie encore à l\'état d\'avant : le jour retiré ne revient pas', etatC(c4)[D1] === undefined && Object.keys(etatC(c4)).length === 3, etatC(c4));
+    const t1 = await ouvrir('tp', stockage(cleDePose({}, {})), c3.mem());
+    V('les saisies de campagne ne débordent pas sur l\'écran du temps partiel', Object.keys(t1.etat('TPX').jours).length === 0, t1.etat('TPX').jours);
+    /* Serveur pas encore mis à jour : il ne rend que « réussi ». */
+    const c5 = await ouvrir('camp', stockCamp({}), {}, function () { return { success: true }; });
+    pret(c5);
+    c5.w.eval('indispos[' + JSON.stringify(D1) + '] = "INDISPO"; hasChanges = true; saveIndispos()');
+    await new Promise(function (r) { setTimeout(r, 400); });
+    V('serveur d\'avant (réponse sans détail) : l\'écran garde sa saisie, sans erreur', !c5.erreurs.length && etatC(c5)[D1] === 'INDISPO', [c5.erreurs, etatC(c5)]);
+  }
+
   console.log('\n═══ 8. L\'accueil et l\'écran des récups lisent la même mémoire ═══');
   const idx = lire('index.html'), ind = lire('indispos.html');
   V('accueil : la pastille « X j à poser » passe par le souvenir, sans appel réseau de plus',
     /POSE_CLES\[yK\] = k; \}\);\s*\/\*[^*]*\*\/\s*if \(m\.identite && window\.SouvenirPose\) Object\.keys\(POSE_CLES\)\.forEach\(function \(yK\) \{ SouvenirPose\.appliquer\(POSE_CLES\[yK\], m\.identite\.id\); \}\);/.test(idx));
   V('les trois écrans de pose (TP, vacances, récups) l\'appliquent à l\'ouverture', (ind.match(/SouvenirPose\.appliquer\(k, identite\.id\)/g) || []).length === 3);
-  V('les trois enregistrements (TP, vacances, récup) le notent', (ind.match(/SouvenirPose\.noter\(currentUser && currentUser\.id/g) || []).length === 3);
+  V('les quatre enregistrements (TP, vacances, récup, campagne) le notent', (ind.match(/SouvenirPose\.noter\(currentUser && currentUser\.id/g) || []).length === 4);
   const anc2 = require('child_process').execSync('git show fe92039:index.html', { cwd: RACINE, encoding: 'utf8', maxBuffer: 1 << 26 });
   V('contre-épreuve — version d\'avant (v2.26.10) : l\'accueil lisait le planning sans le souvenir', !/_souvenirVivants/.test(anc2) && /_souvenirVivants/.test(idx));
   const anc = require('child_process').execSync('git show cfa5969:partage/portail.js', { cwd: RACINE, encoding: 'utf8' });

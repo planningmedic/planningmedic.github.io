@@ -197,6 +197,72 @@ const ADMIN = { role: 'admin', id: 'ADMIN' };
    30 % de marge. Ce qui est vérifié ici n'est pas le chiffre mais la RÈGLE :
    que le serveur refuse au-delà, et qu'il compte sur l'état fusionné — sans
    quoi on poserait 25 jours par appel, autant de fois qu'on veut. */
+console.log('\n═══ PT00 bis · (08/12/2026) campagne : un écran en retard n\'efface plus les jours qu\'il ignore ═══');
+{
+  /* Le scénario réel : un MAR saisit 5 jours et enregistre ; il rouvre l'écran deux minutes plus
+     tard, la copie rapide n'a pas suivi, ses 5 jours n'y sont pas ; il en ajoute un 6e. L'écran
+     envoie « tous mes jours : le 6e » — et le serveur effaçait les 5 premiers. */
+  const cinq = { '2027-03-01': 'INDISPO', '2027-03-02': 'INDISPO', '2027-03-03': 'SOUHAIT', '2027-03-04': 'INDISPO', '2027-03-08': 'INDISPO' };
+  const nb = (b) => { const lu = b.lireInd('POSEUR', 2027); return Object.keys(lu).filter(d => lu[d]).length; };
+
+  const avant = monde({ campagne: true });
+  avant.appel({ indispos: cinq }, MAR);
+  avant.appel({ indispos: { '2027-03-09': 'INDISPO' } }, MAR);                       // page d'avant : pas de `connus`
+  V('contre-épreuve — page d\'avant (sans `connus`) : les 5 premiers jours sont effacés (le défaut)', nb(avant) === 1, avant.lireInd('POSEUR', 2027));
+
+  const b = monde({ campagne: true });
+  const r1 = b.appel({ indispos: cinq, connus: [] }, MAR);
+  V('5 jours saisis, 5 enregistrés', nb(b) === 5 && r1.success === true, b.lireInd('POSEUR', 2027));
+  V('la réponse rend l\'état réel', r1.indispos && Object.keys(r1.indispos).length === 5 && r1.indispos['2027-03-03'] === 'SOUHAIT', r1.indispos);
+  V('rien de conservé ni de refusé à signaler', r1.conserves.length === 0 && r1.refuses.length === 0, r1);
+  const r2 = b.appel({ indispos: { '2027-03-09': 'INDISPO' }, connus: [] }, MAR);     // écran en retard : il ne connaît aucun des 5
+  V('écran en retard + un 6e jour : les 6 sont en base', nb(b) === 6, b.lireInd('POSEUR', 2027));
+  V('…le serveur dit lesquels il a conservés (5)', r2.conserves.length === 5 && r2.conserves.indexOf('2027-03-03') !== -1, r2.conserves);
+  V('…et rend les 6 à l\'écran, souhait compris', Object.keys(r2.indispos).length === 6 && r2.indispos['2027-03-03'] === 'SOUHAIT' && r2.indispos['2027-03-09'] === 'INDISPO', r2.indispos);
+
+  /* Un retrait VOULU reste un retrait : l'écran connaissait le jour et ne l'envoie plus. */
+  const six = Object.keys(b.lireInd('POSEUR', 2027)).filter(d => b.lireInd('POSEUR', 2027)[d]);
+  const photo = {}; six.filter(d => d !== '2027-03-04').forEach(d => { photo[d] = b.lireInd('POSEUR', 2027)[d]; });
+  const r3 = b.appel({ indispos: photo, connus: six }, MAR);
+  V('jour connu de l\'écran et retiré de la photo : il est retiré', nb(b) === 5 && b.lireInd('POSEUR', 2027)['2027-03-04'] === undefined && r3.conserves.length === 0, b.lireInd('POSEUR', 2027));
+
+  /* Écran en retard d'UNE partie seulement : il connaît 2 jours, en retire 1, en ajoute 1. */
+  const c = monde({ campagne: true });
+  c.appel({ indispos: cinq, connus: [] }, MAR);
+  const r4 = c.appel({ indispos: { '2027-03-01': 'INDISPO', '2027-03-10': 'INDISPO' }, connus: ['2027-03-01', '2027-03-02'] }, MAR);
+  const lu4 = c.lireInd('POSEUR', 2027);
+  V('connu et gardé → reste ; connu et retiré → retiré ; inconnu → conservé ; nouveau → ajouté',
+    lu4['2027-03-01'] === 'INDISPO' && lu4['2027-03-02'] === undefined && lu4['2027-03-03'] === 'SOUHAIT' && lu4['2027-03-04'] === 'INDISPO'
+    && lu4['2027-03-08'] === 'INDISPO' && lu4['2027-03-10'] === 'INDISPO' && r4.conserves.length === 3, [lu4, r4.conserves]);
+
+  /* Les jours conservés comptent dans le quota AVANT les nouveaux : on ne dépasse jamais. */
+  const q = monde({ campagne: true });
+  const Qi = vm.runInContext('QUOTA_INDISPO', q.ctx);
+  const semaine = (mois, n) => { const o = {}; let k = 0, pris = 0;
+    while (pris < n && k < 300) { const d = new Date(Date.UTC(2027, mois, 1)); d.setUTCDate(d.getUTCDate() + k); k++;
+      const w = d.getUTCDay(); if (w === 0 || w === 5 || w === 6) continue; o[d.toISOString().slice(0, 10)] = 'INDISPO'; pris++; }
+    return o; };
+  q.appel({ indispos: semaine(1, Qi), connus: [] }, MAR);
+  const r5 = q.appel({ indispos: semaine(8, 3), connus: [] }, MAR);                    // écran en retard : il croit n'avoir rien posé
+  const lu5 = q.lireInd('POSEUR', 2027);
+  V('quota plein + écran en retard qui ajoute 3 jours : le quota tient (' + Qi + ')', Object.keys(lu5).filter(d => lu5[d] === 'INDISPO').length === Qi, Object.keys(lu5).length);
+  V('…les jours déjà enregistrés sont gardés, les 3 nouveaux refusés ET signalés', r5.conserves.length === Qi && r5.refuses.length === 3 && Object.keys(semaine(8, 3)).every(d => lu5[d] === undefined), [r5.conserves.length, r5.refuses]);
+
+  /* Les cases du comité ne sont pas « conservées » : la fusion les garde déjà, rien à signaler. */
+  const k = monde({ campagne: true, indispos: [['POSEUR', '2027-04-12', 'VAC'], ['POSEUR', '2027-04-13', 'VM']] });
+  const r6 = k.appel({ indispos: { '2027-04-20': 'INDISPO' }, connus: [] }, MAR);
+  const lu6 = k.lireInd('POSEUR', 2027);
+  V('vacances et demi-journée du comité : toujours là, et pas comptées comme « conservées »', lu6['2027-04-12'] === 'VAC' && lu6['2027-04-13'] === 'VM' && lu6['2027-04-20'] === 'INDISPO' && r6.conserves.length === 0, [lu6, r6.conserves]);
+
+  /* Le comité écrit par son propre circuit : `connus` n'y change rien. */
+  const a = monde({ campagne: true, indispos: [['POSEUR', '2027-04-12', 'VAC'], ['POSEUR', '2027-04-14', 'INDISPO']] });
+  const r7 = a.appel({ doctorId: 'POSEUR', indispos: { '2027-04-19': 'VAC' }, connus: [] }, ADMIN);
+  const lu7 = a.lireInd('POSEUR', 2027);
+  V('comité : sa photo de vacances remplace les siennes comme avant, la saisie du MAR est intacte', lu7['2027-04-12'] === undefined && lu7['2027-04-19'] === 'VAC' && lu7['2027-04-14'] === 'INDISPO' && r7.conserves.length === 0, [lu7, r7.conserves]);
+  const anc = require('child_process').execSync('git show 704a9fe:gas/indisponibilites.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 26 });
+  V('contre-épreuve — serveur d\'avant : l\'enregistrement de campagne ignorait `connus`', !/conservesC/.test(anc));
+}
+
 console.log('\n═══ PT00 · le quota d\'indisponibilités tient côté serveur ═══');
 {
   const b = monde({ campagne: true });

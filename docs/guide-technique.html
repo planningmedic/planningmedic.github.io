@@ -669,6 +669,14 @@ par la clé de pose reste retenu ses 10 minutes pour le planning, mais n'est plu
 pose. Limite connue : une récup déplacée vers ou depuis un jour à moins de 7 jours peut fausser d'une unité,
 10 minutes au plus, l'effectif affiché sur les écrans de pose TP et vacances de ce même appareil ; le serveur
 reste juge. Non couvert : les gestes de la page du comité.
+<b>v2.26.12 — l'écran de campagne des indispos reçoit les deux protections.</b> Il s'ouvre sur la copie
+rapide et envoie la photo complète (« absent = retiré ») : rouvert juste après un enregistrement, il effaçait
+les jours saisis juste avant. Désormais il envoie <code>connus</code> (ce qu'il affichait) ; le serveur
+(<code>_act_saveIndispos</code>) remet dans l'envoi, en tête pour les quotas, tout jour du MAR présent en base,
+absent de la photo et inconnu de l'écran, et répond avec l'état réel (<code>indispos</code>), les jours
+<code>conserves</code> et les <code>refuses</code>. L'écran s'y recale et le retient 10 minutes dans un
+rangement à part (<code>SouvenirPose</code>, espace <code>camp</code>). Cases du comité, demi-journées et
+circuit du comité : inchangés. Page d'avant (sans <code>connus</code>) : règle d'avant.
 <b>Depuis le 8 décembre 2026 (v2.26.10), la page du comité nomme les fiches qu'elle dépose.</b> Constat du
 jour : un placement déposé à 9 h 54 n'a été appliqué qu'à 10 h 00, par le filet de 5 minutes ; l'appel
 immédiat de la page n'avait rien trouvé (le drapeau <code>jsignal</code> et le listage de la file ne sont pas

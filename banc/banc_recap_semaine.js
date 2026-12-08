@@ -270,7 +270,8 @@ console.log('— La trace d\'un enregistrement d\'indispos —');
   const i = corps.indexOf("quoi: 'indispos enregistrées'");
   V('la trace n\'est posée qu\'après un enregistrement réussi', i > 0 && corps.lastIndexOf('if (enregistre', i) > corps.indexOf('const enregistre = saveIndisposForDoctor'));
   V('le comité est reconnu comme tel dans la trace', corps.includes("par: user.role === 'admin' ? 'comité (' + user.id + ')' : String(targetId)"));
-  V('la réponse à la page est inchangée (success)', /success: enregistre\s*\}/.test(corps));
+  V('la réponse à la page garde `success` (08/12/2026 : elle rend en plus l\'état réel, les jours conservés et les refus)',
+    /success: enregistre, indispos: enregistre \? fusion : undefined,\s*conserves: conservesC, refuses: indRefuses\.concat\(tpRefuses\)\s*\}/.test(corps));
   const ctx = monde();
   ctx._feuilles.TRACES = [['QUAND', 'ANNEE', 'QUOI', 'MAR', 'JOUR', 'JOUR2', 'AUTRE_MAR', 'PAR', 'DETAIL']];
   ctx.historiser_([{ annee: 2028, quoi: 'indispos enregistrées', mar: 'AA', par: 'AA' }]);
