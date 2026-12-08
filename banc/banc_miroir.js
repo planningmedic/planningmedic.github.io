@@ -473,6 +473,15 @@ console.log('\n═══ 56. Inventaire des onglets écoutés (06/08/2026) ═�
   const fs3 = require('fs');
   const src3 = fs3.readFileSync('../gas/miroir.gs', 'utf8');
 
+  /* (08/12/2026) Une fonction tirée d'un texte source (version d'avant, pour les contre-épreuves). */
+  const extraireDe = (source, nom) => {
+    const i = source.indexOf('function ' + nom + '('); if (i < 0) throw new Error('fonction absente : ' + nom);
+    let n = 0;
+    for (let x = source.indexOf('{', i); x < source.length; x++) {
+      if (source[x] === '{') n++; else if (source[x] === '}') { n--; if (!n) return source.slice(i, x + 1); }
+    }
+    throw new Error('fonction non fermée : ' + nom);
+  };
   const faireDoc = (id, nom, maj, taille) => ({
     getId: () => id, getName: () => nom, getSize: () => taille,
     getMimeType: () => 'application/pdf',
@@ -519,10 +528,11 @@ console.log('\n═══ 56. Inventaire des onglets écoutés (06/08/2026) ═�
       ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyHours: () => ({ create: () => {} }) }) }) },
     });
     c.globalThis = c;
-    ['DOC_POIDS_MAX', 'DOC_PROP_DATES', 'DOC_PAR_PASSAGE', 'DOC_BUDGET_PASSAGE', 'DOC_PROFONDEUR'].forEach(n =>
-      vm.runInContext(src3.match(new RegExp('const ' + n + ' *=[^;]+;'))[0], c));
+    const srcD = opts.source || src3;   // (08/12/2026) `source` : rejouer une version d'avant, pour la contre-épreuve
+    ['DOC_POIDS_MAX', 'DOC_PROP_DATES', 'DOC_PROP_MORCEAU', 'DOC_PROP_MORCEAUX_MAX', 'DOC_PAR_PASSAGE', 'DOC_BUDGET_PASSAGE', 'DOC_PROFONDEUR'].forEach(n => {
+      const d = srcD.match(new RegExp('const ' + n + ' *=[^;]+;')); if (d) vm.runInContext(d[0], c); });
     ['_docDossiers_', '_docsRecenser_', '_docsDatesLues_', '_docsDatesEcrites_', 'miroirDocuments'].forEach(n =>
-      vm.runInContext(extraireFonction('../gas/miroir.gs', n), c));
+      vm.runInContext(opts.source ? extraireDe(opts.source, n) : extraireFonction('../gas/miroir.gs', n), c));
     return { c, envois, props, lancer: () => vm.runInContext('miroirDocuments()', c) };
   };
 
@@ -588,6 +598,50 @@ console.log('\n═══ 56. Inventaire des onglets écoutés (06/08/2026) ═�
     V('un document retire est efface du miroir', r.effaces === 1, r);
     const dernier = m.envois[m.envois.length - 1];
     V('l\'effacement passe par la valeur null', dernier['doc_b'] === null, dernier);
+  }
+
+  // 5 bis. (08/12/2026) AU-DELÀ DE 150 DOCUMENTS, PLUS AUCUN N'EST RECOPIÉ EN BOUCLE
+  {
+    /* Constaté en production : 157 documents, une écriture au relais chaque heure, jour et nuit.
+       La liste des dates ne tenait que ~150 documents dans une propriété ; le surplus était oublié,
+       donc recopié au passage suivant, sans fin. Identifiants à la longueur réelle de Drive (33). */
+    const N = 160;
+    const id = (i) => '1' + String(i).padStart(4, '0') + 'AbCdEfGhIjKlMnOpQrStUvWxYz01';
+    const docs = []; for (let i = 0; i < N; i++) docs.push(faireDoc(id(i), 'Doc ' + i + '.pdf', '2026-0' + (1 + i % 9) + '-10T10:00:00Z', 40000));
+    V('garde-fou : identifiants de 33 caractères, comme Drive', id(7).length === 33, id(7).length);
+    const jouer = (m) => { let n = 0, r; do { r = m.lancer(); n++; } while (!r.rien && n < 60); return { passes: n, r }; };
+    const m = monterDocs({ [T]: faireDossier(docs), [P]: faireDossier([]) });
+    const j = jouer(m);
+    V(N + ' documents : tous copiés, puis un passage À VIDE', j.r.rien === true && j.passes < 60, { passes: j.passes, r: j.r });
+    const envoisApres = m.envois.length;
+    for (let k = 0; k < 24; k++) m.lancer();                                   // une journée de passages horaires
+    V('…et 24 passages plus tard : AUCUN envoi de plus (0 écriture au relais)', m.envois.length === envoisApres, m.envois.length - envoisApres);
+    const noms = Object.keys(m.props.valeurs).filter(k => k.indexOf('MIROIR_DOCS_DATES') === 0).sort();
+    V('la liste tient en plusieurs morceaux, chacun sous le plafond Google de 9 Ko', noms.length >= 2 && noms.every(k => m.props.valeurs[k].length <= 9216), noms.map(k => k + ':' + m.props.valeurs[k].length));
+    const relu = vm.runInContext('_docsDatesLues_()', m.c);
+    V('aucun document oublié : ' + N + ' dates relues', Object.keys(relu).length === N, Object.keys(relu).length);
+    /* Contre-épreuve : le serveur d'avant, mêmes documents. */
+    const avantSrc = require('child_process').execSync('git show f29be89:gas/miroir.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 26 });
+    const a = monterDocs({ [T]: faireDossier(docs), [P]: faireDossier([]) }, { source: avantSrc });
+    const ja = jouer(a);
+    const avantEnvois = a.envois.length;
+    for (let k = 0; k < 24; k++) a.lancer();
+    V('contre-épreuve — serveur d\'avant : jamais de passage à vide, il recopie encore à chaque passage', ja.r.rien !== true && a.envois.length - avantEnvois === 24, { rien: ja.r.rien, enPlus: a.envois.length - avantEnvois });
+    /* La liste raccourcit : les morceaux en trop sont retirés, rien de périmé ne reste. */
+    const peu = docs.slice(0, 20);
+    const etat = { l: docs };
+    const m2 = monterDocs({ [T]: { getFiles: () => { let i = 0; return { hasNext: () => i < etat.l.length, next: () => etat.l[i++] }; }, getFolders: () => ({ hasNext: () => false }) }, [P]: faireDossier([]) });
+    jouer(m2); etat.l = peu; jouer(m2);
+    const noms2 = Object.keys(m2.props.valeurs).filter(k => k.indexOf('MIROIR_DOCS_DATES') === 0);
+    V('140 documents retirés du Drive : un seul morceau reste, 20 dates', noms2.length === 1 && Object.keys(vm.runInContext('_docsDatesLues_()', m2.c)).length === 20, noms2);
+    /* Passage de l'ancien rangement au nouveau : la propriété unique d'avant est relue telle quelle. */
+    const m3 = monterDocs({ [T]: faireDossier(docs.slice(0, 3)), [P]: faireDossier([]) });
+    m3.props.valeurs.MIROIR_DOCS_DATES = JSON.stringify({ [id(0)]: '2026-01-10T10:00:00Z', [id(1)]: '2026-02-10T10:00:00Z', [id(2)]: '2026-03-10T10:00:00Z' });
+    const r3 = m3.lancer();
+    V('ancienne liste (une seule propriété) relue telle quelle : rien à recopier', r3.rien === true && m3.envois.length === 0, r3);
+    m3.props.valeurs.MIROIR_DOCS_DATES = 'illisible{';
+    const r4 = m3.lancer();
+    V('liste illisible : pas d\'erreur, les documents sont simplement recopiés', !r4.refus && r4.copies.length >= 1, r4);
   }
 
   // 6. Trop lourd → ecarte, JAMAIS copie, et signale

@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_MIROIR = '2026-12-08.2';   // (08/12/2026) .2 : LE REGROUPEMENT NE SERT QUE QUAND LE QUOTA CHAUFFE — le serveur compte ses écritures du jour au relais ; sous 400 la poussée part tout de suite, au-delà elle se regroupe par 5 min jusqu'à minuit UTC ; durée de la poussée et compteur écrits dans LOGS · (08/12/2026) .1 : la note de poussée ne rend plus le verrou d'écriture en cours d'action (_rendreVerrou_) — la poussée immédiate des échanges repasse du même coup sous verrou · (07/12/2026) .3 : ÉCHANGES POUSSÉS TOUT DE SUITE — après un geste d'échange ou de bourse, la seule clé `echanges` part dans la requête (1 écriture par geste) ; le reste demeure regroupé à 5 min, qui rattrape aussi un échec · (07/12/2026) .2 : REGROUPEMENT DES POUSSÉES (au plus une toutes les 5 min, quota Cloudflare) et DÉCLENCHEUR DE POUSSÉE COINCÉ REMPLACÉ — un déclencheur miroirRattrapage armé depuis plus de 10 min (ou d'âge inconnu) est supprimé et réarmé à la note suivante ; constaté : aucune poussée différée depuis le 24/11, copie rapide rafraîchie seulement par la synchro horaire · (07/12/2026) .1 : deplacerRecup fait suivre la copie rapide (indispos, gardes, planning) · (29/11/2026) .2 : une modification faite depuis la page admin rafraîchit l'année de la garde (lue dans la modification), plus l'année active ; « Vérifier » les récupérations n'écrit rien et ne repousse plus rien ; l'alerte « année absente » ne vise plus que les familles rangées par année · (29/11/2026) .1 : une saisie à la main dans GARDES_{Y} republie le planning de l'année (déjà publiée) et arme les mails de changement · (27/11/2026) .4 : vacances_admin porte janvierSuivant · .3 : declinerBourse repousse les échanges (offre réservée déclinée), année lue dans l'offre · (27/11/2026) .2 : une saisie dans JANVIER_SUIVANT rafraîchit l'écran de pose et les compteurs · .1 : vacances_admin porte les reliquats (onglet Récap du comité) · (26/11/2026) .1 : une saisie dans RELIQUATS rafraîchit les compteurs et l'écran de pose · (25/11/2026) .3 : bourse aux gardes — déposer et retirer repoussent les échanges, prendre comme une acceptation ; année lue dans l'offre · (25/11/2026) .2 : la clé ordre_vac porte trois années (y, y+1, y+2) — rang au prochain staff vacances dans le récapitulatif · (25/11/2026) .1 : semaine type des salles (onglet SALLES_TYPE) dans config_admin, repoussée sur édition manuelle · (20/11/2026) .1 : poussée différée par année — chaque famille n'est repoussée que pour ses années, les familles sans année une seule fois avec l'année active (≈ 3 écritures Cloudflare de moins par échange accepté, config_admin ne bascule plus sur 2027) · (19/11/2026) .1 : notes du planning (PLANNING_NOTES) dans config_admin, poussées après savePlanningNotes et sur édition manuelle · (12/11/2026) copie des statistiques : V, WE = samedis + dimanches et sa part (champsWeStats_) · (11/11/2026) accepter ou annuler un échange repousse le planning de l'année DE LA DEMANDE (lue dans ECHANGES), plus l'année active · (11/11/2026) annulerEchange rafraîchit les échanges · (11/11/2026) recupsReparer rafraîchit planning et gardes · (06/11/2026) retrait d'annonceFinSaisie (envoyée) · (02/11/2026) commentaire : identifiants d'exemple fictifs · (27/10/2026) champ ordreMc dans acces · (20/10/2026) clé etablissement (nom et adresse du devis) · (21/10) setVeilleAbo → veille_marques
+const GAS_VERSION_MIROIR = '2026-12-08.3';   // (08/12/2026) .3 : DOCUMENTS — la liste des dates tient en plusieurs morceaux ; au-delà de ~150 documents, une cinquantaine étaient oubliés à chaque passage et recopiés en boucle (1 écriture au relais par heure pour rien) · (08/12/2026) .2 : LE REGROUPEMENT NE SERT QUE QUAND LE QUOTA CHAUFFE — le serveur compte ses écritures du jour au relais ; sous 400 la poussée part tout de suite, au-delà elle se regroupe par 5 min jusqu'à minuit UTC ; durée de la poussée et compteur écrits dans LOGS · (08/12/2026) .1 : la note de poussée ne rend plus le verrou d'écriture en cours d'action (_rendreVerrou_) — la poussée immédiate des échanges repasse du même coup sous verrou · (07/12/2026) .3 : ÉCHANGES POUSSÉS TOUT DE SUITE — après un geste d'échange ou de bourse, la seule clé `echanges` part dans la requête (1 écriture par geste) ; le reste demeure regroupé à 5 min, qui rattrape aussi un échec · (07/12/2026) .2 : REGROUPEMENT DES POUSSÉES (au plus une toutes les 5 min, quota Cloudflare) et DÉCLENCHEUR DE POUSSÉE COINCÉ REMPLACÉ — un déclencheur miroirRattrapage armé depuis plus de 10 min (ou d'âge inconnu) est supprimé et réarmé à la note suivante ; constaté : aucune poussée différée depuis le 24/11, copie rapide rafraîchie seulement par la synchro horaire · (07/12/2026) .1 : deplacerRecup fait suivre la copie rapide (indispos, gardes, planning) · (29/11/2026) .2 : une modification faite depuis la page admin rafraîchit l'année de la garde (lue dans la modification), plus l'année active ; « Vérifier » les récupérations n'écrit rien et ne repousse plus rien ; l'alerte « année absente » ne vise plus que les familles rangées par année · (29/11/2026) .1 : une saisie à la main dans GARDES_{Y} republie le planning de l'année (déjà publiée) et arme les mails de changement · (27/11/2026) .4 : vacances_admin porte janvierSuivant · .3 : declinerBourse repousse les échanges (offre réservée déclinée), année lue dans l'offre · (27/11/2026) .2 : une saisie dans JANVIER_SUIVANT rafraîchit l'écran de pose et les compteurs · .1 : vacances_admin porte les reliquats (onglet Récap du comité) · (26/11/2026) .1 : une saisie dans RELIQUATS rafraîchit les compteurs et l'écran de pose · (25/11/2026) .3 : bourse aux gardes — déposer et retirer repoussent les échanges, prendre comme une acceptation ; année lue dans l'offre · (25/11/2026) .2 : la clé ordre_vac porte trois années (y, y+1, y+2) — rang au prochain staff vacances dans le récapitulatif · (25/11/2026) .1 : semaine type des salles (onglet SALLES_TYPE) dans config_admin, repoussée sur édition manuelle · (20/11/2026) .1 : poussée différée par année — chaque famille n'est repoussée que pour ses années, les familles sans année une seule fois avec l'année active (≈ 3 écritures Cloudflare de moins par échange accepté, config_admin ne bascule plus sur 2027) · (19/11/2026) .1 : notes du planning (PLANNING_NOTES) dans config_admin, poussées après savePlanningNotes et sur édition manuelle · (12/11/2026) copie des statistiques : V, WE = samedis + dimanches et sa part (champsWeStats_) · (11/11/2026) accepter ou annuler un échange repousse le planning de l'année DE LA DEMANDE (lue dans ECHANGES), plus l'année active · (11/11/2026) annulerEchange rafraîchit les échanges · (11/11/2026) recupsReparer rafraîchit planning et gardes · (06/11/2026) retrait d'annonceFinSaisie (envoyée) · (02/11/2026) commentaire : identifiants d'exemple fictifs · (27/10/2026) champ ordreMc dans acces · (20/10/2026) clé etablissement (nom et adresse du devis) · (21/10) setVeilleAbo → veille_marques
 
 /* ═══════════════════════════════════════════════════════════════════════
    MIROIR.GS — alimentation du miroir de lecture Cloudflare
@@ -758,6 +758,8 @@ function miroirPousserFamilles_(familles, annee, toutesAnnees) {
 function _docDossiers_() { return [TOPOS_FOLDER, PROTOS_FOLDER, RECOS_FOLDER]; }   // definis dans portail.gs
 const DOC_POIDS_MAX     = 8 * 1024 * 1024;                 // au-dela : laisse sur le chemin Apps Script
 const DOC_PROP_DATES    = 'MIROIR_DOCS_DATES';             // { idDrive: 'AAAA-MM-JJTHH:MM:SSZ' }
+const DOC_PROP_MORCEAU  = 7500;                            // (08/12/2026) caractères par morceau de la liste des dates (plafond Google : 9 Ko par propriété)
+const DOC_PROP_MORCEAUX_MAX = 40;                          // garde-fou : ~4 800 documents
 /* (26/09/2026) BUDGET PAR PASSAGE. Avant : un document par heure, quel que
    soit son poids — 76 fiches de recommandations de ~70 Ko auraient mis
    76 heures a arriver. Desormais : le premier document a faire passe
@@ -811,23 +813,44 @@ function _docsRecenser_() {
   return { ok: ok, docs: docs };
 }
 
+/* (08/12/2026) LA LISTE DES DATES TIENT EN PLUSIEURS MORCEAUX.
+   Constaté le 08/12 : une écriture au relais chaque heure, jour et nuit, sans qu'aucun document
+   ait changé. La liste { idDrive: date } tenait dans UNE propriété (plafond Google : 9 Ko), soit
+   ~150 documents ; au-delà, seules les 100 dates les plus récentes étaient gardées. Avec 157
+   documents, une cinquantaine étaient « oubliés » à chaque passage, donc jugés nouveaux au
+   suivant, et recopiés en boucle — toujours les mêmes, les plus anciens.
+   Désormais la liste est rangée en morceaux de DOC_PROP_MORCEAU caractères : MIROIR_DOCS_DATES,
+   puis MIROIR_DOCS_DATES_1, _2… Plus rien n'est oublié. Lecture : tous les morceaux, fusionnés ;
+   un morceau illisible est ignoré (ses documents sont recopiés une fois, sans dommage). */
 function _docsDatesLues_() {
-  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(DOC_PROP_DATES) || '{}'); }
-  catch (e) { return {}; }
+  const P = PropertiesService.getScriptProperties(), out = {};
+  for (let i = 0; i < DOC_PROP_MORCEAUX_MAX; i++) {
+    const brut = P.getProperty(i ? DOC_PROP_DATES + '_' + i : DOC_PROP_DATES);
+    if (!brut) { if (i) break; continue; }
+    try { const o = JSON.parse(brut); if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { out[k] = o[k]; }); }
+    catch (e) { /* morceau illisible : ignoré */ }
+  }
+  return out;
 }
 function _docsDatesEcrites_(obj) {
-  /* Garde-fou de taille : une propriete est plafonnee a 9 Ko. ~60 octets par
-     entree → ~150 documents. Au-dela on ne garde que les plus recentes, quitte
-     a recopier les plus anciennes une fois de trop (sans dommage). */
-  let txt = JSON.stringify(obj);
-  if (txt.length > 8000) {
-    const entrees = Object.keys(obj).map(function (k) { return [k, obj[k]]; })
-      .sort(function (a, b) { return a[1] < b[1] ? 1 : -1; }).slice(0, 100);
-    const reduit = {};
-    entrees.forEach(function (e) { reduit[e[0]] = e[1]; });
-    txt = JSON.stringify(reduit);
+  const P = PropertiesService.getScriptProperties();
+  const morceaux = [];
+  let cour = {}, taille = 2;
+  Object.keys(obj).sort().forEach(function (k) {
+    const t = JSON.stringify(k).length + JSON.stringify(obj[k]).length + 2;
+    if (taille + t > DOC_PROP_MORCEAU && Object.keys(cour).length) { morceaux.push(cour); cour = {}; taille = 2; }
+    cour[k] = obj[k]; taille += t;
+  });
+  morceaux.push(cour);
+  /* Garde-fou : au-delà de DOC_PROP_MORCEAUX_MAX morceaux (plusieurs milliers de documents), on
+     garde les premiers ; les autres seraient recopiés une fois de trop, sans dommage. */
+  const gardes = morceaux.slice(0, DOC_PROP_MORCEAUX_MAX);
+  gardes.forEach(function (m, i) { P.setProperty(i ? DOC_PROP_DATES + '_' + i : DOC_PROP_DATES, JSON.stringify(m)); });
+  for (let i = gardes.length; i < DOC_PROP_MORCEAUX_MAX; i++) {     // morceaux d'un rangement plus long : retirés
+    const nom = DOC_PROP_DATES + '_' + i;
+    if (P.getProperty(nom) === null) break;
+    P.deleteProperty(nom);
   }
-  PropertiesService.getScriptProperties().setProperty(DOC_PROP_DATES, txt);
 }
 
 /* Tache horaire. Renvoie un compte rendu, ne leve jamais : un echec de copie

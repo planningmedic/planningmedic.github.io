@@ -677,6 +677,13 @@ absent de la photo et inconnu de l'écran, et répond avec l'état réel (<code>
 <code>conserves</code> et les <code>refuses</code>. L'écran s'y recale et le retient 10 minutes dans un
 rangement à part (<code>SouvenirPose</code>, espace <code>camp</code>). Cases du comité, demi-journées et
 circuit du comité : inchangés. Page d'avant (sans <code>connus</code>) : règle d'avant.
+<b>v2.26.13 — recopie des documents : la liste des dates tient en plusieurs morceaux.</b> Constat du
+8 décembre : une écriture au relais chaque heure, jour et nuit, sans document modifié. La liste
+<code>{ idDrive: date }</code> tenait dans une seule propriété de script (9 Ko, ~150 documents) et ne
+gardait que les 100 dates les plus récentes au-delà ; avec 157 documents, une cinquantaine étaient oubliés
+puis recopiés en boucle. Elle est désormais rangée en morceaux de 7 500 caractères
+(<code>MIROIR_DOCS_DATES</code>, <code>_1</code>, <code>_2</code>…). Au premier passage après la mise à jour,
+les documents oubliés sont recopiés une dernière fois (15 au plus par heure), puis plus rien.
 <b>Depuis le 8 décembre 2026 (v2.26.10), la page du comité nomme les fiches qu'elle dépose.</b> Constat du
 jour : un placement déposé à 9 h 54 n'a été appliqué qu'à 10 h 00, par le filet de 5 minutes ; l'appel
 immédiat de la page n'avait rien trouvé (le drapeau <code>jsignal</code> et le listage de la file ne sont pas
