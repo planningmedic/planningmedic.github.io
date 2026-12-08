@@ -2267,6 +2267,7 @@ async function tpxBoot(code, silencieux) {
      laissé la page vide sans que rien ne l'indique. */
   try {
     tpxSquelette(false);
+    cles.forEach(function (k) { SouvenirPose.appliquer(k, identite.id); });   // (08/12/2026) mes poses des 10 dernières minutes
     cles.forEach(function (k) { TPX_CLES[Number(k.year)] = k; });
     TPX_ID = identite;
     tpxInit(cle, identite);
@@ -2657,6 +2658,17 @@ async function tpxEnregistrer() {
       if (avant[ds] === 'TP' && TPX.presents[ds] !== undefined) TPX.presents[ds]++;
     });
     if (res.quota && res.quota.total) TPX.quota = res.quota.total;
+    /* (08/12/2026) La page retient 10 min ce que le serveur vient d'accorder ou de retirer :
+       rouvrir l'écran avant que la copie rapide ait suivi montre quand même le bon état. */
+    { const chg = {};
+      new Set(Object.keys(avant).concat(Object.keys(TPX.jours))).forEach(function (ds) {
+        const ap = String(TPX.jours[ds] || '').toUpperCase(), a = (ap === 'TP' || ap === 'TPA') ? ap : '', d = avant[ds] || '';
+        if (a !== d) chg[ds] = { de: d, c: a };
+      });
+      SouvenirPose.noter(currentUser && currentUser.id, TPX.annee, chg);
+      /* …et la clé gardée en mémoire suit aussi : changer d'année puis revenir ne ramène plus l'état d'avant. */
+      const kC = TPX_CLES[TPX.annee], mC = kC && kC.parMar && currentUser && kC.parMar[currentUser.id];
+      if (mC) { mC.jours = Object.assign({}, TPX.jours); kC.presents = Object.assign({}, TPX.presents); } }
     TPX.pend = {}; TPX.retire = new Set();
     tpxRendre();
     tpxRecap(res, nvReserves, refus);
@@ -2973,6 +2985,7 @@ async function vcxBoot(code, silencieux) {
   }
   if (!cles.length) { document.getElementById('vcxFerme').style.display = 'block'; return true; }
   try {
+    cles.forEach(function (k) { SouvenirPose.appliquer(k, identite.id); });   // (08/12/2026) mes poses des 10 dernières minutes
     cles.forEach(function (k) { VCX_CLES[Number(k.year)] = k; });
     /* L'année en cours d'abord (c'est celle où l'on pose au fil de l'eau) ; l'autre se choisit en haut. */
     const ans = Object.keys(VCX_CLES).map(Number).sort();
@@ -3003,14 +3016,19 @@ async function vcxEnregistrer() {
     /* Les VERDICTS du serveur font foi : l'écran se recale dessus, l'effectif suit. */
     const fin = res.jours || {}, r = res.resultat || {};
     const touches = new Set(Object.keys(VCX.jours).filter(function (ds) { return vcxBase(ds); }).concat(Object.keys(fin)));
+    const chgV = {};                                 // (08/12/2026) ce que la page retient 10 min
     touches.forEach(function (ds) {
       const avant = vcxBase(ds), apres = fin[ds] || '';
+      if (avant !== apres) chgV[ds] = { de: avant, c: apres };
       if (VCX.presents[ds] !== undefined) VCX.presents[ds] += (avant === 'V' ? 1 : 0) - (apres === 'V' ? 1 : 0);
       if (avant) delete VCX.jours[ds];
       if (apres) VCX.jours[ds] = apres === 'V' ? 'VAC' : apres;
     });
     if (res.quota && res.quota.total !== undefined) VCX.quota = Number(res.quota.total) || VCX.quota;
     if (res.quota && res.quota.reliquat) { VCX.reliquat.droit = Number(res.quota.reliquat.droit) || 0; VCX.reliquat.touteAnnee = !!res.quota.reliquat.touteAnnee; }
+    SouvenirPose.noter(currentUser && currentUser.id, VCX.annee, chgV);
+    { const kC = VCX_CLES[VCX.annee], mC = kC && kC.parMar && currentUser && kC.parMar[currentUser.id];   // changer d'année puis revenir garde le bon état
+      if (mC) { mC.jours = Object.assign({}, VCX.jours); kC.presents = Object.assign({}, VCX.presents); } }
     VCX.pend = {};
     vcxRendre();
     const court = function (ds) { return new Date(ds + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); };
@@ -3245,6 +3263,7 @@ async function rcxBoot(code, silencieux) {
       + '<a href="index.html" style="color:#1D4ED8;font-weight:600;text-decoration:none">← Retour au portail</a></div>';
     return true;
   }
+  choix.forEach(function (k) { SouvenirPose.appliquer(k, identite.id); });   // (08/12/2026) mes poses des 10 dernières minutes
   choix.forEach(function (k) { RCX_CLES[Number(k.year)] = k; });
   rcxInit(choix[0], identite);
   return true;

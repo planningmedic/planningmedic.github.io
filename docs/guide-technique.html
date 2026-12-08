@@ -654,7 +654,14 @@ compte ce qu'il écrit au relais dans la journée (jour UTC, comme le quota — 
 comme avant le 7 décembre. À partir de 400, elle se regroupe par 5 minutes jusqu'à minuit UTC, et le
 passage s'écrit une fois dans LOGS. Le seuil est prudent : le serveur ne voit pas les écritures faites
 directement au relais (gestes de placement du comité). Chaque « poussée différée » de LOGS porte
-désormais sa durée et le compteur du jour.</p></div>
+désormais sa durée et le compteur du jour.
+<b>Depuis le 8 décembre 2026 (v2.26.9), la page se souvient de ce qu'elle vient d'écrire.</b> Après une pose
+de temps partiel ou de vacances, le verdict du serveur est gardé 10 minutes sur l'appareil
+(<code>localStorage</code>, clé <code>pmSouvenirPose</code> ; objet <code>SouvenirPose</code> de
+<code>partage/portail.js</code>). À l'ouverture d'un écran de pose ou de l'accueil, il est reposé sur la clé
+<code>pose_tp_{Y}</code> tant qu'elle montre encore l'état d'avant ; il s'efface dès qu'elle a rattrapé, et il
+cède si elle montre autre chose (jour changé par quelqu'un d'autre). Aucune lecture réseau en plus.
+Non couvert : le déplacement d'une récup, et les gestes de la page du comité.</p></div>
 
 <div class="schema">
   <div class="flux">

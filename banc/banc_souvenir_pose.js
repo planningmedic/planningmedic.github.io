@@ -1,0 +1,208 @@
+/* ═══ BANC — LA PAGE SE SOUVIENT DE CE QU'ELLE VIENT D'ÉCRIRE (08/12/2026) ═══
+   Le défaut : un MAR pose un jour (temps partiel ou vacances), ferme l'écran,
+   le rouvre dans la minute. La copie rapide n'a pas encore suivi : son jour
+   n'y est pas. Rien n'est perdu (protection du 07/12), mais l'écran ment
+   pendant une à quelques minutes.
+
+   Le remède : la page garde 10 minutes, sur l'appareil, le verdict que le
+   serveur vient de lui rendre, et le repose sur la copie tant que celle-ci
+   montre encore l'état d'avant. Aucune lecture réseau en plus.
+
+   Ici la VRAIE page indispos.html est pilotée à travers le VRAI relais ; seuls
+   le stockage, le réseau et la réponse du serveur à l'enregistrement sont
+   simulés. La clé de pose est écrite à la main : c'est la page qu'on juge. */
+const fs = require('fs'), vm = require('vm'), path = require('path'), crypto = require('crypto');
+const { JSDOM, VirtualConsole } = require('jsdom');
+const RACINE = path.join(__dirname, '..');
+const lire = function (f) { return fs.readFileSync(path.join(RACINE, f), 'utf8'); };
+
+let ok = 0, ko = 0;
+function V(libelle, condition, detail) {
+  if (condition) { ok++; console.log('  ✓ ' + libelle); }
+  else { ko++; console.log('  ✗ ' + libelle + (detail !== undefined ? ' → ' + JSON.stringify(detail) : '')); }
+}
+
+const CODE = 'CODE1', AN = new Date().getFullYear() + 1;
+const J = function (jj) { return AN + '-03-' + String(jj).padStart(2, '0'); };
+/* Cinq jours ouvrés consécutifs de mars de l'année suivante (du lundi au vendredi). */
+const LUNDI = (function () { for (let d = 8; d < 15; d++) if (new Date(J(d) + 'T12:00:00').getDay() === 1) return d; })();
+const D1 = J(LUNDI), D2 = J(LUNDI + 1), D3 = J(LUNDI + 2), D4 = J(LUNDI + 3);
+
+function cleDePose(jours, presents) {
+  const p = {}; [D1, D2, D3, D4].forEach(function (ds) { p[ds] = 16; });
+  return { success: true, year: AN, presents: Object.assign(p, presents || {}), seuils: { alerte: 13, confort: 15 },
+    joursFeries: [], fermes: [],
+    parMar: { POSEUR: { jours: Object.assign({}, jours || {}), quota: 26, tpFixe: false, quotaVac: 30, joursFixes: [], rea1: [] } } };
+}
+function stockage(cle) {
+  const M = new Map();
+  M.set('acces', JSON.stringify({ users: [{ h: crypto.createHash('sha256').update(CODE).digest('hex'),
+    id: 'POSEUR', role: 'mar', name: 'DR POSEUR', initials: 'PO', quotite: 90, tpFixe: false }],
+    phaseTp: { actif: true, annee: AN, annees: [AN] }, indisposYear: AN, indisposOuverte: true }));
+  M.set('pose_tp_' + AN, JSON.stringify(cle));
+  return M;
+}
+
+/* Ouvre la vraie page. `memoire` = le localStorage de l'appareil (repris d'une ouverture à l'autre). */
+async function ouvrir(mode, M, memoire, reponseServeur) {
+  const srcW = lire('cloudflare/worker.js').replace('export default', 'globalThis.__W =');
+  const wctx = vm.createContext({ console, JSON, Object, String, Number, Array, Math, Set, RegExp, Date, Promise,
+    crypto: crypto.webcrypto, TextEncoder, Response, Request, Headers, URL });
+  wctx.globalThis = wctx; vm.runInContext(srcW, wctx);
+  const KV = { get: async function (k) { return M.has(k) ? M.get(k) : null; }, put: async function (k, v) { M.set(k, v); },
+               delete: async function (k) { M.delete(k); }, list: async function () { return { keys: [] }; } };
+  const vc = new VirtualConsole(); const erreurs = [];
+  vc.on('jsdomError', function (e) { erreurs.push(e.message); });
+  const dom = new JSDOM(lire('indispos.html'), { runScripts: 'dangerously', virtualConsole: vc,
+    url: 'https://planningmedic.github.io/indispos.html?' + mode + '=1', pretendToBeVisual: true,
+    beforeParse: function (win) {
+      win.matchMedia = function () { return { matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }; };
+      win.Element.prototype.scrollIntoView = function () {}; win.HTMLElement.prototype.scrollIntoView = function () {};
+      win.scrollTo = function () {}; win.confirm = function () { return true; };
+      Object.keys(memoire || {}).forEach(function (k) { win.localStorage.setItem(k, memoire[k]); });
+      win.eval(lire('partage/session.js')); win.eval(lire('partage/portail.js'));
+    } });
+  const w = dom.window;
+  if (!w.navigator.sendBeacon) w.navigator.sendBeacon = function () { return true; };
+  const appels = [], envoyes = [];
+  w.fetch = async function (url, opt) {
+    const u = String(url);
+    if (u.includes('workers.dev')) {
+      appels.push('RELAIS');
+      return wctx.__W.fetch(new Request('https://worker' + u.replace(/^https:\/\/[^/]+/, ''), { method: 'POST', body: opt.body }), { KV, PUSH_TOKEN: 'JETON' });
+    }
+    appels.push('SERVEUR');
+    const p = JSON.parse(opt.body || '{}'); envoyes.push(p);
+    const rep = (p.action === 'saveIndispos' && reponseServeur) ? reponseServeur(p) : { success: false, error: 'serveur injoignable (banc)' };
+    return { ok: true, json: async function () { return rep; } };
+  };
+  await new Promise(function (r) { setTimeout(r, 300); });
+  let jete = null;
+  try { await w.doLogin(CODE, true); } catch (e) { jete = e; }
+  await new Promise(function (r) { setTimeout(r, 400); });
+  const mem = function () { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); o[k] = w.localStorage.getItem(k); } return o; };
+  const souvenir = function () { try { return JSON.parse(w.localStorage.getItem('pmSouvenirPose') || '{}')['POSEUR|' + AN] || {}; } catch (e) { return {}; } };
+  return { w, erreurs, jete, appels, envoyes, mem, souvenir,
+           etat: function (nom) { return JSON.parse(w.eval('JSON.stringify({ jours: ' + nom + '.jours, presents: ' + nom + '.presents })')); } };
+}
+const vieillir = function (memoire, minutes) {
+  const o = JSON.parse(memoire.pmSouvenirPose);
+  Object.keys(o).forEach(function (k) { Object.keys(o[k]).forEach(function (ds) { o[k][ds].t -= minutes * 60000; }); });
+  return Object.assign({}, memoire, { pmSouvenirPose: JSON.stringify(o) });
+};
+
+(async function () {
+  console.log('\n═══ 1. Temps partiel : je pose, je rouvre l\'écran, mon jour est là ═══');
+  const avantTP = cleDePose({ [D1]: 'TP' }, { [D1]: 15 });            // la copie rapide : un TP déjà posé le D1
+  const serveurTP = function (p) {
+    const r = {}; Object.keys(p.indispos).forEach(function (ds) { r[ds] = 'TP'; });   // comme le vrai serveur : un verdict par jour de la photo, jours gardés compris
+    return { success: true, resultat: r, quota: { total: 26 }, conserves: [] };
+  };
+  const a = await ouvrir('tp', stockage(avantTP), {}, serveurTP);
+  V('la page s\'ouvre sans erreur', !a.erreurs.length && !a.jete, a.erreurs.slice(0, 2));
+  a.w.eval('TPX.pend[' + JSON.stringify(D2) + '] = "TP"; tpxEnregistrer()');
+  await new Promise(function (r) { setTimeout(r, 300); });
+  V('l\'enregistrement part au serveur avec le nouveau jour', a.envoyes.some(function (p) { return p.action === 'saveIndispos' && p.indispos[D2] === 'TP'; }), a.envoyes);
+  V('l\'écran affiche le jour accordé et l\'effectif baisse de 1', a.etat('TPX').jours[D2] === 'TP' && a.etat('TPX').presents[D2] === 15, a.etat('TPX'));
+  V('la page retient ce jour sur l\'appareil (avant : rien, après : TP)', JSON.stringify((a.souvenir()[D2] || {}).de) === '[""]' && a.souvenir()[D2].c === 'TP', a.souvenir());
+  V('…et rien d\'autre : le jour déjà posé n\'a pas changé', Object.keys(a.souvenir()).length === 1, a.souvenir());
+  V('la clé gardée par la page suit : changer d\'année puis revenir ne ramène pas l\'état d\'avant',
+    a.w.eval('TPX_CLES[' + AN + '].parMar.POSEUR.jours[' + JSON.stringify(D2) + ']') === 'TP' && a.w.eval('TPX_CLES[' + AN + '].presents[' + JSON.stringify(D2) + ']') === 15);
+  const memoire = a.mem();
+
+  const b = await ouvrir('tp', stockage(avantTP), memoire);            // la copie rapide n'a PAS encore suivi
+  V('réouverture, copie en retard : le jour posé est affiché', b.etat('TPX').jours[D2] === 'TP', b.etat('TPX').jours);
+  V('…l\'effectif du jour compte mon absence (15, pas 16)', b.etat('TPX').presents[D2] === 15, b.etat('TPX').presents);
+  V('…le jour déjà posé ne bouge pas', b.etat('TPX').jours[D1] === 'TP' && b.etat('TPX').presents[D1] === 15);
+  V('…sans aucune lecture en plus : un seul appel, au relais', b.appels.join('+') === 'RELAIS', b.appels);
+  V('…le souvenir reste en place tant que la copie n\'a pas suivi', !!b.souvenir()[D2], b.souvenir());
+
+  const c = await ouvrir('tp', stockage(avantTP), {});
+  V('contre-épreuve — sans souvenir, le jour posé n\'apparaît pas (le défaut)', c.etat('TPX').jours[D2] === undefined && c.etat('TPX').presents[D2] === 16, c.etat('TPX'));
+
+  console.log('\n═══ 2. La copie rapide a rattrapé : rien n\'est compté deux fois ═══');
+  const apresTP = cleDePose({ [D1]: 'TP', [D2]: 'TP' }, { [D1]: 15, [D2]: 15 });
+  const d = await ouvrir('tp', stockage(apresTP), memoire);
+  V('le jour est affiché une fois, l\'effectif reste à 15', d.etat('TPX').jours[D2] === 'TP' && d.etat('TPX').presents[D2] === 15, d.etat('TPX'));
+  V('le souvenir s\'efface de l\'appareil', !d.w.localStorage.getItem('pmSouvenirPose'), d.mem());
+
+  console.log('\n═══ 3. Quelqu\'un a changé le jour depuis : la copie gagne ═══');
+  const autre = cleDePose({ [D1]: 'TP', [D2]: 'G' }, { [D1]: 15 });
+  const e = await ouvrir('tp', stockage(autre), memoire);
+  V('une garde placée entre-temps sur ce jour reste affichée', e.etat('TPX').jours[D2] === 'G' && e.etat('TPX').presents[D2] === 16, e.etat('TPX'));
+  V('le souvenir, devenu faux, s\'efface', !e.w.localStorage.getItem('pmSouvenirPose'), e.mem());
+
+  console.log('\n═══ 4. Dix minutes, pas plus ═══');
+  const f = await ouvrir('tp', stockage(avantTP), vieillir(memoire, 9));
+  V('à 9 minutes : encore appliqué', f.etat('TPX').jours[D2] === 'TP');
+  const g = await ouvrir('tp', stockage(avantTP), vieillir(memoire, 11));
+  V('à 11 minutes : la copie rapide fait de nouveau seule foi', g.etat('TPX').jours[D2] === undefined && !g.w.localStorage.getItem('pmSouvenirPose'), g.etat('TPX').jours);
+  const h = await ouvrir('tp', stockage(avantTP), { pmSouvenirPose: 'illisible{' });
+  V('souvenir illisible : la page s\'ouvre quand même', !h.erreurs.length && !h.jete && h.etat('TPX').jours[D1] === 'TP', h.erreurs);
+
+  console.log('\n═══ 5. Un retrait se retient aussi ═══');
+  const serveurRetrait = function () { return { success: true, resultat: { [D1]: 'retiré' }, quota: { total: 26 } }; };
+  const i = await ouvrir('tp', stockage(avantTP), {}, serveurRetrait);
+  i.w.eval('TPX.retire.add(' + JSON.stringify(D1) + '); tpxEnregistrer()');
+  await new Promise(function (r) { setTimeout(r, 300); });
+  V('le jour retiré disparaît et l\'effectif remonte', i.etat('TPX').jours[D1] === undefined && i.etat('TPX').presents[D1] === 16, i.etat('TPX'));
+  const j = await ouvrir('tp', stockage(avantTP), i.mem());
+  V('réouverture, copie en retard : le jour retiré ne revient pas, effectif à 16', j.etat('TPX').jours[D1] === undefined && j.etat('TPX').presents[D1] === 16, j.etat('TPX'));
+
+  console.log('\n═══ 6. Vacances : même mémoire, et les autres écrans en profitent ═══');
+  const avantV = cleDePose({}, {});
+  const serveurVac = function (p) { return { success: true, resultat: Object.assign({}, p.vacances), jours: Object.assign({}, p.vacances), quota: { total: 30 }, conserves: [] }; };
+  const k = await ouvrir('vac', stockage(avantV), {}, serveurVac);
+  V('l\'écran des vacances s\'ouvre sans erreur', !k.erreurs.length && !k.jete, k.erreurs.slice(0, 2));
+  k.w.eval('VCX.pend[' + JSON.stringify(D3) + '] = "V"; VCX.pend[' + JSON.stringify(D4) + '] = "VM"; vcxEnregistrer()');
+  await new Promise(function (r) { setTimeout(r, 300); });
+  V('journée et demi-journée retenues', (k.souvenir()[D3] || {}).c === 'V' && (k.souvenir()[D4] || {}).c === 'VM', k.souvenir());
+  const l = await ouvrir('vac', stockage(avantV), k.mem());
+  V('réouverture : la journée est là, l\'effectif baisse de 1', vacEst(l.etat('VCX').jours[D3]) && l.etat('VCX').presents[D3] === 15, l.etat('VCX'));
+  V('…la demi-journée est là, l\'effectif ne bouge pas (elle compte présente)', l.etat('VCX').jours[D4] === 'VM' && l.etat('VCX').presents[D4] === 16, l.etat('VCX'));
+  const m = await ouvrir('tp', stockage(avantV), k.mem());
+  V('l\'écran du temps partiel voit lui aussi ces vacances toutes fraîches', vacEst(m.etat('TPX').jours[D3]) && m.etat('TPX').presents[D3] === 15, m.etat('TPX'));
+  function vacEst(c) { return c === 'VAC' || c === 'V'; }
+
+  console.log('\n═══ 7. Deux enregistrements de suite sur le même jour ═══');
+  {
+    const w = k.w, S = w.SouvenirPose;
+    w.localStorage.clear();
+    S.noter('POSEUR', AN, { [D1]: { de: '', c: 'TP' } });
+    S.noter('POSEUR', AN, { [D1]: { de: 'TP', c: '' } });               // posé puis retiré : retour à l'état de départ
+    V('posé puis retiré : plus rien à retenir si la copie en est restée au départ', (function () { const x = cleDePose({}, {}); return S.appliquer(x, 'POSEUR') === 0 && x.parMar.POSEUR.jours[D1] === undefined && x.presents[D1] === 16; })());
+    w.localStorage.clear();
+    S.noter('POSEUR', AN, { [D1]: { de: '', c: 'TP' } });
+    S.noter('POSEUR', AN, { [D1]: { de: 'TP', c: '' } });
+    const x2 = cleDePose({ [D1]: 'TP' }, { [D1]: 15 });                 // la copie a suivi le 1er geste, pas le 2e
+    V('…et si la copie a suivi le premier geste seulement, le retrait s\'applique (effectif 16)', S.appliquer(x2, 'POSEUR') === 1 && x2.parMar.POSEUR.jours[D1] === undefined && x2.presents[D1] === 16, x2);
+    w.localStorage.clear();
+    S.noter('POSEUR', AN, { [D1]: { de: '', c: 'V' } });
+    S.noter('POSEUR', AN, { [D1]: { de: 'V', c: 'VM' } });              // journée devenue demi-journée
+    const x3 = cleDePose({}, {}), x4 = cleDePose({ [D1]: 'VAC' }, { [D1]: 15 });
+    V('journée puis demi-journée, copie au départ : demi-journée, effectif 16', S.appliquer(x3, 'POSEUR') === 1 && x3.parMar.POSEUR.jours[D1] === 'VM' && x3.presents[D1] === 16, x3);
+    S.noter('POSEUR', AN, { [D1]: { de: 'V', c: 'VM' } });
+    V('…copie restée à la journée (écrite VAC) : demi-journée, effectif remonté à 16', S.appliquer(x4, 'POSEUR') === 1 && x4.parMar.POSEUR.jours[D1] === 'VM' && x4.presents[D1] === 16, x4);
+    const x5 = cleDePose({}, {});
+    S.appliquer(x5, 'POSEUR'); const n2 = S.appliquer(x5, 'POSEUR');
+    V('une même clé ne se corrige qu\'une fois', n2 === 0 && x5.presents[D1] === 16, x5);
+    w.localStorage.clear();
+    S.noter('POSEUR', AN, { [D1]: { de: '', c: 'TP' } });
+    const x6 = cleDePose({}, {}); x6.parMar.AUTRE = { jours: {} };
+    V('le souvenir d\'un médecin ne touche pas un autre', S.appliquer(x6, 'AUTRE') === 0 && x6.presents[D1] === 16);
+    const x7 = cleDePose({}, {}); x7.year = AN + 1;
+    V('…ni une autre année', S.appliquer(x7, 'POSEUR') === 0 && x7.parMar.POSEUR.jours[D1] === undefined);
+  }
+
+  console.log('\n═══ 8. L\'accueil et l\'écran des récups lisent la même mémoire ═══');
+  const idx = lire('index.html'), ind = lire('indispos.html');
+  V('accueil : la pastille « X j à poser » passe par le souvenir, sans appel réseau de plus',
+    /POSE_CLES\[yK\] = k; \}\);\s*\/\*[^*]*\*\/\s*if \(m\.identite && window\.SouvenirPose\) Object\.keys\(POSE_CLES\)\.forEach\(function \(yK\) \{ SouvenirPose\.appliquer\(POSE_CLES\[yK\], m\.identite\.id\); \}\);/.test(idx));
+  V('les trois écrans de pose (TP, vacances, récups) l\'appliquent à l\'ouverture', (ind.match(/SouvenirPose\.appliquer\(k, identite\.id\)/g) || []).length === 3);
+  V('les deux enregistrements (TP, vacances) le notent', (ind.match(/SouvenirPose\.noter\(currentUser && currentUser\.id/g) || []).length === 2);
+  const anc = require('child_process').execSync('git show cfa5969:partage/portail.js', { cwd: RACINE, encoding: 'utf8' });
+  V('contre-épreuve — version d\'avant (v2.26.8) : aucun souvenir', !/SouvenirPose/.test(anc) && /SouvenirPose/.test(lire('partage/portail.js')));
+
+  console.log('\n' + ok + ' OK · ' + ko + ' en échec');
+  process.exit(ko ? 1 : 0);
+})();

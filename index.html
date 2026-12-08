@@ -1359,6 +1359,8 @@ async function miroirBootDash() {
      d'avoir rien affiché ni rien inscrit au registre des connexions. */
   if (m.identite && m.identite.role === 'admin') return 'comite';
   [devine, devine + 1].forEach(function (yK) { const k = m.data && m.data['pose_tp_' + yK]; if (k && k.success && !k.ferme) POSE_CLES[yK] = k; });
+  /* (08/12/2026) Mes poses des 10 dernières minutes : la pastille « X j à poser » suit tout de suite. */
+  if (m.identite && window.SouvenirPose) Object.keys(POSE_CLES).forEach(function (yK) { SouvenirPose.appliquer(POSE_CLES[yK], m.identite.id); });
   const active = (m.data && m.data.annees && Number(m.data.annees.active)) || devine;
   let plan = m.data['planning_' + active];
   /* (08/08/2026) L'annee SUIVANTE voyage dans le MEME appel : elle sert la

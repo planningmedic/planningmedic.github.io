@@ -169,4 +169,69 @@
       setTimeout(function () { if (!el.getAttribute('data-comite')) el.style.display = 'none'; }, 4000);
     };
   }
+  /* ── (08/12/2026) LA PAGE SE SOUVIENT DE CE QU'ELLE VIENT D'ÉCRIRE ──────────
+     Après une pose (temps partiel, vacances), la copie rapide met une à
+     quelques minutes à suivre. Qui rouvrait l'écran entre-temps ne voyait pas
+     son jour. Le serveur a déjà rendu son verdict à l'enregistrement : la page
+     le garde 10 minutes sur l'appareil et le repose sur la copie tant que
+     celle-ci montre encore l'état d'avant. Aucune lecture en plus.
+       noter(id, annee, { 'AAAA-MM-JJ': { de: codeAvant, c: codeAprès } })
+       appliquer(cle, id) : corrige cle.parMar[id].jours et cle.presents ; rend
+                            le nombre de jours reposés.
+     Trois cas par jour retenu, selon ce que dit la copie :
+       · le code d'après  → elle a rattrapé, le souvenir s'efface ;
+       · un code d'avant  → elle est en retard, le souvenir s'applique ;
+       · autre chose      → quelqu'un a changé le jour depuis : la copie gagne. */
+  if (!window.SouvenirPose) {
+    var S_CLE = 'pmSouvenirPose', S_DUREE = 10 * 60 * 1000;
+    var sNorme = function (c) { c = String(c || '').toUpperCase(); return c === 'VAC' ? 'V' : c; };
+    var sAbsent = function (c) { return (c === 'TP' || c === 'V') ? 1 : 0; };   // TPA, VM, VA comptent présents — comme au serveur
+    var sLire = function () { try { var o = JSON.parse(localStorage.getItem(S_CLE) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } };
+    var sEcrire = function (o) { try { if (Object.keys(o).length) localStorage.setItem(S_CLE, JSON.stringify(o)); else localStorage.removeItem(S_CLE); } catch (e) {} };
+    window.SouvenirPose = {
+      DUREE: S_DUREE,
+      noter: function (id, annee, changements) {
+        if (!id || !annee || !changements) return;
+        var o = sLire(), k = id + '|' + Number(annee), b = o[k] || {}, t = Date.now();
+        Object.keys(changements).forEach(function (ds) {
+          var ch = changements[ds] || {}, de = sNorme(ch.de), c = sNorme(ch.c);
+          var deja = (b[ds] && t - b[ds].t <= S_DUREE) ? b[ds] : null;
+          /* Deux enregistrements de suite sur le même jour : la copie peut en être
+             restée à l'un ou l'autre des états d'avant — on les garde tous. */
+          var avant = deja ? deja.de.concat([deja.c]) : [];
+          if (avant.indexOf(de) === -1) avant.push(de);
+          avant = avant.filter(function (x) { return x !== c; });
+          if (!avant.length) { delete b[ds]; return; }
+          b[ds] = { de: avant, c: c, t: t };
+        });
+        if (Object.keys(b).length) o[k] = b; else delete o[k];
+        sEcrire(o);
+      },
+      appliquer: function (cle, id) {
+        try {
+          if (!cle || !id || cle.__souvenir) return 0;
+          var mien = cle.parMar && cle.parMar[id];
+          if (!mien) return 0;
+          cle.__souvenir = true;                    // une clé ne se corrige qu'une fois
+          var o = sLire(), k = id + '|' + Number(cle.year), b = o[k];
+          if (!b) return 0;
+          if (!mien.jours) mien.jours = {};
+          var t = Date.now(), n = 0;
+          Object.keys(b).forEach(function (ds) {
+            var e = b[ds];
+            if (!e || !Array.isArray(e.de) || t - e.t > S_DUREE || t < e.t) { delete b[ds]; return; }
+            var cur = sNorme(mien.jours[ds]);
+            if (cur === e.c) { delete b[ds]; return; }                 // la copie a rattrapé
+            if (e.de.indexOf(cur) === -1) { delete b[ds]; return; }    // changé par quelqu'un d'autre : la copie gagne
+            if (e.c) mien.jours[ds] = (e.c === 'V' ? 'VAC' : e.c); else delete mien.jours[ds];
+            if (cle.presents && cle.presents[ds] !== undefined) cle.presents[ds] += sAbsent(cur) - sAbsent(e.c);
+            n++;
+          });
+          if (Object.keys(b).length) o[k] = b; else delete o[k];
+          sEcrire(o);
+          return n;
+        } catch (e) { return 0; }
+      },
+    };
+  }
 })();
