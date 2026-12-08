@@ -123,7 +123,11 @@ function extraireFonction(fichier, nom) {
     if (src[j] === '{') prof++;
     else if (src[j] === '}') { prof--; if (prof === 0) break; }
   }
-  const corps = src.slice(i, j + 1);
+  let corps = src.slice(i, j + 1);
+  /* (08/12/2026) La poussée et l'envoi au relais lisent le compteur du jour (miroir.gs) : un
+     scénario qui n'extrait que l'une de ces fonctions reçoit avec elle le VRAI compteur. */
+  if (!/^_miroir(JourUtc|EcrituresDuJour|CompterEcritures|DelaiPoussee)_$/.test(nom)
+      && /_miroir(EcrituresDuJour|CompterEcritures|DelaiPoussee)_\(/.test(corps)) corps += '\n' + blocCompteurMiroir();
   /* (08/12/2026) Quatre fonctions du serveur rendent le verrou par _rendreVerrou_ (Indispos.gs),
      qui lit le drapeau _ECRITURE_SOUS_VERROU_ du routeur. Un scénario qui n'extrait que l'une
      d'elles reçoit avec elle le VRAI _rendreVerrou_ et le drapeau à faux (hors routeur) — sans
@@ -138,6 +142,21 @@ function extraireFonction(fichier, nom) {
     }
   }
   return corps;
+}
+
+/* (08/12/2026) Le compteur d'écritures du jour de la copie rapide : constantes (posées seulement
+   si le scénario ne les a pas déjà) et fonctions réelles de miroir.gs. Rend '' pour une source
+   d'avant le compteur (contre-épreuves). */
+function blocCompteurMiroir(source) {
+  const src = source || fs.readFileSync(require('path').join(__dirname, '..', 'gas', 'miroir.gs'), 'utf8');
+  if (src.indexOf('function _miroirDelaiPoussee_(') < 0) return '';
+  const corpsDe = n => { const i = src.indexOf('function ' + n + '('); let j = src.indexOf('{', i), p = 0;
+    for (; j < src.length; j++) { if (src[j] === '{') p++; else if (src[j] === '}' && --p === 0) break; } return src.slice(i, j + 1); };
+  const consts = ['MIROIR_RATTRAPAGE_DELAI_MS', 'MIROIR_RATTRAPAGE_DELAI_COURT_MS', 'MIROIR_SEUIL_REGROUPEMENT', 'MIROIR_CLE_COMPTEUR'].map(n => {
+    const m = src.match(new RegExp('const ' + n + '\\s*=\\s*([^;]+);'));
+    return 'if (typeof ' + n + ' === "undefined") { ' + n + ' = ' + m[1] + '; }';
+  }).join('\n');
+  return consts + '\n' + ['_miroirJourUtc_', '_miroirEcrituresDuJour_', '_miroirCompterEcritures_', '_miroirDelaiPoussee_'].map(corpsDe).join('\n');
 }
 
 /* (14/09/2026 — chantier 8) MEDECINS se lit désormais par _medecinsRows_() (memo
@@ -202,4 +221,4 @@ function socleReliquats(ctx) {
   return ctx;
 }
 
-module.exports = { socleReliquats, Sheet, Classeur, fabriqueVerrou, VERROUS, journalVerrous, extraireFonction, brancherSurEcriture, socleMedecins, sourceGasTout, blocAction };
+module.exports = { blocCompteurMiroir, socleReliquats, Sheet, Classeur, fabriqueVerrou, VERROUS, journalVerrous, extraireFonction, brancherSurEcriture, socleMedecins, sourceGasTout, blocAction };

@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_MIROIR = '2026-12-08.1';   // (08/12/2026) .1 : la note de poussée ne rend plus le verrou d'écriture en cours d'action (_rendreVerrou_) — la poussée immédiate des échanges repasse du même coup sous verrou · (07/12/2026) .3 : ÉCHANGES POUSSÉS TOUT DE SUITE — après un geste d'échange ou de bourse, la seule clé `echanges` part dans la requête (1 écriture par geste) ; le reste demeure regroupé à 5 min, qui rattrape aussi un échec · (07/12/2026) .2 : REGROUPEMENT DES POUSSÉES (au plus une toutes les 5 min, quota Cloudflare) et DÉCLENCHEUR DE POUSSÉE COINCÉ REMPLACÉ — un déclencheur miroirRattrapage armé depuis plus de 10 min (ou d'âge inconnu) est supprimé et réarmé à la note suivante ; constaté : aucune poussée différée depuis le 24/11, copie rapide rafraîchie seulement par la synchro horaire · (07/12/2026) .1 : deplacerRecup fait suivre la copie rapide (indispos, gardes, planning) · (29/11/2026) .2 : une modification faite depuis la page admin rafraîchit l'année de la garde (lue dans la modification), plus l'année active ; « Vérifier » les récupérations n'écrit rien et ne repousse plus rien ; l'alerte « année absente » ne vise plus que les familles rangées par année · (29/11/2026) .1 : une saisie à la main dans GARDES_{Y} republie le planning de l'année (déjà publiée) et arme les mails de changement · (27/11/2026) .4 : vacances_admin porte janvierSuivant · .3 : declinerBourse repousse les échanges (offre réservée déclinée), année lue dans l'offre · (27/11/2026) .2 : une saisie dans JANVIER_SUIVANT rafraîchit l'écran de pose et les compteurs · .1 : vacances_admin porte les reliquats (onglet Récap du comité) · (26/11/2026) .1 : une saisie dans RELIQUATS rafraîchit les compteurs et l'écran de pose · (25/11/2026) .3 : bourse aux gardes — déposer et retirer repoussent les échanges, prendre comme une acceptation ; année lue dans l'offre · (25/11/2026) .2 : la clé ordre_vac porte trois années (y, y+1, y+2) — rang au prochain staff vacances dans le récapitulatif · (25/11/2026) .1 : semaine type des salles (onglet SALLES_TYPE) dans config_admin, repoussée sur édition manuelle · (20/11/2026) .1 : poussée différée par année — chaque famille n'est repoussée que pour ses années, les familles sans année une seule fois avec l'année active (≈ 3 écritures Cloudflare de moins par échange accepté, config_admin ne bascule plus sur 2027) · (19/11/2026) .1 : notes du planning (PLANNING_NOTES) dans config_admin, poussées après savePlanningNotes et sur édition manuelle · (12/11/2026) copie des statistiques : V, WE = samedis + dimanches et sa part (champsWeStats_) · (11/11/2026) accepter ou annuler un échange repousse le planning de l'année DE LA DEMANDE (lue dans ECHANGES), plus l'année active · (11/11/2026) annulerEchange rafraîchit les échanges · (11/11/2026) recupsReparer rafraîchit planning et gardes · (06/11/2026) retrait d'annonceFinSaisie (envoyée) · (02/11/2026) commentaire : identifiants d'exemple fictifs · (27/10/2026) champ ordreMc dans acces · (20/10/2026) clé etablissement (nom et adresse du devis) · (21/10) setVeilleAbo → veille_marques
+const GAS_VERSION_MIROIR = '2026-12-08.2';   // (08/12/2026) .2 : LE REGROUPEMENT NE SERT QUE QUAND LE QUOTA CHAUFFE — le serveur compte ses écritures du jour au relais ; sous 400 la poussée part tout de suite, au-delà elle se regroupe par 5 min jusqu'à minuit UTC ; durée de la poussée et compteur écrits dans LOGS · (08/12/2026) .1 : la note de poussée ne rend plus le verrou d'écriture en cours d'action (_rendreVerrou_) — la poussée immédiate des échanges repasse du même coup sous verrou · (07/12/2026) .3 : ÉCHANGES POUSSÉS TOUT DE SUITE — après un geste d'échange ou de bourse, la seule clé `echanges` part dans la requête (1 écriture par geste) ; le reste demeure regroupé à 5 min, qui rattrape aussi un échec · (07/12/2026) .2 : REGROUPEMENT DES POUSSÉES (au plus une toutes les 5 min, quota Cloudflare) et DÉCLENCHEUR DE POUSSÉE COINCÉ REMPLACÉ — un déclencheur miroirRattrapage armé depuis plus de 10 min (ou d'âge inconnu) est supprimé et réarmé à la note suivante ; constaté : aucune poussée différée depuis le 24/11, copie rapide rafraîchie seulement par la synchro horaire · (07/12/2026) .1 : deplacerRecup fait suivre la copie rapide (indispos, gardes, planning) · (29/11/2026) .2 : une modification faite depuis la page admin rafraîchit l'année de la garde (lue dans la modification), plus l'année active ; « Vérifier » les récupérations n'écrit rien et ne repousse plus rien ; l'alerte « année absente » ne vise plus que les familles rangées par année · (29/11/2026) .1 : une saisie à la main dans GARDES_{Y} republie le planning de l'année (déjà publiée) et arme les mails de changement · (27/11/2026) .4 : vacances_admin porte janvierSuivant · .3 : declinerBourse repousse les échanges (offre réservée déclinée), année lue dans l'offre · (27/11/2026) .2 : une saisie dans JANVIER_SUIVANT rafraîchit l'écran de pose et les compteurs · .1 : vacances_admin porte les reliquats (onglet Récap du comité) · (26/11/2026) .1 : une saisie dans RELIQUATS rafraîchit les compteurs et l'écran de pose · (25/11/2026) .3 : bourse aux gardes — déposer et retirer repoussent les échanges, prendre comme une acceptation ; année lue dans l'offre · (25/11/2026) .2 : la clé ordre_vac porte trois années (y, y+1, y+2) — rang au prochain staff vacances dans le récapitulatif · (25/11/2026) .1 : semaine type des salles (onglet SALLES_TYPE) dans config_admin, repoussée sur édition manuelle · (20/11/2026) .1 : poussée différée par année — chaque famille n'est repoussée que pour ses années, les familles sans année une seule fois avec l'année active (≈ 3 écritures Cloudflare de moins par échange accepté, config_admin ne bascule plus sur 2027) · (19/11/2026) .1 : notes du planning (PLANNING_NOTES) dans config_admin, poussées après savePlanningNotes et sur édition manuelle · (12/11/2026) copie des statistiques : V, WE = samedis + dimanches et sa part (champsWeStats_) · (11/11/2026) accepter ou annuler un échange repousse le planning de l'année DE LA DEMANDE (lue dans ECHANGES), plus l'année active · (11/11/2026) annulerEchange rafraîchit les échanges · (11/11/2026) recupsReparer rafraîchit planning et gardes · (06/11/2026) retrait d'annonceFinSaisie (envoyée) · (02/11/2026) commentaire : identifiants d'exemple fictifs · (27/10/2026) champ ordreMc dans acces · (20/10/2026) clé etablissement (nom et adresse du devis) · (21/10) setVeilleAbo → veille_marques
 
 /* ═══════════════════════════════════════════════════════════════════════
    MIROIR.GS — alimentation du miroir de lecture Cloudflare
@@ -139,6 +139,47 @@ const MIROIR_CLE_ARME = 'MIROIR_RATTRAPAGE_ARME_LE';
    horaire reste le filet. */
 const MIROIR_RATTRAPAGE_DELAI_MS = 5 * 60 * 1000;
 const MIROIR_RATTRAPAGE_PERIME_MS = MIROIR_RATTRAPAGE_DELAI_MS + 5 * 60 * 1000;
+/* (08/12/2026) LE REGROUPEMENT NE SERT QUE QUAND LE QUOTA CHAUFFE. Regrouper tous les
+   jours retardait la copie de 5 à 6 min pour tout le monde, alors que le quota gratuit
+   (1 000 écritures par jour) n'est menacé que deux jours par an : un jour ordinaire en
+   consomme quelques dizaines. Le serveur compte donc ce qu'il écrit au relais dans la
+   journée (jour UTC, comme le quota) :
+     - sous MIROIR_SEUIL_REGROUPEMENT : la poussée part tout de suite (déclencheur à 1 s,
+       que Google lance en pratique dans la minute ou deux) ;
+     - au-delà : repli sur le regroupement à 5 min, jusqu'au lendemain.
+   Le seuil est prudent : le serveur ne voit pas les écritures faites directement au
+   relais (gestes de placement du comité, pense-bête). Les échanges, eux, partent dans
+   la requête quel que soit le compteur (1 écriture par geste). */
+const MIROIR_RATTRAPAGE_DELAI_COURT_MS = 1000;
+const MIROIR_SEUIL_REGROUPEMENT = 400;
+const MIROIR_CLE_COMPTEUR = 'MIROIR_ECRITURES_JOUR';
+function _miroirJourUtc_() { return new Date().toISOString().slice(0, 10); }
+function _miroirEcrituresDuJour_() {
+  try {
+    const c = JSON.parse(PropertiesService.getScriptProperties().getProperty(MIROIR_CLE_COMPTEUR) || 'null');
+    return (c && c.j === _miroirJourUtc_()) ? (Number(c.n) || 0) : 0;
+  } catch (e) { return 0; }
+}
+/* Ajoute n écritures au compteur du jour. Le franchissement du seuil s'écrit une fois dans
+   LOGS. Jamais bloquant : un compteur illisible vaut zéro (poussée immédiate), et la
+   synchro horaire reste le filet. Deux exécutions simultanées peuvent perdre un ajout :
+   le seuil est assez bas pour l'absorber. */
+function _miroirCompterEcritures_(n) {
+  n = Number(n) || 0;
+  if (!(n > 0)) return;
+  try {
+    const avant = _miroirEcrituresDuJour_();
+    const apres = avant + n;
+    PropertiesService.getScriptProperties().setProperty(MIROIR_CLE_COMPTEUR, JSON.stringify({ j: _miroirJourUtc_(), n: apres }));
+    if (avant < MIROIR_SEUIL_REGROUPEMENT && apres >= MIROIR_SEUIL_REGROUPEMENT) {
+      try { logAction('miroir : ' + apres + ' écritures au relais aujourd\'hui (seuil ' + MIROIR_SEUIL_REGROUPEMENT
+        + ' sur 1 000) — les poussées sont regroupées par 5 min jusqu\'à minuit UTC'); } catch (e) {}
+    }
+  } catch (e) {}
+}
+function _miroirDelaiPoussee_() {
+  return _miroirEcrituresDuJour_() >= MIROIR_SEUIL_REGROUPEMENT ? MIROIR_RATTRAPAGE_DELAI_MS : MIROIR_RATTRAPAGE_DELAI_COURT_MS;
+}
 /* (29/11/2026) Les familles dont la clé porte l'année (planning_2027, gardes_2027…) :
    pour elles seules, une année absente de la requête est un vrai risque. */
 const MIROIR_FAMILLES_PAR_ANNEE = ['planning', 'affectations', 'gardes', 'joursferies', 'stats', 'liberal', 'indispos'];
@@ -259,7 +300,7 @@ function _miroirNoterPoussee_(familles, annee) {
   }
   if (armer) {
     try {
-      ScriptApp.newTrigger('miroirRattrapage').timeBased().after(MIROIR_RATTRAPAGE_DELAI_MS).create();
+      ScriptApp.newTrigger('miroirRattrapage').timeBased().after(_miroirDelaiPoussee_()).create();   // (08/12/2026) tout de suite, ou 5 min si le quota chauffe
       props.setProperty(MIROIR_CLE_ARME, String(Date.now()));
     }
     catch (e) { try { logAction('miroir : déclencheur impossible — ' + e.message); } catch (e2) {} }
@@ -291,6 +332,7 @@ function miroirRattrapage() {
   const plan = _miroirPlanRattrapage_(attente, getActiveYear());
   const annees = plan.map(function (p) { return p.annee; });
   const bilan = [];
+  const _debut = Date.now();   // (08/12/2026) la durée s'écrit dans LOGS : c'est elle qui dira si une poussée peut partir dans la requête
   plan.forEach(function (p) {
     const y = p.annee;
     try {
@@ -305,13 +347,14 @@ function miroirRattrapage() {
     } catch (e) { bilan.push(y + ' ÉCHEC : ' + e.message); }
   });
   Logger.log('miroirRattrapage : ' + familles.join(',') + ' / annees ' + annees.join(','));
-  logAction('miroir : poussée différée [' + familles.join(',') + '] → ' + bilan.join(' · '));
+  logAction('miroir : poussée différée [' + familles.join(',') + '] → ' + bilan.join(' · ')
+            + ' (' + (Math.round((Date.now() - _debut) / 100) / 10) + ' s, ' + _miroirEcrituresDuJour_() + ' écriture(s) ce jour)');
   /* Course rare : une ecriture a note PENDANT cette pousse (sa file n'etait
      pas vide → elle n'a pas cree de declencheur, et le notre est deja
      supprime). On re-arme pour elle. */
   try {
     if (PropertiesService.getScriptProperties().getProperty(MIROIR_CLE_ATTENTE)) {
-      ScriptApp.newTrigger('miroirRattrapage').timeBased().after(MIROIR_RATTRAPAGE_DELAI_MS).create();
+      ScriptApp.newTrigger('miroirRattrapage').timeBased().after(_miroirDelaiPoussee_()).create();   // (08/12/2026)
       PropertiesService.getScriptProperties().setProperty(MIROIR_CLE_ARME, String(Date.now()));
     }
   } catch (e) { /* synchro horaire */ }
@@ -1200,6 +1243,7 @@ function _miroirEnvoyer_(items) {
   });
 
   if (empreintesChangees) _miroirEmpreintesEcrites_(empreintes);
+  _miroirCompterEcritures_(ecrites);   // (08/12/2026) compteur du jour : au-delà du seuil, les poussées se regroupent
 
   if (echecs.length) {
     return { success: false, error: echecs.join(' · '), lots: lots.length, ecrites: ecrites,

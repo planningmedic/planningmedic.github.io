@@ -41,6 +41,7 @@ function monter(sources) {
     vm.runInContext(sources.miroir.match(new RegExp('const ' + n + '\\s*=\\s*[^;]+;'))[0], c));
   (sources.indispos + sources.tp).replace(/^const (TP_CLE_REPUBLIER\w*)\s*=\s*[^;]+;/gm, function (d) { vm.runInContext(d, c); return d; });
   const rv = fonction(sources.indispos, '_rendreVerrou_'); if (rv) vm.runInContext(rv, c);
+  { const bc = require('./stubs').blocCompteurMiroir(sources.miroir); if (bc) vm.runInContext(bc, c); }
   vm.runInContext(fonction(sources.miroir, '_miroirNoterPoussee_'), c);
   vm.runInContext(fonction(sources.tp, '_tpRepublier_'), c);
   return { c, P };

@@ -96,8 +96,10 @@ console.log('\n═══ 78. Miroir : une clé identique n\'est pas renvoyée �
   V('1er envoi : les 2 clés partent', r1.success && r1.ecrites === 2, r1);
   V('le miroir contient bien les 2 clés', Object.keys(m.kv).sort().join(',') === 'gardes_2027,secteurs', Object.keys(m.kv));
 
+  V('(08/12/2026) le compteur du jour retient ces 2 écritures', JSON.parse(m.PROPS.MIROIR_ECRITURES_JOUR || '{}').n === 2, m.PROPS.MIROIR_ECRITURES_JOUR);
   const r2 = m.envoyer({ secteurs: J([{ code: 'VIS' }]), gardes_2027: J({ a: 1 }) });
   V('2e envoi identique : AUCUN appel au Worker', m.appels.length === 1, m.appels);
+  V('(08/12/2026) …et un envoi sans écriture ne compte rien', JSON.parse(m.PROPS.MIROIR_ECRITURES_JOUR || '{}').n === 2, m.PROPS.MIROIR_ECRITURES_JOUR);
   V('et le compte rendu le dit (2 inchangées)', r2.success && r2.inchangees === 2 && r2.ecrites === 0, r2);
 
   const r3 = m.envoyer({ secteurs: J([{ code: 'VIS' }]), gardes_2027: J({ a: 2 }) });

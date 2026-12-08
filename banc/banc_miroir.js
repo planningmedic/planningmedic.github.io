@@ -45,7 +45,7 @@ vm.runInContext(`_miroirNoterPoussee_(['config_admin'], 2027)`, ctx);
 vm.runInContext(`_miroirNoterPoussee_(['gardes','indispos'], 2027)`, ctx);
 vm.runInContext(`_miroirNoterPoussee_(['config_admin'], 2026)`, ctx);
 V('un seul déclencheur pour 4 écritures', triggers.length === 1, triggers.length);
-V('regroupement : la poussée part 5 min après la première note (07/12/2026)', triggers[0] && triggers[0].ms === 5 * 60 * 1000, triggers[0] && triggers[0].ms);
+V('jour ordinaire : la poussée part tout de suite après la première note (08/12/2026, délai 1 s)', triggers[0] && triggers[0].ms === 1000, triggers[0] && triggers[0].ms);
 V('la note cumule les familles', JSON.parse(PROPS.MIROIR_POUSSEES_EN_ATTENTE).familles.config_admin === true);
 vm.runInContext('miroirRattrapage()', ctx);
 V('une seule poussée par année (2 années touchées)', pousses.length === 2, pousses);
@@ -145,6 +145,7 @@ console.log('\n═══ 6 ter. Échange 2027 + notification : pas de produit cr
       const fonction = n => { const i = source.indexOf('function ' + n + '('); let j = source.indexOf('{', i), p = 0;
         for (; j < source.length; j++) { if (source[j] === '{') p++; else if (source[j] === '}' && --p === 0) break; } return source.slice(i, j + 1); };
       vm.runInContext('var _ECRITURE_SOUS_VERROU_ = false; function _rendreVerrou_(v) { if (_ECRITURE_SOUS_VERROU_) return false; try { v.releaseLock(); } catch (e) {} return true; }', c);   // (08/12/2026) hors routeur
+      { const bc = require('./stubs').blocCompteurMiroir(source); if (bc) vm.runInContext(bc, c); }   // (08/12/2026) compteur du jour
       ['_miroirAnneeDuPayload_', '_miroirNoterPoussee_', 'miroirApresRequete_'].forEach(n => vm.runInContext(fonction(n), c));
       const geste = (payload, reponse) => vm.runInContext(`miroirApresRequete_(${JSON.stringify({ parameter: { payload: JSON.stringify(payload) } })}, ${JSON.stringify(reponse === undefined ? '{"success":true}' : reponse)})`, c);
       const note = () => JSON.parse(P.MIROIR_POUSSEES_EN_ATTENTE || '{}');
@@ -155,7 +156,7 @@ console.log('\n═══ 6 ter. Échange 2027 + notification : pas de produit cr
     m.geste({ action: 'creerEchange', year: 2027 });
     V('proposition créée : la seule clé des échanges part dans la requête', m.imm.length === 1 && m.imm[0].familles.join() === 'echanges' && m.imm[0].annee === 2027, m.imm);
     V('…et c\'est écrit dans LOGS', m.jr.some(l => /creerEchange[\s\S]*échanges poussés tout de suite \(1 écrite\(s\)\)/.test(l)), m.jr);
-    V('…la famille reste notée : la poussée groupée rattrape un éventuel échec (délai 5 min)', m.note().familles.echanges === true && m.trg.length === 1 && m.trg[0].ms === 5 * 60 * 1000, [m.note(), m.trg]);
+    V('…la famille reste notée : la poussée différée rattrape un éventuel échec', m.note().familles.echanges === true && m.trg.length === 1, [m.note(), m.trg]);
     m.imm.length = 0;
     m.geste({ action: 'repondreEchange', year: 2027 });
     V('échange accepté : seuls les échanges partent tout de suite ; planning, gardes, stats restent regroupés',
@@ -179,6 +180,53 @@ console.log('\n═══ 6 ter. Échange 2027 + notification : pas de produit cr
     const avant = monter(execSync('git show 9be946e:gas/miroir.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 26 }));
     avant.geste({ action: 'creerEchange', year: 2027 });
     V('contre-épreuve — ancien serveur : aucune poussée immédiate, seulement la note', avant.imm.length === 0 && avant.note().familles.echanges === true, avant.imm);
+  }
+
+  console.log('\n═══ 6 b. Le regroupement ne sert que quand le quota chauffe (08/12/2026) ═══');
+  {
+    /* Regrouper tous les jours retardait la copie de 5 à 6 min pour tout le monde, alors que le
+       quota gratuit (1 000 écritures par jour) n'est menacé que deux jours par an. Le serveur
+       compte ses écritures du jour : sous 400 la poussée part tout de suite, au-delà elle se
+       regroupe par 5 min jusqu'à minuit UTC. */
+    const jour = new Date().toISOString().slice(0, 10);
+    const neuf = () => { triggers.length = 0; delete PROPS.MIROIR_POUSSEES_EN_ATTENTE; delete PROPS.MIROIR_RATTRAPAGE_ARME_LE; journal.length = 0; };
+    neuf(); delete PROPS.MIROIR_ECRITURES_JOUR;
+    vm.runInContext(`_miroirNoterPoussee_(['planning'], 2027)`, ctx);
+    V('aucune écriture aujourd\'hui : départ immédiat (1 s)', triggers.length === 1 && triggers[0].ms === 1000, triggers);
+    neuf(); PROPS.MIROIR_ECRITURES_JOUR = JSON.stringify({ j: jour, n: 399 });
+    vm.runInContext(`_miroirNoterPoussee_(['planning'], 2027)`, ctx);
+    V('399 écritures : encore immédiat', triggers[0].ms === 1000, triggers);
+    neuf(); PROPS.MIROIR_ECRITURES_JOUR = JSON.stringify({ j: jour, n: 400 });
+    vm.runInContext(`_miroirNoterPoussee_(['planning'], 2027)`, ctx);
+    V('400 écritures : repli sur le regroupement à 5 min', triggers[0].ms === 5 * 60 * 1000, triggers);
+    neuf(); PROPS.MIROIR_ECRITURES_JOUR = JSON.stringify({ j: '2026-01-01', n: 950 });
+    vm.runInContext(`_miroirNoterPoussee_(['planning'], 2027)`, ctx);
+    V('compteur d\'un AUTRE jour (950) : il ne compte plus, départ immédiat', triggers[0].ms === 1000 && vm.runInContext('_miroirEcrituresDuJour_()', ctx) === 0, triggers);
+    neuf(); PROPS.MIROIR_ECRITURES_JOUR = 'illisible{';
+    vm.runInContext(`_miroirNoterPoussee_(['planning'], 2027)`, ctx);
+    V('compteur illisible : jamais bloquant, départ immédiat', triggers.length === 1 && triggers[0].ms === 1000, triggers);
+    // Le compteur monte avec ce qui est réellement écrit, et le franchissement s'écrit UNE fois dans LOGS.
+    neuf(); PROPS.MIROIR_ECRITURES_JOUR = JSON.stringify({ j: jour, n: 396 });
+    vm.runInContext('_miroirCompterEcritures_(3)', ctx);
+    V('396 + 3 = 399 : rien dans LOGS', JSON.parse(PROPS.MIROIR_ECRITURES_JOUR).n === 399 && !journal.length, [PROPS.MIROIR_ECRITURES_JOUR, journal]);
+    vm.runInContext('_miroirCompterEcritures_(2)', ctx);
+    V('399 + 2 = 401 : le passage au regroupement est écrit dans LOGS', JSON.parse(PROPS.MIROIR_ECRITURES_JOUR).n === 401
+      && journal.length === 1 && /401 écritures au relais aujourd'hui \(seuil 400 sur 1 000\) — les poussées sont regroupées par 5 min/.test(journal[0]), journal);
+    vm.runInContext('_miroirCompterEcritures_(5)', ctx);
+    V('…une seule fois (406 : pas de seconde ligne)', journal.length === 1 && JSON.parse(PROPS.MIROIR_ECRITURES_JOUR).n === 406, journal);
+    vm.runInContext('_miroirCompterEcritures_(0)', ctx);
+    V('zéro écriture : le compteur ne bouge pas', JSON.parse(PROPS.MIROIR_ECRITURES_JOUR).n === 406);
+    // La poussée différée écrit sa durée et le compteur du jour dans LOGS.
+    neuf(); PROPS.MIROIR_ECRITURES_JOUR = JSON.stringify({ j: jour, n: 12 });
+    vm.runInContext(`_miroirNoterPoussee_(['notifs'], 2026)`, ctx);
+    vm.runInContext('miroirRattrapage()', ctx);
+    V('la poussée différée écrit sa durée et le compteur du jour dans LOGS', journal.some(l => /poussée différée[\s\S]*\(\d+(\.\d)? s, 12 écriture\(s\) ce jour\)/.test(l)), journal);
+    // Contre-épreuve : le serveur d'avant (commit ac68997) regroupait toujours par 5 min.
+    const avant = require('child_process').execSync('git show ac68997:gas/miroir.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 26 });
+    V('contre-épreuve — ancien serveur : 5 min en dur, pas de compteur',
+      /\.after\(MIROIR_RATTRAPAGE_DELAI_MS\)\.create\(\)/.test(avant) && !/_miroirDelaiPoussee_/.test(avant)
+      && !/\.after\(MIROIR_RATTRAPAGE_DELAI_MS\)\.create\(\)/.test(require('fs').readFileSync('../gas/miroir.gs', 'utf8')));
+    neuf(); delete PROPS.MIROIR_ECRITURES_JOUR; pousses.length = 0;
   }
 
   // Note posée par l'ANCIEN code juste avant la mise à jour : pas de parAnnee → comportement d'avant

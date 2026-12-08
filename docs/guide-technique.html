@@ -646,7 +646,15 @@ retirer, décliner, prendre), la seule clé <code>echanges</code> est poussée d
 (<code>miroirApresRequete_</code>) : une écriture par geste, aucune si rien n'a changé. Sans cela, la
 notification d'une proposition arrivait jusqu'à 6 minutes avant la proposition dans l'appli, et une offre
 de la bourse restait affichée après avoir été prise. Le planning, les gardes et les statistiques, eux,
-restent regroupés ; la poussée groupée rattrape aussi une poussée immédiate qui aurait échoué.</p></div>
+restent regroupés ; la poussée groupée rattrape aussi une poussée immédiate qui aurait échoué.
+<b>Depuis le 8 décembre 2026, le regroupement ne sert plus que quand le quota chauffe.</b> Le serveur
+compte ce qu'il écrit au relais dans la journée (jour UTC, comme le quota — propriété
+<code>MIROIR_ECRITURES_JOUR</code>). Sous 400 écritures, la poussée part tout de suite (déclencheur à
+1 seconde, que Google lance en pratique dans la minute ou deux) : un jour ordinaire, la copie suit donc
+comme avant le 7 décembre. À partir de 400, elle se regroupe par 5 minutes jusqu'à minuit UTC, et le
+passage s'écrit une fois dans LOGS. Le seuil est prudent : le serveur ne voit pas les écritures faites
+directement au relais (gestes de placement du comité). Chaque « poussée différée » de LOGS porte
+désormais sa durée et le compteur du jour.</p></div>
 
 <div class="schema">
   <div class="flux">
