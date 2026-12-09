@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_INDISPOS_METIER = '2026-12-09.2';   // (09/12/2026) .2 : le staff vacances se ferme quand les gardes de l'année sont générées (saveIndisposBatch refusé) ; getVacancesConfig sert seuilsPresence, anneeIndispos, staffFerme · (09/12/2026) .1 : import CPA salle par salle — `couvert` (jour|salle du fichier) : seules ces salles sont remplacées, les autres salles du jour restent ; bilan compté sur toutes les salles du jour · (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
+const GAS_VERSION_INDISPOS_METIER = '2026-12-09.3';   // (09/12/2026) .3 : saveIndisposBatch n'applique que les cases changées sur l'écran qui valide (photo `connus`) — deux membres du comité ne s'écrasent plus · .2 : le staff vacances se ferme quand les gardes de l'année sont générées (saveIndisposBatch refusé) ; getVacancesConfig sert seuilsPresence, anneeIndispos, staffFerme · (09/12/2026) .1 : import CPA salle par salle — `couvert` (jour|salle du fichier) : seules ces salles sont remplacées, les autres salles du jour restent ; bilan compté sur toutes les salles du jour · (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
 // précédente : '2026-10-22.2'
 
 // La campagne de saisie des indispos est-elle EN COURS ?
@@ -835,8 +835,9 @@ function _act_saveIndisposBatch(R) {
   const dataB = shB.getDataRange().getValues();
   const datesB = reconstruireDatesHeaders(dataB, anneeB);
   const envoi = payload.indispos || {};
+  const connus = (payload.connus && typeof payload.connus === 'object') ? payload.connus : null;   // (09/12/2026) photo de la page — voir plus bas
   const inconnus = [];
-  let touches = 0;
+  let touches = 0, conserves = 0;
   // matrice complete relue depuis l'onglet : les lignes non visees
   // sont reecrites a l'identique, jamais perdues.
   const bloc = [];
@@ -852,7 +853,37 @@ function _act_saveIndisposBatch(R) {
     if (ligne < 0) { inconnus.push(id); return; }
     const existant = {};
     datesB.forEach(function (d, i) { if (d && bloc[ligne][i]) existant[d] = bloc[ligne][i]; });
-    const fusion = _fusionIndispos_(existant, envoi[marId], true);  // true = comite
+    /* (09/12/2026) DEUX MEMBRES DU COMITÉ SUR LE STAFF — la page envoie la grille
+       ENTIÈRE telle qu'elle l'a chargée, et pour les codes du comité une date
+       absente vaut retrait. Celui qui validait en second effaçait donc, sans
+       message, les VAC/FORM que le premier venait d'enregistrer (et remettait
+       celles qu'il venait de retirer). Remède, le même que la campagne du 08/12 :
+       la page joint `connus`, la photo de ce qu'elle a chargé. Seules les cases
+       que CET écran a changées (envoi ≠ photo) s'appliquent, par-dessus ce que
+       l'onglet contient MAINTENANT. Sans photo (page d'avant) : comportement
+       d'origine, inchangé. */
+    let envoiMar = envoi[marId] || {};
+    if (connus) {
+      const photo = connus[marId] || {};
+      const eff = {};
+      Object.keys(existant).forEach(function (d) {
+        if (CODES_COMITE.has(String(existant[d] || '').trim().toUpperCase())) eff[d] = existant[d];
+      });
+      const jours = {};
+      Object.keys(photo).forEach(function (d) { jours[d] = 1; });
+      Object.keys(envoiMar).forEach(function (d) { jours[d] = 1; });
+      Object.keys(jours).forEach(function (d) {
+        const avant = String(photo[d] || '').trim(), apres = String(envoiMar[d] || '').trim();
+        if (avant === apres) return;                 // case non touchée sur cet écran : l'onglet fait foi
+        if (apres) eff[d] = apres; else delete eff[d];
+      });
+      datesB.forEach(function (d) {                  // ce que l'onglet a reçu d'un autre entre-temps
+        if (!d) return;
+        if (String(eff[d] || '').trim() !== String(envoiMar[d] || '').trim()) conserves++;
+      });
+      envoiMar = eff;
+    }
+    const fusion = _fusionIndispos_(existant, envoiMar, true);  // true = comite
     bloc[ligne] = datesB.map(d => d ? (fusion[d] || '') : '');
     touches++;
   });
@@ -862,9 +893,10 @@ function _act_saveIndisposBatch(R) {
   if (janvierSuivant) { try { _tpRepublier_(anneeB); } catch (e) {} }
   logAction(`saveIndisposBatch : ${touches} MAR(s) enregistre(s)` +
             (janvierSuivant ? ` — ${janvierSuivant} jour(s) de janvier ${anneeB + 1}` : '') +
-            (inconnus.length ? ` — introuvables : ${inconnus.join(', ')}` : ''));
+            (inconnus.length ? ` — introuvables : ${inconnus.join(', ')}` : '') +
+            (conserves ? ` — ${conserves} case(s) changée(s) ailleurs entre-temps, conservée(s)` : ''));
   return ContentService.createTextOutput(JSON.stringify({
-    success: true, saved: touches, inconnus: inconnus, janvierSuivant: janvierSuivant
+    success: true, saved: touches, inconnus: inconnus, janvierSuivant: janvierSuivant, conserves: conserves
   })).setMimeType(ContentService.MimeType.JSON);
 }
 

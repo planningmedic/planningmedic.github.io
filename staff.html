@@ -1351,8 +1351,20 @@ async function doValidate(){
   const envoi={};
   medecins.forEach(m=>{envoi[m.id]=saisies[m.id]||{};});
   try{
-    const res=await apiCall({action:'saveIndisposBatch',indispos:envoi});
+    /* (09/12/2026) `connus` = la photo de ce que la page a chargé. Le serveur n'applique
+       que les cases changées ICI : ce qu'un autre membre du comité a enregistré
+       entre-temps sur un autre appareil n'est plus effacé. */
+    const res=await apiCall({action:'saveIndisposBatch',indispos:envoi,connus:baseSaisies});
     if(!res||!res.success)throw new Error((res&&res.error)||'échec');
+    if(Number(res.conserves)>0){
+      /* La grille de cet écran n'est plus celle de l'onglet : on la recharge, pour
+         montrer ce que l'autre a posé plutôt que de laisser croire à son absence. */
+      brouillonFiger();brouillonNoter();
+      btn.disabled=false;btn.textContent='✅ Valider et verrouiller';
+      await loadData();
+      showToast('✅ Enregistré. '+res.conserves+' case'+(Number(res.conserves)>1?'s':'')+' changée'+(Number(res.conserves)>1?'s':'')+' entre-temps sur un autre appareil : la grille est à jour.',7000);
+      return;
+    }
     medecins.forEach(m=>{
       locked[m.id]={};
       Object.keys(saisies[m.id]||{}).forEach(date=>{locked[m.id][date]=true;});

@@ -1060,10 +1060,13 @@ perdait tout. Chaque clic note désormais, dans <code>localStorage</code> (clé 
 écarte les cases devenues identiques au serveur, hors année, en congé long ou d'un médecin inconnu, puis
 propose le reste (Reprendre / Abandonner). La validation réussie fige la nouvelle base et vide le
 brouillon. Aucun appel au serveur en plus ; <code>saveIndisposBatch</code> est inchangé.
-<b>Limite connue, non traitée ici :</b> ce même <code>saveIndisposBatch</code> envoie la grille entière
-et, pour les codes du comité, une date absente vaut retrait (<code>_fusionIndispos_</code>). Une VAC ou
-une FORM enregistrée par quelqu'un d'autre <i>après</i> l'ouverture de la page est donc retirée à la
-validation. Remède envisagé : la photo <code>connus</code>, comme pour la campagne.</p>
+<b>Deux écrans (corrigé le même jour, v2.29.1) :</b> <code>saveIndisposBatch</code> recevait la grille
+entière et, pour les codes du comité, une date absente vaut retrait (<code>_fusionIndispos_</code>) : le
+second à valider effaçait les VAC/FORM du premier. La page joint désormais <code>connus</code>
+(<code>baseSaisies</code>, la photo du chargement) ; le serveur n'applique que les cases où envoi ≠ photo,
+par-dessus l'onglet tel qu'il est, et renvoie <code>conserves</code>. S'il est non nul, la page recharge
+la grille. Sans photo (page ancienne) : comportement d'origine. Janvier N+1
+(<code>_janvierSuivantDuComite_</code>) n'est pas couvert par cette photo.</p>
 <p class="note"><b>(09/12/2026, v2.29.0) Présents prévus et fermeture du staff.</b> Constat sur 2027 :
 21 jours sous le vert hors vacances scolaires, posés au staff sans signal — les écrans par mois
 (« VAC année », « FORM ») n'avaient aucune couleur, et le compte ignorait temps partiels et sorties de
