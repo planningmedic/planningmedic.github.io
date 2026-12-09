@@ -5354,7 +5354,7 @@ function _pcCalculer() {
   const r = _pc.donnees, L = _pcLecture();
   const coches = _pc.res ? _pc.res.lignes.reduce((o, l) => { o[l.date + '|' + l.per + '|' + l.salle] = l.coche; return o; }, {}) : {};
   _pc.L = L;
-  _pc.res = PilotageConsult.calculerPilotage({ lignes: r.lignes || [], aujourdhui: _pcIso(new Date()), lecture: L, groupement: r.groupement || {}, rangs: r.rangs || {}, choisies: r.choisies || {} });
+  _pc.res = PilotageConsult.calculerPilotage({ lignes: r.lignes || [], aujourdhui: _pcIso(new Date()), lecture: L, groupement: r.groupement || {}, rangs: r.rangs || {}, choisies: r.choisies || {}, propre: r.propre || {} });
   _pc.res.lignes.forEach(l => { const k = l.date + '|' + l.per + '|' + l.salle; l.coche = l.aAppliquer && l.modifiable && (k in coches ? coches[k] !== false : true); });
   pcRendre();
 }

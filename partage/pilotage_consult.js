@@ -137,7 +137,8 @@
        ordre : patients couverts, puis dans le secteur, puis consultations nominatives, puis
        équité (un titulaire garde sa place sauf écart de 2 consultations), puis MAR libre, puis 30 %.
        La disponibilité aux jours de bloc passe donc TOUJOURS avant l'équité. */
-    const choisies = E.choisies || {};          // 'date|per|MAR' -> salle déjà choisie ('-' : aucune)
+    const choisies = E.choisies || {};
+    const propre = E.propre || {};              // MAR en libéral sur son propre compte (LIBERAL = « P »)          // 'date|per|MAR' -> salle déjà choisie ('-' : aucune)
     const groupesDJ = {};
     salles.forEach(r => {
       const k = r.date + '|' + r.per + '|' + r.code;
@@ -154,13 +155,41 @@
       const kd = G.date + '|' + G.per, pris = prisDemi[kd] = prisDemi[kd] || {};
       const T = trimestre(G.date), mater = G.secteur === 'MAT';
       const lib = G.code === 'CS-END' && G.per === 'pm' && (dow(G.date) === 2 || dow(G.date) === 4);
-      const titulaires = ids.filter(id => {
+      let titulaires = ids.filter(id => {
         const c = cel(G.date, id); if (!c || pris[id]) return false;
         const t = toks(c[G.per]);
         return t.indexOf(G.code) > -1 || (mater && G.per === 'am' && (dow(G.date) === 2 || dow(G.date) === 4) && t.indexOf('MAT') > -1);
       });
       const cssN = (L.css(G.date, G.per) || []).indexOf(G.code) > -1 ? 1 : 0;
-      const R = G.salles;                                         // déjà rangées : plus de patients d'abord
+      let R = G.salles;                                           // déjà rangées : plus de patients d'abord
+      /* (09/12/2026, décision du responsable) LIBÉRAL SUR SON PROPRE COMPTE (colonne LIBERAL = « P ») :
+         un tel MAR a normalement sa part des consultations libérales de son secteur. Sa consultation
+         n'est jamais une erreur : elle est laissée telle quelle (le comité ajuste à la main), et il
+         n'est jamais proposé pour les patients du groupement. Aucun nom dans le code : le classeur dit qui. */
+      const propres = titulaires.filter(id => propre[id]);
+      if (propres.length && !mater) {
+        const prises = {};
+        propres.forEach(id => {
+          let i = R.findIndex((r, j) => !(j in prises) && choisies[kd + '|' + id] === r.salle);
+          if (i < 0) {
+            const o = R.map((r, j) => ({ j, c: couverture(r, id) })).filter(x => !(x.j in prises)).sort((a, b) => b.c.couv - a.c.couv || b.c.sect - a.c.sect)[0];
+            i = o ? o.j : -1;
+          }
+          if (i > -1) prises[i] = id;
+          pris[id] = true;
+        });
+        Object.keys(prises).forEach(j => {
+          const r = R[j], id = prises[j], cv = presentDemi(G.date, G.per, id) ? couverture(r, id) : { couv: 0, sect: 0, manque: r.groupes };
+          lignes.push({ date: G.date, per: G.per, salle: r.salle, secteur: G.secteur, code: G.code, nb: r.nb, groupes: r.groupes,
+            actuel: { type: 'mar', id }, couvActuel: cv.couv, sectActuel: cv.sect, propose: id, couv: cv.couv, sect: cv.sect,
+            manque: cv.manque.map(g => g.bloc), change: false, salleAPoser: false, remplace: null, fixe: true, propre: true, lib,
+            modifiable: !!L.modifiable(G.date), trimestre: T, semaine: lundi(G.date),
+            raison: 'Libéral sur son propre compte : consultation laissée telle quelle, à ajuster à la main si besoin.' });
+        });
+        R = R.filter((r, j) => !(j in prises));
+        titulaires = titulaires.filter(id => !propre[id]);
+        if (!R.length) return;
+      }
       // Titulaire actuel de chaque salle : sa salle choisie, sinon celui qui la couvre le mieux, sinon le secteur.
       const actuels = R.map(() => ({ type: 'vide' }));
       const libres = titulaires.slice();

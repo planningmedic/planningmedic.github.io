@@ -162,6 +162,25 @@ V('le MAR placé en double poste garde son autre poste',
   V('disponibilité avant équité : C, très au-dessus de sa cible, garde la consultation car D est absent le jour du bloc',
     r.lignes[0].propose === 'C' && !r.lignes[0].change, r.lignes[0]);
 }
+// (09/12/2026) Libéral sur son propre compte (LIBERAL = « P ») : sa consultation n'est jamais une erreur.
+{
+  const S = service(LUN, { poses: [[MAR, 'N', 'am', 'CS-END']], absents: [[B2, 'N', 'V']] });
+  const ln = [{ consult: MAR, per: 'am', salle: '1', secteur: 'END', bloc: B2, nb: 3 }];
+  const r = P.calculerPilotage({ lignes: ln, aujourdhui: '2027-03-01', lecture: S.L, groupement: S.groupement, propre: { N: true } });
+  const l1 = r.lignes[0];
+  V('propre compte : sa consultation reste à lui, ligne grisée, même absent un jour de bloc',
+    l1.fixe && l1.propre && l1.propose === 'N' && !l1.aAppliquer && /propre compte/.test(l1.raison), l1);
+  const r0 = P.calculerPilotage({ lignes: ln, aujourdhui: '2027-03-01', lecture: S.L, groupement: S.groupement });
+  V('contre-épreuve : sans la case « P », le même MAR est remplacé (hors groupement)', r0.lignes[0].change && r0.lignes[0].propose === 'E', r0.lignes[0]);
+  const S2 = service(LUN, {});
+  const r2 = P.calculerPilotage({ lignes: [{ consult: MAR, per: 'am', salle: '1', secteur: 'END', bloc: B1, nb: 1 }], aujourdhui: '2027-03-01', lecture: S2.L, groupement: { E: true }, propre: { N: true } });
+  V('propre compte : jamais proposé pour les patients du groupement', r2.lignes[0].propose === 'E', r2.lignes[0]);
+  const S3 = service(LUN, { poses: [[MAR, 'N', 'am', 'CS-END'], [MAR, 'E', 'am', 'CS-END']] });
+  const r3 = P.calculerPilotage({ lignes: [{ consult: MAR, per: 'am', salle: '1', secteur: 'END', bloc: B1, nb: 2 }, { consult: MAR, per: 'am', salle: '2', secteur: 'END', bloc: B1, nb: 1 }],
+    aujourdhui: '2027-03-01', lecture: S3.L, groupement: S3.groupement, propre: { N: true }, choisies: { [MAR + '|am|N']: '2' } });
+  V('deux salles : il garde sa salle, l\'autre se règle sans lui', r3.lignes.find(x => x.salle === '2').propose === 'N' && r3.lignes.find(x => x.salle === '1').propose === 'E'
+    && !r3.lignes.some(x => x.remplace && x.remplace.id === 'N'), r3.lignes.map(x => [x.salle, x.propose]));
+}
 K = cas({ modifiable: false });
 K.res.lignes.forEach(x => { x.coche = true; });
 V('jour hors de l\'année affichée : proposé mais rien n\'est posé', K.res.lignes.some(x => x.change) && P.operationsPilotage(K.res.lignes, K.S.L).poses.length === 0);
@@ -185,7 +204,7 @@ console.log('\n[2] Serveur : getPilotageConsult');
   const cl = new Classeur();
   const ent = ['ID', 'NOM', 'INITIALES', 'ACTIF'].concat(Array(13).fill('')).concat(['LIBERAL']);
   const med = (id, actif, lib) => [id, 'Dr ' + id, id.slice(0, 2), actif].concat(Array(13).fill('')).concat([lib]);
-  cl.ajouter('MEDECINS', [ent, med('ALPHA', 'O', 'O'), med('BRAVO', 'O', 'N'), med('INDIA', 'N', 'O')]);
+  cl.ajouter('MEDECINS', [ent, med('ALPHA', 'O', 'O'), med('BRAVO', 'O', 'N'), med('INDIA', 'N', 'O'), med('KILO', 'O', 'P')]);
   const auj = iso(new Date()), futur = plus(auj, 10), passe = plus(auj, -3);
   cl.ajouter('CPA_EXPORT', [['DATE_CONSULT', 'PER', 'SALLE', 'SECTEUR', 'DATE_BLOC', 'NB', 'IMPORT'],
     [futur, 'am', '3', 'VIS', plus(futur, 5), 2, new Date('2026-12-10T09:30:00')],
@@ -211,6 +230,7 @@ console.log('\n[2] Serveur : getPilotageConsult');
   const r = rep({ id: 'ADMIN', role: 'admin' });
   V('comité : seuls les patients à venir (consultation ET bloc à venir)', r.success && r.lignes.length === 1 && r.lignes[0].secteur === 'VIS' && r.lignes[0].nb === 2, r);
   V('groupement : membres actifs de la colonne LIBERAL seulement', JSON.stringify(r.groupement) === '{"ALPHA":true}', r.groupement);
+  V('« P » : libéral sur son propre compte, servi à part (hors groupement)', JSON.stringify(r.propre) === '{"KILO":true}', r.propre);
   V('règle des 30 % : un rang, jamais un montant', JSON.stringify(r.rangs) === '{"ALPHA":1}' && !/1000|500|pct|tCcam/.test(JSON.stringify(r)), r.rangs);
   V('date du dernier import rendue', r.importe === '2026-12-10T09:30', r.importe);
   // Salles choisies par l'onglet
