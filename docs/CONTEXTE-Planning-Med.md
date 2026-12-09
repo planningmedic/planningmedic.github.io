@@ -93,6 +93,13 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
   **09/12 (v2.27.0)** : l'export d'une seule salle est accepté (pas d'agenda : secteur deviné du
   type d'intervention ; date opératoire sur 2 chiffres) ; réimporter une salle ne remplace que cette
   salle ces jours-là.
+- **09/12 (v2.30.0)** : onglet **Consultations** du comité (3e, après Contrôles). D'après l'export CPA
+  (importé désormais **le jeudi**, horizon le plus long possible), il propose qui tient chaque
+  consultation qui a du lib et **dans quelle salle** : couvrir le plus de patients (MAR présent le jour
+  de la consultation et les jours de bloc), puis MAR du secteur, puis équité du trimestre (toutes les
+  consultations), puis 30 %. Un clic pose les MAR, enregistre les salles (`CPA_SALLES`) et publie.
+  Pour 2027, le comité ne travaille plus que dans l'admin (plus de planning Excel papier). Règles et
+  pièges : ROADMAP, « Pilotage des consultations ».
 - **28–29/11 (v2.15.3 → v2.18.1)** : revue de fond du portail, close (constats, décisions et refus à ne
   pas reproposer : ROADMAP). Le code du comité n'ouvre plus le portail des MAR (admin, staff et
   planning des absences seulement). Vocabulaire unifié : « Garde Réa », « Garde Mater/Bloc », « 18 h »,

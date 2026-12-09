@@ -542,8 +542,8 @@ blanche de deux actions, jamais `getPlanningJson`.
 - **Classement** des confrères : la plus serrée des marges CCAM et NGAP (consultation + anesthésie).
   **Aucun montant affiché ni envoyé** (27/11, « ça risque de faire des histoires ») : le serveur
   n'envoie que le rang (`rangsMarge`).
-- **Export CPA** importé par le responsable seul (Maintenance), **chaque vendredi pour la semaine
-  suivante**. Lu dans le navigateur ; n'arrivent au serveur que jour, demi-journée, salle, secteur,
+- **Export CPA** importé par le responsable seul (Maintenance), **le jeudi** depuis le 09/12/2026
+  (avant : le vendredi), sur l'horizon le plus long que permet Hôpital Manager. Lu dans le navigateur ; n'arrivent au serveur que jour, demi-journée, salle, secteur,
   date opératoire (`partage/export_cpa.js`). Secteur lu dans l'agenda ; agenda sans secteur (« UB »)
   → secteur de la salle cette demi-journée s'il est unique, sinon écarté et signalé.
 - **Salle ↔ MAR** : automatique si seul de son secteur avec une seule salle ; sinon le MAR choisit (ou
@@ -553,6 +553,26 @@ blanche de deux actions, jamais `getPlanningJson`.
   nommé n'est jamais rattaché d'office.
 - Onglets écrits par l'interface : `PATIENTS_LIB` (saisies à la main et décisions sur les lignes CPA,
   vidable sans risque), `CPA_EXPORT`, `CPA_SALLES`. **Jamais de nom de patient.**
+
+### Pilotage des consultations — onglet Consultations du comité (v2.30.0, 09/12/2026)
+- But (responsable, 09/12) : éviter l'« appel à un ami » en posant d'avance les consultations
+  nominatives, **en attendant** un système qui oriente le patient lib d'emblée vers le bon praticien.
+  Calcul pur dans `partage/pilotage_consult.js`, testé par `banc/banc_pilotage_consult.js`.
+- **Ordre de décision, à ne pas inverser** : patients couverts (présent le jour de la consultation ET
+  le jour du bloc, garde = présent) → MAR du secteur le jour du bloc → consultations nominatives →
+  équité du trimestre → MAR libre → rang 30 %. **La disponibilité aux jours de bloc passe toujours
+  avant l'équité** (décision du 09/12). Un titulaire ne perd sa consultation pour la seule équité que
+  si l'écart gagné atteint 2 consultations.
+- **Règles fixes** : consultation de mater = MAR de mater (jamais proposée) ; viscéral = MAR du
+  viscéral ce jour-là ; lib = groupement libéral seulement ; jamais un MAR absent, en réa ou en mater.
+- **Équité** : toutes les consultations, publiques comprises (miroir mater compris), cible au prorata
+  des demi-journées de présence du trimestre ; recalculée d'après les cases cochées.
+- **Salle** : toute la demi-journée d'un secteur est calculée d'un coup (toutes les répartitions
+  essayées) ; la salle est écrite dans `CPA_SALLES` (`poserSallesCpa`, comité, sous verrou, tracée),
+  comme le choix d'un MAR dans « Mes consultations ». Rien d'écrit pour une seule salle et un seul MAR.
+  Le nombre de consultations d'un secteur ne change jamais (remplacement un pour un).
+- Seuls les jours de l'année affichée en haut de l'admin se posent ; les autres sont montrés.
+  Le rang 30 % est servi au code partagé du comité (ordre seul, jamais un montant).
 
 ### Sécurité
 Toutes les actions derrière `checkCode()`, aucun code renvoyé en clair, verrou d'écriture
@@ -633,6 +653,11 @@ les cases valant exactement `CL`.
 
 ## Journal récent
 
+- **09/12/2026** — Onglet **Consultations** du comité (v2.30.0) : propositions nominatives d'après
+  l'export CPA, choix de la salle, équité trimestrielle, application en un clic. Actions
+  `getPilotageConsult` (lecture) et `poserSallesCpa` (écriture tracée) ; calcul du rang 30 % mis en
+  commun (`_rangsMarge_`). Banc : 9 587 ✓, 172 scénarios. **À faire par le responsable** : Maintenance →
+  Mise à jour du serveur → Appliquer, puis premier essai sur l'export réel du jeudi.
 - **07 → 09/12/2026** — Diagnostic complet de l'interface demandé par le responsable (latence des MAR,
   quotas de présence, plafond d'écritures du relais), puis douze lots, un commit chacun (v2.26.4 →
   v2.26.15). Documents du projet Claude : « diagnostic 2026-12-07 », « revue des gestes 2026-12-08 »,
