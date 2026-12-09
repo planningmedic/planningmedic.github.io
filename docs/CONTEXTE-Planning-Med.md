@@ -90,6 +90,9 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
 - **26–27/11 (v2.4.0 → v2.8.0)** : patients lib dans « Mes consultations », ouverts à tout le
   groupement libéral ; **le responsable importe l'export CPA chaque vendredi** pour la semaine
   suivante (Maintenance). Règles et pièges : ROADMAP, « Patients lib de Mes consultations ».
+  **09/12 (v2.27.0)** : l'export d'une seule salle est accepté (pas d'agenda : secteur deviné du
+  type d'intervention ; date opératoire sur 2 chiffres) ; réimporter une salle ne remplace que cette
+  salle ces jours-là.
 - **28–29/11 (v2.15.3 → v2.18.1)** : revue de fond du portail, close (constats, décisions et refus à ne
   pas reproposer : ROADMAP). Le code du comité n'ouvre plus le portail des MAR (admin, staff et
   planning des absences seulement). Vocabulaire unifié : « Garde Réa », « Garde Mater/Bloc », « 18 h »,
