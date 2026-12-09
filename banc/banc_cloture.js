@@ -92,7 +92,20 @@ function monde(opts) {
     M.ajouter('LIENS_R_2027', [['SAMEDI', 'MAR', 'R']]);
   }
   M.ajouter('HISTORIQUE', [['ID', 'ANNEE', 'TOTAL']]);
-  M.ajouter('PLANNING_OVERRIDES', [['DATE', 'MAR', 'SECTEUR'], ['2026-03-02', 'MAR01', 'REA'], ['2027-02-01', 'MAR02', 'BLOC']]);
+  M.ajouter('PLANNING_OVERRIDES', [['DATE', 'MAR', 'SECTEUR'], ['2026-03-02', 'MAR01', 'REA'], ['2027-01-02', 'MAR03', 'REA'], ['2027-02-01', 'MAR02', 'BLOC']]);
+  /* (09/12/2026) Ce que la clôture range en plus. Premier lundi de 2027 : 04/01/2027 ; les traces des 14 derniers jours (depuis le 21/12/2026) restent. */
+  if (!opts.sansLot0912) {
+    M.ajouter('TRACES', [['QUAND', 'ANNEE', 'QUOI', 'MAR', 'JOUR', 'JOUR2', 'AUTRE_MAR', 'PAR', 'DETAIL'],
+      ['2026-11-10 19:15:25', 2026, 'vacances posées', 'MAR01', '2026-12-24', '', '', 'MAR01', 't1'],
+      ['2026-12-20 23:59:00', 2027, 'vacances posées', 'MAR02', '2027-02-15', '', '', 'MAR02', 't2'],
+      ['2026-12-21 08:00:00', 2027, 'vacances retirées', 'MAR02', '2027-02-15', '', '', 'MAR02', 't3'],
+      ['2027-01-04 00:10:00', 2027, 'TP posé', 'MAR03', '2027-01-20', '', '', 'comité', 't4']]);
+    M.ajouter('STAFFS', [['DATE', 'HEURE', 'THÈME', 'INTERVENANT', 'LIEU'],
+      ['18/12/2026', '8h', 'Staff de décembre', 'MAR01', ''], [new Date(2026, 5, 4), '', 'Staff de juin', 'MAR02', ''],
+      ['08/01/2027', '8h', 'Staff de janvier', 'MAR03', ''], ['', '', 'Staff sans date', '', '']]);
+    M.ajouter('RELIQUATS', [['MAR', 'ANNEE', 'JOURS', 'ORIGINE'], ['MAR01', 2024, 3, 'ancien'], ['MAR02', 2025, 2, 'sert encore au décompte 2026'], ['MAR03', 2026, 1, 'saisi']]);
+    M.ajouter('VEILLE_ARCHIVE', [['PMID', 'DATE_PUB', 'TITRE'], ['701', '2026-02-16', 'Article A'], ['702', '2026-04-03', 'Article B']]);
+  }
   if (opts.homonyme) A.ajouter('GARDES_2026', [['ancienne copie d\'essai']]);
 
   const journal = { copies: [], drive: [], mails: [], miroir: [], logs: [] };
@@ -190,7 +203,7 @@ console.log('═══ A. Clôture normale, lundi 04/01/2027 ═══');
     ['archives_stats_2026.json', 'archives_gardes_2026.json', 'archives_indispos_2026.json'].every(n => w.journal.drive.includes(n)), w.journal.drive);
   const an = v => (v instanceof Date ? v.getFullYear() : Number(String(v).slice(0, 4)));
   const po = w.M.getSheetByName('PLANNING_OVERRIDES').lignes.slice(1).filter(l => l[0]);
-  V('retouches quotidiennes : 2026 effacée, 2027 gardée', po.length === 1 && an(po[0][0]) === 2027, po);
+  V('retouches quotidiennes : celles de 2026 ont quitté le classeur principal, 2027 gardée', po.length === 1 && an(po[0][0]) === 2027, po);
   V('contrôle d\'après : tout au vert', Array.isArray(r.apres) && r.apres.length >= 7 && r.apres.every(c => c.niveau === 'ok'), r.apres);
   V('il vérifie que les statistiques 2026 restent trouvables pour les gardes 2028',
     r.apres.some(c => /Statistiques 2026 retrouvables pour les gardes 2028/.test(c.texte)));
@@ -317,7 +330,7 @@ console.log('═══ O. Lot C : le classeur maître ne garde que l\'année en 
 {
   const w = monde();
   const v = action(w, 'clotureVerifier', { year: 2026 });
-  V('répétition : elle annonce les lignes qui partiront, onglets récents compris (27/11/2026)', v.controles.some(c => /Lignes 2026 qui partiront à l'archive : ECHANGES \(1\), TP_DEMANDES \(1\), TP_FERMES \(1\), ABSENCES_LONGUES \(1\), PLANNING_NOTES \(2\), CPA_SALLES \(1\), PATIENTS_LIB \(2\), CPA_EXPORT \(1\), VERIF_PREVENUS \(3\)/.test(c.texte)), v.controles.map(c => c.texte));
+  V('répétition : elle annonce les lignes qui partiront, onglets récents (27/11/2026) et lot du 09/12/2026 compris', v.controles.some(c => /Lignes 2026 qui partiront à l'archive : ECHANGES \(1\), TP_DEMANDES \(1\), TP_FERMES \(1\), ABSENCES_LONGUES \(1\), PLANNING_NOTES \(2\), CPA_SALLES \(1\), PATIENTS_LIB \(2\), CPA_EXPORT \(1\), VERIF_PREVENUS \(3\), TRACES \(2\), PLANNING_OVERRIDES \(2\), STAFFS \(2\), RELIQUATS \(1\), VEILLE_ARCHIVE \(2\)/.test(c.texte)), v.controles.map(c => c.texte));
   V('…et la répétition n\'a rien déplacé', w.M.getSheetByName('PLANNING_NOTES').lignes.length === 4 && !w.A.getSheetByName('PLANNING_NOTES'));
   V('répétition : le bilan donne la part et les jours de TP', v.bilan.mars.find(m => m.id === 'MAR02').part === 54.4 && v.bilan.mars.find(m => m.id === 'MAR02').joursTp === 3, v.bilan.mars.find(m => m.id === 'MAR02'));
   const r = w.ctx.cloturerAnnee_(2026);
@@ -389,13 +402,56 @@ console.log('═══ O. Lot C : le classeur maître ne garde que l\'année en 
   const w = monde();
   const st = w.M.getSheetByName('STATS_GARDES_2026');
   st.lignes = [['MEDECIN', 'CIBLE', 'TOTAL G', 'NOEL/AN']].concat(MARS.map((id, k) => [id, k === 1 ? 32.4 : 36, 60, 0]));
-  ['ECHANGES', 'TP_DEMANDES', 'TP_FERMES', 'ABSENCES_LONGUES', 'PLANNING_NOTES', 'CPA_SALLES', 'PATIENTS_LIB', 'CPA_EXPORT', 'VERIF_PREVENUS'].forEach(n => { const sh = w.M.getSheetByName(n); sh.lignes = [sh.lignes[0]]; });
+  ['ECHANGES', 'TP_DEMANDES', 'TP_FERMES', 'ABSENCES_LONGUES', 'PLANNING_NOTES', 'CPA_SALLES', 'PATIENTS_LIB', 'CPA_EXPORT', 'VERIF_PREVENUS', 'TRACES', 'PLANNING_OVERRIDES', 'STAFFS', 'RELIQUATS', 'VEILLE_ARCHIVE'].forEach(n => { const sh = w.M.getSheetByName(n); sh.lignes = [sh.lignes[0]]; });
   const v = action(w, 'clotureVerifier', { year: 2026 });
   V('sans PART EXACTE : la part du bilan vient de CIBLE (MAR02 : 32,4)', v.bilan.mars.find(m => m.id === 'MAR02').part === 32.4, v.bilan.mars.find(m => m.id === 'MAR02'));
   V('rien à déplacer : la répétition le dit', v.controles.some(c => /aucune à déplacer/.test(c.texte)), v.controles.map(c => c.texte));
   w.ctx.cloturerAnnee_(2026);
   const h2 = w.M.getSheetByName('HISTORIQUE').lignes.find(l => l[0] === 'MAR02' && l[1] === 2026);
   V('…et HISTORIQUE reçoit la même part', h2 && h2[18] === 32.4, h2);
+}
+
+console.log('═══ P. Lot du 09/12/2026 : traces, retouches archivées, staffs, reliquats, archive de la veille ═══');
+{
+  const w = monde();
+  const iso = x => (x instanceof Date ? x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0') : String(x));
+  const col = (cl, n, k) => (cl.getSheetByName(n) ? cl.getSheetByName(n).lignes.slice(1).filter(l => l.some(x => String(x).trim())).map(l => iso(l[k])) : []);
+  const r = w.ctx.cloturerAnnee_(2026);
+  V('la clôture réussit, contrôle d\'après au vert', r.success === true && r.apres.every(c => c.niveau === 'ok'), r.message);
+  V('TRACES : les lignes d\'avant le 21/12/2026 partent à l\'archive (même celle qui parle d\'un jour de 2027)', col(w.A, 'TRACES', 8).join() === 't1,t2', col(w.A, 'TRACES', 8));
+  V('…les 14 derniers jours et le 04/01/2027 restent (le récap de la semaine les lit)', col(w.M, 'TRACES', 8).join() === 't3,t4', col(w.M, 'TRACES', 8));
+  V('…l\'onglet d\'archive a le même en-tête', w.A.getSheetByName('TRACES').lignes[0].join() === 'QUAND,ANNEE,QUOI,MAR,JOUR,JOUR2,AUTRE_MAR,PAR,DETAIL');
+  V('retouches quotidiennes : ARCHIVÉES, plus effacées — mars 2026 et le samedi 02/01/2027 (planning 2026)', col(w.A, 'PLANNING_OVERRIDES', 0).join() === '2026-03-02,2027-01-02' && col(w.A, 'PLANNING_OVERRIDES', 1).join() === 'MAR01,MAR03', col(w.A, 'PLANNING_OVERRIDES', 0));
+  V('…celle de février 2027 reste au classeur principal', col(w.M, 'PLANNING_OVERRIDES', 0).join() === '2027-02-01', col(w.M, 'PLANNING_OVERRIDES', 0));
+  V('…le compte rendu ne parle plus de retouches effacées', !/effacées|purgée/.test(r.message), r.message);
+  V('STAFFS : les staffs passés partent (date « jj/mm/aaaa » ou cellule date)', col(w.A, 'STAFFS', 2).join() === 'Staff de décembre,Staff de juin', col(w.A, 'STAFFS', 2));
+  V('…le staff de janvier 2027 et la ligne sans date restent', col(w.M, 'STAFFS', 2).join() === 'Staff de janvier,Staff sans date', col(w.M, 'STAFFS', 2));
+  V('RELIQUATS : seule la ligne de plus d\'un an part (2024)', col(w.A, 'RELIQUATS', 0).join() === 'MAR01', col(w.A, 'RELIQUATS', 0));
+  V('…2025 (décompte de 2026) et 2026 (janvier 2027) restent', col(w.M, 'RELIQUATS', 0).join() === 'MAR02,MAR03', col(w.M, 'RELIQUATS', 0));
+  V('VEILLE_ARCHIVE : tous les articles sont dans le classeur d\'archive, en-tête compris', !!w.A.getSheetByName('VEILLE_ARCHIVE') && w.A.getSheetByName('VEILLE_ARCHIVE').lignes.map(l => l[0]).join() === 'PMID,701,702');
+  V('…et l\'onglet a quitté le classeur principal', !w.M.getSheetByName('VEILLE_ARCHIVE'));
+  // Relance : rien ne bouge
+  const avant = JSON.stringify(['TRACES', 'PLANNING_OVERRIDES', 'STAFFS', 'RELIQUATS', 'VEILLE_ARCHIVE'].map(n => w.A.getSheetByName(n).lignes.length));
+  const r2 = w.ctx.cloturerAnnee_(2026);
+  V('relancer la clôture : rien n\'est doublé dans l\'archive', r2.success === true && JSON.stringify(['TRACES', 'PLANNING_OVERRIDES', 'STAFFS', 'RELIQUATS', 'VEILLE_ARCHIVE'].map(n => w.A.getSheetByName(n).lignes.length)) === avant, r2.message);
+  // L'onglet de la veille renaît au classeur principal (archive inaccessible un lundi) : le rangement suivant le reverse sans doublon
+  w.M.ajouter('VEILLE_ARCHIVE', [['PMID', 'DATE_PUB', 'TITRE'], ['702', '2026-04-03', 'Article B'], ['703', '2026-09-01', 'Article C']]);
+  const rl = w.ctx._clotureLignes_(w.M, w.A, 2026, false).find(x => x.onglet === 'VEILLE_ARCHIVE');
+  V('onglet de la veille revenu au classeur principal : reversé dans l\'archive sans doublon, puis retiré',
+    rl.n === 2 && w.A.getSheetByName('VEILLE_ARCHIVE').lignes.map(l => l[0]).join() === 'PMID,701,702,703' && !w.M.getSheetByName('VEILLE_ARCHIVE'), [rl, w.A.getSheetByName('VEILLE_ARCHIVE').lignes.map(l => l[0])]);
+  // Coupure après l'écriture dans l'archive, avant le retrait : rien n'est perdu, rien n'est doublé
+  const w3 = monde();
+  const vraie = w3.M.deleteSheet.bind(w3.M);
+  w3.M.deleteSheet = sh => { if (sh.nom === 'VEILLE_ARCHIVE') throw new Error('coupure (simulation)'); return vraie(sh); };
+  const c1 = w3.ctx.cloturerAnnee_(2026);
+  V('coupure au retrait de l\'onglet de la veille : arrêt, l\'année active ne bascule pas, les articles sont déjà dans l\'archive',
+    c1.success === false && w3.cfg('ANNEE_ACTIVE') === 2026 && w3.A.getSheetByName('VEILLE_ARCHIVE').lignes.length === 3, c1.message);
+  w3.M.deleteSheet = vraie;
+  const c2 = w3.ctx.cloturerAnnee_(2026);
+  V('relance : la clôture se termine, 2 articles dans l\'archive (pas 4), onglet retiré', c2.success === true && w3.A.getSheetByName('VEILLE_ARCHIVE').lignes.length === 3 && !w3.M.getSheetByName('VEILLE_ARCHIVE'), c2.message);
+  // Classeur sans ces onglets : la clôture passe comme avant
+  const w4 = monde({ sansLot0912: true });
+  V('sans TRACES, STAFFS, RELIQUATS ni VEILLE_ARCHIVE : la clôture réussit quand même', w4.ctx.cloturerAnnee_(2026).success === true);
 }
 
 console.log('═══ N. Le code du comité est refusé (15/11/2026 : page Maintenance seulement) ═══');
@@ -484,6 +540,25 @@ console.log('═══ Contre-preuves : l\'ancien code (4fec50a) rejoué ══�
         V('ANCIENNE clôture : REA1_2026, FETES_2026, LIBERAL_2025 et les lignes 2026 restaient au maître — le test sait le voir',
           r.success === true && !!w.M.getSheetByName('REA1_2026') && !!w.M.getSheetByName('LIBERAL_2025')
           && w.M.getSheetByName('ECHANGES').lignes.some(l => l[0] === 'E1'), r.message);
+        try { fs.unlinkSync(fB); } catch (e) {}
+      }
+    }
+    // 6. La clôture d'avant le lot du 09/12/2026 (ce0b1cd) : traces, staffs et archive de la veille restaient, les retouches étaient effacées
+    {
+      let src = '';
+      try { src = execSync('git show ce0b1cd:gas/setup_annee.gs', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) {}
+      V('historique : la version d\'avant le lot du 09/12 est lisible', !!src);
+      if (src) {
+        const w = monde();
+        const fB = tmp('setup_avant_0912.gs', src);
+        vm.runInContext(extraireFonction(fB, '_clotureBilan_') + '\n' + src.slice(src.indexOf(MARQUE) - 80), w.ctx);
+        w.ctx._clotureMaintenant_ = () => new Date(2027, 0, 4, 9, 0);
+        const r = w.ctx.cloturerAnnee_(2026);
+        V('ANCIENNE clôture : TRACES, STAFFS et VEILLE_ARCHIVE restaient entiers au classeur principal — le test sait le voir',
+          r.success === true && w.M.getSheetByName('TRACES').lignes.length === 5 && w.M.getSheetByName('STAFFS').lignes.length === 5
+          && !!w.M.getSheetByName('VEILLE_ARCHIVE') && !w.A.getSheetByName('TRACES') && !w.A.getSheetByName('VEILLE_ARCHIVE'), r.message);
+        V('ANCIENNE clôture : la retouche de mars 2026 était effacée sans être archivée — le test sait le voir',
+          !w.A.getSheetByName('PLANNING_OVERRIDES') && !w.M.getSheetByName('PLANNING_OVERRIDES').lignes.some(l => String(l[0]).slice(0, 7) === '2026-03'), w.M.getSheetByName('PLANNING_OVERRIDES').lignes);
         try { fs.unlinkSync(fB); } catch (e) {}
       }
     }

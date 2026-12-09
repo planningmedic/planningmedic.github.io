@@ -57,7 +57,7 @@
 //  instantané unique et partagé : chantier séparé.
 // ══════════════════════════════════════════════════════════════════════
 
-const GAS_VERSION_VEILLE = '2026-11-30.1';
+const GAS_VERSION_VEILLE = '2026-12-09.1';   // (09/12/2026) .1 : l'archive de la veille se range et se cherche dans le classeur d'archive dès que la clôture d'année a retiré l'onglet VEILLE_ARCHIVE du classeur principal
 
 const VEILLE_CFG_TAB = 'VEILLE_CFG';
 const VEILLE_TAB     = 'VEILLE';
@@ -1349,8 +1349,26 @@ function _veilleEstVieux(datePub, ajouteLe, mois, maintenant) {
   return pub ? pub < borneP : aj < borneP;
 }
 
+/* (09/12/2026) OÙ VIT L'ARCHIVE DE LA VEILLE. Elle pesait ~2 500 articles dans le
+   classeur principal. La clôture d'année déplace toutes ses lignes dans le classeur
+   d'archive puis retire l'onglet (_clotureLignesRegles_, setup_annee.gs). Règle unique,
+   lue par le rangement, la collecte et la recherche :
+     · l'onglet est encore dans le classeur principal → on continue d'y travailler ;
+     · sinon → le classeur d'archive ;
+     · classeur d'archive inaccessible → le classeur principal (l'onglet y renaît, et la
+       clôture suivante le reverse dans l'archive sans doublon). Jamais d'article perdu. */
+function _veilleArchiveClasseur_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss.getSheetByName(VEILLE_ARCHIVE_TAB)) return ss;
+  try {
+    const id = (typeof ARCHIVE_SS_ID !== 'undefined') ? ARCHIVE_SS_ID : '';
+    if (id) return SpreadsheetApp.openById(id);
+  } catch (e) { try { Logger.log('Archive de la veille : classeur d\'archive inaccessible (' + e.message + ') — classeur principal'); } catch (e2) {} }
+  return ss;
+}
+
 function _veillePmidArchives_() {
-  const a = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(VEILLE_ARCHIVE_TAB);
+  const a = _veilleArchiveClasseur_().getSheetByName(VEILLE_ARCHIVE_TAB);
   const out = {};
   if (!a || a.getLastRow() < 2) return out;
   a.getRange(2, 1, a.getLastRow() - 1, 1).getValues().forEach(function (r) {
@@ -1383,9 +1401,10 @@ function veilleArchiver() {
   }
   if (!partir.length) return { success: true, archives: 0, restent: garder.length };
 
-  let a = ss.getSheetByName(VEILLE_ARCHIVE_TAB);
+  const clA = _veilleArchiveClasseur_();   // (09/12/2026) classeur principal ou classeur d'archive
+  let a = clA.getSheetByName(VEILLE_ARCHIVE_TAB);
   if (!a) {
-    a = ss.insertSheet(VEILLE_ARCHIVE_TAB);
+    a = clA.insertSheet(VEILLE_ARCHIVE_TAB);
     a.getRange(1, 1, 1, lastCol).setValues([data[0]]).setFontWeight('bold');
     a.setFrozenRows(1);
   }
@@ -1415,7 +1434,7 @@ function _veilleSansAccent(t) {
 function chercherVeilleArchive(q) {
   const mots = _veilleSansAccent(q).split(/\s+/).filter(Boolean);
   if (mots.join('').length < 3) return { success: false, error: 'Tapez au moins 3 lettres.' };
-  const a = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(VEILLE_ARCHIVE_TAB);
+  const a = _veilleArchiveClasseur_().getSheetByName(VEILLE_ARCHIVE_TAB);   // (09/12/2026)
   if (!a || a.getLastRow() < 2) return { success: true, total: 0, items: [] };
   const data = a.getDataRange().getValues();
   const trouves = [];
@@ -1859,8 +1878,9 @@ function veilleNettoyerGeneralistes() {
   }
   if (!partir.length) { Logger.log('Nettoyage : rien à déplacer (' + garder.length + ' articles).'); return { success: true, deplaces: 0, restent: garder.length }; }
 
-  let a = ss.getSheetByName(VEILLE_ARCHIVE_TAB);
-  if (!a) { a = ss.insertSheet(VEILLE_ARCHIVE_TAB); a.getRange(1, 1, 1, lastCol).setValues([data[0]]).setFontWeight('bold'); a.setFrozenRows(1); }
+  const clA = _veilleArchiveClasseur_();   // (09/12/2026)
+  let a = clA.getSheetByName(VEILLE_ARCHIVE_TAB);
+  if (!a) { a = clA.insertSheet(VEILLE_ARCHIVE_TAB); a.getRange(1, 1, 1, lastCol).setValues([data[0]]).setFontWeight('bold'); a.setFrozenRows(1); }
   const dejaLa = _veillePmidArchives_();
   const nouveaux = partir.filter(function (l) { return !dejaLa[String(l[0] || '').trim()]; });
   if (nouveaux.length) a.getRange(a.getLastRow() + 1, 1, nouveaux.length, lastCol).setValues(nouveaux);   // l'archive D'ABORD

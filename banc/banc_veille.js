@@ -1494,6 +1494,81 @@ function monde(plan) {
     V('la configuration lue compte 22 thèmes', vm.runInContext('_readVeilleCfg().themes.length', m2.ctx) === 22);
   }
 
+  console.log('\n═══ Archive de la veille dans le classeur d\'archive (09/12/2026) ═══');
+  {
+    /* La clôture d'année retire l'onglet VEILLE_ARCHIVE du classeur principal. Dès lors le
+       rangement, la collecte et la recherche travaillent dans le classeur d'archive. */
+    const jour = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+    const ENT = ['PMID', 'DATE_PUB', 'TITRE', 'AUTEURS', 'REVUE', 'DOI', 'SOURCE', 'SCORE', 'RESUME', 'LU', 'STAR', 'AJOUTE_LE', 'PUBTYPE', 'THEMES', 'MOTIF'];
+    const ligne = (pmid, pub, ajoute, titre) => [pmid, new Date(pub + 'T00:00:00'), titre, 'Dupont A', 'Anesthesiology', '', 'REVUE', 70, '', 'N', 'N', new Date(ajoute + 'T00:00:00'), '', 'Hémodynamique', 'revue spécialisée'];
+    const monter = (opts) => {
+      opts = opts || {};
+      const m = monde(() => ({ esearchresult: { count: '0', idlist: [] } }));
+      vm.runInContext('getOrCreateVeilleTabs()', m.ctx);
+      const v = m.cl.getSheetByName('VEILLE'); v.lignes[0] = ENT.slice();
+      v.lignes.push(ligne('801', jour(180), jour(60), 'Vasopressin in septic shock'), ligne('802', jour(20), jour(20), 'Article récent'));
+      const A = new Classeur(); let ouvertures = 0;
+      if (opts.archiveGarnie) A.ajouter('VEILLE_ARCHIVE', [ENT.slice(), ligne('790', jour(300), jour(200), 'Vasopressin analogues, ancien')]);
+      m.ctx.SpreadsheetApp.openById = id => { ouvertures++; if (opts.archiveKO) throw new Error('accès refusé (simulation)'); if (id !== 'id-archive') throw new Error('id inconnu'); return A; };
+      if (!opts.sansId) m.ctx.ARCHIVE_SS_ID = 'id-archive';
+      return { m, A, ouvertures: () => ouvertures };
+    };
+    const pm = (cl) => (cl.getSheetByName('VEILLE_ARCHIVE') ? cl.getSheetByName('VEILLE_ARCHIVE').lignes.slice(1).map(l => String(l[0])) : null);
+    // 1. Onglet encore au classeur principal (avant la clôture) : rien ne change
+    {
+      const w = monter({ archiveGarnie: true });
+      w.m.cl.ajouter('VEILLE_ARCHIVE', [ENT.slice()]);
+      const r = vm.runInContext('veilleArchiver()', w.m.ctx);
+      V('avant la clôture (onglet au classeur principal) : l\'ancien article y est rangé, comme avant', r.archives === 1 && pm(w.m.cl).join() === '801' && pm(w.A).join() === '790', [pm(w.m.cl), pm(w.A)]);
+      V('…et le classeur d\'archive n\'est même pas ouvert', w.ouvertures() === 0, w.ouvertures());
+    }
+    // 2. Onglet retiré par la clôture : tout passe par le classeur d'archive
+    {
+      const w = monter({ archiveGarnie: true });
+      const r = vm.runInContext('veilleArchiver()', w.m.ctx);
+      V('après la clôture : l\'ancien article part dans le classeur d\'archive, à la suite', r.archives === 1 && pm(w.A).join() === '790,801', pm(w.A));
+      V('…aucun onglet VEILLE_ARCHIVE ne renaît au classeur principal', !w.m.cl.getSheetByName('VEILLE_ARCHIVE'));
+      V('…l\'article récent reste à l\'écran', w.m.cl.getSheetByName('VEILLE').lignes.slice(1).map(l => String(l[0] || '')).filter(Boolean).join() === '802');
+      const c = vm.runInContext('chercherVeilleArchive("vasopressin")', w.m.ctx);
+      V('la recherche du portail lit le classeur d\'archive (2 articles trouvés)', c.success === true && c.total === 2 && c.items.map(i => i.pmid).sort().join() === '790,801', c);
+      const connus = vm.runInContext('_veillePmidArchives_()', w.m.ctx);
+      V('la collecte connaît les articles archivés là-bas (ils ne reviennent pas)', connus['790'] === true && connus['801'] === true, connus);
+      V('relancé : rien n\'est doublé', vm.runInContext('veilleArchiver()', w.m.ctx).archives === 0 && pm(w.A).join() === '790,801', pm(w.A));
+    }
+    // 3. Classeur d'archive vierge : l'onglet y est créé avec son en-tête
+    {
+      const w = monter();
+      vm.runInContext('veilleArchiver()', w.m.ctx);
+      V('classeur d\'archive sans onglet : il y est créé, en-tête compris', !!w.A.getSheetByName('VEILLE_ARCHIVE') && w.A.getSheetByName('VEILLE_ARCHIVE').lignes[0][0] === 'PMID' && pm(w.A).join() === '801' && !w.m.cl.getSheetByName('VEILLE_ARCHIVE'), pm(w.A));
+    }
+    // 4. Classeur d'archive inaccessible, ou identifiant absent : repli sur le classeur principal, rien n'est perdu
+    {
+      const w = monter({ archiveKO: true });
+      const r = vm.runInContext('veilleArchiver()', w.m.ctx);
+      V('classeur d\'archive inaccessible : l\'article est rangé au classeur principal, pas d\'erreur, rien de perdu', r.success === true && r.archives === 1 && pm(w.m.cl).join() === '801', [r, pm(w.m.cl)]);
+      const c = vm.runInContext('chercherVeilleArchive("vasopressin")', w.m.ctx);
+      V('…et la recherche répond quand même', c.success === true && c.total === 1, c);
+      const w2 = monter({ sansId: true });
+      vm.runInContext('veilleArchiver()', w2.m.ctx);
+      V('sans identifiant du classeur d\'archive : comme avant, au classeur principal', pm(w2.m.cl).join() === '801' && w2.ouvertures() === 0, pm(w2.m.cl));
+    }
+    // 5. Contre-preuve : l'ancien fichier (ce0b1cd) recréait l'onglet au classeur principal
+    {
+      let src = '';
+      try { src = require('child_process').execSync('git show ce0b1cd:gas/veille.gs', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) {}
+      V('historique : la veille d\'avant le lot du 09/12 est lisible', !!src);
+      if (src) {
+        const w = monter({ archiveGarnie: true });
+        vm.runInContext(['_veillePmidArchives_', 'veilleArchiver', 'chercherVeilleArchive'].map(n => {
+          const f = require('path').join(require('os').tmpdir(), 'veille_' + process.pid + '.gs'); fs.writeFileSync(f, src);
+          const x = require('./stubs').extraireFonction(f, n); try { fs.unlinkSync(f); } catch (e) {} return x; }).join('\n'), w.m.ctx);
+        vm.runInContext('veilleArchiver()', w.m.ctx);
+        V('ANCIENNE veille : l\'onglet renaissait au classeur principal et l\'archive n\'était pas lue — le test sait le voir',
+          !!w.m.cl.getSheetByName('VEILLE_ARCHIVE') && pm(w.A).join() === '790' && vm.runInContext('chercherVeilleArchive("vasopressin")', w.m.ctx).total === 1, [pm(w.m.cl), pm(w.A)]);
+      }
+    }
+  }
+
 console.log(`\n${ok} OK · ${ko} en échec`);
   process.exit(ko ? 1 : 0);
 })();  console.log('\n═══ Passe 4 : le résumé en deux lignes (15/09/2026) ═══');

@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_SETUP = '2026-11-27.2';   // (27/11/2026) .2 : la clôture range aussi les lignes de l'année de PLANNING_NOTES, CPA_SALLES, PATIENTS_LIB, CPA_EXPORT et VERIF_PREVENUS · .1 : onglet JANVIER_SUIVANT rangé avec la préparation de l'année · (26/11/2026) .3 : onglets CPA_EXPORT et CPA_SALLES (export CPA) rangés avec les onglets écrits par l'interface · .2 : onglet RELIQUATS rangé avec la préparation de l'année ; la clôture fige le reliquat de vacances de l'année (dès 2027) avant de déplacer GARDES · .1 : onglet PATIENTS_LIB (patients lib des consultations) rangé avec les onglets écrits par l'interface · (25/11/2026) .1 : onglet SALLES_TYPE (semaine type des salles) rangé avec la configuration · (19/11/2026) onglet PLANNING_NOTES (interne et infos du jour) rangé avec les onglets écrits par l'interface · (17/11/2026) onglet VERIF_PREVENUS (cases « Prévenu » des points à vérifier) rangé avec les onglets écrits par l'interface · (15/11/2026) .4 : part de gardes lue dans CIBLE quand PART EXACTE manque (statistiques 2026) ; la répétition dit aussi « aucune ligne à déplacer » · (15/11/2026) .3 lot C : la clôture emporte aussi REA1_ et FETES_ de l'année, le libéral de l'année précédente, et les lignes de l'année dans ECHANGES, TP_DEMANDES, TP_FERMES, ABSENCES_LONGUES (sans doublon à la relance) ; HISTORIQUE gagne PART EXACTE et JOURS TP · (15/11/2026) .2 : date du refus de clôture écrite en français (« lundi 4 janvier 2027 ») · (15/11/2026) clôture d'année en un seul geste (cloturerAnnee_) : contrôles bloquants (date, année suivante, case ANNEE_ACTIVE, archive, homonymes, sauvegardes), copie de sécurité du classeur, bilan, déplacement sûr (archiveMoveTabs_, LIENS_R compris), bascule relue, campagne fermée, contrôle d'après, mail ; répétition à blanc (clotureVerifier_) ; archiveYear depuis l'éditeur passe par les mêmes refus ; lanceurs d'essai retirés · (10/11/2026) rangement des onglets en 7 familles, tous les onglets annuels reconnus quelle que soit l'année
+const GAS_VERSION_SETUP = '2026-12-09.1';   // (09/12/2026) .1 : la clôture range aussi TRACES (sauf les 14 derniers jours, lus par le récap de la semaine), les retouches quotidiennes (archivées, plus effacées), les staffs passés, les reliquats de plus d'un an et l'archive de la veille (onglet entier, retiré du classeur principal) · (27/11/2026) .2 : la clôture range aussi les lignes de l'année de PLANNING_NOTES, CPA_SALLES, PATIENTS_LIB, CPA_EXPORT et VERIF_PREVENUS · .1 : onglet JANVIER_SUIVANT rangé avec la préparation de l'année · (26/11/2026) .3 : onglets CPA_EXPORT et CPA_SALLES (export CPA) rangés avec les onglets écrits par l'interface · .2 : onglet RELIQUATS rangé avec la préparation de l'année ; la clôture fige le reliquat de vacances de l'année (dès 2027) avant de déplacer GARDES · .1 : onglet PATIENTS_LIB (patients lib des consultations) rangé avec les onglets écrits par l'interface · (25/11/2026) .1 : onglet SALLES_TYPE (semaine type des salles) rangé avec la configuration · (19/11/2026) onglet PLANNING_NOTES (interne et infos du jour) rangé avec les onglets écrits par l'interface · (17/11/2026) onglet VERIF_PREVENUS (cases « Prévenu » des points à vérifier) rangé avec les onglets écrits par l'interface · (15/11/2026) .4 : part de gardes lue dans CIBLE quand PART EXACTE manque (statistiques 2026) ; la répétition dit aussi « aucune ligne à déplacer » · (15/11/2026) .3 lot C : la clôture emporte aussi REA1_ et FETES_ de l'année, le libéral de l'année précédente, et les lignes de l'année dans ECHANGES, TP_DEMANDES, TP_FERMES, ABSENCES_LONGUES (sans doublon à la relance) ; HISTORIQUE gagne PART EXACTE et JOURS TP · (15/11/2026) .2 : date du refus de clôture écrite en français (« lundi 4 janvier 2027 ») · (15/11/2026) clôture d'année en un seul geste (cloturerAnnee_) : contrôles bloquants (date, année suivante, case ANNEE_ACTIVE, archive, homonymes, sauvegardes), copie de sécurité du classeur, bilan, déplacement sûr (archiveMoveTabs_, LIENS_R compris), bascule relue, campagne fermée, contrôle d'après, mail ; répétition à blanc (clotureVerifier_) ; archiveYear depuis l'éditeur passe par les mêmes refus ; lanceurs d'essai retirés · (10/11/2026) rangement des onglets en 7 familles, tous les onglets annuels reconnus quelle que soit l'année
 
 
 // ══════════════════════════════════════════════════════════════════════
@@ -436,8 +436,7 @@ function setupAnnee(year) {
 
 // ── BILAN DE L'ANNÉE N (étape de la clôture) ───────────────────────────
 /* (15/11/2026, lot A de la clôture) Ce qui était le corps de archiveYear :
-   HISTORIQUE (gardes réellement faites), sauvegardes JSON sur Drive, purge des
-   retouches quotidiennes. Le DÉPLACEMENT des onglets n'est plus ici : il passe
+   HISTORIQUE (gardes réellement faites), sauvegardes JSON sur Drive. Le DÉPLACEMENT des onglets n'est plus ici : il passe
    par archiveMoveTabs_ (copie, vérification, puis suppression — sans jamais
    effacer un onglet déjà présent dans l'archive). N'est appelé que par
    cloturerAnnee_, qui a fait tous les contrôles avant. */
@@ -586,36 +585,8 @@ function _clotureBilan_(year) {
     results.push(ok2?`✅ archives_indispos_${year}.json → Drive`:`❌ archivage indispos échoué`);
   } else results.push(`⚠️ INDISPOS_${year} introuvable — ignoré`);
 
-  const archiveOk = results.every(r=>!r.startsWith('❌'));
-
-  // ── 4. Écrémage : purger PLANNING_OVERRIDES des dates de l'année archivée ──
-  // Ces retouches quotidiennes ne servent plus une fois l'année close (elles ne sont
-  // relues que pour leurs propres dates). On retire l'année ${year} ET les antérieures
-  // (auto-nettoyant même si une clôture passée a été manquée). Lignes futures conservées.
-  // Réécriture en un bloc (pas de deleteRow en boucle). Gardé sur archiveOk par prudence.
-  if (archiveOk) {
-    try {
-      const po = ss.getSheetByName('PLANNING_OVERRIDES');
-      if (po && po.getLastRow() > 1) {
-        const pd = po.getDataRange().getValues();
-        const width = pd[0].length;
-        const yrOf = raw => {
-          if (raw instanceof Date) return raw.getFullYear();
-          const m = String(raw || '').trim().match(/^(\d{4})-/);
-          return m ? Number(m[1]) : null;
-        };
-        const keep = pd.slice(1).filter(row => { const y = yrOf(row[0]); return y === null || y > year; });
-        const removed = (pd.length - 1) - keep.length;
-        if (removed > 0) {
-          po.getRange(2, 1, pd.length - 1, width).clearContent();
-          if (keep.length) po.getRange(2, 1, keep.length, width).setValues(keep);
-          results.push(`🧹 PLANNING_OVERRIDES : ${removed} ligne(s) ≤ ${year} purgée(s)`);
-        } else {
-          results.push(`ℹ️ PLANNING_OVERRIDES : aucune ligne ≤ ${year} à purger`);
-        }
-      }
-    } catch (e) { results.push(`⚠️ Purge PLANNING_OVERRIDES échouée : ${e.message}`); }
-  }
+  /* (09/12/2026) Les retouches quotidiennes (PLANNING_OVERRIDES) ne sont plus effacées
+     ici : elles partent à l'archive avec les lignes de l'année (_clotureLignesRegles_). */
 
   const rapport = results.join('\n');
   Logger.log(`\n── Bilan ${year} ──\n${rapport}`);
@@ -674,7 +645,7 @@ function creerHistorique() {
    (actions cloturerAnnee et archiveYear) ET par archiveYear(year) depuis
    l'éditeur :
      contrôles bloquants → copie de sécurité du classeur → bilan (HISTORIQUE,
-     sauvegardes Drive, retouches effacées) → déplacement sûr des onglets →
+     sauvegardes Drive) → déplacement sûr des onglets →
      bascule de l'année, relue → fermeture de la campagne → contrôle d'après.
    Chaque étape reconnaît qu'elle est déjà faite : relancer reprend là où ça
    s'est arrêté. clotureVerifier_(year) fait les contrôles et le bilan SANS
@@ -731,6 +702,7 @@ function _clotureDeplacer_(ss, arch, nom) {
                         patient vu en décembre et opéré en janvier reste
      VERIF_PREVENUS     la clé « code|MAR|date » (ou « code|MAR|année ») : la date
                         avant ce lundi, ou l'année close et avant. */
+const CLOTURE_TRACES_JOURS = 14;   // (09/12/2026) les traces que le récap de la semaine lit encore
 function _clotureLignesRegles_(year) {
   const pj = getPremierJourPlanning(year + 1);
   const debut = new Date(pj.getFullYear(), pj.getMonth(), pj.getDate());
@@ -739,6 +711,13 @@ function _clotureLignesRegles_(year) {
     const m = String(v || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
     return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
   };
+  /* (09/12/2026) Une date saisie à la main dans le classeur : « jj/mm/aaaa » en plus des deux formes ci-dessus. */
+  const jourFr = v => {
+    const d = jour(v); if (d) return d;
+    const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+    return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
+  };
+  const recent = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() - CLOTURE_TRACES_JOURS);
   /* Part si la plus tardive des deux dates est avant le premier lundi ; sans aucune date lisible, la ligne reste. */
   const dernier = (a, b) => { const x = jour(a), y = jour(b); const d = x && y ? (x > y ? x : y) : (x || y); return !!d && d < debut; };
   return [
@@ -755,13 +734,41 @@ function _clotureLignesRegles_(year) {
         if (/^\d{4}$/.test(fin)) return Number(fin) <= year;
         const d = jour(fin); return !!d && d < debut;
       }, cols: ['CLE'] },
+    /* (09/12/2026) Cinq rangements de plus, décidés par le responsable.
+       TRACES             QUAND avant le premier lundi MOINS 14 jours : le récap de la
+                          semaine (lundi 2 h, diagnostic.gs) compare les 7 derniers jours
+                          aux 7 d'avant et ne lit que le classeur principal. Ces 14 jours
+                          partiront à la clôture suivante (la règle prend tout ce qui est
+                          plus ancien, quelle que soit l'année).
+       PLANNING_OVERRIDES DATE avant le premier lundi. Ces retouches étaient EFFACÉES par
+                          le bilan (année civile) : elles sont désormais archivées, et les
+                          1er-3 janvier suivent l'année de planning à laquelle ils appartiennent.
+       STAFFS             DATE avant le premier lundi (le portail ne montre que les staffs à
+                          venir). La date peut être saisie « jj/mm/aaaa ».
+       RELIQUATS          ANNEE antérieure à year - 1 : la ligne de year - 1 sert encore au
+                          décompte de year (janvier, ou « toute l'année »), consultable après
+                          sa clôture. Même décalage d'un an que le libéral.
+       VEILLE_ARCHIVE     TOUTES les lignes, puis l'onglet est retiré du classeur principal :
+                          la veille range et cherche alors directement dans le classeur
+                          d'archive (_veilleArchiveClasseur_, veille.gs). */
+    { onglet: 'TRACES', part: (r, c) => { const d = jour(r[c.QUAND]); return !!d && d < recent; }, cols: ['QUAND'] },
+    { onglet: 'PLANNING_OVERRIDES', part: (r, c) => { const d = jour(r[c.DATE]); return !!d && d < debut; }, cols: ['DATE'] },
+    { onglet: 'STAFFS', part: (r, c) => { const d = jourFr(r[c.DATE]); return !!d && d < debut; }, cols: ['DATE'] },
+    { onglet: 'RELIQUATS', part: (r, c) => Number(r[c.ANNEE]) > 0 && Number(r[c.ANNEE]) < year - 1, cols: ['ANNEE'] },
+    { onglet: 'VEILLE_ARCHIVE', part: () => true, cols: ['PMID'], retirerOnglet: true },
   ];
 }
 function _clotureLignes_(ss, arch, year, aBlanc) {
   const out = [];
   _clotureLignesRegles_(year).forEach(function (regle) {
     const sh = ss.getSheetByName(regle.onglet);
-    if (!sh || sh.getLastRow() < 2) { out.push({ onglet: regle.onglet, n: 0, note: 'vide' }); return; }
+    /* (09/12/2026) Onglet à retirer resté vide au classeur principal (coupure juste avant
+       son retrait) : ses lignes sont déjà dans l'archive, on finit le geste. */
+    const retirerVide = function () {
+      if (!sh || !regle.retirerOnglet || aBlanc || !arch.getSheetByName(regle.onglet)) return false;
+      ss.deleteSheet(sh); return true;
+    };
+    if (!sh || sh.getLastRow() < 2) { out.push({ onglet: regle.onglet, n: 0, note: retirerVide() ? 'onglet vide retiré' : 'vide' }); return; }
     const data = sh.getDataRange().getValues();
     const ent = data[0].map(x => String(x).trim());
     const c = {};
@@ -772,7 +779,7 @@ function _clotureLignes_(ss, arch, year, aBlanc) {
       if (!data[r].some(v => String(v).trim() !== '')) continue;
       (regle.part(data[r], c) ? partent : restent).push(data[r]);
     }
-    if (aBlanc || !partent.length) { out.push({ onglet: regle.onglet, n: partent.length, note: aBlanc ? 'à déplacer' : 'rien à déplacer' }); return; }
+    if (aBlanc || !partent.length) { out.push({ onglet: regle.onglet, n: partent.length, note: aBlanc ? 'à déplacer' : (!restent.length && retirerVide() ? 'onglet vide retiré' : 'rien à déplacer') }); return; }
     // 1. Ajout dans l'archive (sans doublon)
     let a = arch.getSheetByName(regle.onglet);
     if (!a) {
@@ -801,6 +808,9 @@ function _clotureLignes_(ss, arch, year, aBlanc) {
     // 2. Réécriture du maître sans elles, en un bloc
     sh.getRange(2, 1, data.length - 1, ent.length).clearContent();
     if (restent.length) sh.getRange(2, 1, restent.length, ent.length).setValues(restent.map(row => row.slice(0, ent.length)));
+    /* (09/12/2026) Onglet entièrement parti (VEILLE_ARCHIVE) : il quitte le classeur
+       principal, seulement une fois ses lignes relues dans l'archive (contrôle ci-dessus). */
+    if (regle.retirerOnglet && !restent.length) ss.deleteSheet(sh);
     out.push({ onglet: regle.onglet, n: partent.length, note: 'déplacée(s)' });
   });
   return out;
@@ -1121,8 +1131,8 @@ function cloturerAnnee_(year) {
     }
   } else pas(nomCopie, 'déjà fait', `les onglets ${year} sont déjà à l'archive`);
 
-  // 2. Bilan : HISTORIQUE, sauvegardes Drive, retouches quotidiennes effacées
-  const nomBilan = `Bilan ${year} (HISTORIQUE, sauvegardes Drive, retouches effacées)`;
+  // 2. Bilan : HISTORIQUE, sauvegardes Drive (les retouches quotidiennes partent à l'archive, étape 3 bis)
+  const nomBilan = `Bilan ${year} (HISTORIQUE, sauvegardes Drive)`;
   if (ss.getSheetByName('STATS_GARDES_' + year)) {
     const lignes = String(_clotureBilan_(year) || '').split('\n').filter(Boolean);
     if (lignes.some(function (l) { return l.indexOf('❌') === 0; })) {

@@ -653,6 +653,20 @@ les cases valant exactement `CL`.
 
 ## Journal récent
 
+- **09/12/2026** — Clôture d'année : cinq rangements de plus, serveur seul (`setup_annee.gs`
+  2026-12-09.1, `veille.gs` 2026-12-09.1), décidés par le responsable. TRACES : les lignes d'avant le
+  premier lundi **moins 14 jours** partent à l'archive (le récap de la semaine, lundi 2 h, compare les
+  7 derniers jours aux 7 d'avant dans le classeur principal ; ces 14 jours partent à la clôture
+  suivante). PLANNING_OVERRIDES : les retouches de l'année close sont **archivées**, plus effacées
+  (règle du premier lundi, les 1er-3 janvier suivent leur année de planning). STAFFS : staffs passés.
+  RELIQUATS : lignes de plus d'un an (rien en 2026 ni en 2027 ; la ligne N-1 sert au décompte de N).
+  VEILLE_ARCHIVE : toutes les lignes partent dans le classeur d'archive et l'onglet quitte le classeur
+  principal ; la veille range, cherche et dédoublonne ensuite là-bas (`_veilleArchiveClasseur_`), avec
+  repli sur le classeur principal si l'archive est inaccessible. La répétition à blanc annonce ces
+  lignes. Banc `banc_cloture.js` (lot P, contre-preuve 6) et `banc_veille.js` (14 vérifications).
+  **À faire par le responsable** : Maintenance → Mise à jour du serveur → Appliquer, puis Répétition
+  à blanc.
+
 - **09/12/2026** — Onglet **Consultations** du comité (v2.30.0) : propositions nominatives d'après
   l'export CPA, choix de la salle, équité trimestrielle, application en un clic. Actions
   `getPilotageConsult` (lecture) et `poserSallesCpa` (écriture tracée) ; calcul du rang 30 % mis en
