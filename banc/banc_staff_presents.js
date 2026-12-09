@@ -159,6 +159,13 @@ V('gardes générées : la validation est refusée, avec la raison', s2.rep.succ
 V('gardes générées : INDISPOS n\'a pas bougé d\'une case', s2.feuille[4][2] === '' && s2.feuille[3][1] === 'VAC' && s2.logs.length === 0, s2);
 const srcGas = fs.readFileSync(GAS, 'utf8');
 V('getVacancesConfig sert les seuils, l\'année et l\'état du staff', /seuilsPresence:seuilsPresence_\(\), anneeIndispos:anneeStaff, staffFerme:!!ss\.getSheetByName\(`GARDES_\$\{anneeStaff\}`\)/.test(srcGas));
+/* (09/12/2026, soir) La fiche de la copie rapide est bâtie dans miroir.gs, pas par l'action :
+   les champs ajoutés à l'action seule n'y étaient pas, et le staff redemandait la config au
+   serveur à chaque ouverture (constaté dans la fiche en ligne, 7 champs, aucun des trois). */
+const srcMiroir = fs.readFileSync(path.join(__dirname, '..', 'gas', 'miroir.gs'), 'utf8');
+V('la fiche de la copie rapide porte aussi les trois champs du staff', /fiche\.seuilsPresence = seuilsStaff; fiche\.anneeIndispos = anneeStaff; fiche\.staffFerme = staffFerme;/.test(srcMiroir)
+  && /staffFerme = !!ss\.getSheetByName\('GARDES_' \+ anneeStaff\);/.test(srcMiroir));
+V('en cas d\'erreur de lecture, le champ reste absent : la page redemande au serveur', /staffFerme = undefined; \}/.test(srcMiroir) && /if \(staffFerme !== undefined\)/.test(srcMiroir));
 V('un non-comité est toujours refusé avant tout', /function _act_saveIndisposBatch\(R\) \{\s*const \{[^}]*\} = R;\s*if \(user\.role !== 'admin'\) return _deny\(\);/.test(srcGas));
 
 console.log('\n— 8. Branchements dans la page —');

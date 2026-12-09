@@ -18,6 +18,20 @@ dans « À faire ». Quand le journal récent dépasse une page, ses entrées pa
 
 ### Échéances
 
+- **Campagne 2028 (automne 2027) — premier usage réel des quatre lots du 09/12.** À regarder le jour
+  venu, sans rien préparer : (1) le staff, écrans « VAC année » et « FORM », affiche bien les présents
+  en couleur et demande confirmation sous 13 ; (2) une case cliquée puis la page rechargée : le bandeau
+  « Reprendre » apparaît ; (3) avant le clic sur « Le staff est terminé », un médecin à temps partiel se
+  voit refuser un TP avec le message d'attente ; après, il pose sur les jours verts et reçoit le chiffre
+  sur les autres ; (4) une fois les gardes 2028 générées, le staff passe en consultation seule.
+  **Conséquence connue de la règle des jours verts** : aucun TP de campagne possible sur les périodes
+  déjà chargées (été, Noël) — voulu ; le reste se pose après la génération, comme aujourd'hui.
+- **Janvier 2027, à la main** (décision du responsable, 09/12) : déplacer la semaine de TP d'un MAR de
+  la semaine 3 vers la semaine 5, une fois sa garde du mardi 2 février échangée ou donnée. Effet
+  vérifié sur les chiffres du portail du 09/12 : 21 et 22 janvier à 14 et 13 (plus de rouge) ; semaine 5
+  à 17 du lundi au jeudi, mais le vendredi 5 février passerait de 15 à 14 (le portail le refusera au
+  MAR : 4 jours puis un cinquième ailleurs, ou validation du comité). Restera la semaine 4 : 26 janvier
+  (14), 28 (12), 29 (11). Revérifier les chiffres le jour du déplacement.
 - **Clôture 2026 → 2027, lundi 04/01/2027, dès minuit** (Maintenance → 📦 Clôturer l'année, réservée
   au responsable ; le serveur refuse le code comité). D'ici là : **Répétition à blanc** (rien n'est écrit :
   contrôles, bilan 2026 par MAR, lignes qui partiront). La clôture fait elle-même une copie complète du
@@ -185,6 +199,20 @@ dans « À faire ». Quand le journal récent dépasse une page, ses entrées pa
 
 ### Issus d'erreurs commises (ne pas les refaire)
 
+- **(09/12) Un effectif ne se déduit pas du nombre de lignes d'une grille.** Le recomptage de présence
+  du 08/12 a compté 24 médecins parce que la grille a 24 lignes — chef de service compris, qui est hors
+  effectif. Tous ses chiffres étaient trop hauts d'une unité, et un jour à 12 présents était annoncé
+  à 13. Le seul chiffre qui fait foi est celui du portail (`_tpMondePresence_`, clé `pose_tp_{Y}`) :
+  tout recomptage s'y recoupe jour par jour avant d'être cité.
+- **(09/12) Une fiche de la copie rapide n'est pas forcément bâtie par l'action qu'elle remplace.**
+  `vacances_admin` est construite dans `miroir.gs` (`_miroirConstruireVacancesAdmin_`), pas par
+  `getVacancesConfig`. Trois champs ajoutés à l'action seule : la page, qui lit la fiche d'abord, ne
+  les voyait jamais et redemandait la config au serveur à chaque ouverture. Tout champ ajouté à une
+  action lue par la copie rapide s'ajoute aussi à son constructeur — et se vérifie dans la fiche en
+  ligne après la mise à jour du serveur.
+- **(09/12) Le staff vacances ne se teste pas hors campagne.** Il s'ouvre par son adresse à toute date,
+  mais sur l'année des indisponibilités en cours, déjà générée. Ne pas proposer au responsable d'y
+  « faire un essai » : le banc et une maquette validée sont les seules preuves avant l'automne.
 - **(03/08) Ne jamais écrire une donnée dérivée sans regarder la case d'arrivée.** Un don de
   garde écrivait le repos du lendemain sans vérifier ce qu'il écrasait. Le 26/03/2027 s'est
   retrouvé sans garde de réa pendant deux jours, sans le moindre signal. Toute écriture qui
@@ -586,6 +614,13 @@ les cases valant exactement `CL`.
 
 ## 🚫 Écarté — ne pas reproposer sans élément nouveau
 
+- **Enregistrer le staff au serveur à chaque clic** *(09/12)*. Le seul enregistrement de cette page
+  verrouille aussi les cases des médecins : l'enregistrement automatique changerait le fonctionnement
+  du staff. Retenu à la place : un brouillon sur l'appareil (v2.28.0).
+- **Bloquer une vacance au staff sous le seuil** *(09/12)*. Décision du responsable : alerte et
+  confirmation, le comité garde la main. Le blocage ne vaut que pour les temps partiels de campagne.
+- **Appliquer la règle des 15 présents pendant les vacances scolaires au staff** *(09/12)*. Les seuils
+  par période (8 à 11 absents) autorisent volontairement de descendre plus bas : inchangés.
 - **Confier un patient lib dans le portail, ou prévenir le secrétariat depuis l'interface** *(26–27/11)*.
   Décision du responsable : la page dit qui contacter, le reste se fait par téléphone.
 
@@ -653,6 +688,33 @@ les cases valant exactement `CL`.
 
 ## Journal récent
 
+- **09/12/2026** — **Staff vacances et campagne sécurisés pour 2028** (v2.28.0, v2.29.0, v2.29.1,
+  v2.31.0), à la demande du responsable après le constat de janvier 2027. Banc : 9 611 ✓, 172 scénarios.
+  **Constat** (chiffres du portail, recoupés jour par jour avec la grille) : 21 jours sous le vert hors
+  vacances scolaires et ponts de mai — janvier (5 jours, jusqu'à 11 présents), avril (3), mai (3),
+  juin (4), septembre (6) ; 16 sur 21 sont un jeudi ou un vendredi. Presque tout était posé AVANT la
+  génération. Trois trous, lus dans le code : hors périodes scolaires le staff n'avait aucune couleur ;
+  son chiffre ignorait temps partiels et sorties de garde ; un TP de campagne ne dépendait que du quota.
+  **Staff** — brouillon sur l'appareil : cases non validées marquées, comptées, reprises après un
+  rechargement (v2.28.0). Présents prévus en couleur sur « VAC année » et « FORM », détail au clic,
+  confirmation sous l'alerte, jamais de blocage (v2.29.0) ; les périodes scolaires gardent leur seuil.
+  Staff en consultation seule une fois `GARDES_{Y}` créé, refus du serveur en second rideau (v2.29.0).
+  Deux écrans : valider n'applique que les cases changées sur l'écran qui valide (v2.29.1, `connus`).
+  **Campagne** — un TP nouveau attend le staff (bouton « Le staff est terminé », action `staffTermine`,
+  ligne `STAFF_VACANCES_FAIT` de CONFIG) puis ne se pose que sur un jour qui reste vert, 2 sorties de
+  garde réservées (v2.31.0). Règle du responsable : les vacances passent avant le temps partiel.
+  **Copie rapide** — la fiche `vacances_admin` porte désormais les trois champs du staff
+  (`miroir.gs` 2026-12-09.1) : ajoutés à l'action seule le matin, ils manquaient dans la fiche et le
+  staff redemandait la config au serveur à chaque ouverture (vu dans la fiche en ligne le soir).
+  **Banc** — le chronométrage du générateur (`banc_fourchette.js`) passe de 30 à 45 s : il oscillait
+  entre 26 et 35 s selon la charge de la machine, calcul inchangé ; « non écourté » reste vérifié.
+  La v2.29.1 a été poussée, avec l'accord du responsable, sur 170 scénarios verts sur 171 pour cette
+  raison ; le banc est de nouveau entièrement vert depuis la v2.31.0.
+  **Rien n'est vérifiable en vrai avant l'automne 2027** : le staff ne sert qu'en campagne.
+  Deux erreurs du développeur, à ne pas refaire : le recomptage du 08/12 partait d'un effectif de 24
+  (les lignes de la grille, chef de service compris) au lieu de 23, et rangeait fin janvier dans les
+  vacances scolaires — voir Pièges ; un test de 30 secondes proposé sur un écran que le responsable
+  n'ouvre pas hors campagne.
 - **09/12/2026** — Clôture d'année : cinq rangements de plus, serveur seul (`setup_annee.gs`
   2026-12-09.1, `veille.gs` 2026-12-09.1), décidés par le responsable. TRACES : les lignes d'avant le
   premier lundi **moins 14 jours** partent à l'archive (le récap de la semaine, lundi 2 h, compare les
@@ -700,7 +762,8 @@ les cases valant exactement `CL`.
   de moins sur l'accueil ; +21 Ko au total (1,4 %).
   **Présence 2027** (recomptage sur une copie temporaire du classeur, supprimée) : 260 jours ouvrés,
   183 verts, 51 à 13-14, 26 sous 13 — tous dus aux vacances scolaires, aucune récup sur un jour non
-  vert.
+  vert. **⚠ Faux, corrigé le 09/12** : effectif pris à 24 au lieu de 23, donc présents trop hauts d'une
+  unité ; et 21 jours non verts sont HORS vacances scolaires (entrée du 09/12 ci-dessus).
   Trois erreurs du développeur, corrigées en cours de route et à ne pas refaire : une durée déduite et
   présentée comme un constat (« le planning refabriqué deux fois, 3 min 20 » — c'était de l'attente,
   la publication prend ~10 s) ; un coût sous-estimé (24 écritures par jour annoncées pour les

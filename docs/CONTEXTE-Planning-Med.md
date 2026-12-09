@@ -58,13 +58,20 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
 
 ## 3. État au 09/12/2026 (relevé dans le dépôt ce jour)
 
-- **Site v2.26.16** (`version.js`, seule source du numéro). Banc **9 416 ✓, 0 ✗**, 168 scénarios.
-- **Serveur, versions du dépôt** : `miroir.gs` 2026-12-08.4 · `Indispos.gs` 2026-12-08.3 · `equipe.gs`,
-  `gardes.gs`, `indisponibilites.gs`, `journal.gs`, `temps_partiel.gs` 2026-12-08.1 · `echanges.gs`
+- **Site v2.31.1** (`version.js`, seule source du numéro). Banc **0 ✗**, 172 scénarios ; le total des ✓
+  est dans la dernière ligne du banc.
+- **Serveur, versions du dépôt** : `indisponibilites.gs` 2026-12-09.6 · `Indispos.gs`, `gardes.gs`
+  2026-12-09.2 · `miroir.gs` 2026-12-09.1 · `equipe.gs`, `journal.gs`, `temps_partiel.gs` 2026-12-08.1 · `echanges.gs`
   2026-12-07.1 · `diagnostic.gs` 2026-12-06.1 · `code.gs` 2026-12-03.1 · `portail.gs` 2026-12-01.1 ·
-  `veille.gs` 2026-11-30.1 · `setup_annee.gs` 2026-11-27.2 · `solveur.gs` 2026-11-27.1 ·
+  `veille.gs` 2026-12-09.1 · `setup_annee.gs` 2026-12-09.1 · `solveur.gs` 2026-11-27.1 ·
   `generateur_gardes.gs` 2026-11-20.1 · relais `miroir 2026-12-08.1` · `sw.js` `pm-sw-v2`. **Ce qui
   tourne réellement se lit au Diagnostic de la page Maintenance**, jamais dans le dépôt.
+- **Staff vacances et campagne, sécurisés le 09/12 pour 2028** : au staff, brouillon des cases sur
+  l'appareil, présents prévus en couleur hors périodes scolaires (seuils du portail, 2 sorties de garde
+  réservées), consultation seule une fois les gardes générées, deux écrans qui ne s'écrasent plus ; en
+  campagne, un TP nouveau attend le bouton « Le staff est terminé » puis un jour qui reste vert.
+  **Rien de tout cela n'a encore tourné en vrai** : premier usage à l'automne 2027. Origine : 21 jours
+  sous le vert hors vacances scolaires sur le planning 2027, dont 3 en alerte fin janvier.
 - **Gardes 2027 générées** (09/11), parts et fourchette affichées dans l'onglet Équité. **Le planning
   2026 est bloqué entre MAR** jusqu'au dimanche 3 janvier 2027 inclus (décision du 12/11) : ces
   demandes passent par le responsable.
@@ -215,5 +222,7 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
 | vers mars 2027 | régénérer l'index CCAM (alerte d'obsolescence du module libéral) |
 | chaque note DRH | journée mobile de l'année suivante dans `JOURNEE_MOBILE` |
 | automne 2027 | premier essai RÉEL d'un échange entre deux années (2027 ↔ 2028), dès que `GARDES_2028` existe |
+| janvier 2027 | déplacement à la main d'une semaine de TP (semaine 3 → semaine 5) dès que le MAR concerné a cédé sa garde du 2 février ; restera la semaine 4 (ROADMAP, Échéances) |
+| automne 2027 | premier usage RÉEL du staff sécurisé et des TP de campagne contrôlés (v2.28.0 → v2.31.0) : quatre points à regarder, listés dans ROADMAP, Échéances |
 | automne 2027 | campagne d'indispos 2028, puis génération 2028 avec la rotation d'équité (essai à blanc dès la clôture de la saisie) |
 | avant la campagne 2028 | voir tourner en vrai l'écran de campagne protégé (v2.26.12) : un MAR qui saisit, rouvre, complète |
