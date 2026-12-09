@@ -578,7 +578,9 @@ async function page(patlib, modif) {
     const src = lire('gas/indisponibilites.gs');
     V('serveur : la réponse ne contient plus les marges, seulement le rang (plus serrée des deux)',
       /rangsMarge: rangsMarge/.test(src) && !/\n\s+marges: marges,/.test(src) && !/margesNgap: margesNgap/.test(src)
-      && /Math\.min\.apply\(null, v\)/.test(src) && /if \(!user\.liberal\) \{ marges = \{\}; margesNgap = \{\};/.test(src));
+      && /Math\.min\.apply\(null, v\)/.test(src)
+      // (09/12/2026) calcul sorti dans _rangsMarge_ : un non-membre du groupement n'a toujours aucun rang
+      && /const _rm = user\.liberal \? _rangsMarge_\(\) : \{ rangs: \{\}, mois: '' \};/.test(src));
     V('(28/11/2026) serveur : les DECT ne sont servis qu\'avec les patients lib, pour les membres du groupement, depuis la colonne DECT',
       /const dects = \{\};\s*if \(patlib\) \{/.test(src) && /medD\[r\]\[COL_MED\.DECT\]/.test(src) && /groupement\[idD\] && noms\[idD\]\) dects\[idD\] = d;/.test(src) && /dects: dects,/.test(src));
     V('(28/11/2026) serveur : une ligne n\'est lue que par celui qui l\'a notée', /if \(mar !== id\) return;/.test(src) && !/confie !== id/.test(src));

@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_INDISPOS_METIER = '2026-12-09.3';   // (09/12/2026) .3 : saveIndisposBatch n'applique que les cases changées sur l'écran qui valide (photo `connus`) — deux membres du comité ne s'écrasent plus · .2 : le staff vacances se ferme quand les gardes de l'année sont générées (saveIndisposBatch refusé) ; getVacancesConfig sert seuilsPresence, anneeIndispos, staffFerme · (09/12/2026) .1 : import CPA salle par salle — `couvert` (jour|salle du fichier) : seules ces salles sont remplacées, les autres salles du jour restent ; bilan compté sur toutes les salles du jour · (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
+const GAS_VERSION_INDISPOS_METIER = '2026-12-09.4';   // (09/12/2026) .4 : pilotage des consultations — action getPilotageConsult (admin, lecture : patients lib à venir de l'export CPA, groupement, rang de la règle des 30 %, salles déjà choisies) et poserSallesCpa (admin : salle de CPA choisie par l'onglet, écrite dans CPA_SALLES) ; calcul du rang sorti dans _rangsMarge_ (même résultat pour getConsultAbsences) · (09/12/2026) .3 : saveIndisposBatch n'applique que les cases changées sur l'écran qui valide (photo `connus`) — deux membres du comité ne s'écrasent plus · .2 : le staff vacances se ferme quand les gardes de l'année sont générées (saveIndisposBatch refusé) ; getVacancesConfig sert seuilsPresence, anneeIndispos, staffFerme · (09/12/2026) .1 : import CPA salle par salle — `couvert` (jour|salle du fichier) : seules ces salles sont remplacées, les autres salles du jour restent ; bilan compté sur toutes les salles du jour · (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
 // précédente : '2026-10-22.2'
 
 // La campagne de saisie des indispos est-elle EN COURS ?
@@ -2207,39 +2207,11 @@ function _act_getConsultAbsences(R) {
     //    montants disparaissent, et rien ne change dans la page.
     // (27/11/2026) Aussi l'axe NGAP : le confrère qui reprend un patient fait la consultation
     // (NGAP) ET l'anesthésie (CCAM) — les deux comptent dans ses 30 %.
-    let marges = {}, margesNgap = {}, margesMois = '';
-    try {
-      if (typeof getReleveLiberal === 'function') {
-        const rel = getReleveLiberal({});                 // annee liberale par defaut
-        const its = (rel && rel.items) || [];
-        if (its.length) {
-          const dernier = its.map(function (i) { return i.mois; }).sort().pop();
-          its.forEach(function (i) {
-            if (i.mois !== dernier) return;
-            // marge = T x (3 - 10p) / 7 : nulle a 30 %, negative au-dela
-            if (i.tCcam !== null && i.pctCcam !== null) marges[i.marId] = i.tCcam * (3 - 10 * (i.pctCcam / 100)) / 7;
-            if (i.tNgap !== null && i.tNgap !== undefined && i.pctNgap !== null && i.pctNgap !== undefined)
-              margesNgap[i.marId] = i.tNgap * (3 - 10 * (i.pctNgap / 100)) / 7;
-          });
-          margesMois = dernier;
-        }
-      }
-    } catch (e) { marges = {}; margesNgap = {}; margesMois = ''; }   // confort de tri : jamais bloquant
+    // (09/12/2026) Calcul sorti dans _rangsMarge_ (partagé avec le pilotage des consultations de l'admin).
     // Non-membre du groupement : aucun chiffre. Le masquage de la tuile ne suffit
     // pas — absences.html est une page publique, seul le serveur ferme la porte.
-    if (!user.liberal) { marges = {}; margesNgap = {}; margesMois = ''; }
-    // (27/11/2026, décision du responsable) AUCUN montant ne quitte le serveur : seulement le
-    // RANG de chaque confrère (1 = le plus de place sous les 30 %), d'après la plus serrée
-    // des marges CCAM et NGAP. Les montants « risquent de faire des histoires ».
-    const rangsMarge = {};
-    Object.keys(marges).concat(Object.keys(margesNgap))
-      .filter(function (id, i, t) { return t.indexOf(id) === i; })
-      .map(function (id) {
-        const v = [marges[id], margesNgap[id]].filter(function (x) { return x !== undefined && x !== null; });
-        return { id: id, m: Math.min.apply(null, v) };
-      })
-      .sort(function (a, b) { return b.m - a.m || (a.id < b.id ? -1 : 1); })
-      .forEach(function (x, i) { rangsMarge[x.id] = i + 1; });
+    const _rm = user.liberal ? _rangsMarge_() : { rangs: {}, mois: '' };
+    const rangsMarge = _rm.rangs, margesMois = _rm.mois;
     // Patients lib : tout MAR du groupement libéral (27/11/2026 ; avant : droit `patlib`, le temps du test).
     let patlib = false, patients = [];
     try {
@@ -2478,6 +2450,95 @@ function _act_patientsLib(R) {
   } catch (err) { return _error(err.message); }
 }
 
+/* (09/12/2026) RANG de chaque MAR face à la règle des 30 % (1 = le plus de place sous les 30 %),
+   d'après la plus serrée des marges CCAM et NGAP du dernier relevé. AUCUN montant ne sort : les
+   montants « risquent de faire des histoires » (décision du responsable, 27/11/2026). Jamais
+   bloquant : sans relevé, rangs vides. Sorti de getConsultAbsences pour servir aussi au pilotage
+   des consultations de l'admin. */
+function _rangsMarge_() {
+  let marges = {}, margesNgap = {}, margesMois = '';
+  try {
+    if (typeof getReleveLiberal === 'function') {
+      const rel = getReleveLiberal({});                 // annee liberale par defaut
+      const its = (rel && rel.items) || [];
+      if (its.length) {
+        const dernier = its.map(function (i) { return i.mois; }).sort().pop();
+        its.forEach(function (i) {
+          if (i.mois !== dernier) return;
+          // marge = T x (3 - 10p) / 7 : nulle a 30 %, negative au-dela
+          if (i.tCcam !== null && i.pctCcam !== null) marges[i.marId] = i.tCcam * (3 - 10 * (i.pctCcam / 100)) / 7;
+          if (i.tNgap !== null && i.tNgap !== undefined && i.pctNgap !== null && i.pctNgap !== undefined)
+            margesNgap[i.marId] = i.tNgap * (3 - 10 * (i.pctNgap / 100)) / 7;
+        });
+        margesMois = dernier;
+      }
+    }
+  } catch (e) { marges = {}; margesNgap = {}; margesMois = ''; }   // confort de tri : jamais bloquant
+  const rangs = {};
+  Object.keys(marges).concat(Object.keys(margesNgap))
+    .filter(function (id, i, t) { return t.indexOf(id) === i; })
+    .map(function (id) {
+      const v = [marges[id], margesNgap[id]].filter(function (x) { return x !== undefined && x !== null; });
+      return { id: id, m: Math.min.apply(null, v) };
+    })
+    .sort(function (a, b) { return b.m - a.m || (a.id < b.id ? -1 : 1); })
+    .forEach(function (x, i) { rangs[x.id] = i + 1; });
+  return { rangs: rangs, mois: margesMois };
+}
+/* ══ PILOTAGE DES CONSULTATIONS (09/12/2026) ══════════════════════════════
+   Onglet Consultations de l'admin : le comité voit, pour chaque consultation qui a
+   du lib à venir, le MAR qui évite d'appeler un confrère (calcul dans le navigateur,
+   partage/pilotage_consult.js). Le serveur ne sert que ce que la page n'a pas : les
+   patients lib de l'export CPA à venir (jour, demi-journée, salle, secteur, jour de
+   bloc, nombre — ni nom, ni heure), le groupement libéral et le RANG de la règle des
+   30 % (jamais un montant). Lecture seule. */
+function _act_getPilotageConsult(R) {
+  const { user } = R;
+  if (user.role !== 'admin') return _deny();
+  try {
+    const auj = _patlibJour_(new Date());
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CPA_ONGLET);
+    let importe = '';
+    const lignes = [];
+    if (sh) sh.getDataRange().getValues().slice(1).forEach(function (l) {
+      if (!l[0]) return;
+      const c = _patlibJour_(l[0]), b = _patlibJour_(l[4]);
+      if (l[6] instanceof Date) { const t = Utilities.formatDate(l[6], 'Europe/Paris', "yyyy-MM-dd'T'HH:mm"); if (t > importe) importe = t; }
+      if (!c || !b || c < auj || b < auj) return;
+      lignes.push({ consult: c, per: String(l[1]).trim(), salle: String(l[2]).trim(), secteur: String(l[3]).trim(), bloc: b, nb: Number(l[5]) || 1 });
+    });
+    const medD = _medecinsRows_();
+    const hdr = (medD[0] || []).map(function (x) { return String(x).trim().toUpperCase(); });
+    const colLib = hdr.indexOf('LIBERAL'), groupement = {};
+    for (let r = 1; r < medD.length; r++) {
+      const id = String(medD[r][COL_MED.ID]).trim();
+      if (!id || String(medD[r][COL_MED.ACTIF]).trim().toUpperCase() !== 'O') continue;
+      if (colLib >= 0 && String(medD[r][colLib]).trim().toUpperCase() === 'O') groupement[id] = true;
+    }
+    return ContentService.createTextOutput(JSON.stringify({ success: true, lignes: lignes, importe: importe,
+      groupement: groupement, rangs: _rangsMarge_().rangs, choisies: _cpaSallesLire_() })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) { return _error(err.message); }
+}
+/* (09/12/2026, décision du responsable) Le comité enregistre la SALLE de CPA de chaque MAR
+   choisie par l'onglet Consultations (d'après les jours de bloc de ses patients lib) : même
+   écriture que le choix du MAR dans « Mes consultations » (CPA_SALLES), il n'a donc plus rien
+   à choisir. Sous verrou d'écriture. Rend les salles relues. */
+function _act_poserSallesCpa(R) {
+  const { payload, user } = R;
+  if (user.role !== 'admin') return _deny();
+  try {
+    const re = /^\d{4}-\d{2}-\d{2}$/, ids = {};
+    const medD = _medecinsRows_();
+    for (let r = 1; r < medD.length; r++) { const id = String(medD[r][COL_MED.ID]).trim(); if (id) ids[id] = true; }
+    const items = (payload.items || []).filter(function (x) {
+      return x && re.test(String(x.date)) && (x.per === 'am' || x.per === 'pm') && ids[String(x.mar)] && /^\d{1,2}$/.test(String(x.salle));
+    });
+    if (!items.length) return _error('Aucune salle à enregistrer.');
+    items.forEach(function (x) { _cpaSalleEcrire_(String(x.date), x.per, String(x.mar), String(x.salle)); });
+    return ContentService.createTextOutput(JSON.stringify({ success: true, faites: items.length,
+      refusees: (payload.items || []).length - items.length, choisies: _cpaSallesLire_() })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) { return _error(err.message); }
+}
 /* ══ EXPORT CPA DE LA SEMAINE (26/11/2026) ═════════════════════════════════
    Le responsable importe l'export des 4 salles de CPA (page Maintenance). Le
    fichier est lu DANS LE NAVIGATEUR ; n'arrivent ici, pour chaque patient au

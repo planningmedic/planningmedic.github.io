@@ -1,0 +1,346 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   PILOTAGE DES CONSULTATIONS — onglet Consultations de l'admin (09/12/2026)
+   Logique PURE, sans page ni réseau. Reçoit les patients lib de l'export CPA
+   (jour et demi-journée de consultation, salle, secteur, jour de bloc, nombre)
+   et la lecture du planning par l'intermédiaire de petites fonctions ; rend,
+   consultation par consultation, le MAR proposé et pourquoi.
+
+   Règles décidées par le responsable (09/12/2026) :
+   1. Règles fixes : consultation de mater = MAR de mater du jour (jamais
+      proposée) ; consultation de viscéral = un MAR du viscéral ce jour-là ;
+      une consultation avec du lib = un membre du groupement libéral ; jamais
+      un MAR absent, ni un MAR placé en réa ou en mater.
+   2. Couvrir le plus de patients lib : le MAR est présent le jour de la
+      consultation ET le jour du bloc de chacun de ses patients (garde = présent).
+   3. De préférence le MAR du secteur le jour du bloc (planning, sinon son
+      affectation du mois).
+   4. À égalité : équité du trimestre (toutes les consultations, publiques
+      comprises, cible au prorata des demi-journées de présence), puis la règle
+      des 30 % (rang seul, aucun montant).
+   5. Une consultation déjà bien tenue n'est pas changée ; on ne change pour la
+      seule équité que si l'écart gagné atteint 2 consultations.
+
+   Entrée `L` (lecture du planning) :
+     L.mars                      [{ id, init }] effectif actif
+     L.cellule(date, id)         { am, pm, status } ou null (jour hors planning)
+     L.jour(date)                { we, ferie } ou null
+     L.actif(id, date)           arrivé et pas encore parti
+     L.css(date, per)            consultations tenues par le secteur ['CS-VIS', …]
+     L.baseAff(date, id)         secteur du mois ('VIS', 'VOLANT', '')
+     L.joursTrimestre(cle)       dates du trimestre connues du planning
+     L.modifiable(date)          la page peut poser ce jour-là (année affichée)
+   ═══════════════════════════════════════════════════════════════════════ */
+(function (racine) {
+  const ABSENTS = new Set(['RG', 'V', 'F', 'CTP', 'CP', 'R', 'A', 'TP', 'CL']);
+  const CODE_CS = { END: 'CS-END', VIS: 'CS-VIS', ORT: 'CS-ORT', ORL: 'CS-ORL', INTER: 'CS-INTER', MAT: 'CS-MAT' };
+  const BLOC = { END: 'END', VIS: 'VIS', ORT: 'ORT', ORL: 'ORL', INTER: 'CI', MAT: 'MAT' };
+  const NOM_SEC = { END: 'endoscopie', VIS: 'viscéral', ORT: 'orthopédie', ORL: 'ORL', CI: 'cardio/radio interventionnelle', MAT: 'maternité', REA: 'réa' };
+  const INTERDITS = new Set(['REA', 'MAT']);          // jamais retirés pour une consultation
+
+  const toks = v => String(v || '').split('+').map(s => s.trim().toUpperCase()).filter(Boolean);
+  function dow(date) { return new Date(date + 'T12:00:00').getDay(); }
+  function trimestre(date) { return date.slice(0, 4) + '-T' + (Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1); }
+  function lundi(date) {
+    const d = new Date(date + 'T12:00:00'), k = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - k);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function jj(date) { return Number(date.slice(8)) + '/' + date.slice(5, 7); }
+  function plur(n, s) { return n + ' ' + s + (n > 1 ? 's' : ''); }
+  function liste(t) { return t.length < 2 ? t.join('') : t.slice(0, -1).join(', ') + ' et ' + t[t.length - 1]; }
+
+  function calculerPilotage(E) {
+    const L = E.lecture, auj = E.aujourdhui, grp = E.groupement || {}, rangs = E.rangs || {};
+    const init = {}; (L.mars || []).forEach(m => { init[m.id] = m.init || m.id; });
+    const ids = (L.mars || []).map(m => m.id);
+
+    // ── Présences ──
+    const cel = (d, id) => L.cellule(d, id) || null;
+    function presentJour(d, id) {
+      const c = cel(d, id);
+      if (!c || !L.actif(id, d) || ABSENTS.has(String(c.status || '').toUpperCase())) return false;
+      const a = toks(c.am), p = toks(c.pm);
+      return !(a.some(t => ABSENTS.has(t)) && p.some(t => ABSENTS.has(t)));
+    }
+    function presentDemi(d, per, id) {
+      const c = cel(d, id);
+      if (!c || !L.actif(id, d) || ABSENTS.has(String(c.status || '').toUpperCase())) return false;
+      return !toks(c[per]).some(t => ABSENTS.has(t));
+    }
+    // Secteur du bloc d'une demi-journée (hors consultations) ; vide → affectation du mois.
+    function secteursDemi(d, per, id) {
+      const c = cel(d, id), t = c ? toks(c[per]).filter(x => x.indexOf('CS-') !== 0 && x !== 'VOLANT' && !ABSENTS.has(x)) : [];
+      if (t.length) return t;
+      const b = String(L.baseAff(d, id) || '').toUpperCase();
+      return b && b !== 'VOLANT' ? [b] : [];
+    }
+    function secteursJour(d, id) { return secteursDemi(d, 'am', id).concat(secteursDemi(d, 'pm', id)); }
+    function libre(d, per, id) { const c = cel(d, id); const t = c ? toks(c[per]) : []; return !t.length || (t.length === 1 && t[0] === 'VOLANT'); }
+
+    // ── Équité du trimestre : toutes les consultations, publiques comprises ──
+    const eq = {};
+    function equiteDe(cle) {
+      if (eq[cle]) return eq[cle];
+      const compte = {}, pres = {};
+      ids.forEach(id => { compte[id] = 0; pres[id] = 0; });
+      (L.joursTrimestre(cle) || []).forEach(d => {
+        const j = L.jour(d); if (!j || j.we || j.ferie) return;
+        ids.forEach(id => {
+          const c = cel(d, id); if (!c) return;
+          ['am', 'pm'].forEach(per => {
+            if (presentDemi(d, per, id)) pres[id]++;
+            const t = toks(c[per]);
+            compte[id] += t.filter(x => x.indexOf('CS-') === 0).length;
+            // Miroir mater (mardi/jeudi matin) : le MAR de mater tient la consultation de mater.
+            if (per === 'am' && (dow(d) === 2 || dow(d) === 4) && t.indexOf('MAT') > -1 && t.indexOf('CS-MAT') < 0) compte[id]++;
+          });
+        });
+      });
+      const avant = Object.assign({}, compte);
+      return (eq[cle] = { compte, avant, pres });
+    }
+    function ecart(cle, id) {
+      const e = equiteDe(cle), N = ids.reduce((t, x) => t + e.compte[x], 0), P = ids.reduce((t, x) => t + e.pres[x], 0);
+      return e.compte[id] - (P ? N * e.pres[id] / P : 0);
+    }
+
+    // ── Lignes : une par salle et demi-journée qui a du lib à venir ──
+    const parSalle = {};
+    (E.lignes || []).forEach(x => {
+      if (!x || x.consult < auj || x.bloc < auj || !CODE_CS[x.secteur]) return;
+      const k = [x.consult, x.per, x.salle, x.secteur].join('|');
+      const o = parSalle[k] = parSalle[k] || { date: x.consult, per: x.per, salle: String(x.salle), secteur: x.secteur, groupes: {} };
+      o.groupes[x.bloc] = (o.groupes[x.bloc] || 0) + (Number(x.nb) || 1);
+    });
+    const salles = Object.keys(parSalle).map(k => {
+      const o = parSalle[k];
+      o.groupes = Object.keys(o.groupes).sort().map(b => ({ bloc: b, nb: o.groupes[b] }));
+      o.nb = o.groupes.reduce((t, g) => t + g.nb, 0);
+      o.code = CODE_CS[o.secteur];
+      return o;
+    }).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.per < b.per ? -1 : a.per > b.per ? 1 : b.nb - a.nb || (a.salle < b.salle ? -1 : 1));
+
+    function couverture(r, id) {
+      let c = 0, s = 0; const manque = [];
+      r.groupes.forEach(g => {
+        if (presentJour(g.bloc, id)) { c += g.nb; if (secteursJour(g.bloc, id).indexOf(BLOC[r.secteur]) > -1) s += g.nb; }
+        else manque.push(g);
+      });
+      return { couv: c, sect: s, manque };
+    }
+
+    /* (09/12/2026, décision du responsable) LA SALLE AUSSI. Quand un secteur a plusieurs salles
+       avec du lib la même demi-journée, l'onglet choisit quel MAR va dans quelle salle, d'après
+       les jours de bloc de leurs patients, et l'enregistre : plus rien à choisir dans « Mes
+       consultations ». Le choix se fait pour toute la demi-journée du secteur à la fois (toutes
+       les combinaisons sont essayées : quelques salles, une douzaine de MAR) et se juge dans cet
+       ordre : patients couverts, puis dans le secteur, puis consultations nominatives, puis
+       équité (un titulaire garde sa place sauf écart de 2 consultations), puis MAR libre, puis 30 %.
+       La disponibilité aux jours de bloc passe donc TOUJOURS avant l'équité. */
+    const choisies = E.choisies || {};          // 'date|per|MAR' -> salle déjà choisie ('-' : aucune)
+    const groupesDJ = {};
+    salles.forEach(r => {
+      const k = r.date + '|' + r.per + '|' + r.code;
+      const g = groupesDJ[k] = groupesDJ[k] || { date: r.date, per: r.per, code: r.code, secteur: r.secteur, salles: [], nb: 0 };
+      g.salles.push(r); g.nb += r.nb;
+    });
+    const ordreG = Object.keys(groupesDJ).map(k => groupesDJ[k])
+      .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.per < b.per ? -1 : a.per > b.per ? 1 : b.nb - a.nb || (a.code < b.code ? -1 : 1));
+    const lignes = [], prisDemi = {};
+    const arr = x => Math.round(x * 2) / 2;
+    const fmt = x => (x >= 0 ? '+' : '') + String(Math.round(x * 10) / 10).replace('.', ',');
+
+    ordreG.forEach(G => {
+      const kd = G.date + '|' + G.per, pris = prisDemi[kd] = prisDemi[kd] || {};
+      const T = trimestre(G.date), mater = G.secteur === 'MAT';
+      const lib = G.code === 'CS-END' && G.per === 'pm' && (dow(G.date) === 2 || dow(G.date) === 4);
+      const titulaires = ids.filter(id => {
+        const c = cel(G.date, id); if (!c || pris[id]) return false;
+        const t = toks(c[G.per]);
+        return t.indexOf(G.code) > -1 || (mater && G.per === 'am' && (dow(G.date) === 2 || dow(G.date) === 4) && t.indexOf('MAT') > -1);
+      });
+      const cssN = (L.css(G.date, G.per) || []).indexOf(G.code) > -1 ? 1 : 0;
+      const R = G.salles;                                         // déjà rangées : plus de patients d'abord
+      // Titulaire actuel de chaque salle : sa salle choisie, sinon celui qui la couvre le mieux, sinon le secteur.
+      const actuels = R.map(() => ({ type: 'vide' }));
+      const libres = titulaires.slice();
+      R.forEach((r, i) => {
+        const h = libres.find(id => choisies[kd + '|' + id] === r.salle);
+        if (h) { actuels[i] = { type: 'mar', id: h }; libres.splice(libres.indexOf(h), 1); }
+      });
+      R.forEach((r, i) => {
+        if (actuels[i].type !== 'vide' || !libres.length) return;
+        const h = libres.map(id => ({ id, c: couverture(r, id) })).sort((x, y) => y.c.couv - x.c.couv || y.c.sect - x.c.sect)[0];
+        actuels[i] = { type: 'mar', id: h.id }; libres.splice(libres.indexOf(h.id), 1);
+      });
+      let cssLibre = cssN;
+      R.forEach((r, i) => { if (actuels[i].type === 'vide' && cssLibre) { actuels[i] = { type: 'secteur' }; cssLibre = 0; } });
+      const cA = R.map((r, i) => {
+        // Un titulaire hors groupement, ou absent ce jour-là, ne voit aucun de ces patients lib.
+        if (actuels[i].type === 'mar') return grp[actuels[i].id] && presentDemi(G.date, G.per, actuels[i].id) ? couverture(r, actuels[i].id) : { couv: 0, sect: 0, manque: r.groupes };
+        if (actuels[i].type === 'secteur') {
+          const m = ids.filter(id => presentDemi(G.date, G.per, id) && secteursDemi(G.date, G.per, id).indexOf(BLOC[G.secteur]) > -1);
+          return m.map(id => couverture(r, id)).sort((x, y) => y.couv - x.couv || y.sect - x.sect)[0] || { couv: 0, sect: 0, manque: r.groupes };
+        }
+        return { couv: 0, sect: 0, manque: r.groupes };
+      });
+      const base = (r, i) => ({ date: G.date, per: G.per, salle: r.salle, secteur: G.secteur, code: G.code, nb: r.nb, groupes: r.groupes,
+        actuel: actuels[i], couvActuel: cA[i].couv, sectActuel: cA[i].sect, propose: null, change: false, salleAPoser: false, remplace: null,
+        fixe: false, lib, modifiable: !!L.modifiable(G.date), trimestre: T, semaine: lundi(G.date), raison: '' });
+
+      if (mater) {
+        R.forEach((r, i) => {
+          const l = base(r, i);
+          Object.assign(l, { fixe: true, propose: actuels[i].id || null, couv: cA[i].couv, sect: cA[i].sect, manque: cA[i].manque.map(g => g.bloc),
+            raison: 'Règle fixe : la consultation de mater revient au MAR de mater du jour. Rien à changer.' });
+          lignes.push(l);
+        });
+        titulaires.forEach(id => { pris[id] = true; });
+        return;
+      }
+
+      const eligible = id => {
+        if (!grp[id] || !presentDemi(G.date, G.per, id) || pris[id]) return false;
+        const t = toks((cel(G.date, id) || {})[G.per]);
+        if (t.some(x => INTERDITS.has(x))) return false;
+        if (t.some(x => x.indexOf('CS-') === 0) && titulaires.indexOf(id) < 0) return false;
+        if (G.secteur === 'VIS' && secteursDemi(G.date, G.per, id).indexOf('VIS') < 0) return false;
+        return true;
+      };
+      const C = ids.filter(eligible).map(id => ({ id, cov: R.map(r => couverture(r, id)), titulaire: titulaires.indexOf(id) > -1,
+        ec: ecart(T, id), libre: libre(G.date, G.per, id), rang: rangs[id] || 1e9 }));
+      // Options d'une salle : un candidat, ou laisser comme aujourd'hui.
+      const opts = R.map((r, i) => {
+        const o = C.filter(c => c.cov[i].couv > 0).map(c => ({ c, couv: c.cov[i].couv, sect: c.cov[i].sect }));
+        o.push({ garder: true, couv: cA[i].couv, sect: cA[i].sect, id: actuels[i].type === 'mar' ? actuels[i].id : null });
+        return o;
+      });
+      let meilleur = null;
+      const score = choix => {
+        let couv = 0, sect = 0, nomin = 0, cout = 0, lib2 = 0, rang = 0;
+        choix.forEach((o, i) => {
+          couv += o.couv; sect += o.sect;
+          if (o.garder) { if (o.id) { nomin++; const c = C.find(x => x.id === o.id); cout += c ? arr(c.ec) - 2 : 0; } return; }
+          nomin++; cout += arr(o.c.ec) - (o.c.titulaire ? 2 : 0); lib2 += o.c.libre ? 1 : 0; rang += o.c.rang;
+        });
+        return [couv, sect, nomin, -cout, lib2, -rang];
+      };
+      const mieux = (a, b) => { for (let k = 0; k < a.length; k++) { if (a[k] !== b[k]) return a[k] > b[k]; } return false; };
+      (function essai(i, choix, utilises) {
+        if (i === R.length) { const s = score(choix); if (!meilleur || mieux(s, meilleur.s)) meilleur = { s, choix: choix.slice() }; return; }
+        opts[i].forEach(o => {
+          const id = o.garder ? o.id : o.c.id;
+          if (id && utilises[id]) return;
+          if (id) utilises[id] = true; choix.push(o);
+          essai(i + 1, choix, utilises);
+          choix.pop(); if (id) delete utilises[id];
+        });
+      })(0, [], {});
+
+      // Qui garde une consultation, qui la perd : on ne change pas le nombre de consultations du secteur.
+      const final = meilleur.choix.map(o => o.garder ? o.id : o.c.id);
+      const nouveaux = final.filter(id => id && titulaires.indexOf(id) < 0);
+      const postes = Math.max(R.length, titulaires.length + cssN);
+      let reste = postes - R.length;                               // consultations sans lib qui continuent
+      const nonRetenus = titulaires.filter(id => final.indexOf(id) < 0).sort((a, b) => ecart(T, a) - ecart(T, b));
+      const gardes = nonRetenus.slice(0, reste); reste -= gardes.length;
+      const perdus = nonRetenus.slice(gardes.length).map(id => ({ type: 'mar', id }));
+      const secteurGarde = meilleur.choix.some((o, i) => o.garder && actuels[i].type === 'secteur');
+      if (cssN && !secteurGarde && reste <= 0) perdus.push({ type: 'secteur' });
+      // Chaque perte est rattachée à une salle reprise par un nouveau (celle qu'il tenait si possible).
+      const reprises = R.map((r, i) => final[i] && nouveaux.indexOf(final[i]) > -1 ? i : -1).filter(i => i > -1);
+      const rempl = {};
+      perdus.forEach(p => {
+        let i = reprises.find(j => !rempl[j] && (p.type === 'mar' ? actuels[j].id === p.id : actuels[j].type === 'secteur'));
+        if (i === undefined) i = reprises.find(j => !rempl[j]);
+        if (i !== undefined) rempl[i] = p;
+      });
+      // Équité : chaque nouveau gagne une consultation, chaque titulaire remplacé en perd une.
+      if (L.modifiable(G.date)) {
+        const e = equiteDe(T);
+        nouveaux.forEach(id => { if (e.compte[id] !== undefined) e.compte[id]++; });
+        Object.keys(rempl).forEach(i => { const p = rempl[i]; if (p.type === 'mar' && e.compte[p.id] !== undefined) e.compte[p.id]--; });
+      }
+      final.forEach(id => { if (id) pris[id] = true; });
+      gardes.forEach(id => { pris[id] = true; });
+      const plusieurs = R.length > 1 || titulaires.length + cssN > 1;
+
+      R.forEach((r, i) => {
+        const l = base(r, i), o = meilleur.choix[i], id = final[i];
+        const cv = o.garder ? cA[i] : o.c.cov[i];
+        Object.assign(l, { propose: id, couv: o.couv, sect: o.sect, manque: cv.manque.map(g => g.bloc), remplace: rempl[i] || null });
+        l.change = !!id && nouveaux.indexOf(id) > -1;
+        l.salleAPoser = !!id && plusieurs && choisies[kd + '|' + id] !== r.salle;
+        const n = id ? init[id] : '', nomH = actuels[i].type === 'mar' ? init[actuels[i].id] : '';
+        const morceaux = [];
+        if (!id) {
+          morceaux.push(l.couv ? 'Pas de meilleur choix que le secteur.' : 'Aucun MAR du groupement n\'est présent ce jour-là et un des jours de bloc : ' + plur(r.nb - l.couv, 'patient') + ' à appeler.');
+        } else if (!l.change) {
+          if (actuels[i].type === 'mar' && actuels[i].id === id) morceaux.push(l.couv === r.nb ? 'Déjà bien tenue.' : 'Déjà au mieux.');
+          else morceaux.push(n + ' prend cette salle : ses jours de présence couvrent ' + (l.couv === r.nb ? 'tous ses patients.' : plur(l.couv, 'patient') + '.'));
+        } else {
+          const a = actuels[i], perdu = rempl[i];
+          const t = C.find(x => x.id === a.id), c = o.c;
+          if (a.type === 'mar' && t && t.cov[i].couv === c.cov[i].couv && t.cov[i].sect === c.cov[i].sect && perdu && perdu.id === a.id)
+            morceaux.push('Les deux couvrent tout. ' + n + ' est proposé pour l\'équité (' + nomH + ' : ' + fmt(t.ec) + ' ce trimestre).');
+          else {
+            if (a.type === 'mar' && !grp[a.id]) morceaux.push(nomH + ' n\'est pas dans le groupement libéral.');
+            else if (a.type === 'mar' && !presentDemi(G.date, G.per, a.id)) morceaux.push(nomH + ' est absent ce jour-là.');
+            else if (a.type === 'mar' && cA[i].couv < c.cov[i].couv) {
+              const k = r.nb - cA[i].couv;
+              morceaux.push(nomH + ' est absent le ' + liste(cA[i].manque.map(g => jj(g.bloc))) + ' : ' + plur(k, 'patient') + ' serai' + (k > 1 ? 'ent' : 't') + ' à appeler.');
+            } else if (a.type === 'mar') morceaux.push(nomH + ' n\'est pas dans le secteur le jour du bloc.');
+            else if (a.type === 'secteur') morceaux.push('Consultation tenue par le secteur : elle devient nominative.');
+            else morceaux.push('Aucune consultation posée dans le planning.');
+            const jours = r.groupes.length - cv.manque.length;
+            if (l.sect === l.couv) morceaux.push(n + ' est en ' + NOM_SEC[BLOC[G.secteur]] + ' ' + (jours > 1 ? 'les ' + jours + ' jours' : 'le jour') + ' de bloc.');
+            else if (l.sect === 0) morceaux.push('Aucun MAR du secteur n\'est présent aux deux jours. ' + n + ' est présent ces jours-là, dans un autre secteur.');
+            else morceaux.push(n + ' est présent ' + (jours > 1 ? 'les ' + jours + ' jours' : 'le jour') + ' de bloc, dans le secteur pour ' + plur(l.sect, 'patient') + '.');
+            const pareils = C.filter(x => x.id !== c.id && !final.includes(x.id) && x.cov[i].couv === c.cov[i].couv && x.cov[i].sect === c.cov[i].sect && arr(x.ec) === arr(c.ec) && x.libre === c.libre);
+            if (pareils.length && c.rang < 1e9 && pareils.some(x => x.rang !== c.rang)) morceaux.push('À égalité, départagé par la règle des 30 %.');
+          }
+        }
+        if (id && l.couv < r.nb) morceaux.push(plur(r.nb - l.couv, 'patient') + ' sans solution : personne n\'est présent aux deux jours.');
+        if (plusieurs && id && (l.change || l.salleAPoser)) morceaux.push('Salle ' + r.salle + ' enregistrée pour ' + n + '.');
+        l.raison = morceaux.join(' ');
+        lignes.push(l);
+      });
+    });
+
+    // ── Synthèse ──
+    const kpi = { patients: 0, consultations: lignes.length, couvActuel: 0, couv: 0, sect: 0, changements: 0 };
+    lignes.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.per < b.per ? -1 : a.per > b.per ? 1 : b.nb - a.nb || (a.salle < b.salle ? -1 : 1));
+    lignes.forEach(l => { l.aAppliquer = l.change || l.salleAPoser; kpi.patients += l.nb; kpi.couvActuel += l.couvActuel; kpi.couv += l.couv; kpi.sect += l.sect; if (l.aAppliquer) kpi.changements++; });
+    kpi.sans = kpi.patients - kpi.couv;
+    const equite = {};
+    Object.keys(eq).sort().forEach(cle => {
+      const e = eq[cle], P = ids.reduce((t, x) => t + e.pres[x], 0), N = ids.reduce((t, x) => t + e.compte[x], 0);
+      equite[cle] = ids.filter(id => e.pres[id] > 0).map(id => ({ id, init: init[id], avant: e.avant[id], apres: e.compte[id],
+        cible: P ? N * e.pres[id] / P : 0, ecart: e.compte[id] - (P ? N * e.pres[id] / P : 0) }))
+        .sort((a, b) => b.ecart - a.ecart || (a.id < b.id ? -1 : 1));
+    });
+    return { lignes, kpi, equite };
+  }
+
+  /* Ce qu'il faut écrire pour appliquer les lignes cochées : placements, consultations
+     « tenues par le secteur » à retirer, salles de CPA à enregistrer.
+     `L.valeur(date, id, per)` : valeur actuelle de la demi-journée. */
+  function operationsPilotage(lignes, L) {
+    const poses = [], cssOff = [], salles = [];
+    lignes.filter(l => l.aAppliquer && l.coche && l.modifiable && l.propose).forEach(l => {
+      if (l.change) poses.push({ date: l.date, id: l.propose, per: l.per, valeur: l.code, lib: l.lib });
+      if (l.remplace && l.remplace.type === 'mar') {
+        const reste = toks(L.valeur(l.date, l.remplace.id, l.per)).filter(t => t !== l.code);
+        let v = reste.join('+');
+        if (!v) { const b = String(L.baseAff(l.date, l.remplace.id) || '').toUpperCase(); v = b || 'VOLANT'; }
+        poses.push({ date: l.date, id: l.remplace.id, per: l.per, valeur: v, lib: false });
+      } else if (l.remplace && l.remplace.type === 'secteur') cssOff.push({ date: l.date, per: l.per, code: l.code });
+      if (l.salleAPoser) salles.push({ date: l.date, per: l.per, mar: l.propose, salle: l.salle });
+    });
+    return { poses, cssOff, salles };
+  }
+
+  const api = { calculerPilotage, operationsPilotage, trimestre };
+  racine.PilotageConsult = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

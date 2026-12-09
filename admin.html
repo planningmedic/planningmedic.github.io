@@ -1194,11 +1194,71 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 .hm-tip { position:fixed; pointer-events:none; background:#fff; color:#101828; border-radius:10px; padding:8px 11px; font-size:12px; box-shadow:0 8px 24px rgba(0,0,0,.35); display:none; z-index:950; white-space:nowrap; }
 .hm-tip b { font-size:15px; }
 @media (max-width: 1100px) { .bx-pres { grid-template-columns:1fr; } .hm-bas { grid-template-columns:1fr; } }
+/* ══ (09/12/2026) ONGLET CONSULTATIONS — pilotage des consultations (maquette validée) ══ */
+.pc-titre{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.pc-titre h1{font-size:16px;font-weight:700}
+.pc-src{font-size:12px;color:var(--ink-3);margin-top:3px}
+.pc-acts{display:flex;gap:8px}
+.pc-tuiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.pc-tuile{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pc-tuile b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.pc-tuile span{font-size:12px;color:var(--ink-3)}
+.pc-tuile small{display:block;font-size:11px;color:var(--ink-4);margin-top:3px}
+.pc-tuile.ok b{color:var(--green)}.pc-tuile.warn b{color:var(--orange)}
+.pc-sems{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.pc-sem{border:1px solid var(--line);background:var(--white);border-radius:20px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--ink-2);cursor:pointer;font-family:inherit}
+.pc-sem.on{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.pc-sem i{font-style:normal;display:inline-block;min-width:18px;text-align:center;margin-left:6px;border-radius:9px;background:var(--orange-soft);color:var(--orange);font-size:10px;padding:1px 5px}
+.pc-sem i.z{background:var(--green-soft);color:var(--green)}
+.pc-sem.on i{background:rgba(255,255,255,.2);color:#fff}
+.pc-grille{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.pc-carte{background:var(--white);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pc-carte h2{font-size:13px;font-weight:700;padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pc-carte h2 small{font-weight:500;color:var(--ink-3);font-size:11px}
+.pc-t{width:100%;border-collapse:collapse}
+.pc-t th{font-size:10px;font-weight:700;color:var(--ink-4);text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--line-light)}
+.pc-t td{padding:10px;border-bottom:1px solid var(--line-light);vertical-align:top}
+.pc-t tr.pc-jour td{background:var(--bg);font-size:11px;font-weight:800;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em;padding:7px 10px}
+.pc-dj{font-weight:700;white-space:nowrap}.pc-dj small{display:block;font-weight:500;color:var(--ink-4);font-size:11px}
+.pc-sec{display:inline-block;font-size:10px;font-weight:700;border-radius:10px;padding:2px 8px;background:#F0FDF4;color:#065F46}
+.pc-bloc{display:inline-block;font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border-radius:6px;padding:1px 5px;margin:3px 3px 0 0;color:var(--ink-2)}
+.pc-bloc.ko{border-color:#FDBA74;background:var(--orange-soft);color:var(--orange)}
+.pc-ini{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:24px;border-radius:7px;font-weight:800;font-size:12px;padding:0 6px;background:var(--line-light);color:var(--ink-2)}
+.pc-ini.new{background:var(--ink);color:var(--white)}
+.pc-ini.vide{background:var(--white);border:1px dashed var(--ink-4);color:var(--ink-4);font-weight:600}
+.pc-fl{color:var(--ink-4);margin:0 6px}
+.pc-cov{font-weight:800;white-space:nowrap}.pc-cov.ok{color:var(--green)}.pc-cov.mid{color:var(--orange)}
+.pc-why{font-size:11.5px;color:var(--ink-3);line-height:1.4;max-width:300px}
+.pc-badge{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.pc-badge.same{background:var(--green-soft);color:var(--green)}.pc-badge.hors{background:var(--blue-soft);color:var(--blue)}
+.pc-t input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+.pc-t tr.pc-fixe td{color:var(--ink-4)}
+.pc-reste{margin:12px 16px 14px;border:1.5px solid #FDE68A;background:#FEF3C7;border-radius:12px;padding:10px 12px;font-size:12px;color:#78350F;line-height:1.45}
+.pc-vide{padding:28px 16px;text-align:center;color:var(--ink-3);font-size:13px;line-height:1.5}
+.pc-tri{display:flex;gap:6px;padding:10px 16px 0;flex-wrap:wrap}
+.pc-tri button{font-family:inherit;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:14px;padding:3px 10px;color:var(--ink-3);background:var(--white);cursor:pointer}
+.pc-tri button.on{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.pc-eq{padding:8px 16px 12px}
+.pc-eqr{display:grid;grid-template-columns:34px 1fr 56px;gap:8px;align-items:center;padding:4px 0;font-size:12px}
+.pc-eqr .n{font-weight:800}
+.pc-barre{position:relative;height:12px;background:var(--line-light);border-radius:6px}
+.pc-barre .cib{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.pc-barre .av{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#CBD5E1}
+.pc-barre .ap{position:absolute;top:0;bottom:0;border-radius:0 6px 6px 0;background:var(--ink)}
+.pc-eqr .e{font-family:var(--mono);font-size:11.5px;text-align:right;font-weight:600}
+.pc-eqr .e.plus{color:var(--orange)}.pc-eqr .e.moins{color:var(--blue)}.pc-eqr .e.zero{color:var(--green)}
+.pc-leg{font-size:11px;color:var(--ink-3);padding:0 16px 14px;line-height:1.45}
+.pc-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+details.pc-regles{margin-top:16px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+details.pc-regles summary{font-weight:700;cursor:pointer}
+details.pc-regles ol{margin:10px 0 0 20px;line-height:1.6;color:var(--ink-2)}
+@media (max-width:980px){ .pc-grille{grid-template-columns:1fr} .pc-tuiles{grid-template-columns:repeat(2,1fr)} .pc-why{max-width:none} }
 </style>
 <script src="partage/portail.js"></script>   <!-- (14/09/2026) socle commun : MIROIR_URL, miroirRead -->
 <script src="partage/rendu_equite.js"></script>   <!-- (14/09/2026) cartes d'équité, version commune MAR/comité -->
 <script src="partage/dispo_jour.js"></script>   <!-- (etage 2) coeur partage du tri des disponibles — source unique avec le serveur -->
-<script src="partage/attente_baie.js"></script>   <!-- (17/11/2026) dessin d'attente des assistants (W1, W2) -->
+<script src="partage/attente_baie.js"></script>
+<script src="partage/pilotage_consult.js"></script>   <!-- (09/12/2026) onglet Consultations : calcul des propositions (logique pure, testée au banc) -->   <!-- (17/11/2026) dessin d'attente des assistants (W1, W2) -->
 <script src="version.js"></script>   <!-- (14/08/2026) source unique du numéro de version — ne plus jamais l'écrire en dur ici -->
 <script>
 // Le numéro vit dans version.js, à un seul endroit pour tout le site.
@@ -1562,6 +1622,8 @@ if (sessionStorage.getItem('adminCode')) {
   <button class="nav-tab active" onclick="showTab('planning')" id="tab-planning">📅 Planning</button>
   <!-- (19/11/2026) Contrôles en 2e position, juste après Planning : c'est là que se valident les TP en attente. -->
   <button class="nav-tab" onclick="showTab('controles')" id="tab-controles">🩺 Contrôles<span id="pastilleCtl" style="display:none;margin-left:7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E04F16;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;vertical-align:1px"></span></button>
+  <!-- (09/12/2026) Pilotage des consultations : après Contrôles (qui reste 2e, décision du 19/11/2026). -->
+  <button class="nav-tab" onclick="showTab('consult')" id="tab-consult">🗂️ Consultations</button>
   <button class="nav-tab" onclick="showTab('equipe')" id="tab-equipe">👥 Équipe</button>
   <button class="nav-tab" onclick="showTab('affectations')" id="tab-affectations">📋 Secteurs <span id="affPendingDot" style="display:none;width:6px;height:6px;background:#F59E0B;border-radius:50%;margin-left:4px;vertical-align:middle"></span></button>
   <button class="nav-tab" onclick="showTab('equite')" id="tab-equite">📊 Équité</button>
@@ -1904,6 +1966,21 @@ if (sessionStorage.getItem('adminCode')) {
   <!-- ── CONTRÔLES ── (17/11/2026) tout ce qui cloche dans le planning, famille
        par famille. Le serveur recalcule à chaque ouverture : un point corrigé
        disparaît de lui-même. -->
+  <!-- ── (09/12/2026) CONSULTATIONS : pilotage d'après l'export CPA ──
+       Propose, consultation par consultation, le MAR qui évite d'appeler un confrère
+       (présent le jour de la consultation et le jour du bloc de ses patients lib), en
+       gardant l'équité du trimestre. Calcul : partage/pilotage_consult.js. -->
+  <div class="tab-panel" id="panel-consult">
+    <div class="pc-titre">
+      <div><h1>Pilotage des consultations</h1><div class="pc-src" id="pcSrc">Chargement…</div></div>
+      <div class="pc-acts">
+        <button class="btn-secondary" onclick="pcCharger(true)">↻ Recalculer</button>
+        <button class="btn-primary" id="pcApp" onclick="pcAppliquer()" disabled>Appliquer la sélection</button>
+      </div>
+    </div>
+    <div id="pcCorps"><div class="loading"><div class="spinner"></div> Chargement…</div></div>
+  </div>
+
   <div class="tab-panel" id="panel-controles">
     <!-- (LOT 4 · 22/08/2026) Jours de temps partiel sous réserve : le comité
          tranche ICI. (19/11/2026) Plus d'encart à part : la tuile Temps partiel
@@ -3356,6 +3433,7 @@ function showTab(name) {
   /* (13/08/2026) loadVacancesValidation() retire d'ici — récit : docs/JOURNAL-Planning-Med.md §8 */
   if (name==='equite') { loadStats(ADMIN_YEAR); }
   if (name==='statuts') loadStatuts();
+  if (name==='consult') pcCharger(false);   // (09/12/2026) pilotage des consultations
   if (name==='controles') { chargerControles(false); tpcCharger(); reliquatsOuvrirOnglet(); }   // (17/11/2026) calculé à l'ouverture de l'onglet, jamais à celle de la page · (19/11/2026) + validation des TP en attente, venue de l'onglet Équipe
 }
 
@@ -5173,6 +5251,262 @@ function basculerCsSecteur(type, date, demi) {
   window._PLAN_NOTES = n; renderWeek();
   try { if (window._sideCtx && window._sideCtx.date === date && window._sideCtx.sector === type) openSidePanel(type, date, window._sideCtx.sectorLabel, demi); } catch (e) {}
   return _enregistrerNotes([{ date: date, type: 'CSS', demi: demi, texte: css[demi].join(',') }], avant);
+}
+/* ══ (09/12/2026) PILOTAGE DES CONSULTATIONS — onglet Consultations ═══════════════
+   Décision du responsable : à partir de l'export CPA (importé le jeudi, horizon le plus
+   long possible), proposer les consultations NOMINATIVES qui évitent d'appeler un
+   confrère, en gardant l'équité du trimestre (toutes les consultations comptent).
+   Le calcul est dans partage/pilotage_consult.js (testé au banc) ; ici : la lecture du
+   planning (année affichée avec les placements non publiés, années voisines lues sans
+   les modifier), l'affichage, et l'application par les mêmes gestes qu'un placement à la
+   main (file des placements, puis « Publier »). Seule l'année affichée se modifie. */
+let _pc = null;
+const _PC_J = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const _PC_JL = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const _PC_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const _PC_SEC = { END: 'ENDO', VIS: 'VISC', ORT: 'ORTH', ORL: 'ORL', INTER: 'INTER', MAT: 'MAT' };
+function _pcD(d) { return new Date(d + 'T12:00:00'); }
+function _pcJ(d) { const x = _pcD(d); return _PC_J[x.getDay()] + ' ' + x.getDate() + '/' + String(x.getMonth() + 1).padStart(2, '0'); }
+function _pcIso(x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
+/* Année de planning d'une date (même règle que anneePlanning de code.gs). */
+function _pcAnnee(d) {
+  const y = Number(d.slice(0, 4)), j1 = new Date(y, 0, 1), w = j1.getDay();
+  const off = w === 1 ? 7 : w === 0 ? 1 : 8 - w;
+  return _pcD(d) < new Date(y, 0, 1 + off, 12) ? y - 1 : y;
+}
+function _pcTrim(d) { return d.slice(0, 4) + '-T' + (Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1); }
+function _pcIndexer(doc, ov) {
+  const idx = {}, init = {};
+  ((doc && doc.months) || []).forEach(mo => {
+    (mo.days || []).forEach((j, i) => {
+      if (!j || !j.date) return;
+      const o = idx[j.date] = idx[j.date] || { we: !!j.isWeekend, ferie: !!j.isFerie, cells: {} };
+      (mo.doctors || []).forEach(md => {
+        if (o.cells[md.id]) return;
+        if (!init[md.id]) init[md.id] = md.initials || md.id;
+        const e = (md.days && md.days[i]) || {}, v = ov && ov[j.date] && ov[j.date][md.id];
+        o.cells[md.id] = { am: (v && v.am != null) ? v.am : (e.morning || ''), pm: (v && v.pm != null) ? v.pm : (e.afternoon || ''), status: e.status || '' };
+      });
+    });
+  });
+  return { idx, init };
+}
+async function _pcDocAnnee(y) {
+  if (y === ADMIN_YEAR && DATA) return { doc: DATA, aff: window.AFFM || {}, notes: _notesPlanning(), ov: _localOverrides };
+  try {
+    const m = await miroirRead(['planning_' + y, 'affectations_' + y], ADMIN_CODE);
+    const p = m && m.success && m.data && m.data['planning_' + y];
+    if (p) { const af = m.data['affectations_' + y]; return { doc: p, aff: (af && af.affectations) || {}, notes: p.notes || {}, ov: null }; }
+  } catch (e) {}
+  try {
+    const r = await api({ action: 'getPlanningJson', year: y });
+    if (r && r.success && r.planning) return { doc: r.planning, aff: {}, notes: r.planning.notes || {}, ov: null };
+  } catch (e) {}
+  return null;
+}
+async function pcCharger(force) {
+  const corps = document.getElementById('pcCorps'), src = document.getElementById('pcSrc');
+  if (!corps) return;
+  if (!DATA) { corps.innerHTML = '<div class="loading"><div class="spinner"></div> Chargement du planning…</div>'; await loadPlanningData(); }
+  if (_pc && _pc.donnees && !force) { _pcCalculer(); return; }
+  corps.innerHTML = '<div class="loading"><div class="spinner"></div> Lecture de l\'export CPA…</div>';
+  try {
+    const r = await api({ action: 'getPilotageConsult' });
+    if (!r || !r.success) throw new Error((r && r.error) || 'refus du serveur');
+    _pc = { donnees: r, semaine: _pc && _pc.semaine, trimestre: _pc && _pc.trimestre, docs: {} };
+    // Années de planning utiles : jours de consultation, de bloc, et trimestres entiers.
+    const ans = new Set([ADMIN_YEAR]);
+    (r.lignes || []).forEach(l => {
+      [l.consult, l.bloc].forEach(d => ans.add(_pcAnnee(d)));
+      const q = _pcTrim(l.consult), y = Number(q.slice(0, 4)), t = Number(q.slice(-1));
+      ans.add(_pcAnnee(_pcIso(new Date(y, (t - 1) * 3, 1)))); ans.add(_pcAnnee(_pcIso(new Date(y, t * 3, 0))));
+    });
+    for (const y of ans) { const d = await _pcDocAnnee(y); if (d) _pc.docs[y] = d; }
+    _pcCalculer();
+  } catch (e) {
+    src.textContent = '';
+    corps.innerHTML = '<div class="pc-vide">Lecture impossible : ' + _escHtml(e.message) + '<br><button class="btn-secondary" style="margin-top:10px" onclick="pcCharger(true)">Réessayer</button></div>';
+  }
+}
+function _pcLecture() {
+  const fiches = {}; (marsData || []).forEach(m => { if (m && m.id) fiches[m.id] = m; });
+  const idx = {}, init = {}, aff = {}, notes = {};
+  Object.keys(_pc.docs).forEach(y => {
+    const D = _pc.docs[y], k = _pcIndexer(D.doc, Number(y) === ADMIN_YEAR ? _localOverrides : D.ov);
+    Object.keys(k.idx).forEach(d => { if (_pcAnnee(d) === Number(y)) { idx[d] = k.idx[d]; aff[d] = D.aff; notes[d] = Number(y) === ADMIN_YEAR ? _notesPlanning() : D.notes; } });
+    Object.keys(k.init).forEach(id => { if (!init[id]) init[id] = k.init[id]; });
+  });
+  const ids = Object.keys(init).filter(id => !fiches[id] || (fiches[id].actif !== false && !fiches[id].horsEffectif));
+  const dates = Object.keys(idx).sort();
+  return {
+    mars: ids.map(id => ({ id, init: init[id] })),
+    cellule: (d, id) => (idx[d] && idx[d].cells[id]) || null,
+    jour: d => idx[d] ? { we: idx[d].we, ferie: idx[d].ferie } : null,
+    actif: (id, d) => !fiches[id] || statActive(fiches[id], d),
+    css: (d, per) => { const c = ((notes[d] || {})[d] || {}).css; return (c && Array.isArray(c[per])) ? c[per] : []; },
+    baseAff: (d, id) => { const a = aff[d] || {}; return (a[id] && a[id][parseInt(d.slice(5, 7), 10)]) || ''; },
+    joursTrimestre: cle => dates.filter(d => _pcTrim(d) === cle),
+    modifiable: d => _pcAnnee(d) === ADMIN_YEAR && !ADMIN_YEAR_READONLY,
+    valeur: (d, id, per) => ((idx[d] && idx[d].cells[id]) || {})[per] || '',
+  };
+}
+function _pcCalculer() {
+  const r = _pc.donnees, L = _pcLecture();
+  const coches = _pc.res ? _pc.res.lignes.reduce((o, l) => { o[l.date + '|' + l.per + '|' + l.salle] = l.coche; return o; }, {}) : {};
+  _pc.L = L;
+  _pc.res = PilotageConsult.calculerPilotage({ lignes: r.lignes || [], aujourdhui: _pcIso(new Date()), lecture: L, groupement: r.groupement || {}, rangs: r.rangs || {}, choisies: r.choisies || {} });
+  _pc.res.lignes.forEach(l => { const k = l.date + '|' + l.per + '|' + l.salle; l.coche = l.aAppliquer && l.modifiable && (k in coches ? coches[k] !== false : true); });
+  pcRendre();
+}
+function _pcInit(id) { return (_pc.L.mars.find(m => m.id === id) || {}).init || id; }
+function pcRendre() {
+  const corps = document.getElementById('pcCorps'), src = document.getElementById('pcSrc'), R = _pc.res, r = _pc.donnees;
+  const lig = R.lignes;
+  if (!lig.length) {
+    src.textContent = r.importe ? 'Export CPA importé le ' + _pcJ(r.importe.slice(0, 10)) : 'Aucun export CPA importé';
+    corps.innerHTML = '<div class="pc-vide">Aucun patient lib à venir dans l\'export CPA.<br>Importez l\'export de la semaine depuis la page Maintenance (le jeudi), puis revenez ici.</div>';
+    _pcBouton(); return;
+  }
+  const d0 = lig[0].date, d1 = lig[lig.length - 1].date, sems = [...new Set(lig.map(l => l.semaine))];
+  src.innerHTML = (r.importe ? 'Export CPA importé le <b>' + _pcJ(r.importe.slice(0, 10)) + '</b> · ' : '')
+    + 'consultations du <b>' + _pcJ(d0) + '</b> au <b>' + _pcJ(d1) + '</b> (' + sems.length + ' semaine' + (sems.length > 1 ? 's' : '') + ') · seuls les patients lib comptent';
+  if (!_pc.semaine || sems.indexOf(_pc.semaine) < 0) _pc.semaine = sems[0];
+  const K = R.kpi, pct = n => K.patients ? Math.round(100 * n / K.patients) : 0;
+  let h = '<div class="pc-tuiles">'
+    + '<div class="pc-tuile"><b>' + K.patients + '</b><span>patients lib à venir</span><small>dans ' + K.consultations + ' consultation' + (K.consultations > 1 ? 's' : '') + '</small></div>'
+    + '<div class="pc-tuile ok"><b>' + K.couv + '</b><span>couverts par la proposition</span><small>' + pct(K.couv) + ' % · aujourd\'hui ' + K.couvActuel + ' (' + pct(K.couvActuel) + ' %)</small></div>'
+    + '<div class="pc-tuile ok"><b>' + K.sect + '</b><span>dont MAR du secteur le jour du bloc</span><small>' + (K.couv === K.sect ? 'tous dans leur secteur' : K.couv - K.sect === 1 ? 'l\'autre : MAR présent, autre secteur' : 'les ' + (K.couv - K.sect) + ' autres : MAR présent, autre secteur') + '</small></div>'
+    + '<div class="pc-tuile' + (K.sans ? ' warn' : ' ok') + '"><b>' + K.sans + '</b><span>sans solution : à appeler</span><small>personne n\'est présent aux deux jours</small></div></div>';
+  h += '<div class="pc-sems">' + sems.map(s => {
+    const n = lig.filter(l => l.semaine === s && l.aAppliquer).length, x = _pcD(s), v = new Date(x); v.setDate(v.getDate() + 4);
+    const lab = x.getDate() + (x.getMonth() !== v.getMonth() ? ' ' + _PC_MOIS[x.getMonth()].slice(0, 4) + '.' : '') + '–' + v.getDate() + ' ' + _PC_MOIS[v.getMonth()].slice(0, 4) + '.';
+    return '<button class="pc-sem' + (s === _pc.semaine ? ' on' : '') + '" onclick="_pc.semaine=\'' + s + '\';pcRendre()">' + lab + '<i class="' + (n ? '' : 'z') + '">' + n + '</i></button>';
+  }).join('') + '<span style="margin-left:auto;font-size:11px;color:var(--ink-3)">pastille = changements proposés</span></div>';
+  // Semaine choisie
+  const ls = lig.filter(l => l.semaine === _pc.semaine), x = _pcD(_pc.semaine), v = new Date(x); v.setDate(v.getDate() + 4);
+  h += '<div class="pc-grille"><div class="pc-carte"><h2>Semaine du ' + x.getDate() + (x.getMonth() !== v.getMonth() ? ' ' + _PC_MOIS[x.getMonth()] : '') + ' au ' + v.getDate() + ' ' + _PC_MOIS[v.getMonth()] + '<small>coché = sera posé dans le planning</small></h2>';
+  const horsAnnee = ls.some(l => l.aAppliquer && !l.modifiable);
+  if (horsAnnee) h += '<div class="pc-reste" style="margin-top:12px;background:var(--blue-soft);border-color:#BFDBFE;color:var(--blue)">Ces jours font partie du planning ' + _pcAnnee(ls[0].date) + ' : choisissez cette année en haut de la page pour pouvoir appliquer.</div>';
+  h += '<table class="pc-t"><thead><tr><th></th><th>Consultation</th><th>Patients lib · jours de bloc</th><th>Planning → Proposé</th><th>Couverts</th><th>Pourquoi</th></tr></thead><tbody>';
+  let jourPrec = '';
+  ls.forEach(l => {
+    const gi = R.lignes.indexOf(l);
+    if (l.date !== jourPrec) { const dd = _pcD(l.date); h += '<tr class="pc-jour"><td colspan="6">' + _PC_JL[dd.getDay()] + ' ' + dd.getDate() + ' ' + _PC_MOIS[dd.getMonth()] + '</td></tr>'; jourPrec = l.date; }
+    const act = l.actuel.type === 'mar' ? '<span class="pc-ini">' + _escHtml(_pcInit(l.actuel.id)) + '</span>'
+      : '<span class="pc-ini vide">' + (l.actuel.type === 'secteur' ? _PC_SEC[l.secteur] : '—') + '</span>';
+    const autre = l.propose && (l.actuel.type !== 'mar' || l.actuel.id !== l.propose);   // un autre MAR dans cette salle
+    const prop = autre ? act + '<span class="pc-fl">→</span><span class="pc-ini new">' + _escHtml(_pcInit(l.propose)) + '</span>' : act;
+    const blocs = l.groupes.map(g => {
+      const ok = (l.manque || []).indexOf(g.bloc) < 0;   // jour de bloc où le MAR retenu n'est pas là : orange
+      return '<span class="pc-bloc' + (ok ? '' : ' ko') + '">' + _pcJ(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span>';
+    }).join('');
+    const badge = !autre || l.fixe ? '' : (l.sect === l.couv ? '<span class="pc-badge same">secteur</span>' : l.sect === 0 ? '<span class="pc-badge hors">autre secteur</span>' : '');
+    h += '<tr' + (l.fixe || !l.aAppliquer ? ' class="pc-fixe"' : '') + '><td>' + (l.aAppliquer ? '<input type="checkbox"' + (l.coche ? ' checked' : '') + (l.modifiable ? '' : ' disabled') + ' onchange="_pc.res.lignes[' + gi + '].coche=this.checked;pcRendre()">' : '') + '</td>'
+      + '<td class="pc-dj">' + (l.per === 'am' ? 'Matin' : 'Après-midi') + '<small>' + (l.secteur === 'MAT' ? 'mater' : 'salle ' + _escHtml(l.salle)) + '</small><span class="pc-sec">' + _PC_SEC[l.secteur] + '</span>' + (l.lib ? ' <span class="pc-sec" style="background:#F5EDFF;color:#6D28D9">LIB</span>' : '') + '</td>'
+      + '<td><b>' + l.nb + ' lib</b><br>' + blocs + '</td><td style="white-space:nowrap">' + prop + '</td>'
+      + '<td class="pc-cov ' + (l.couv === l.nb ? 'ok' : 'mid') + '">' + l.couv + '/' + l.nb + '</td>'
+      + '<td class="pc-why">' + _escHtml(l.raison) + badge + '</td></tr>';
+  });
+  h += '</tbody></table>';
+  const sansSem = ls.reduce((t, l) => t + (l.nb - l.couv), 0);
+  if (sansSem) h += '<div class="pc-reste">⚠️ <b>' + sansSem + ' patient' + (sansSem > 1 ? 's' : '') + ' sans solution cette semaine.</b> Ils restent dans « Mes consultations » du MAR, avec qui appeler, comme aujourd\'hui.</div>';
+  h += '</div>';
+  // Équité du trimestre
+  const tris = Object.keys(R.equite);
+  const trSem = _pcTrim(_pc.semaine);
+  if (!_pc.trimestre || tris.indexOf(_pc.trimestre) < 0) _pc.trimestre = tris.indexOf(trSem) > -1 ? trSem : tris[0];
+  h += '<div class="pc-carte"><h2>Équité du trimestre<small>consultations</small></h2><div class="pc-tri">'
+    + tris.map(t => '<button class="' + (t === _pc.trimestre ? 'on' : '') + '" onclick="_pc.trimestre=\'' + t + '\';pcRendre()">' + t.slice(-2) + ' ' + t.slice(0, 4) + '</button>').join('') + '</div><div class="pc-eq">';
+  const E = _pcEquiteAffichee(_pc.trimestre), mx = Math.max(1, ...E.map(e => Math.max(e.apres, e.avant, e.cible)));
+  E.forEach(e => {
+    const ec = Math.round(e.ecart * 10) / 10, cl = Math.abs(ec) < 0.5 ? 'zero' : ec > 0 ? 'plus' : 'moins';
+    const av = Math.min(e.avant, e.apres), ap = e.apres - av;
+    h += '<div class="pc-eqr"><span class="n">' + _escHtml(e.init) + '</span><div class="pc-barre"><div class="av" style="width:' + (100 * av / mx) + '%"></div>'
+      + (ap > 0 ? '<div class="ap" style="left:' + (100 * av / mx) + '%;width:' + (100 * ap / mx) + '%"></div>' : '')
+      + '<div class="cib" style="left:' + (100 * e.cible / mx) + '%"></div></div><span class="e ' + cl + '">' + (ec > 0 ? '+' : '') + String(ec).replace('.', ',') + '</span></div>';
+  });
+  h += '</div><div class="pc-leg"><i style="background:#CBD5E1"></i>déjà posées · <i style="background:var(--ink)"></i>ajoutées par la sélection · trait = cible<br>'
+    + 'La cible suit les demi-journées de présence du trimestre (vacances, TP, quotité pris en compte). L\'écart est compté <b>après</b> application de la sélection.</div></div></div>';
+  h += '<details class="pc-regles"><summary>Comment la proposition est choisie</summary><ol>'
+    + '<li><b>Règles fixes, jamais touchées :</b> consultation de mater = MAR de mater du jour ; consultation de viscéral = un MAR du viscéral ce jour-là ; une consultation avec du lib = un membre du groupement libéral ; jamais un MAR absent, ni un MAR placé en réa ou en mater.</li>'
+    + '<li><b>Couvrir le plus de patients lib :</b> le MAR doit être présent le jour de la consultation et le jour du bloc de chacun de ses patients (garde comptée comme présent).</li>'
+    + '<li><b>De préférence le MAR du secteur</b> le jour du bloc (d\'après le planning, ou son affectation du mois si la semaine n\'est pas encore placée).</li>'
+    + '<li><b>À égalité :</b> l\'équité du trimestre d\'abord, puis la règle des 30 % (ordre seul, aucun montant).</li>'
+    + '<li>Une consultation déjà bien tenue n\'est pas changée. Pour la seule équité, on ne change que si l\'écart gagné atteint 2 consultations.</li></ol></details>';
+  corps.innerHTML = h;
+  _pcBouton();
+}
+/* Équité montrée : recalculée d'après les SEULES lignes cochées (la proposition brute compte tout). */
+function _pcEquiteAffichee(cle) {
+  const base = (_pc.res.equite[cle] || []).map(e => Object.assign({}, e));
+  const parId = {}; base.forEach(e => { parId[e.id] = e; e.apres = e.avant; });
+  _pc.res.lignes.forEach(l => {
+    if (!l.aAppliquer || !l.coche || !l.modifiable || l.trimestre !== cle) return;
+    if (l.change && parId[l.propose]) parId[l.propose].apres++;
+    if (l.remplace && l.remplace.type === 'mar' && parId[l.remplace.id]) parId[l.remplace.id].apres--;
+  });
+  const N = base.reduce((t, e) => t + e.apres, 0), C = base.reduce((t, e) => t + e.cible, 0) || 1;
+  base.forEach(e => { e.cible = e.cible * N / C; e.ecart = e.apres - e.cible; });
+  return base.sort((a, b) => b.ecart - a.ecart || (a.id < b.id ? -1 : 1));
+}
+function _pcBouton() {
+  const b = document.getElementById('pcApp'); if (!b) return;
+  const n = _pc && _pc.res ? _pc.res.lignes.filter(l => l.aAppliquer && l.coche && l.modifiable).length : 0;
+  b.disabled = !n; b.textContent = 'Appliquer la sélection' + (n ? ' (' + n + ')' : '');
+}
+function pcAppliquer() {
+  if (ADMIN_YEAR_READONLY) { toast('Année archivée — lecture seule', 'error'); return; }
+  const sel = _pc.res.lignes.filter(l => l.aAppliquer && l.coche && l.modifiable);
+  if (!sel.length) return;
+  const ops = PilotageConsult.operationsPilotage(_pc.res.lignes, _pc.L);
+  const nomin = sel.filter(l => l.remplace && l.remplace.type === 'secteur').length, remp = [...new Set(sel.filter(l => l.remplace && l.remplace.type === 'mar').map(l => _pcInit(l.remplace.id)))];
+  const poses = sel.filter(l => l.change).length, nSalles = ops.salles.length;
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px';
+  ov.innerHTML = '<div style="max-width:480px;width:100%;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 34px rgba(15,23,42,.16);padding:20px 22px">'
+    + '<h3 style="font-size:15px;font-weight:800;margin:0 0 8px">' + (poses ? 'Poser ' + poses + ' consultation' + (poses > 1 ? 's' : '') + ' dans le planning ?' : 'Enregistrer ' + nSalles + ' salle' + (nSalles > 1 ? 's' : '') + ' ?') + '</h3>'
+    + (poses ? '<p style="font-size:12.5px;color:var(--ink-2);line-height:1.5;margin:0 0 8px">Chaque MAR proposé est posé en consultation sur sa demi-journée : il quitte ce jour-là sa case du bloc.</p>' : '')
+    + '<ul style="font-size:12.5px;color:var(--ink-2);line-height:1.6;margin:0 0 10px 18px">'
+    + (nomin ? '<li>' + nomin + ' consultation' + (nomin > 1 ? 's' : '') + ' sans nom deviennent nominatives</li>' : '')
+    + (remp.length ? '<li>' + remp.length + ' MAR remplacé' + (remp.length > 1 ? 's' : '') + ' : ' + _escHtml(remp.join(', ')) + ' (retour dans leur secteur)</li>' : '')
+    + (nSalles ? '<li>' + nSalles + ' salle' + (nSalles > 1 ? 's' : '') + ' de CPA choisie' + (nSalles > 1 ? 's' : '') + ' pour le MAR : rien à choisir dans « Mes consultations »</li>' : '') + '</ul>'
+    + '<p style="font-size:12px;color:var(--ink-3);margin:0 0 14px">Le planning est ensuite publié : les MAR voient le changement dans leur planning et dans « Mes consultations ».</p>'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-secondary" id="pcNon">Annuler</button><button class="btn-primary" id="pcOui">' + (poses ? 'Poser et publier' : 'Enregistrer') + '</button></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#pcNon').onclick = () => ov.remove();
+  ov.querySelector('#pcOui').onclick = async () => {
+    ov.remove();
+    ops.poses.forEach(p => {
+      if (!_localOverrides[p.date]) _localOverrides[p.date] = {};
+      if (!_localOverrides[p.date][p.id]) _localOverrides[p.date][p.id] = { am: null, pm: null };
+      _localOverrides[p.date][p.id][p.per] = p.valeur;
+      if (!_localLib[p.date]) _localLib[p.date] = new Set();
+      if (p.lib) _localLib[p.date].add(p.id + '|' + p.per); else _localLib[p.date].delete(p.id + '|' + p.per);
+      queueOverride(p.date, p.id, p.per, p.valeur, p.lib ? 'LIB' : 'Comité — pilotage des consultations');
+    });
+    saveLocalEdits();
+    if (ops.cssOff.length) {
+      const avant = JSON.parse(JSON.stringify(_notesPlanning())), n = JSON.parse(JSON.stringify(avant)), items = {};
+      ops.cssOff.forEach(c => {
+        const j = n[c.date] = n[c.date] || {}, css = j.css = j.css || { am: [], pm: [] };
+        css[c.per] = (Array.isArray(css[c.per]) ? css[c.per] : []).filter(x => x !== c.code);
+        items[c.date + '|' + c.per] = { date: c.date, type: 'CSS', demi: c.per, texte: css[c.per].join(',') };
+      });
+      window._PLAN_NOTES = n;
+      await _enregistrerNotes(Object.values(items), avant);
+    }
+    // (09/12/2026) Salles de CPA choisies par l'onglet : enregistrées comme si le MAR les avait choisies.
+    if (ops.salles.length) {
+      try {
+        const rs = await api({ action: 'poserSallesCpa', items: ops.salles });
+        if (!rs || !rs.success) throw new Error((rs && rs.error) || 'refus du serveur');
+        _pc.donnees.choisies = rs.choisies || _pc.donnees.choisies;
+      } catch (e) { toast('Salles non enregistrées : ' + e.message, 'error'); }
+    }
+    renderWeek();
+    if (poses || ops.cssOff.length) await publishPlanning();
+    _pcCalculer();
+  };
 }
 function basculerConsultations() { window._csOuvert = !window._csOuvert; renderWeek(); }
 /* (20/11/2026) CASE DE BLOC AIDÉE PAR UN AUTRE SECTEUR, SANS NOM (comme « ORL » dans la ligne
