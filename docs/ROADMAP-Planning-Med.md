@@ -87,7 +87,9 @@ dans « À faire ». Quand le journal récent dépasse une page, ses entrées pa
   supposées, non vérifiées) ; la page Maintenance n'a ni délai ni reprise (quittée pendant l'analyse :
   « Load failed ») ; une lecture refusée hors zone protégée fait perdre tout le rapport.
 - **Budget des tâches de fond** (24/10) : compteur proposé (durée de chaque tâche, alerte à 70 min/j,
-  blocages de 8 min comptés) ; `miroirDocuments` toutes les heures, à espacer si rien n'en dépend.
+  blocages de 8 min comptés) ; `miroirDocuments` toutes les heures, à espacer si rien n'en dépend
+  (depuis la v2.26.13 il ne recopie plus rien quand aucun document n'a changé : le gain serait du
+  temps de calcul, plus des écritures).
 - **Assistants « Démarrer l'année » et « Générer les gardes » à déplacer dans Maintenance** (décision du
   15/11, comme la clôture) : ~450 et ~890 lignes d'écran à refaire pour le téléphone, puis actions
   serveur réservées au droit Maintenance. Avant octobre 2027. D'ici là ils restent dans l'admin.
@@ -95,8 +97,33 @@ dans « À faire ». Quand le journal récent dépasse une page, ses entrées pa
   dans Maintenance, sans délai d'attente côté page) — à nettoyer au passage.
 - **Synchro complète** (07/10) : un onglet supprimé laisse sa copie dans le relais — correctif proposé,
   non fait.
-- **Relais** (10/09) : 9 clés de l'année N+2 écrites puis effacées à chaque synchronisation (~430
-  opérations par jour sur 1 000) — non revérifié.
+- **Relais** (10/09, remesuré le 09/12) : le chiffre de ~430 opérations par jour n'est plus vrai. Mesure
+  Cloudflare du 1er au 7/12 : 107 à 269 écritures, 99 à 187 listages, 9 à 59 suppressions par jour
+  (plafond 1 000 chacun). Reste visible : 9 suppressions et ~40 écritures une fois par jour à 03:40 UTC
+  (renvoi complet de sécurité) — les 9 suppressions n'ont pas été rapprochées des clés N+2.
+- **Copie rapide — lots du 07-08/12 à voir tourner en vrai** (09/12). Prouvés en production : copie
+  immédiate (v2.26.8), placements nommés (v2.26.10 : 24 s au lieu de 5 min 32), recopie des documents
+  (v2.26.13 : arrêtée). **Pas encore vus sur un vrai geste de MAR**, faute de geste : jours protégés
+  (v2.26.4), verrou (v2.26.7), page qui se souvient (v2.26.9, .11), écran de campagne (v2.26.12),
+  échanges sans attente (v2.26.15), pastille comptée par le téléphone (v2.26.5, sur un vrai iPhone).
+  Lignes à chercher dans LOGS : `jour(s) inconnu(s) de l'écran conservé(s)`, `échanges poussés à la
+  demande de la page`, `une autre opération est en cours`.
+- **Placements nommés** (08/12) : sur le seul essai réel, 24 s — on ne sait pas si le premier appel a
+  abouti ou si c'est la relance des 20 s. À regarder sur d'autres placements (délai dépôt → appliqué
+  dans `jfait_*`) avant de toucher au délai de relance.
+- **Compteur d'écritures du serveur** (`MIROIR_ECRITURES_JOUR`, 08/12) : il ne voit que les envois
+  d'Apps Script, pas ce que le relais écrit lui-même (fiches du comité, traces, notifications) — 13
+  comptées pour 107 réelles le 08/12 à 20 h. Le seuil de repli (400) est donc prudent, mais ce n'est pas le
+  total : le total se lit chez Cloudflare.
+- **Page du comité — onglets après un geste** (08/12) : entre 90 s et ~3 min 30 après une écriture,
+  Statuts, Équité, Vacances ou le planning peuvent afficher l'état d'avant jusqu'à leur réouverture
+  (la copie suit en 1 à 3 min 30, la garde est de 90 s). Volontairement non corrigé par un délai fixe
+  (voir Écarté). Remède exact, en réserve : le serveur publie à chaque envoi « telles fiches
+  vérifiées à telle heure » (+20 à 60 écritures par jour) et la page ne lit la copie que si elle est
+  postérieure à son geste. À faire seulement si le comité s'en plaint.
+- **Petits défauts de la revue des gestes du 08/12** (document du projet Claude « revue des gestes ») :
+  message d'erreur trompeur après un renvoi automatique ; saisie manuelle dans Statuts sans alerte ;
+  ancien code d'accès encore lisible sur la copie rapide jusqu'à ~6 min après son changement.
 - **Jetons en clair dans CONFIG** (06/09) : ils sortent dès qu'on copie ou exporte le classeur ; leur
   place serait les propriétés du script — non revérifié.
 - **Écran de saisie des indispos** (10/09, revérifié le 15/11) : il ignore `date_fin` — calendrier ouvert
@@ -148,6 +175,9 @@ dans « À faire ». Quand le journal récent dépasse une page, ses entrées pa
 - Jours de congé accordés en sureffectif (10/08) : les compter et les répartir, ou cas par cas ? Au comité
   de trancher ; vérifier d'abord que rien n'existe déjà.
 - Les 18 h dans l'arbitrage global de la charge, ou compteur à part (10/09).
+- Demi-journées de vacances (08/12) : les compter 0,5 dans la présence du jour, ou les laisser comptées
+  présentes comme aujourd'hui. Recomptage 2027 fait le 08/12 (document du projet Claude) : 0 jour avec
+  2 demi-journées ou plus, la question ne change aucun jour de 2027 à ce stade.
 
 ---
 
@@ -396,6 +426,32 @@ soit quelques cas par an. **Non-sujet, à corriger si on touche le fichier.**
   (`Indispos.gs`). Les lectures ne le prennent jamais.
 - **Motifs d'absence** : filtrage **serveur**, jamais navigateur. Le rôle secrétariat est une
   liste blanche de deux actions — ne jamais y ajouter `getPlanningJson`.
+- **Un écran qui s'ouvre sur la copie rapide ET envoie « la photo complète » efface ce qu'il ignore**
+  (07-08/12). La copie suit un geste en 1 à 3 min 30 : rouvert entre-temps, l'écran ne montre pas le
+  jour posé juste avant, et « absent de la photo = retiré » le supprimait sans message. Remède en
+  place sur TP, vacances et campagne : la page envoie `connus` (ce qu'elle affichait), le serveur ne
+  retire que ces jours-là. **Tout nouvel écran de ce type doit envoyer `connus`.**
+- **Le drapeau et le listage du relais ne sont pas à jour partout dans la seconde** (08/12). Le serveur
+  ne lit pas au même endroit que le téléphone qui vient d'écrire : un placement déposé à 9 h 54 n'a été
+  vu qu'au filet de 10 h 00. Une fiche demandée **par son nom** se lit tout de suite (v2.26.10).
+- **Le filet de la file du comité passe toutes les 5 minutes**, pas chaque minute (réglage du 24/10), et
+  le relais n'ouvre la file sans drapeau qu'une minute sur trois : pire cas 15 min.
+- **Une propriété de script plafonne à 9 Ko** (08/12). La liste des dates des documents y tenait jusqu'à
+  ~150 documents ; au-delà elle était tronquée en silence et 47 documents se recopiaient en boucle
+  (~75 écritures et ~70 Mo par jour, pendant des semaines, sans une erreur). Toute liste qui grandit
+  avec les données se range en morceaux.
+- **La date d'écriture d'une fiche ne dit pas qu'elle est à jour** (08/12). Le serveur ne réécrit une
+  fiche que si son contenu a changé : une fiche inchangée garde une vieille date tout en étant juste.
+  Une règle « j'utilise la copie si elle est plus récente que mon geste » bloquerait donc pour
+  toujours les fiches que le geste n'a pas modifiées.
+- **Ce que fait un MAR doit lui paraître immédiat** (règle du responsable, 08/12) ; que les autres le
+  voient quelques minutes plus tard n'est pas un problème. Donc : jamais d'envoi de la copie rapide
+  DANS la requête d'un geste (essayé du 07 au 08/12 pour les échanges, retiré) — la page le demande
+  après coup, dans un appel qu'elle n'attend pas. Et pour son propre écran, la page retient 10 min ce
+  que le serveur vient de lui répondre (`SouvenirPose`, `partage/portail.js`).
+- **Lire l'analytique Cloudflare avant de conclure** (08/12) : `kvOperationsAdaptiveGroups` donne, à la
+  minute, le nombre d'opérations ET leur poids (`objectBytes`). C'est le poids qui a désigné les
+  documents ; l'écran « Metrics » affiche un total mensuel, à ne pas lire comme un total du jour.
 
 ---
 
@@ -520,6 +576,23 @@ les cases valant exactement `CL`.
   faire et observer comment l'équipe tolère un dépassement (affichage en retard jusqu'à 1 h, aucune
   donnée perdue : accepter un échange et placer passent par le serveur Google). Repli si mal vécu :
   forfait payant du relais le mois d'une ouverture, ou la piste du regroupement.
+  *Rouvert par le responsable les 07-08/12* : pastille comptée par le téléphone (v2.26.5), repli
+  automatique sur un regroupement de 5 min au-delà de 400 écritures du serveur dans la journée
+  (v2.26.8), documents (v2.26.13). Journée ordinaire attendue : ~75 écritures. Le forfait payant reste
+  écarté.
+
+- **Envoyer la copie rapide pendant le geste, pour que les autres voient tout de suite** *(08/12,
+  mesuré)*. L'envoi prend 2 à 25 s (4,1 s pour une fiche de 12 Ko, 13 à 25 s pour le planning) : celui
+  qui clique attendrait d'autant. Contraire à la règle « immédiat pour celui qui agit ».
+- **Changer de stockage chez Cloudflare (Durable Objects) pour une copie cohérente dans la seconde**
+  *(08/12, étudié)*. Gratuit et faisable (100 000 lignes écrites par jour), mais gros chantier (relais
+  réécrit, ~1 200 fiches à déménager, banc à adapter) pour un besoin que le responsable n'a pas : le
+  retard de quelques minutes côté affichage est accepté. À rouvrir si le plafond d'écritures redevient
+  un sujet. Limites de calcul du forfait gratuit non vérifiées.
+- **Porter la garde de fraîcheur de la page du comité de 90 s à 4 min** *(08/12)*. Elle ferait passer
+  par le serveur (jusqu'à 15 s) l'ouverture du planning, des onglets et du panneau des disponibles
+  pendant 4 min après chaque geste. Retenu à la place : une seconde relecture des statuts à 4 min, sans
+  rien ralentir (v2.26.14).
 
 - **Protection anti-force-brute sur `checkCode()`** *(20/07, chiffré)*. 32⁸ ≈ 1 100 milliards de
   combinaisons, ~50 essais/s au mieux → **~350 ans**. Surtout : `checkCode()` tourne à **chaque
@@ -559,6 +632,42 @@ les cases valant exactement `CL`.
 ---
 
 ## Journal récent
+
+- **07 → 09/12/2026** — Diagnostic complet de l'interface demandé par le responsable (latence des MAR,
+  quotas de présence, plafond d'écritures du relais), puis douze lots, un commit chacun (v2.26.4 →
+  v2.26.15). Documents du projet Claude : « diagnostic 2026-12-07 », « revue des gestes 2026-12-08 »,
+  « recomptage présence 2027 ». Banc : 9 416 ✓, 168 scénarios.
+  **Rien ne se perd** — pose de TP et de vacances (v2.26.4) puis écran de campagne (v2.26.12) : un jour
+  que l'écran ignorait n'est plus retiré (`connus`) ; la campagne répond désormais avec l'état réel,
+  les jours conservés et les refus de quota, dits à l'écran. Verrou d'écriture plus jamais rendu en
+  cours d'action (v2.26.7, `_rendreVerrou_`).
+  **Immédiat pour celui qui agit** (règle du responsable, 08/12) — la page retient 10 min ce qu'elle
+  vient d'écrire : TP, vacances (v2.26.9), récup déplacée et « Mes congés » de l'accueil (v2.26.11),
+  campagne (v2.26.12). Échanges et bourse : poussés dans la requête le 07/12 (v2.26.6), puis retirés
+  de la requête le 08/12 (v2.26.15) — la page demande la copie juste après, sans l'attendre
+  (`pousserEchanges`).
+  **Plus vite pour les autres** — copie rapide envoyée tout de suite au lieu de 5 min plus tard, avec
+  repli automatique au-delà de 400 écritures (v2.26.8) : 41 s à 2 min 22 mesurés, contre 5 à 6 min.
+  Placements du comité : la page nomme les fiches qu'elle dépose (v2.26.10, relais 2026-12-08.1) —
+  24 s au lieu de 5 min 32 sur un essai réel, visible des MAR en 2 min 04 au lieu de 6 min 16.
+  **Écritures du relais** — pastille comptée par le téléphone (v2.26.5). Recopie des documents
+  (v2.26.13) : 47 documents se recopiaient en boucle toutes les 15 h (liste de dates tronquée à 9 Ko),
+  soit ~75 écritures et ~70 Mo par jour ; arrêt constaté le 09/12 (8 passages horaires sans écriture,
+  44 écritures à 8 h 30 contre 73 la veille).
+  **Page du comité** (v2.26.14) — seconde relecture des statuts 4 min après un geste (le panneau des
+  disponibles pouvait garder l'état d'avant toute la séance) ; garde comptée depuis la fin de
+  l'écriture ; gardes reprises après un rechargement.
+  **Chargements** — mesuré avant/après sur les 7 pages : aucun appel réseau de plus à l'ouverture, un
+  de moins sur l'accueil ; +21 Ko au total (1,4 %).
+  **Présence 2027** (recomptage sur une copie temporaire du classeur, supprimée) : 260 jours ouvrés,
+  183 verts, 51 à 13-14, 26 sous 13 — tous dus aux vacances scolaires, aucune récup sur un jour non
+  vert.
+  Trois erreurs du développeur, corrigées en cours de route et à ne pas refaire : une durée déduite et
+  présentée comme un constat (« le planning refabriqué deux fois, 3 min 20 » — c'était de l'attente,
+  la publication prend ~10 s) ; un coût sous-estimé (24 écritures par jour annoncées pour les
+  documents, ~75 en réalité) ; un plan présenté avant d'avoir lu tous ses consommateurs (la règle
+  « date de la copie », puis la garde de 4 min — voir Pièges et Écarté).
+  Reste ouvert : voir « À faire », Serveur.
 
 - **28/11/2026** — « Mes consultations », vue du MAR refaite pour le téléphone (v2.13.0,
   `indisponibilites.gs` 2026-11-28.1), sur maquette validée par le responsable. Une colonne :

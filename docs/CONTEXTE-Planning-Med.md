@@ -56,15 +56,15 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
   sinon l'affichage change selon que le relais répond ou non.
 - **Ne jamais régénérer une année de gardes déjà générée.**
 
-## 3. État au 29/11/2026 (relevé dans le dépôt ce jour)
+## 3. État au 09/12/2026 (relevé dans le dépôt ce jour)
 
-- **Site v2.18.1** (`version.js`, seule source du numéro). Banc **8 734 ✓, 0 ✗**, 160 scénarios.
-- **Serveur, versions du dépôt** : `echanges.gs` 2026-11-29.2 · `gardes.gs` 2026-11-29.3 · `code.gs`,
-  `equipe.gs`, `indisponibilites.gs`, `miroir.gs`, `temps_partiel.gs` 2026-11-29.1 · `Indispos.gs`
-  2026-11-27.4 · `setup_annee.gs` 2026-11-27.2 · `solveur.gs` 2026-11-27.1 · `portail.gs` 2026-11-25.1 ·
-  `veille.gs` 2026-11-24.1 · `generateur_gardes.gs` 2026-11-20.1 · `diagnostic.gs` 2026-11-18.1 ·
-  `journal.gs` 2026-10-24.1 · `sw.js` `pm-sw-v2`. **Ce qui tourne réellement se lit au Diagnostic de
-  la page Maintenance**, jamais dans le dépôt.
+- **Site v2.26.16** (`version.js`, seule source du numéro). Banc **9 416 ✓, 0 ✗**, 168 scénarios.
+- **Serveur, versions du dépôt** : `miroir.gs` 2026-12-08.4 · `Indispos.gs` 2026-12-08.3 · `equipe.gs`,
+  `gardes.gs`, `indisponibilites.gs`, `journal.gs`, `temps_partiel.gs` 2026-12-08.1 · `echanges.gs`
+  2026-12-07.1 · `diagnostic.gs` 2026-12-06.1 · `code.gs` 2026-12-03.1 · `portail.gs` 2026-12-01.1 ·
+  `veille.gs` 2026-11-30.1 · `setup_annee.gs` 2026-11-27.2 · `solveur.gs` 2026-11-27.1 ·
+  `generateur_gardes.gs` 2026-11-20.1 · relais `miroir 2026-12-08.1` · `sw.js` `pm-sw-v2`. **Ce qui
+  tourne réellement se lit au Diagnostic de la page Maintenance**, jamais dans le dépôt.
 - **Gardes 2027 générées** (09/11), parts et fourchette affichées dans l'onglet Équité. **Le planning
   2026 est bloqué entre MAR** jusqu'au dimanche 3 janvier 2027 inclus (décision du 12/11) : ces
   demandes passent par le responsable.
@@ -96,7 +96,23 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
   « Vacances », « Comité », « MAR » invariable — le banc refuse le retour des anciennes écritures.
   **Les adresses mail des MAR sont laissées vides exprès** : pas de mail « Votre planning a changé »
   aux MAR ; le mail des secrétaires, lui, part.
-- Lots du 13 au 15/11 et du 16 au 18/11 non racontés ici : lire `git log` (un message de commit par lot).
+- **07–09/12 (v2.26.4 → v2.26.15)** : diagnostic complet puis douze lots (récit : ROADMAP, Journal
+  récent). Ce qui est vrai désormais :
+  - **La copie rapide suit un geste en 1 à 3 min 30** (envoi lancé tout de suite ; repli automatique
+    sur un regroupement de 5 min au-delà de 400 écritures du serveur dans la journée).
+  - **Règle du responsable (08/12) : ce que fait un MAR doit lui paraître immédiat** ; un retard de
+    quelques minutes pour les autres est accepté. Jamais d'envoi de la copie dans la requête d'un geste.
+  - **La page retient 10 min ce qu'elle vient d'écrire** (`SouvenirPose`, `partage/portail.js`) : TP,
+    vacances, récup déplacée, campagne, « Mes congés ». Sur l'appareil qui a fait le geste seulement.
+  - **Un écran qui envoie la photo complète envoie aussi `connus`** : le serveur ne retire que ce que
+    l'écran affichait (TP, vacances, campagne).
+  - **Placements du comité** : la page nomme les fiches déposées, le serveur les lit par leur nom.
+  - **Écritures du relais** : ~75 par jour attendues en journée ordinaire (plafond 1 000). Le total se
+    lit chez Cloudflare, pas au compteur du serveur.
+  - **Non encore vus sur un vrai geste de MAR** au 09/12 : jours protégés, page qui se souvient, écran
+    de campagne, échanges sans attente (liste : ROADMAP, À faire).
+- Lots du 13 au 18/11 et du 30/11 au 07/12 (cloche, notifications, récups déplacées par le MAR, PDF des
+  statuts, suivi libéral…) non racontés ici : lire `git log` (un message de commit par lot).
 
 ## 4. Comment travailler
 
@@ -190,3 +206,4 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
 | chaque note DRH | journée mobile de l'année suivante dans `JOURNEE_MOBILE` |
 | automne 2027 | premier essai RÉEL d'un échange entre deux années (2027 ↔ 2028), dès que `GARDES_2028` existe |
 | automne 2027 | campagne d'indispos 2028, puis génération 2028 avec la rotation d'équité (essai à blanc dès la clôture de la saisie) |
+| avant la campagne 2028 | voir tourner en vrai l'écran de campagne protégé (v2.26.12) : un MAR qui saisit, rouvre, complète |
