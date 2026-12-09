@@ -80,7 +80,7 @@ console.log('\n— (27/11/2026) Janvier N+1 au staff : 13e onglet du mode « VAC
     && /if\(estJsStaff\(date\)&&estChome\(date\)\)\{showToast\('Week-end ou férié : rien à poser'\);return;\}/.test(src)
     && /if\(val==='V'\)\{saisies\[m\.id\]\[date\]='VAC';locked\[m\.id\]\[date\]=true;\}/.test(src));
   V('le serveur envoie janvierSuivant avec la config et l\'enregistre au même envoi que la grille',
-    /reliquats:reliquatsCampagne_\(\), janvierSuivant:janvierSuivantCampagne_\(\)\}/.test(GS) && /try \{ janvierSuivant = janvierSuivantCampagne_\(\); \} catch \(e\) \{ janvierSuivant = null; \}/.test(GS)
+    /reliquats:reliquatsCampagne_\(\), janvierSuivant:janvierSuivantCampagne_\(\)[,}]/.test(GS)   /* (09/12/2026) la config porte désormais d'autres champs après celui-ci */ && /try \{ janvierSuivant = janvierSuivantCampagne_\(\); \} catch \(e\) \{ janvierSuivant = null; \}/.test(GS)
     && /const janvierSuivant = _janvierSuivantDuComite_\(anneeB, envoi, new Set\(datesB\.filter\(Boolean\)\)/.test(GS));
 }
 

@@ -1063,7 +1063,20 @@ brouillon. Aucun appel au serveur en plus ; <code>saveIndisposBatch</code> est i
 <b>Limite connue, non traitée ici :</b> ce même <code>saveIndisposBatch</code> envoie la grille entière
 et, pour les codes du comité, une date absente vaut retrait (<code>_fusionIndispos_</code>). Une VAC ou
 une FORM enregistrée par quelqu'un d'autre <i>après</i> l'ouverture de la page est donc retirée à la
-validation. Remède envisagé : la photo <code>connus</code>, comme pour la campagne.</p></div>
+validation. Remède envisagé : la photo <code>connus</code>, comme pour la campagne.</p>
+<p class="note"><b>(09/12/2026, v2.29.0) Présents prévus et fermeture du staff.</b> Constat sur 2027 :
+21 jours sous le vert hors vacances scolaires, posés au staff sans signal — les écrans par mois
+(« VAC année », « FORM ») n'avaient aucune couleur, et le compte ignorait temps partiels et sorties de
+garde. <code>presentsDetail(date)</code> reprend la définition du serveur (<code>_tpMondePresence_</code>) :
+actifs, hors « hors effectif », bornés par <code>dateDebut</code>/<code>dateFin</code> ; absents = CL, VAC,
+FORM, TP/CTP/CP/A lus dans INDISPOS (<code>autresAbs</code>), jour fixe, semaine off du 2/2 ; VM/VA
+présents ; moins <code>SORTIES_DE_GARDE</code> (2), réservées d'avance. Seuils : <code>seuilsPresence_()</code>,
+servis par <code>getVacancesConfig</code> (<code>seuilsPresence</code>), repli 13/15. Sous l'alerte, un
+<code>confirm</code> ; jamais de blocage. Les périodes scolaires gardent leur seuil d'absents (écran VAC).
+<b>Fermeture :</b> <code>getVacancesConfig</code> sert <code>anneeIndispos</code> et <code>staffFerme</code>
+(onglet <code>GARDES_{Y}</code> présent) ; la page passe en consultation seule, et
+<code>saveIndisposBatch</code> refuse en second rideau. Tant que la copie rapide n'a pas ces champs, la page
+redemande la config une fois au serveur.</p></div>
 
 <details><summary>La rotation des groupes de vacances — et son piège historique</summary><div class="corps">
 <p>Les MARs sont répartis en trois groupes (A, B, C) qui n'ont pas les mêmes priorités de vacances.

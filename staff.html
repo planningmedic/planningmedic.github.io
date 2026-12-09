@@ -68,6 +68,17 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .gt-th-day.tension-hot{background:var(--hot-bg);}
 .gt-th-day-date{font-size:10px;font-weight:600;color:var(--ink-2);}
 .gt-th-day-count{font-size:10px;color:var(--ink-4);margin-top:2px;}
+.gt-th-day.cliquable{cursor:pointer;}
+.gt-th-day.choisi{outline:2px solid var(--ink);outline-offset:-2px;}
+.gt-th-day-count.presents{font-size:14px;font-weight:800;font-family:'DM Mono',monospace;line-height:1.1;}
+.gt-th-day.tension-ok .presents{color:#166534;}.gt-th-day.tension-warn .presents{color:#9A3412;}.gt-th-day.tension-hot .presents{color:#991B1B;}
+.gt-th-day-lib{font-size:8px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;}
+.detail-jour{display:none;margin-top:14px;background:var(--white);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:13px;color:var(--ink-2);}
+.detail-jour b.titre{display:block;font-size:14px;color:var(--ink);margin-bottom:8px;}
+.detail-jour .calc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.detail-jour .calc span{background:var(--ll);border-radius:8px;padding:4px 10px;}
+.detail-jour .calc .res{font-weight:800;color:#fff;}
+.staff-ferme{display:none;background:#F1F5F9;border-bottom:1px solid var(--line);padding:12px 28px;font-size:14px;color:var(--ink-2);}
 .gt-th-day-count.gt-viv{font-weight:800;font-size:11px;}
 .gt-th-day-count.gt-viv.ok{color:#166534;}
 .gt-th-day-count.gt-viv.warn{color:#92400E;}
@@ -171,6 +182,8 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
   </div>
 </div>
 <!-- (09/12/2026) Cases cliquées mais pas encore validées, retrouvées sur cet appareil après un rechargement. -->
+<!-- (09/12/2026) Les gardes de cette année sont générées : le staff ne sert plus qu'à consulter. -->
+<div class="staff-ferme" id="staffFerme"></div>
 <div class="brouillon-bandeau" id="brouillonBandeau">
   <span>📝 <b id="brouillonN"></b> sur cet appareil.</span>
   <button class="reprendre" onclick="brouillonReprendre()">Reprendre</button>
@@ -226,6 +239,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
     </div>
     <div id="pontsInfo" style="display:none;font-size:12px;line-height:1.6;color:var(--ink-2);background:#F0F9FF;border-left:3px solid #3B82F6;border-radius:8px;padding:10px 12px;margin-bottom:10px;"></div>
     <div class="grid-wrap"><table class="grid-table" id="gridTable"></table></div>
+    <div class="detail-jour" id="detailJour"></div>
   </div>
   <div id="recView" style="display:none;">
     <div class="recap-grid" id="recapGrid"></div>
@@ -267,6 +281,11 @@ let RELIQUATS=null;
    n'existe pas : 13e onglet du mode « VAC année », compté sur N, sans seuil.
    { annee, ouvert, jours:[...], feries:[...], parMar:{id:{ds:code}} } ou null. */
 let JS_STAFF=null;
+/* (09/12/2026) PRÉSENTS PRÉVUS — voir le bloc du même nom plus bas. */
+let SEUILS_PRESENCE={alerte:13,confort:15};   // repli = celui du serveur (seuilsPresence_) ; la vraie valeur arrive avec la config
+let STAFF_FERME=false;                        // gardes de l'année générées : consultation seule
+let autresAbs={};                             // TP, CTP, CP, A posés pendant la campagne : comptés absents, jamais modifiés ici
+let jourDetail=null;                          // jour dont le détail du compte est affiché
 function estJsStaff(ds){ return !!(JS_STAFF && JS_STAFF.jours.indexOf(ds)!==-1); }
 const getQuota=(type,q)=>{
   if(!QUOTAS_SERVEUR) return 0;
@@ -404,6 +423,14 @@ async function loadData(pre){
   if(pRes.quotasConges===undefined){
     try{ const direct=await apiCall({action:'getVacancesConfig'}); if(direct&&direct.success) pRes=direct; }catch(e){}
   }
+  /* (09/12/2026) Même remède pour les deux champs ajoutés ce jour : une copie
+     rapide d'avant le nouveau serveur ne les porte pas. On redemande une fois. */
+  if(pRes.staffFerme===undefined && pRes.quotasConges!==undefined){
+    try{ const direct=await apiCall({action:'getVacancesConfig'}); if(direct&&direct.success) pRes=direct; }catch(e){}
+  }
+  STAFF_FERME=!!pRes.staffFerme && Number(pRes.anneeIndispos)===currentYear;
+  if(pRes.seuilsPresence && Number(pRes.seuilsPresence.alerte)>0 && Number(pRes.seuilsPresence.confort)>Number(pRes.seuilsPresence.alerte))
+    SEUILS_PRESENCE={alerte:Number(pRes.seuilsPresence.alerte),confort:Number(pRes.seuilsPresence.confort)};
   RELIQUATS=(pRes.reliquats && Number(pRes.reliquats.campagne)===currentYear) ? pRes.reliquats : null;
   JS_STAFF=(pRes.janvierSuivant && pRes.janvierSuivant.ouvert && Number(pRes.janvierSuivant.annee)===currentYear) ? pRes.janvierSuivant : null;
   if(pRes.quotasConges && Object.keys(pRes.quotasConges).length) QUOTAS_SERVEUR=pRes.quotasConges;   // (14/09/2026) les quotas viennent du serveur
@@ -456,11 +483,12 @@ async function loadData(pre){
   // n'existaient qu'en memoire de l'onglet et disparaissaient au rechargement,
   // alors que le verrou, lui, est desormais applique par le serveur.
   medecins.forEach(m=>{
-    saisies[m.id]={};locked[m.id]={};congesLongs[m.id]={};demiVac[m.id]={};
+    saisies[m.id]={};locked[m.id]={};congesLongs[m.id]={};demiVac[m.id]={};autresAbs[m.id]={};
     if(iRes.success&&iRes.data[m.id]){
       Object.entries(iRes.data[m.id]).forEach(([date,val])=>{
         if(val==='CL'){congesLongs[m.id][date]=true;return;}
         if(val==='VM'||val==='VA'){demiVac[m.id][date]=val;return;}
+        if(ABSENCES_AUTRES[String(val).toUpperCase()]){autresAbs[m.id][date]=String(val).toUpperCase();return;}   // (09/12/2026) comptés dans les présents prévus
         if(val==='VAC'||val==='FORM'){saisies[m.id][date]=val;locked[m.id][date]=true;}
       });
     }
@@ -472,7 +500,10 @@ async function loadData(pre){
   });
   if(JS_STAFF) (JS_STAFF.feries||[]).forEach(d=>joursFeries.add(d));
   majBandeauVerrou();
-  brouillonFiger();brouillonProposer();majBrouillon();   // (09/12/2026) cases non validées retrouvées sur l'appareil
+  brouillonFiger();
+  if(STAFF_FERME){brouillonFermerBandeau();majBrouillon();}
+  else{brouillonProposer();majBrouillon();}   // (09/12/2026) cases non validées retrouvées sur l'appareil
+  majStaffFerme();
 
   buildPeriodeTabs();
   setCurrentPeriode(0);
@@ -596,6 +627,86 @@ function countForMAR(marId,type,days){const src=saisies[marId]||{};
   return liste.filter(d=>src[d]===type&&compte(d)).reduce((n,d)=>n+poids(d),0)+demi;}
 function countForDay(date){return medecins.filter(m=>{const v=(saisies[m.id]||{})[date];return v==='VAC'||v==='FORM'||estCL(m.id,date);}).length;}
 function tension(date,seuil){const n=countForDay(date);if(n>=seuil)return'hot';if(n>=Math.floor(seuil*.7))return'warn';return'ok';}
+
+/* ══ (09/12/2026) LES PRÉSENTS PRÉVUS ══════════════════════════════════════
+   Défaut trouvé en production sur le planning 2027 : 21 jours sous le vert
+   hors vacances scolaires (jusqu'à 11 présents fin janvier), tous posés au
+   staff sans aucun signal. Deux raisons, lues dans cette page :
+     · hors des périodes scolaires (écrans « VAC année » et « FORM »), la
+       grille n'avait AUCUNE couleur, quel que soit le nombre d'absents ;
+     · le chiffre du jour ne comptait que VAC, FORM et congé long — ni les
+       temps partiels, ni les deux sorties de garde, qui n'existent pas encore
+       au moment du staff mais existeront toujours.
+   Remède : sur ces deux écrans, chaque jour travaillé affiche le nombre de
+   PRÉSENTS PRÉVUS, avec les seuils du portail (onglet SEUILS : vert à partir
+   de « confort », alerte sous « alerte »). Même définition que le serveur
+   (_tpMondePresence_) : MAR actifs, hors « hors effectif », sous contrat ce
+   jour-là ; absents = congé long, VAC, FORM, TP/CTP/CP/A de la campagne, jour
+   fixe de temps partiel, semaine « off » du rythme 2/2 ; les demi-journées
+   de vacances restent présentes. S'y ajoutent les 2 sorties de garde de
+   chaque jour de semaine, RÉSERVÉES D'AVANCE puisque les gardes ne sont pas
+   encore générées.
+   Les périodes scolaires gardent leur seuil propre (écran « VAC »), inchangé :
+   décision du responsable du 09/12/2026. */
+const SORTIES_DE_GARDE=2;
+const ABSENCES_AUTRES={TP:1,CTP:1,CP:1,A:1};
+function sousContrat(m,date){
+  if(m.dateDebut && date<m.dateDebut) return false;
+  if(m.dateFin && date>=m.dateFin) return false;
+  return true;
+}
+function presentsDetail(date){
+  const r={effectif:0,cl:0,vac:0,form:0,tp:0,fixe:0,rythme:0,gardes:SORTIES_DE_GARDE};
+  medecins.forEach(m=>{
+    if(m.horsEffectif||!sousContrat(m,date)) return;
+    r.effectif++;
+    const v=(saisies[m.id]||{})[date];
+    if(estCL(m.id,date)) r.cl++;
+    else if(v==='VAC') r.vac++;
+    else if(v==='FORM') r.form++;
+    else if((autresAbs[m.id]||{})[date]) r.tp++;
+    else if(estJourFixe(m.id,date)) r.fixe++;
+    else if(m.rythme2sur2 && semaineOff2sur2(date)) r.rythme++;
+  });
+  r.presents=r.effectif-r.cl-r.vac-r.form-r.tp-r.fixe-r.rythme-r.gardes;
+  return r;
+}
+function presentsPrevus(date){return presentsDetail(date).presents;}
+function niveauPresence(n){return n>=SEUILS_PRESENCE.confort?'ok':(n>=SEUILS_PRESENCE.alerte?'warn':'hot');}
+/* Ce jour reçoit-il la couleur des présents ? Un jour travaillé, hors période scolaire. */
+function jourSousSeuilPresence(date){return !estChome(date)&&!isScolaire(date);}
+function voirDetailJour(date){jourDetail=(jourDetail===date)?null:date;renderCurrent();}
+function majDetailJour(montrer){
+  const el=document.getElementById('detailJour');if(!el)return;
+  if(!montrer){el.style.display='none';return;}
+  el.style.display='block';
+  const regle='Présents prévus : vert à partir de '+SEUILS_PRESENCE.confort+', alerte sous '+SEUILS_PRESENCE.alerte+'.';
+  if(!jourDetail||estChome(jourDetail)){el.innerHTML=regle+' Cliquez le chiffre d\'un jour, en haut d\'une colonne, pour voir d\'où il vient.';return;}
+  const r=presentsDetail(jourDetail);
+  const coul={ok:'#16A34A',warn:'#EA580C',hot:'#DC2626'}[niveauPresence(r.presents)];
+  const morceau=(n,un,pl)=>n?'−<span>'+n+' '+(n>1?pl:un)+'</span>':'';
+  el.innerHTML='<b class="titre">'+formatDay(jourDetail)+(isScolaire(jourDetail)?' — période scolaire : c\'est le seuil de la période qui s\'applique (écran VAC)':'')+'</b>'
+    +'<div class="calc"><span>'+r.effectif+' médecins sous contrat</span>'
+    +morceau(r.cl,'congé long','congés longs')
+    +'−<span>'+r.gardes+' sorties de garde réservées</span>'
+    +morceau(r.fixe,'temps partiel fixe','temps partiels fixes')
+    +morceau(r.rythme,'semaine non travaillée','semaines non travaillées')
+    +morceau(r.tp,'temps partiel posé','temps partiels posés')
+    +morceau(r.vac,'vacances','vacances')
+    +morceau(r.form,'formation','formations')
+    +'=<span class="res" style="background:'+coul+'">'+r.presents+' présents prévus</span></div>'
+    +'<div style="margin-top:8px;font-size:12px;color:var(--ink-3)">'+regle+'</div>';
+}
+/* Le staff d'une année dont les gardes sont générées ne sert plus qu'à consulter. */
+function majStaffFerme(){
+  const b=document.getElementById('staffFerme');
+  if(b){
+    b.style.display=STAFF_FERME?'block':'none';
+    if(STAFF_FERME)b.innerHTML='🔒 <b>Les gardes '+currentYear+' sont générées : le staff vacances est en consultation seule.</b> Les absences se modifient désormais dans le planning. Le staff rouvrira avec la campagne de l\'année suivante.';
+  }
+  const v=document.getElementById('btnValidate');if(v)v.style.display=STAFF_FERME?'none':'';
+  if(STAFF_FERME){const u=document.getElementById('btnUnlock');if(u)u.style.display='none';}
+}
 
 /* ══ (LOT D · 01/09/2026) LE VIVIER DE GARDE DES WEEK-ENDS ═════════════════
    Jusqu'ici les colonnes samedi et dimanche n'affichaient NI compteur NI
@@ -806,7 +917,7 @@ function setView(v){
 function majBandeauVerrou(){
   const n=medecins.reduce((t,m)=>t+Object.keys(locked[m.id]||{}).filter(d=>locked[m.id][d]).length,0);
   document.getElementById('lockPill').style.display=n?'inline-flex':'none';
-  document.getElementById('btnUnlock').style.display=n?'inline-flex':'none';
+  document.getElementById('btnUnlock').style.display=(n&&!STAFF_FERME)?'inline-flex':'none';
 }
 
 // Deverrouillage global : ne touche AUCUNE donnee, ne fait que rendre les cases
@@ -936,6 +1047,7 @@ function brouillonAvantDepart(e){
 if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('beforeunload',brouillonAvantDepart);
 
 function toggleDay(marId,date){
+  if(STAFF_FERME){showToast('🔒 Gardes '+currentYear+' générées : le staff est en consultation seule');return;}
   if(estDemiVac(marId,date)){showToast('Demi-journée de vacances posée dans le classeur : à modifier là-bas');return;}
   /* (03/09/2026) Filet de second rideau : les vues bornent déjà les jours
      affichés, mais le serveur jette silencieusement une date hors année —
@@ -954,6 +1066,17 @@ function toggleDay(marId,date){
   }
   if(!saisies[marId])saisies[marId]={};
   const cur=saisies[marId][date];
+  /* (09/12/2026) Poser une absence qui ferait passer un jour SOUS L'ALERTE demande
+     confirmation — le comité garde la main. Seulement hors période scolaire (les
+     périodes ont leur seuil), et seulement si ce clic retire vraiment un présent. */
+  if(!cur && jourSousSeuilPresence(date)){
+    const avant=presentsPrevus(date);
+    saisies[marId][date]=currentType;
+    const apres=presentsPrevus(date);
+    delete saisies[marId][date];
+    if(apres<avant && apres<SEUILS_PRESENCE.alerte
+       && !confirm('Le '+formatDay(date)+' passerait à '+apres+' présents prévus.\nL\'alerte commence sous '+SEUILS_PRESENCE.alerte+'.\n\nPoser cette absence quand même ?')) return;
+  }
   if(cur===currentType)delete saisies[marId][date];
   else saisies[marId][date]=currentType;
   brouillonNoter();
@@ -1101,14 +1224,20 @@ function renderGrille(){
        questions différentes, deux chiffres différents — les confondre était
        l'erreur d'origine. */
     const viv=we?vivierGarde(date):null;
-    const ten=isFormMode?'':(' tension-'+(we?vivierClasse(viv):tension(date,seuil)));
+    /* (09/12/2026) Hors périodes scolaires (écrans « VAC année » et « FORM »), un jour
+       travaillé se lit en PRÉSENTS PRÉVUS face aux seuils du portail. */
+    const pres=(isFormMode&&!we&&!estChome(date))?presentsPrevus(date):null;
+    const presCouleur=pres!==null&&jourSousSeuilPresence(date);
+    const ten=isFormMode?(presCouleur?' tension-'+niveauPresence(pres):''):(' tension-'+(we?vivierClasse(viv):tension(date,seuil)));
     const cnt=countForDay(date);
     const d=new Date(date+'T12:00:00');
-    thead+='<th class="gt-th-day'+(we?' we':'')+ten+'"'
+    thead+='<th class="gt-th-day'+(we?' we':'')+ten+(pres!==null?' cliquable':'')+(pres!==null&&jourDetail===date?' choisi':'')+'"'
+      +(pres!==null?' onclick="voirDetailJour(\''+date+'\')" title="Présents prévus ce jour-là — cliquez pour le détail"':'')
       +(we?' title="'+viv+' médecin(s) encore disponible(s) pour la garde. Il en faut 4 : deux le samedi, deux le dimanche."':'')+'>'
       +'<div class="gt-th-day-date">'+JOURS_FR[d.getDay()]+'<br>'+d.getDate()+'/'+(d.getMonth()+1)+'</div>'
       +(we?'<div class="gt-th-day-count gt-viv '+vivierClasse(viv)+'">'+viv+'</div>'
-          :(cnt>0?'<div class="gt-th-day-count">'+cnt+'</div>':''))
+          :(pres!==null?'<div class="gt-th-day-count presents">'+pres+'</div><div class="gt-th-day-lib">présents</div>'
+          :(cnt>0?'<div class="gt-th-day-count">'+cnt+'</div>':'')))
       +'</th>';
   });
   thead+='<th class="gt-th-total">Total VAC / FORM</th></tr></thead>';
@@ -1166,6 +1295,7 @@ function renderGrille(){
   });
   tbody+='</tbody>';
   t.innerHTML=thead+tbody;
+  majDetailJour(isFormMode);
 }
 
 // (27/11/2026) Ce que le MAR prend sur son reliquat : ses VAC de janvier (ou de toute l'année), dans la limite du droit.
@@ -1211,6 +1341,7 @@ function updateStatsBar(){
 }
 
 async function doValidate(){
+  if(STAFF_FERME){showToast('🔒 Gardes '+currentYear+' générées : rien à enregistrer ici');return;}
   if(!confirm('Valider et verrouiller toutes les saisies ?\n\nLes MAR ne pourront plus modifier leurs VAC/FORM.'))return;
   const btn=document.getElementById('btnValidate');
   btn.disabled=true;btn.textContent='⏳ Enregistrement des '+medecins.length+' MAR…';

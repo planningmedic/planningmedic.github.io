@@ -140,7 +140,8 @@ console.log('\n═══ 3. staff.html · le week-end n\'est plus une colonne mu
   V('le compteur des week-ends est calculé dans l\'en-tête',
     src.includes('const viv=we?vivierGarde(date):null'));
   V('la couleur de tension s\'applique désormais AUSSI aux week-ends',
-    src.includes("const ten=isFormMode?'':(' tension-'+(we?vivierClasse(viv):tension(date,seuil)))"));
+    /* (09/12/2026) hors périodes scolaires, la couleur vient des présents prévus (banc_staff_presents.js) */
+    src.includes("(' tension-'+(we?vivierClasse(viv):tension(date,seuil)))"));
   V('l\'ancienne exclusion des week-ends a disparu',
     !src.includes("const ten=we||isFormMode?''"));
   V('le chiffre est affiché dans la colonne du week-end',
@@ -568,7 +569,8 @@ console.log('\n═══ 10. staff.html · les vues par mois respectent l\'anné
   ctx3.__toasts = [];
   ctx3.showToast = m => ctx3.__toasts.push(m);
   ctx3.updateStatsBar = () => {}; ctx3.renderCurrent = () => {};
-  ctx3.brouillonNoter = () => {};   // (09/12/2026) le brouillon a son banc : banc_staff_brouillon.js
+  ctx3.brouillonNoter = () => {};
+  ctx3.STAFF_FERME = false; ctx3.jourSousSeuilPresence = () => false;   // (09/12/2026) fermeture et présents prévus : banc_staff_presents.js   // (09/12/2026) le brouillon a son banc : banc_staff_brouillon.js
   ctx3.majBandeauVerrou = () => {}; ctx3.confirm = () => true; ctx3.formatDay = d => d;
   vm.runInContext(extraire('premierJourAnneePlanning'), ctx3);
   vm.runInContext(extraire('bornesAnneePlanning'), ctx3);

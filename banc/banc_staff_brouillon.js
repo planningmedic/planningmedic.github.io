@@ -49,6 +49,7 @@ function ouvrirPage(serveur, opts) {
   ctx.isScolaire = () => false; ctx.estChome = () => false; ctx.vacHS = false; ctx.currentType = 'VAC';
   ctx.updateStatsBar = () => {}; ctx.renderCurrent = () => {}; ctx.majBandeauVerrou = () => {};
   ctx.confirm = () => true; ctx.formatDay = d => d;
+  ctx.STAFF_FERME = false; ctx.jourSousSeuilPresence = () => false;   // (09/12/2026) fermeture et présents prévus : banc_staff_presents.js
   vm.runInContext('var JS_STAFF = null;', ctx);
   vm.runInContext(ligne('const estDemiVac='), ctx);
   vm.runInContext(ligne('const estCL='), ctx);
@@ -152,7 +153,7 @@ V('la pastille compte quand même la case', pastille(p11) === '1 case non enregi
 
 console.log('\n— 9. Branchements dans la page —');
 V('toggleDay note le brouillon après chaque changement', /else saisies\[marId\]\[date\]=currentType;\s*brouillonNoter\(\);/.test(src));
-V('le chargement fige la base puis propose le brouillon', src.includes('brouillonFiger();brouillonProposer();majBrouillon();'));
+V('le chargement fige la base puis propose le brouillon', /brouillonFiger\(\);\s*if\(STAFF_FERME\)\{brouillonFermerBandeau\(\);majBrouillon\(\);\}\s*else\{brouillonProposer\(\);majBrouillon\(\);\}/.test(src));
 V('la validation réussie fige la base et vide le brouillon', /locked\[m\.id\]\[date\]=true;\}\);\s*\}\);\s*brouillonFiger\(\);brouillonNoter\(\);/.test(src));
 V('le bandeau et la pastille existent dans la page', src.includes('id="brouillonBandeau"') && src.includes('id="brouillonPill"') && src.includes('onclick="brouillonReprendre()"') && src.includes('onclick="brouillonAbandonner()"'));
 V('le départ de la page est surveillé', src.includes("addEventListener('beforeunload',brouillonAvantDepart)"));
