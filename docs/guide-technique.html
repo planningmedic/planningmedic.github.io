@@ -1051,7 +1051,19 @@ tenir le staff physique. L'assistant se termine sur la confirmation du staff.</p
 du portail), le récap des congés posés au staff (relisible dans « Mes indispos », verrouillé), et
 l'annonce de l'ouverture (faite de vive voix, le staff étant en séance). Attention au contresens :
 ce n'est <b>pas</b> l'envoi qui ouvrait la saisie — <code>INDISPOS_ACTIVE</code> est écrite à
-l'étape 4, et elle l'était déjà avant.</p></div>
+l'étape 4, et elle l'était déjà avant.</p>
+<p class="note"><b>(09/12/2026, v2.28.0) Le staff garde un brouillon sur l'appareil.</b> Les clics de
+<code>staff.html</code> ne vivaient qu'en mémoire jusqu'à « Valider et verrouiller » : un rechargement
+perdait tout. Chaque clic note désormais, dans <code>localStorage</code> (clé <code>pmStaffBrouillon</code>,
+30 jours, par année), les <b>seules cases qui diffèrent</b> de ce que le serveur a livré
+(<code>baseSaisies</code>, <code>brouillonCases</code>). Au chargement, <code>brouillonProposer</code>
+écarte les cases devenues identiques au serveur, hors année, en congé long ou d'un médecin inconnu, puis
+propose le reste (Reprendre / Abandonner). La validation réussie fige la nouvelle base et vide le
+brouillon. Aucun appel au serveur en plus ; <code>saveIndisposBatch</code> est inchangé.
+<b>Limite connue, non traitée ici :</b> ce même <code>saveIndisposBatch</code> envoie la grille entière
+et, pour les codes du comité, une date absente vaut retrait (<code>_fusionIndispos_</code>). Une VAC ou
+une FORM enregistrée par quelqu'un d'autre <i>après</i> l'ouverture de la page est donc retirée à la
+validation. Remède envisagé : la photo <code>connus</code>, comme pour la campagne.</p></div>
 
 <details><summary>La rotation des groupes de vacances — et son piège historique</summary><div class="corps">
 <p>Les MARs sont répartis en trois groupes (A, B, C) qui n'ont pas les mêmes priorités de vacances.

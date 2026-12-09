@@ -97,6 +97,12 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 .day-chip.locked{cursor:pointer;opacity:.7;}
 .day-chip.locked::after{content:'🔒';font-size:7px;position:absolute;top:-3px;right:-3px;}
 .day-chip.cl{background:repeating-linear-gradient(45deg,#E2E8F0 0 4px,#F8FAFC 4px 8px);border-color:#CBD5E1;color:#475569;cursor:not-allowed;}
+.day-chip.nonenr{box-shadow:0 0 0 2px #EAB308;}
+.day-chip.retire{border:1.5px dashed #EAB308;color:#A16207;background:#FEFCE8;}
+.brouillon-pill{display:none;align-items:center;gap:6px;background:#FEF9C3;border:1px solid #FDE047;color:#713F12;border-radius:10px;height:36px;padding:0 12px;font-size:13px;font-weight:700;white-space:nowrap;}
+.brouillon-bandeau{display:none;background:#FEF9C3;border-bottom:1px solid #FDE047;padding:10px 28px;font-size:14px;color:#713F12;align-items:center;gap:12px;}
+.brouillon-bandeau button{border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;border:1px solid #CA8A04;background:#fff;color:#713F12;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.brouillon-bandeau .reprendre{background:#CA8A04;color:#fff;margin-left:auto;}
 .day-chip.we-chip{background:transparent;border:none;color:var(--ink-4);font-size:9px;cursor:default;}
 .gt-cell-total{padding:6px 10px;text-align:center;border-bottom:1px solid var(--ll);background:var(--white);}
 .total-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;font-family:var(--mono);margin:1px;}
@@ -160,8 +166,15 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
     <button class="btn-ghost" onclick="openRecapPriorites()">🏆 Priorités</button>
     <button class="btn-ghost" onclick="openRecapNoel()">🎄 Noël &amp; Jour de l'An</button>
     <button class="btn-ghost" id="btnUnlock" onclick="unlockAll()" style="display:none;">🔓 Tout déverrouiller</button>
+    <span class="brouillon-pill" id="brouillonPill"></span>
     <button class="btn-validate" id="btnValidate" onclick="doValidate()">✅ Valider et verrouiller</button>
   </div>
+</div>
+<!-- (09/12/2026) Cases cliquées mais pas encore validées, retrouvées sur cet appareil après un rechargement. -->
+<div class="brouillon-bandeau" id="brouillonBandeau">
+  <span>📝 <b id="brouillonN"></b> sur cet appareil.</span>
+  <button class="reprendre" onclick="brouillonReprendre()">Reprendre</button>
+  <button onclick="brouillonAbandonner()">Abandonner</button>
 </div>
 
 <!-- (01/09/2026) Le bandeau défilant « Noël & Jour de l'An » est retiré : il
@@ -459,6 +472,7 @@ async function loadData(pre){
   });
   if(JS_STAFF) (JS_STAFF.feries||[]).forEach(d=>joursFeries.add(d));
   majBandeauVerrou();
+  brouillonFiger();brouillonProposer();majBrouillon();   // (09/12/2026) cases non validées retrouvées sur l'appareil
 
   buildPeriodeTabs();
   setCurrentPeriode(0);
@@ -813,6 +827,114 @@ function unlockAll(){
 
 function isScolaire(date){return periodes.some(p=>date>=p.debut&&date<=p.fin);}
 
+/* ══ (09/12/2026) LE BROUILLON DU STAFF ════════════════════════════════════
+   Défaut vécu par le responsable : plusieurs cases cliquées, un geste qui
+   recharge la page, tout est perdu. Les clics ne vivaient que dans la mémoire
+   de l'écran jusqu'à « Valider et verrouiller ».
+   Remède : chaque clic note sur l'appareil les SEULES cases qui diffèrent de
+   ce que le serveur a livré (jamais la grille entière). Au chargement suivant,
+   ces cases sont proposées par-dessus les données fraîches : ce qu'un autre a
+   enregistré entre-temps n'est pas écrasé, et une case devenue identique au
+   serveur est oubliée. Rien ne part au serveur ici : l'enregistrement reste
+   « Valider et verrouiller », inchangé. */
+let baseSaisies={};              // ce que le serveur a livré, ou le dernier état validé
+let brouillonEnAttente=null;     // cases retrouvées, tant que le bandeau n'a pas reçu de réponse
+const BROUILLON_CLE='pmStaffBrouillon';
+const BROUILLON_VIE_MS=30*86400000;
+function brouillonFiger(){
+  baseSaisies={};
+  medecins.forEach(m=>{baseSaisies[m.id]=Object.assign({},saisies[m.id]||{});});
+}
+function estNonEnregistre(marId,date){
+  return ((baseSaisies[marId]||{})[date]||'')!==((saisies[marId]||{})[date]||'');
+}
+function brouillonCases(){
+  const out={};
+  medecins.forEach(m=>{
+    const a=baseSaisies[m.id]||{},b=saisies[m.id]||{},jours={};
+    Object.keys(a).forEach(d=>{jours[d]=1;});Object.keys(b).forEach(d=>{jours[d]=1;});
+    Object.keys(jours).forEach(d=>{if((a[d]||'')!==(b[d]||''))out[m.id+'|'+d]=b[d]||'';});
+  });
+  return out;
+}
+function brouillonLire(){
+  try{
+    const o=JSON.parse(localStorage.getItem(BROUILLON_CLE)||'null');
+    if(!o||Number(o.annee)!==currentYear||!o.cases||typeof o.cases!=='object')return null;
+    if(Date.now()-Number(o.t||0)>BROUILLON_VIE_MS)return null;
+    return o;
+  }catch(e){return null;}
+}
+function brouillonOublier(){try{localStorage.removeItem(BROUILLON_CLE);}catch(e){}}
+function majBrouillon(){
+  const p=document.getElementById('brouillonPill');if(!p)return;
+  const n=Object.keys(brouillonCases()).length;
+  p.style.display=n?'inline-flex':'none';
+  p.textContent=n+(n>1?' cases non enregistrées':' case non enregistrée');
+}
+function brouillonNoter(){
+  /* Tant que le bandeau attend sa réponse, les cases retrouvées restent notées :
+     un clic fait avant de répondre ne doit pas les effacer. */
+  const c=Object.assign({},brouillonEnAttente||{},brouillonCases());
+  try{
+    if(Object.keys(c).length)localStorage.setItem(BROUILLON_CLE,JSON.stringify({annee:currentYear,t:Date.now(),cases:c}));
+    else localStorage.removeItem(BROUILLON_CLE);
+  }catch(e){}
+  majBrouillon();
+}
+/* Les cases du brouillon qui ont encore un sens face aux données fraîches. */
+function brouillonUtile(o){
+  const out={};
+  Object.keys((o&&o.cases)||{}).forEach(k=>{
+    const i=k.indexOf('|');if(i<1)return;
+    const id=k.slice(0,i),d=k.slice(i+1),v=o.cases[k];
+    if(!medecins.some(m=>m.id===id))return;
+    if(v!==''&&v!=='VAC'&&v!=='FORM')return;
+    if(estCL(id,d)||estDemiVac(id,d))return;
+    if(horsAnneePlanning(d)&&!estJsStaff(d))return;
+    if(((saisies[id]||{})[d]||'')===v)return;
+    out[k]=v;
+  });
+  return out;
+}
+function brouillonProposer(){
+  const lu=brouillonLire(),u=brouillonUtile(lu),n=Object.keys(u).length;
+  brouillonEnAttente=n?u:null;
+  if(!n&&lu)brouillonOublier();
+  const b=document.getElementById('brouillonBandeau');if(!b)return;
+  b.style.display=n?'flex':'none';
+  if(n)document.getElementById('brouillonN').textContent=n+(n>1?' cases non enregistrées retrouvées':' case non enregistrée retrouvée');
+}
+function brouillonFermerBandeau(){
+  brouillonEnAttente=null;
+  const b=document.getElementById('brouillonBandeau');if(b)b.style.display='none';
+}
+function brouillonReprendre(){
+  const u=brouillonUtile({cases:brouillonEnAttente||{}});
+  Object.keys(u).forEach(k=>{
+    const i=k.indexOf('|'),id=k.slice(0,i),d=k.slice(i+1),v=u[k];
+    if(!saisies[id])saisies[id]={};
+    if(v)saisies[id][d]=v;else delete saisies[id][d];
+    if(locked[id])locked[id][d]=false;
+  });
+  brouillonFermerBandeau();
+  brouillonNoter();
+  majBandeauVerrou();updateStatsBar();renderCurrent();
+  showToast('📝 Cases reprises — pensez à valider');
+}
+function brouillonAbandonner(){
+  brouillonFermerBandeau();
+  brouillonNoter();
+  showToast('Brouillon abandonné');
+}
+/* Quitter la page avec des cases non enregistrées : le navigateur demande confirmation. */
+function brouillonAvantDepart(e){
+  if(!Object.keys(brouillonCases()).length)return;
+  e.preventDefault();e.returnValue='';
+  return '';
+}
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('beforeunload',brouillonAvantDepart);
+
 function toggleDay(marId,date){
   if(estDemiVac(marId,date)){showToast('Demi-journée de vacances posée dans le classeur : à modifier là-bas');return;}
   /* (03/09/2026) Filet de second rideau : les vues bornent déjà les jours
@@ -834,6 +956,7 @@ function toggleDay(marId,date){
   const cur=saisies[marId][date];
   if(cur===currentType)delete saisies[marId][date];
   else saisies[marId][date]=currentType;
+  brouillonNoter();
   updateStatsBar();
   renderCurrent();
 }
@@ -891,7 +1014,7 @@ function renderPonts(){
       if(estCL(m.id,p.date)){tbody+='<td class="gt-cell-day" title="Congé long"><div class="day-chip cl">CL</div></td>';return;}
       if(estDemiVac(m.id,p.date)){tbody+=chipDemi(m.id,p.date);return;}
       tbody+='<td class="gt-cell-day" onclick="toggleDay(\''+m.id+'\',\''+p.date+'\')">'
-        +'<div class="day-chip '+(has?(val==='VAC'?'vac':'form'):'empty')+'">'+(has?val:'')+'</div>'
+        +'<div class="day-chip '+(has?(val==='VAC'?'vac':'form'):(estNonEnregistre(m.id,p.date)?'retire':'empty'))+((has&&estNonEnregistre(m.id,p.date))?' nonenr':'')+'">'+(has?val:(estNonEnregistre(m.id,p.date)?'—':''))+'</div>'
         +(lck?'<div class="gt-lock">🔒</div>':'')+'</td>';
     });
     tbody+='</tr>';
@@ -1020,6 +1143,7 @@ function renderGrille(){
       const hasVal=val==='VAC'||val==='FORM';
       const chipCls=hasVal?(val==='VAC'?'vac':'form'):(we?'we-chip':'empty');
       const label=hasVal?val:'';
+      const nonEnr=estNonEnregistre(m.id,date);   // (09/12/2026) cliquée, pas encore validée
       if(estCL(m.id,date)){
         tbody+='<td class="gt-cell-day" title="Congé long"><div class="day-chip cl">CL</div></td>';
       } else if(estDemiVac(m.id,date)){
@@ -1030,7 +1154,7 @@ function renderGrille(){
           +'</td>';
       } else {
         tbody+='<td class="gt-cell-day'+((we&&!hasVal)?' we':'')+'" onclick="toggleDay(\''+m.id+'\',\''+date+'\')">'
-          +'<div class="day-chip '+chipCls+(lck?' locked':'')+'">'+(lck?'🔒':label)+'</div>'
+          +'<div class="day-chip '+((!hasVal&&nonEnr)?'retire':chipCls)+(lck?' locked':'')+((hasVal&&nonEnr)?' nonenr':'')+'"'+(nonEnr?' title="Non enregistré"':'')+'>'+(lck?'🔒':((!hasVal&&nonEnr)?'—':label))+'</div>'
           +'</td>';
       }
     });
@@ -1102,6 +1226,7 @@ async function doValidate(){
       locked[m.id]={};
       Object.keys(saisies[m.id]||{}).forEach(date=>{locked[m.id][date]=true;});
     });
+    brouillonFiger();brouillonNoter();   // (09/12/2026) plus rien en attente pour ce qui vient d'être enregistré
     const manquants=(res.inconnus||[]).length;
     showToast('✅ '+(res.saved||0)+' MAR enregistrés'+(res.janvierSuivant?' · '+res.janvierSuivant+' jour(s) de janvier '+(currentYear+1):'')+(manquants?' · ⚠️ '+manquants+' introuvable(s) : '+res.inconnus.join(', '):''));
   }catch(e){

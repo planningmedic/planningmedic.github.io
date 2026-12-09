@@ -27,6 +27,7 @@ ctx.congesLongs = { B: { '2027-02-22': true, '2027-02-27': true } };
 ctx.toasts = []; ctx.showToast = m => ctx.toasts.push(m);
 ctx.horsAnneePlanning = () => false; ctx.vacHS = false; ctx.isScolaire = () => true;
 ctx.locked = {}; ctx.currentType = 'VAC'; ctx.updateStatsBar = () => {}; ctx.renderCurrent = () => {};
+ctx.brouillonNoter = () => {};   // (09/12/2026) le brouillon a son banc : banc_staff_brouillon.js
 vm.runInContext(ligneConst('estCL'), ctx);
 ctx.demiVac = {};   // (27/10/2026) demi-journées de vacances : aucune ici
 vm.runInContext(ligneConst('estDemiVac'), ctx);

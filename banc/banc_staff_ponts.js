@@ -568,6 +568,7 @@ console.log('\n═══ 10. staff.html · les vues par mois respectent l\'anné
   ctx3.__toasts = [];
   ctx3.showToast = m => ctx3.__toasts.push(m);
   ctx3.updateStatsBar = () => {}; ctx3.renderCurrent = () => {};
+  ctx3.brouillonNoter = () => {};   // (09/12/2026) le brouillon a son banc : banc_staff_brouillon.js
   ctx3.majBandeauVerrou = () => {}; ctx3.confirm = () => true; ctx3.formatDay = d => d;
   vm.runInContext(extraire('premierJourAnneePlanning'), ctx3);
   vm.runInContext(extraire('bornesAnneePlanning'), ctx3);
