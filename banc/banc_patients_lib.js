@@ -182,6 +182,33 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
   V('Maintenance affiche les secteurs repris de la salle', /Secteur repris de la salle/.test(lire('maintenance.html')));
   V('lecture : un autre fichier est refusé avec un message clair', /Colonnes introuvables/.test(lireExportCpa([['A', 'B']]).erreur || ''));
 
+  /* (09/12/2026) Export PAR SALLE (une salle à la fois) : pas de colonne d'agenda, date
+     opératoire sur 2 chiffres. Défaut vu en production : refusé (« Colonnes introuvables :
+     agenda »). Secteur deviné d'après le type d'intervention et le service prévu. */
+  const TETE_SALLE = ['SALLE', 'DATE_RDV', 'HEURE_RDV', 'DATE_INTERVENTION', 'TYPE_INTERVENTION', 'REGIME', 'SERVICE_PREVU', 'ANTICOAGULANT', 'ANESTHESISTE_DEMANDE', 'COMMENTAIRES'];
+  const court = d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(2, 4);   // 2026-12-21 → 21/12/26
+  const rs2 = (salle, h, type, regime, service, bloc) => ['CPA Salle ' + salle, CONSULT + ' 00:00:00.0', h, bloc === undefined ? court(BLOC_OK) : bloc, type, regime, service, 'Non', '', ''];
+  const parSalle = lireExportCpa([TETE_SALLE,
+    rs2(2, '09:50', 'Accouchement', 'Public          ', 'Maternité', court(plus(CONSULT, 50))),   // public : ignoré, mais dit que le matin = maternité
+    rs2(2, '10:05', 'Bilan', 'Libéral', 'Hospitalisation'),                                     // type inconnu : secteur repris de la salle (maternité)
+    rs2(2, '13:00', 'COLO GASTRO', 'Libéral', 'Ambulatoire'),
+    rs2(2, '13:10', 'COLOSCOPIE', 'Libéral', '7ème HGE'),
+    rs2(2, '13:20', 'COLO + PTH', 'Libéral', 'Ambulatoire'),                                    // deux secteurs : non deviné → salle (endo)
+    rs2(2, '13:30', 'GASTRO', 'Libéral', 'Ambulatoire', ''),                                    // sans date opératoire
+  ]);
+  V('export par salle : lu sans colonne d\'agenda, secteur deviné du type d\'intervention', !parSalle.erreur && parSalle.parType === true
+    && parSalle.lignes.filter(l => l.secteur === 'END' && l.per === 'pm' && l.salle === '2').length === 3 && parSalle.devines.END === 3, parSalle);
+  V('… date opératoire sur 2 chiffres (« 21/12/26 ») comprise', parSalle.lignes.filter(l => l.secteur === 'END').every(l => l.bloc === BLOC_OK) && parSalle.sansDate === 1, parSalle);
+  V('… type inconnu ou ambigu : secteur repris de la salle cette demi-journée',
+    parSalle.lignes.some(l => l.per === 'am' && l.secteur === 'MAT') && parSalle.deduits['Bilan'] === 1 && parSalle.deduits['COLO + PTH'] === 1, parSalle);
+  V('… rien d\'autre que jour, demi-journée, salle, secteur, date opératoire, nombre',
+    parSalle.lignes.every(l => Object.keys(l).sort().join() === 'bloc,consult,nb,per,salle,secteur') && !/COLO|GASTRO|HGE|13:/.test(JSON.stringify(parSalle.lignes)));
+  V('… le fichier dit quelles salles il couvre (jour|salle)', JSON.stringify(parSalle.couvert) === JSON.stringify([CONSULT + '|2']), parSalle.couvert);
+  V('… et l\'export complet reste lu par l\'agenda, sans devinette', lu.parType === false && !Object.keys(lu.devines).length && lu.couvert.length === 4, lu.couvert);
+  V('export par salle sans type d\'intervention : refusé avec un message clair',
+    /Colonnes introuvables : type/.test(lireExportCpa([TETE_SALLE.map(t => t === 'TYPE_INTERVENTION' ? 'X' : t)]).erreur || ''));
+  V('Maintenance envoie les salles couvertes et affiche le secteur deviné', /couvert: lu\.couvert/.test(lire('maintenance.html')) && /Secteur deviné d\\'après le type d\\'intervention/.test(lire('maintenance.html')));
+
   // Serveur : le planning publié a, mardi après-midi, ALPHA et CHARLIE en endo (deux salles d'endo), DELTA en ORL le matin
   const { ctx, cl, appel, feuille } = serveur();
   const planning = { months: [{ days: [{ date: CONSULT, dow: 2 }], doctors: [
@@ -204,6 +231,17 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
   const avant = cl.getSheetByName('CPA_EXPORT').lignes.length;
   imp({ lignes: lu.lignes });
   V('réimporter les mêmes jours remplace, sans doublon', cl.getSheetByName('CPA_EXPORT').lignes.length === avant);
+  /* (09/12/2026) Import salle par salle : la salle 2 réimportée seule ne doit pas effacer les autres salles du jour. */
+  const sallesDuJour = () => ctx._cpaLire_().filter(x => x.consult === CONSULT).map(x => x.salle + ':' + x.nb).sort();
+  const seule2 = [{ consult: CONSULT, per: 'pm', salle: '2', secteur: 'END', bloc: BLOC_OK, nb: 1 }, { consult: CONSULT, per: 'pm', salle: '2', secteur: 'END', bloc: BLOC_OK, nb: 1 }];
+  const r2 = imp({ lignes: seule2, couvert: [CONSULT + '|2'] });
+  V('import d\'une seule salle : seule la salle 2 est remplacée, les salles 1, 3 et 4 restent',
+    r2.success && JSON.stringify(sallesDuJour()) === JSON.stringify(['1:1', '2:2', '3:1', '4:1']), sallesDuJour());
+  V('… bilan : l\'endo compte toujours deux salles ce jour-là (salle 4 importée avant) → à confirmer',
+    r2.bilan.aConfirmer.patients === 2 && r2.bilan.auto.patients === 0, r2.bilan);
+  V('… une salle couverte mal écrite est ignorée', imp({ lignes: seule2, couvert: ['nimporte|2', CONSULT + '|2'] }).success && JSON.stringify(sallesDuJour()) === JSON.stringify(['1:1', '2:2', '3:1', '4:1']), sallesDuJour());
+  imp({ lignes: lu.lignes });   // sans `couvert` (ancienne page) : tout le jour est remplacé, comme avant
+  V('sans liste des salles couvertes : tout le jour est remplacé, comme avant', !sallesDuJour().includes('2:2') && cl.getSheetByName('CPA_EXPORT').lignes.length === avant, sallesDuJour());
 
   const exp = ctx._cpaLire_(), cons = ctx._cpaConsultsJours_([CONSULT]);
   let rs = ctx._cpaResoudre_('ALPHA', cons, exp, {});
@@ -661,7 +699,7 @@ async function page(patlib, modif) {
     V('Maintenance : la carte d\'import existe', /id="cCpa"/.test(m) && /id="cpaFichier"/.test(m));
     V('Maintenance : le lecteur de tableur n\'est chargé qu\'au moment de l\'import', /assets\/vendor\/xlsx\.full\.min\.js/.test(m) && !/<script src="assets\/vendor\/xlsx/.test(m)
       && fs.existsSync(path.join(__dirname, '..', 'assets/vendor/xlsx.full.min.js')));
-    V('Maintenance : seul ce que rend lireExportCpa part au serveur', /api\(\{ action: 'importCpa', lignes: lu\.lignes \}\)/.test(m));
+    V('Maintenance : seul ce que rend lireExportCpa part au serveur', /api\(\{ action: 'importCpa', lignes: lu\.lignes, couvert: lu\.couvert \}\)/.test(m));   // (09/12/2026) + les salles couvertes (jour|salle), rien de plus
   }
 
   console.log('\n═══ 3. Accueil : la tuile « Mes consultations » ═══');

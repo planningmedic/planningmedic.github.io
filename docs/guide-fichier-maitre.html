@@ -912,13 +912,17 @@ ouverture, une absence posée après coup se voit donc aussitôt.</p>
 <h2><span class="n">4.8</span>CPA_EXPORT et CPA_SALLES</h2>
 <p>Ce que la page Maintenance garde de <strong>l'export hebdomadaire des consultations</strong>
 (26/11/2026). Le fichier est lu sur l'appareil ; n'arrivent dans le classeur, pour les seuls patients au régime
-libéral, que les colonnes ci-dessous — ni nom, ni heure, ni type d'intervention.</p>
+libéral, que les colonnes ci-dessous — ni nom, ni heure, ni type d'intervention.
+L'export peut contenir toutes les salles ou une seule. Dans l'export d'une seule salle, il n'y a pas d'agenda :
+le secteur est deviné d'après le type d'intervention (coloscopie, gastroscopie → endoscopie, par exemple), sinon
+repris des autres rendez-vous de la salle cette demi-journée, sinon le patient est compté à part.</p>
 <table class="sig">
 <tr><th>CPA_EXPORT</th><th>Contenu</th></tr>
 <tr><td>DATE_CONSULT · PER</td><td>Le jour et la demi-journée de la consultation.</td></tr>
 <tr><td>SALLE · SECTEUR</td><td>La salle de consultation et le secteur auquel elle est rattachée.</td></tr>
 <tr><td>DATE_BLOC · NB</td><td>La date opératoire et le nombre de patients.</td></tr>
-<tr><td>IMPORT</td><td>Le moment de l'import. Réimporter une semaine <strong>remplace</strong> ses jours.</td></tr>
+<tr><td>IMPORT</td><td>Le moment de l'import. Réimporter <strong>remplace</strong> les salles du fichier, ces jours-là :
+l'export complet remplace les quatre salles, l'export d'une seule salle ne remplace que celle-ci (09/12/2026).</td></tr>
 </table>
 <table class="sig">
 <tr><th>CPA_SALLES</th><th>Contenu</th></tr>

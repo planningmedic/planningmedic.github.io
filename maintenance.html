@@ -235,7 +235,7 @@ window.SessionPortail = window.SessionPortail || { lire:function(){try{return se
   <!-- 0 bis. Export CPA de la semaine (26/11/2026) -->
   <section class="card" id="cCpa">
     <h2>📥 Patients lib : export CPA</h2>
-    <p class="d">Chaque semaine, l'export des salles de CPA. Seuls les patients au régime <b>Libéral</b> sont gardés : jour et demi-journée de consultation, salle, secteur, date opératoire. <b>Aucun nom, aucune heure, aucun type d'intervention.</b> Le fichier est lu sur ce téléphone et n'est gardé nulle part. Réimporter les mêmes jours remplace l'import précédent.</p>
+    <p class="d">Chaque semaine, l'export des salles de CPA. Seuls les patients au régime <b>Libéral</b> sont gardés : jour et demi-journée de consultation, salle, secteur, date opératoire. <b>Aucun nom, aucune heure, aucun type d'intervention.</b> Le fichier est lu sur ce téléphone et n'est gardé nulle part. Toutes les salles d'un coup ou une salle à la fois : réimporter une salle remplace seulement cette salle, ces jours-là.</p>
     <label class="btn p" id="cpaBtn" style="display:block;text-align:center;cursor:pointer">Choisir le fichier (.xls)<input type="file" id="cpaFichier" accept=".xls,.xlsx,application/vnd.ms-excel" hidden></label>
     <div class="res" id="cpaRes"></div>
   </section>
@@ -745,11 +745,11 @@ $('cpaFichier').addEventListener('change', async e => {
     if (lu.erreur) throw new Error(lu.erreur);
     if (!lu.lignes.length) throw new Error('Aucun patient au régime Libéral reconnu (' + lu.rdv + ' rendez-vous lus).');
     out.innerHTML = '<span>Envoi de ' + lu.lignes.length + ' patients lib…</span>';
-    const r = await api({ action: 'importCpa', lignes: lu.lignes });
+    const r = await api({ action: 'importCpa', lignes: lu.lignes, couvert: lu.couvert });   // (09/12/2026) ne remplace que ces jours|salles
     if (!r || !r.success) throw new Error(refus(r) ? MSG_RESERVE : ((r && r.error) || 'réponse illisible'));
     const b = r.bilan, inc = Object.keys(lu.inconnus);
     let h = '<div class="cpa-ok"><b>✓ Du ' + _jCpa(r.jours[0]) + ' au ' + _jCpa(r.jours[r.jours.length - 1]) + ' importé</b><br>'
-      + '<span style="font-size:12px;color:var(--ink-3)">' + esc(f.name) + ' · ' + lu.rdv + ' rendez-vous lus · remplace l\'import précédent de ces jours</span>'
+      + '<span style="font-size:12px;color:var(--ink-3)">' + esc(f.name) + ' · ' + lu.rdv + ' rendez-vous lus · remplace l\'import précédent de ' + (lu.couvert.length > 1 ? 'ces salles' : 'cette salle') + ', ces jours-là</span>'
       + '<div class="cpa-chiffres"><div><b>' + r.patients + '</b><span>patients lib gardés</span></div>'
       + '<div><b>' + b.auto.patients + '</b><span>rattachés seuls (' + b.auto.consultations + ' consult.)</span></div>'
       + '<div><b>' + b.aConfirmer.patients + '</b><span>salle à confirmer par le MAR (' + b.aConfirmer.consultations + ' consult.)</span></div></div></div>';
@@ -759,10 +759,12 @@ $('cpaFichier').addEventListener('change', async e => {
         + b.sans.map(x => esc(_jCpa(x.date) + ' ' + (x.per === 'am' ? 'matin' : 'après-midi') + ' · salle ' + x.salle + ' · ' + (_SEC_CPA[x.secteur] || x.secteur) + ' · ' + x.nb)).join('<br>')
         + '<br><span style="font-size:12px">Posez ces consultations dans le planning : leurs patients seront rattachés tout seuls, sans réimporter.</span></div>';
     }
+    const dev = Object.keys(lu.devines || {});   // (09/12/2026) export par salle : secteur deviné du type d'intervention
+    if (dev.length) h += '<div class="info">Secteur deviné d\'après le type d\'intervention : ' + dev.map(k => esc(_SEC_CPA[k] || k) + ' (' + lu.devines[k] + ')').join(', ') + '</div>';
     const ded = Object.keys(lu.deduits || {});
     if (ded.length) h += '<div class="info">Secteur repris de la salle : ' + ded.map(a => esc(a) + ' (' + lu.deduits[a] + ')').join(', ') + '</div>';
     if (inc.length || lu.sansDate) {
-      h += '<div class="info">Non gardés : ' + [inc.length ? inc.map(a => esc(a) + ' (' + lu.inconnus[a] + ')').join(', ') + ' — agenda sans secteur, salle mixte' : '',
+      h += '<div class="info">Non gardés : ' + [inc.length ? inc.map(a => esc(a) + ' (' + lu.inconnus[a] + ')').join(', ') + (lu.parType ? ' — type d\'intervention non reconnu, salle mixte' : ' — agenda sans secteur, salle mixte') : '',
         lu.sansDate ? lu.sansDate + ' sans date ou salle' : ''].filter(Boolean).join(' · ') + '</div>';
     }
     out.innerHTML = h;
