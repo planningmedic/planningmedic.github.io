@@ -1425,7 +1425,9 @@ async function saveIndispos() {
       INDISPOS_SERVEUR = Object.assign({}, reel);
       updateStats(); renderMonth();
       const nC = Array.isArray(res.conserves) ? res.conserves.length : 0, nR = Array.isArray(res.refuses) ? res.refuses.length : 0;
-      showToast(nR ? '⚠️ Sauvegardé, sauf ' + nR + ' jour' + (nR > 1 ? 's' : '') + ' : quota atteint'
+      /* (09/12/2026) Le serveur dit pourquoi : quota, staff pas encore tenu, ou jour qui ne resterait pas vert. */
+      const mR = nR ? (String(res.refuses[0]).match(/\((.+)\)\s*$/) || [])[1] : '';
+      showToast(nR ? '⚠️ Sauvegardé, sauf ' + nR + ' jour' + (nR > 1 ? 's' : '') + ' : ' + (mR && !/^week-end$/.test(mR) ? mR : 'quota atteint')
         : '✅ Indisponibilités sauvegardées' + (nC ? ' — ' + nC + ' jour' + (nC > 1 ? 's' : '') + ' déjà enregistré' + (nC > 1 ? 's' : '') + ' conservé' + (nC > 1 ? 's' : '') : ''));
     } else {
       /* (LOT 3 · 22/08/2026) Le serveur porte désormais un verrou de campagne
@@ -1707,6 +1709,22 @@ function applyTool(date) {
       _lies.forEach(j => { delete indispos[j]; });
       if (!isDragging) showToast('↩️ Indisponibilité retirée — ' + _u.quoi);
       hasChanges = true; renderMonth(); updateStats(); majBoutonSave();
+      return;
+    }
+  }
+  /* (09/12/2026) Les vacances passent avant le temps partiel : un jour NOUVEAU de temps
+     partiel attend que le staff vacances ait eu lieu, puis ne se pose que sur un jour
+     qui reste vert. Le serveur applique la même règle ; l'écran évite d'essayer pour rien. */
+  if (currentTool === 'TP' && vacConfig && indispos[date] !== 'TP') {
+    if (vacConfig.staffVacancesFait === false) {
+      showToast('🕐 Les temps partiels s\'ouvriront après le staff vacances');
+      hintRefus('🕐 Les jours de temps partiel se posent après le staff vacances : les vacances sont attribuées d\'abord.');
+      return;
+    }
+    const _tc = vacConfig.tpCampagne;
+    if (_tc && _tc.presents && _tc.presents[date] !== undefined && _tc.presents[date] - 1 < _tc.confort) {
+      showToast('🚫 Jour déjà chargé : il resterait ' + (_tc.presents[date] - 1) + ' présents');
+      hintRefus('🚫 Pas de temps partiel ce jour-là : il resterait ' + (_tc.presents[date] - 1) + ' présents, il en faut ' + _tc.confort + '. Choisissez un autre jour.');
       return;
     }
   }

@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_INDISPOS_METIER = '2026-12-09.4';   // (09/12/2026) .4 : pilotage des consultations — action getPilotageConsult (admin, lecture : patients lib à venir de l'export CPA, groupement, rang de la règle des 30 %, salles déjà choisies) et poserSallesCpa (admin : salle de CPA choisie par l'onglet, écrite dans CPA_SALLES) ; calcul du rang sorti dans _rangsMarge_ (même résultat pour getConsultAbsences) · (09/12/2026) .3 : saveIndisposBatch n'applique que les cases changées sur l'écran qui valide (photo `connus`) — deux membres du comité ne s'écrasent plus · .2 : le staff vacances se ferme quand les gardes de l'année sont générées (saveIndisposBatch refusé) ; getVacancesConfig sert seuilsPresence, anneeIndispos, staffFerme · (09/12/2026) .1 : import CPA salle par salle — `couvert` (jour|salle du fichier) : seules ces salles sont remplacées, les autres salles du jour restent ; bilan compté sur toutes les salles du jour · (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
+const GAS_VERSION_INDISPOS_METIER = '2026-12-09.5';   // (09/12/2026) .5 : temps partiels de campagne ouverts seulement après le staff vacances (action staffTermine, ligne STAFF_VACANCES_FAIT) et sur un jour qui reste vert · (09/12/2026) .4 : pilotage des consultations — action getPilotageConsult (admin, lecture : patients lib à venir de l'export CPA, groupement, rang de la règle des 30 %, salles déjà choisies) et poserSallesCpa (admin : salle de CPA choisie par l'onglet, écrite dans CPA_SALLES) ; calcul du rang sorti dans _rangsMarge_ (même résultat pour getConsultAbsences) · (09/12/2026) .3 : saveIndisposBatch n'applique que les cases changées sur l'écran qui valide (photo `connus`) — deux membres du comité ne s'écrasent plus · .2 : le staff vacances se ferme quand les gardes de l'année sont générées (saveIndisposBatch refusé) ; getVacancesConfig sert seuilsPresence, anneeIndispos, staffFerme · (09/12/2026) .1 : import CPA salle par salle — `couvert` (jour|salle du fichier) : seules ces salles sont remplacées, les autres salles du jour restent ; bilan compté sur toutes les salles du jour · (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
 // précédente : '2026-10-22.2'
 
 // La campagne de saisie des indispos est-elle EN COURS ?
@@ -60,6 +60,54 @@ function _libelleFinSaisie_(fin) {
   const M = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   const d = new Date(Number(fin.slice(0, 4)), Number(fin.slice(5, 7)) - 1, Number(fin.slice(8, 10)), 12);
   return J[d.getDay()] + ' ' + d.getDate() + ' ' + M[d.getMonth()];
+}
+
+/* ══ (09/12/2026) LES VACANCES PASSENT AVANT LE TEMPS PARTIEL ════════════════
+   Règle du responsable : « la pose des TP ne devrait pas être possible tant que
+   le staff vacances n'a pas eu lieu », et elle ne doit plus être incontrôlée.
+   Constat sur 2027 : la campagne s'ouvre à l'étape 4 de l'assistant, AVANT le
+   staff (étape 5) ; les TP s'y posaient sous le seul contrôle du quota. Trois
+   médecins ont pris les mêmes jeudi et vendredi de janvier : 13 et 12 présents.
+   Deux verrous, pour un TP NOUVEAU de la campagne (un TP déjà en base reste) :
+     1. le staff de l'année doit avoir eu lieu — ligne STAFF_VACANCES_FAIT de
+        CONFIG, posée par le bouton « Le staff est terminé » de l'assistant ;
+     2. le jour doit rester VERT après la pose : présents (même compte que tout
+        le portail, _tpMondePresence_) moins les 2 sorties de garde réservées
+        d'avance, moins ce TP, au moins égal au seuil de confort (onglet SEUILS).
+   Les jours fixes de temps partiel ne passent pas par ici. */
+const CAMPAGNE_SORTIES_DE_GARDE = 2;
+function _staffVacancesFait_(annee) {
+  try {
+    const data = _configRows_();
+    for (let r = 1; r < data.length; r++) {
+      if (String(data[r][0]).trim() === 'STAFF_VACANCES_FAIT') return Number(String(data[r][1]).trim()) === Number(annee);
+    }
+  } catch (e) {}
+  return false;
+}
+/* Présents prévus d'un jour de la campagne, sorties de garde déjà retirées. */
+function _presenceCampagne_(annee) {
+  const M = _tpMondePresence_(annee), S = seuilsPresence_();
+  return { confort: S.confort, datesValides: M.datesValides, de: function (ds) { return M.presents(ds) - CAMPAGNE_SORTIES_DE_GARDE; } };
+}
+
+/* ── action "staffTermine" ── le comité déclare le staff vacances tenu : les temps partiels s'ouvrent. */
+function _act_staffTermine(R) {
+  const { user } = R;
+  if (user.role !== 'admin') return _deny();
+  if (!_indisposOuverte_()) return _error('Aucune campagne ouverte : rien à déclarer.');
+  const annee = getIndisposYear();
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONFIG');
+  if (!sheet) return _error('CONFIG introuvable');
+  const data = sheet.getDataRange().getValues();
+  let trouve = false;
+  for (let r = 1; r < data.length; r++) {
+    if (String(data[r][0]).trim() === 'STAFF_VACANCES_FAIT') { sheet.getRange(r + 1, 2).setValue(annee); trouve = true; break; }
+  }
+  if (!trouve) sheet.appendRow(['STAFF_VACANCES_FAIT', annee]);
+  if (typeof viderCacheConfig === 'function') viderCacheConfig();
+  logAction('staffTermine — staff vacances ' + annee + ' déclaré tenu : temps partiels de campagne ouverts');
+  return ContentService.createTextOutput(JSON.stringify({ success: true, annee: annee })).setMimeType(ContentService.MimeType.JSON);
 }
 
 function _indisposOuverte_() {
@@ -725,6 +773,8 @@ function _act_saveIndispos(R) {
   const sansTpProfil = _tpFixeDe_(targetId) || quotaTpC <= 0;
   const jfC = getJoursFeries(anneeInd);
   let nbTpC = 0;
+  const staffFaitC = _staffVacancesFait_(anneeInd);   // (09/12/2026) les vacances d'abord — voir _staffVacancesFait_
+  let presC = null;                                   // l'effectif n'est lu que si un TP nouveau le demande
   /* (11/09/2026) QUOTA D'INDISPONIBILITÉS — récit : docs/JOURNAL-Planning-Med.md §125 */
   const indRefuses = [];
   let nbIndC = 0, nbIndWeC = 0;
@@ -778,6 +828,13 @@ function _act_saveIndispos(R) {
     const dow = new Date(ds + 'T12:00:00').getDay();
     if (dow === 0 || dow === 6 || jfC.has(ds)) { tpRefuses.push(ds + ' (jour non travaillé)'); return; }
     if (nbTpC >= quotaTpC) { tpRefuses.push(ds + ' (quota de ' + quotaTpC + ' atteint)'); return; }
+    /* (09/12/2026) Un TP déjà en base reste ; un TP NOUVEAU attend le staff et un jour vert. */
+    if (String((existantC || {})[ds] || '').trim().toUpperCase() !== 'TP') {
+      if (!staffFaitC) { tpRefuses.push(ds + ' (le staff vacances n\'a pas encore eu lieu)'); return; }
+      if (!presC) presC = _presenceCampagne_(anneeInd);
+      const resteC = presC.de(ds) - 1;
+      if (resteC < presC.confort) { tpRefuses.push(ds + ' (il resterait ' + resteC + ' présents, moins de ' + presC.confort + ')'); return; }
+    }
     nbTpC++; envoyeC[ds] = 'TP';
   });
   if (tpRefuses.length) logAction('saveIndispos ' + targetId + ' (' + anneeInd + ') : ' +
@@ -962,6 +1019,20 @@ function _act_getVacConfig(R) {
   const tpFixe = _f.rythme2sur2.has(user.id) || !!_f.tpJoursFixes[user.id];
   /* (25/08/2026) `genere` — récit : docs/JOURNAL-Planning-Med.md §127 */
   const _dejaGenere = _indisposFigees_();   // (26/08) source unique — partagée avec la clé acces
+  /* (09/12/2026) L'effectif n'est lu que pour celui qui a des TP à poser, staff tenu, année non générée. */
+  const _staffFaitCfg = _staffVacancesFait_(indYear);
+  let _tpCampagneCfg = null;
+  if (_staffFaitCfg && !_dejaGenere && cfg.quotaCtp > 0 && !tpFixe) {
+    try {
+      const pc = _presenceCampagne_(indYear), pres = {};
+      pc.datesValides.forEach(function (ds) {
+        const dw = new Date(ds + 'T12:00:00').getDay();
+        if (dw === 0 || dw === 6 || jf.has(ds)) return;
+        pres[ds] = pc.de(ds);
+      });
+      _tpCampagneCfg = { confort: pc.confort, presents: pres };
+    } catch (e) { _tpCampagneCfg = null; }
+  }
   return ContentService.createTextOutput(JSON.stringify({
     success: true, periodes: cfg.periodes, quotaVac: cfg.quotaVac,
     quotaForm: cfg.quotaForm, quotaCtp: cfg.quotaCtp, tpFixe: tpFixe,
@@ -974,6 +1045,8 @@ function _act_getVacConfig(R) {
     genere: _dejaGenere, anneeCampagne: indYear,
     /* (11/10/2026) date limite de saisie (AAAA-MM-JJ, ou null) et son état */
     finSaisie: _finSaisieIndispos_(), saisieClose: _saisieClose_(),
+    /* (09/12/2026) Temps partiels de campagne : ouverts après le staff, sur les jours verts. */
+    staffVacancesFait: _staffFaitCfg, tpCampagne: _tpCampagneCfg,
   })).setMimeType(ContentService.MimeType.JSON);
 }
 

@@ -1079,7 +1079,19 @@ servis par <code>getVacancesConfig</code> (<code>seuilsPresence</code>), repli 1
 <b>Fermeture :</b> <code>getVacancesConfig</code> sert <code>anneeIndispos</code> et <code>staffFerme</code>
 (onglet <code>GARDES_{Y}</code> présent) ; la page passe en consultation seule, et
 <code>saveIndisposBatch</code> refuse en second rideau. Tant que la copie rapide n'a pas ces champs, la page
-redemande la config une fois au serveur.</p></div>
+redemande la config une fois au serveur.</p>
+<p class="note"><b>(09/12/2026, v2.31.0) Temps partiels de campagne : après le staff, jours verts seulement.</b>
+La campagne s'ouvre à l'étape 4 de l'assistant (<code>setIndisposYear</code>), avant le staff (étape 5) :
+un TP s'y posait sous le seul contrôle du quota. Désormais, dans <code>_act_saveIndispos</code>, un TP
+<i>nouveau</i> (absent de l'onglet) est refusé tant que <code>_staffVacancesFait_(année)</code> est faux
+(ligne <code>STAFF_VACANCES_FAIT</code> de CONFIG, posée par l'action <code>staffTermine</code> que lance
+le bouton « Le staff est terminé », <code>wizConfirmStaff</code>), puis refusé si
+<code>_presenceCampagne_(année).de(jour) − 1</code> passe sous le seuil de confort :
+<code>_tpMondePresence_</code> lu dans INDISPOS, moins <code>CAMPAGNE_SORTIES_DE_GARDE</code> (2). Un TP déjà
+en base reste. Les refus reviennent dans <code>refuses</code> avec leur raison, que la page affiche.
+<code>getVacConfig</code> sert <code>staffVacancesFait</code> et, pour qui a des TP à poser,
+<code>tpCampagne</code> (seuil et présents par jour) : la page refuse avant d'envoyer. Champ absent
+(serveur d'avant) : la page ne bloque rien.</p></div>
 
 <details><summary>La rotation des groupes de vacances — et son piège historique</summary><div class="corps">
 <p>Les MARs sont répartis en trois groupes (A, B, C) qui n'ont pas les mêmes priorités de vacances.

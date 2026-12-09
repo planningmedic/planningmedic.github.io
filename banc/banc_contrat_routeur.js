@@ -101,6 +101,7 @@ const CONTRAT = {
   'getConflitsAll'            : 'admin',
   'envoyerRecapIndispos'      : 'admin',
   'setIndisposYear'           : 'admin',
+  'staffTermine'              : 'admin',
   'clearIndisposYear'         : 'maintenance',
   'savePlanningOverride'      : 'admin',
   'savePlanningOverridesBatch': 'admin',
@@ -158,7 +159,7 @@ console.log('═══ Le routeur répond au contrat des 72 actions ═══');
 const { fichier, actions, corps } = contratActuel();
 const attendu = Object.assign({}, CONTRAT, { getActiveYear: 'sans code', getAnneesDisponibles: 'sans code' });
 V('le routeur est lu dans ' + fichier, !!fichier);
-V('92 actions, ni plus ni moins', Object.keys(actions).length === 92, Object.keys(actions).length);   // (09/12/2026) + getPilotageConsult, + poserSallesCpa · (08/12/2026) + pousserEchanges · (07/12/2026) + envoyerNotif · (07/12/2026) + deplacerRecup · (27/11/2026) + decline, + solveurRecapsrBourse · (26/11/2026) + importCpa · (26/11/2026) + patientsLib · (26/11/2026) + paieModeEmploi · (25/11/2026) + getRecapPdf, + trois actions de la bourse aux gardes, + republierPlanning
+V('93 actions, ni plus ni moins', Object.keys(actions).length === 93, Object.keys(actions).length);   // (09/12/2026) + staffTermine · (09/12/2026) + getPilotageConsult, + poserSallesCpa · (08/12/2026) + pousserEchanges · (07/12/2026) + envoyerNotif · (07/12/2026) + deplacerRecup · (27/11/2026) + decline, + solveurRecapsrBourse · (26/11/2026) + importCpa · (26/11/2026) + patientsLib · (26/11/2026) + paieModeEmploi · (25/11/2026) + getRecapPdf, + trois actions de la bourse aux gardes, + republierPlanning
 const manquantes = Object.keys(attendu).filter(a => !(a in actions));
 const enTrop = Object.keys(actions).filter(a => !(a in attendu));
 V('aucune action du contrat ne manque', manquantes.length === 0, manquantes);
@@ -166,7 +167,7 @@ V('aucune action hors contrat', enTrop.length === 0, enTrop);
 const roleChange = Object.keys(attendu).filter(a => actions[a] && actions[a] !== attendu[a]).map(a => a + ': ' + attendu[a] + ' → ' + actions[a]);
 V('chaque action garde exactement son contrôle d\'accès', roleChange.length === 0, roleChange);
 V('exactement deux actions sans code : les listes d\'années', Object.values(actions).filter(r => r === 'sans code').length === 2);
-V('46 actions réservées au comité', Object.values(actions).filter(r => r === 'admin').length === 46, Object.values(actions).filter(r => r === 'admin').length);
+V('47 actions réservées au comité', Object.values(actions).filter(r => r === 'admin').length === 47, Object.values(actions).filter(r => r === 'admin').length);
 V('exactement dix-sept actions de maintenance : diagnostic, cache, synchronisation, envoi groupé des codes, réparation des récupérations, les cinq de la clôture d\'année (15/11/2026) et les quatre du solveur exact (18/11 et 27/11/2026), le mode d\'emploi aux secrétaires (26/11/2026), l\'import de l\'export CPA (26/11/2026)',
   JSON.stringify(Object.keys(actions).filter(a => actions[a] === 'maintenance').sort()) === JSON.stringify(['archiveYear', 'clearIndisposYear', 'clotureVerifier', 'cloturerAnnee', 'diagComplet', 'envoyerNotif', 'importCpa', 'miroirSyncMaintenant', 'paieModeEmploi', 'recupsReparer', 'republierPlanning', 'sendCodes', 'setActiveYear', 'solveurAppliquer', 'solveurEtat', 'solveurLancer', 'solveurRecaps', 'viderCacheConfig']),
   Object.keys(actions).filter(a => actions[a] === 'maintenance'));

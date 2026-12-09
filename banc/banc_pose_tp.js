@@ -66,6 +66,10 @@ function monde(opts) {
   cl.ajouter('MEDECINS', med);
   const cfg = [['CLE','VALEUR'], ['ANNEE_ACTIVE', '2026']];
   if (opts.campagne) cfg.push(['INDISPOS_ACTIVE', '2027']);
+  /* (09/12/2026) Un TP NOUVEAU de campagne attend le staff vacances et un jour vert
+     (banc_tp_apres_staff.js). Ce monde de 16 médecins sert à d'autres règles : le staff
+     y est tenu et les seuils de campagne sont à sa taille, sauf demande contraire. */
+  if (opts.campagne && !opts.staffNonTenu) cfg.push(['STAFF_VACANCES_FAIT', '2027']);
   if (opts.finSaisie) cfg.push(['INDISPOS_FIN', opts.finSaisie]);   // (11/10/2026) date limite de saisie
   cl.ajouter('CONFIG', cfg);
   cl.ajouter('CONFIG_CONGES', [['QUOTITE','VAC','FORM','CTP'], [100,33,10,0], [90,30,9,2], [80,26,8,3], [60,20,6,4], [50,17,5,4]]);
@@ -167,12 +171,14 @@ function monde(opts) {
   vm.runInContext(extraireConst('QUOTA_INDISPO'), ctx);
   vm.runInContext(extraireConst('QUOTA_INDISPO_WE'), ctx);
   vm.runInContext("const TP_CLE_REPUBLIER = 'TP_ANNEES_A_REPUBLIER';", ctx);
+  vm.runInContext(extraireConst('CAMPAGNE_SORTIES_DE_GARDE'), ctx);
+  if (opts.campagne && !opts.gardes && !opts.seuilsReels) vm.runInContext('function getSeuils(){ return { SEUIL_PRESENCE_ALERTE: 8, SEUIL_PRESENCE_CONFORT: 10 }; }', ctx);
   ['_indisposOuverte_', '_finSaisieIndispos_', '_saisieClose_', '_libelleFinSaisie_', 'getIndisposYear', '_phaseTp_', 'getIndisposForDoctor', 'saveIndisposForDoctor',
    '_fusionIndispos_', '_loadQuotasConges', 'getQuotasConges', '_tpFixeDe_', '_quotiteDe_',
    '_tpFermesEntete_', '_tpFermesSheet_', '_tpFermes_', '_tpFermerJour_', '_tpRouvrirJour_', '_tpRouvrirSiLibere_', '_tpJourLisible_', '_tpNotifier_',
   '_tpGrilleEcrire_', '_tpGrilleLire_', '_tpRetirerDIndispos_', '_tpRepublier_', 'tpRepublicationDifferee',
    '_tpDemandesSheet_', '_tpDemandes_', '_tpDemandeAjouter_', '_tpDemandeRetirer_',
-   '_tpMondePresence_', '_poseInconnu_', '_poserTp_', '_error', '_vacJoursFixes_'].forEach(n =>
+   '_tpMondePresence_', '_poseInconnu_', '_poserTp_', '_error', '_vacJoursFixes_', '_staffVacancesFait_', '_presenceCampagne_'].forEach(n =>
     vm.runInContext(extraireFonction('../gas/Indispos.gs', n), ctx));
   /* (10/11/2026) Onglet HISTORIQUE : la vraie fonction, extraite du fichier livré. */
   vm.runInContext(extraireConst('HISTORIQUE_ONGLET'), ctx);
@@ -480,6 +486,76 @@ console.log('\n═══ PT04 · le circuit campagne ACCEPTE les TP (lot A, 01/0
   /* Une date absente de l'envoi vaut retrait — pour le TP comme pour le reste. */
   const rep2 = b.appel({ indispos: { '2027-03-16': 'INDISPO' } }, MAR);
   V('un TP absent du nouvel envoi est retiré', rep2.success === true && !b.lireInd('POSEUR', 2027)['2027-05-05']);
+}
+
+/* ═══ PT04 bis · (09/12/2026) LES VACANCES PASSENT AVANT LE TEMPS PARTIEL ═══
+   Constat sur le planning 2027 : la campagne s'ouvre avant le staff vacances, et
+   un TP s'y posait sous le seul contrôle du quota. Trois médecins ont pris les
+   mêmes jeudi et vendredi de janvier : 13 et 12 présents, sans aucun signal.
+   Règle du responsable : pas de TP nouveau avant le staff ; ensuite, seulement
+   sur un jour qui reste vert. Rejoué ici sur le VRAI _act_saveIndispos. */
+console.log('\n═══ PT04 bis · campagne : pas de TP avant le staff, puis jours verts seulement ═══');
+{
+  /* 1. Staff pas encore tenu. */
+  const a = monde({ campagne: true, staffNonTenu: true, indispos: [['POSEUR', '2027-03-09', 'TP']] });
+  const ra = a.appel({ indispos: { '2027-03-09': 'TP', '2027-05-05': 'TP', '2027-03-16': 'INDISPO' } }, MAR);
+  const la = a.lireInd('POSEUR', 2027);
+  V('avant le staff : un TP nouveau est refusé', ra.success === true && !la['2027-05-05'], la);
+  V('avant le staff : le refus dit pourquoi', (ra.refuses || []).some(x => /2027-05-05 \(le staff vacances n'a pas encore eu lieu\)/.test(x)), ra.refuses);
+  V('avant le staff : un TP déjà en base reste', la['2027-03-09'] === 'TP', la);
+  V('avant le staff : les indisponibilités de garde passent toujours', la['2027-03-16'] === 'INDISPO', la);
+
+  /* 2. Le comité déclare le staff tenu : la vraie action, sur le classeur simulé. */
+  vm.runInContext('function _deny(){ return { success: false, error: "refus" }; } function viderCacheConfig(){}', a.ctx);
+  vm.runInContext(extraireFonction('../gas/Indispos.gs', '_act_staffTermine'), a.ctx);
+  const refusMar = vm.runInContext('_act_staffTermine({ user: { role: "mar", id: "POSEUR" } })', a.ctx);
+  V('un médecin ne peut pas déclarer le staff tenu', refusMar.success === false && !a.cl.getSheetByName('CONFIG').lignes.some(l => l[0] === 'STAFF_VACANCES_FAIT'), refusMar);
+  const okStaff = vm.runInContext('_act_staffTermine({ user: { role: "admin", id: "ADMIN" } })', a.ctx);
+  V('le comité le déclare : CONFIG porte STAFF_VACANCES_FAIT = 2027', okStaff.success === true && okStaff.annee === 2027
+    && a.cl.getSheetByName('CONFIG').lignes.some(l => l[0] === 'STAFF_VACANCES_FAIT' && Number(l[1]) === 2027), a.cl.getSheetByName('CONFIG').lignes);
+  vm.runInContext('_act_staffTermine({ user: { role: "admin", id: "ADMIN" } })', a.ctx);
+  V('déclaré deux fois : une seule ligne', a.cl.getSheetByName('CONFIG').lignes.filter(l => l[0] === 'STAFF_VACANCES_FAIT').length === 1);
+  const ra2 = a.appel({ indispos: { '2027-03-09': 'TP', '2027-05-05': 'TP', '2027-03-16': 'INDISPO' } }, MAR);
+  V('après le staff : le même TP passe (jour vert)', ra2.success === true && a.lireInd('POSEUR', 2027)['2027-05-05'] === 'TP' && !(ra2.refuses || []).length, ra2.refuses);
+  const horsCampagne = monde({});
+  vm.runInContext('function _deny(){ return { success: false }; } function viderCacheConfig(){}', horsCampagne.ctx);
+  vm.runInContext(extraireFonction('../gas/Indispos.gs', '_act_staffTermine'), horsCampagne.ctx);
+  V('hors campagne : rien à déclarer', vm.runInContext('_act_staffTermine({ user: { role: "admin", id: "ADMIN" } })', horsCampagne.ctx).success === false);
+  V('le staff d\'une autre année ne compte pas', vm.runInContext('_staffVacancesFait_(2028)', a.ctx) === false && vm.runInContext('_staffVacancesFait_(2027)', a.ctx) === true);
+
+  /* 3. Staff tenu, mais le jour ne resterait pas vert. Monde : 16 médecins, seuil de confort 10
+        (les seuils de campagne du banc) → 16 − 2 sorties de garde = 14 présents un jour vide. */
+  const vacs = [];
+  ['PLEIN01', 'PLEIN02', 'PLEIN03', 'PLEIN04', 'PLEIN05'].forEach(id => vacs.push([id, '2027-05-13', 'VAC']));   // jeudi : 5 vacances posées au staff
+  ['PLEIN01', 'PLEIN02', 'PLEIN03', 'PLEIN04'].forEach(id => vacs.push([id, '2027-05-04', 'VAC']));            // mardi : 4 vacances
+  const b = monde({ campagne: true, indispos: vacs });
+  const rb = b.appel({ indispos: { '2027-05-04': 'TP', '2027-05-05': 'TP', '2027-05-13': 'TP' } }, MAR);
+  const lb = b.lireInd('POSEUR', 2027);
+  V('jour à 5 vacances : 14 − 5 − 1 = 8, sous 10 → TP refusé', !lb['2027-05-13'] && (rb.refuses || []).some(x => /2027-05-13 \(il resterait 8 présents, moins de 10\)/.test(x)), rb.refuses);
+  V('jour à 4 vacances : il resterait 9 → refusé aussi', !lb['2027-05-04'] && (rb.refuses || []).some(x => /2027-05-04 \(il resterait 9 présents, moins de 10\)/.test(x)), rb.refuses);
+  V('jour vide : il resterait 13 → accepté', lb['2027-05-05'] === 'TP', lb);
+  V('un jour refusé ne consomme pas le quota (3 jours à 80 %)', b.appel({ indispos: { '2027-05-05': 'TP', '2027-05-11': 'TP', '2027-05-12': 'TP', '2027-05-13': 'TP' } }, MAR).success
+    && ['2027-05-05', '2027-05-11', '2027-05-12'].every(d => b.lireInd('POSEUR', 2027)[d] === 'TP'), b.lireInd('POSEUR', 2027));
+
+  /* 4. Le TP d'un collègue déjà posé compte : deux médecins ne vident plus le même jour. */
+  const c = monde({ campagne: true, indispos: ['PLEIN01', 'PLEIN02', 'PLEIN03'].map(id => [id, '2027-06-08', 'VAC']).concat([['ZORRO', '2027-06-08', 'TP']]) });
+  const rc = c.appel({ indispos: { '2027-06-08': 'TP' } }, MAR);
+  V('3 vacances + le TP d\'un collègue : 14 − 4 − 1 = 9 → refusé', !c.lireInd('POSEUR', 2027)['2027-06-08'] && /il resterait 9 présents/.test((rc.refuses || []).join(' ')), rc.refuses);
+
+  /* 5. Avec les seuils du service (15), ce petit monde n'a aucun jour vert : tout TP nouveau est refusé. */
+  const d = monde({ campagne: true, seuilsReels: true });
+  const rd = d.appel({ indispos: { '2027-05-05': 'TP' } }, MAR);
+  V('seuil réel de 15 : 14 − 1 = 13 → refusé, raison chiffrée', !d.lireInd('POSEUR', 2027)['2027-05-05'] && /il resterait 13 présents, moins de 15/.test((rd.refuses || []).join(' ')), rd.refuses);
+
+  /* 6. Ce que la page et l'assistant en font. */
+  const PAGE_IND = fs.readFileSync('../indispos.html', 'utf8'), PAGE_ADM = fs.readFileSync('../admin.html', 'utf8');
+  V('la page refuse d\'emblée un TP nouveau avant le staff', /if \(vacConfig\.staffVacancesFait === false\) \{\s*showToast\('🕐 Les temps partiels s\\'ouvriront après le staff vacances'\)/.test(PAGE_IND));
+  V('la page refuse d\'emblée un jour qui ne resterait pas vert', /_tc\.presents\[date\] - 1 < _tc\.confort/.test(PAGE_IND));
+  V('la page affiche la raison donnée par le serveur', /const mR = nR \? \(String\(res\.refuses\[0\]\)\.match/.test(PAGE_IND));
+  V('une réponse d\'avant la mise à jour (champ absent) ne bloque rien', !/staffVacancesFait\s*!==\s*true/.test(PAGE_IND));
+  V('« Le staff est terminé » appelle le serveur avant l\'écran de fin', /async function wizConfirmStaff\(\) \{[\s\S]{0,160}api\(\{action:'staffTermine'\}\)[\s\S]{0,400}wizFinish\(\);/.test(PAGE_ADM));
+  V('getVacConfig sert l\'état du staff et les présents de campagne', /staffVacancesFait: _staffFaitCfg, tpCampagne: _tpCampagneCfg/.test(SRC_IND)
+    && /if \(_staffFaitCfg && !_dejaGenere && cfg\.quotaCtp > 0 && !tpFixe\)/.test(SRC_IND));
 }
 
 console.log('\n═══ PT05 · les trois bandes, seuils verrouillés : 16→TP · 15→TPA · 13→refus ═══');

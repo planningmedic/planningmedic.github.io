@@ -92,13 +92,26 @@ console.log('\n═══ 3. L\'écran : cinq étapes, la dernière est le staff 
   const suivant = w.document.getElementById('wizNextBtn');
   V('le bouton Suivant est masqué sur la dernière étape', suivant.style.display === 'none', suivant.style.display);
 
-  w.eval('wizConfirmStaff();');
+  /* (09/12/2026) Le bouton déclare désormais le staff tenu au serveur (action staffTermine) :
+     c'est ce qui ouvre les temps partiels de la campagne. UN appel, et un seul. */
+  const corpsEnvoyes = [];
+  w.__staffRep = { success: true, annee: 2027 };
+  w.__staffAppels = corpsEnvoyes;
+  w.eval('api = async function (p) { __staffAppels.push(p.action); return __staffRep; };');   // la file d'appels de la page a son propre banc
+  await w.eval('wizConfirmStaff()');
   const corps = w.document.getElementById('wizBody').innerHTML;
   V('l\'écran de fin s\'affiche', /Année 2027 initialisée/.test(corps), corps.slice(0, 120));
   V('il rappelle que INDISPOS_ACTIVE est passée à 2027', /INDISPOS_ACTIVE\s*→\s*2027/.test(corps));
   V('il ne parle plus de codes envoyés', !/code\(s\) envoyés|codes? par email/i.test(corps));
   V('il rappelle d\'annoncer l\'ouverture de vive voix', /annoncez-le au staff/i.test(corps));
-  V('AUCUN appel réseau n\'est parti', appels === 0, appels);
+  V('UN seul appel part : la déclaration du staff tenu', corpsEnvoyes.length === 1 && corpsEnvoyes[0] === 'staffTermine' && appels === 0, { appels, corpsEnvoyes });
+  V('l\'écran de fin annonce l\'ouverture des temps partiels', /temps partiel sont ouverts, sur les jours qui restent verts/.test(corps));
+  /* Contre-épreuve : le serveur ne confirme pas → pas d'écran de fin, le comité n'est pas trompé. */
+  w.eval('wizCurrentStep = 4; window._wizStaffConfirmed = false; renderWizStep(); updateWizNav();');
+  w.__staffRep = { success: false, error: 'Aucune campagne ouverte' };
+  await w.eval('wizConfirmStaff()');
+  V('serveur en refus : l\'écran de fin ne s\'affiche pas', !/initialisée/.test(w.document.getElementById('wizBody').innerHTML) && w.eval('window._wizStaffConfirmed') === false);
+  w.eval('window._wizStaffConfirmed = true; clearTimeout(_wizStaffPollTimer);');   // l'étape rejouée a réarmé son suivi : on l'éteint
   V('le staff reste confirmé', w.eval('window._wizStaffConfirmed') === true);
 
   console.log('\n═══ 4. Plus aucune trace de l\'envoi dans la page ═══');
@@ -109,4 +122,5 @@ console.log('\n═══ 3. L\'écran : cinq étapes, la dernière est le staff 
 
   console.log(`\n  ${ok} vérifications OK, ${ko} en échec`);
   if (ko) process.exit(1);
+  process.exit(0);   // (09/12/2026) l'étape du staff rejouée réarme son suivi de 30 s : on ne l'attend pas
 })();

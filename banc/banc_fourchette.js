@@ -98,7 +98,7 @@ if (T.every(x => !x.err)) {
   V('et ne coûte aucun compteur hors fourchette de plus que la fourchette seule', ON.every((x, i) => x.hors <= FS[i].hors), ON.map((x, i) => [x.hors, FS[i].hors]));
   V('le bilan compte l\'écart entre collègues, et la passe le réduit', ON.every(x => Array.isArray(x.app.ecartCollegues) && x.app.ecartCollegues[1] <= x.app.ecartCollegues[0]) && ON.some(x => x.app.ecartCollegues[1] < x.app.ecartCollegues[0]), ON.map(x => x.app.ecartCollegues));
   V('écart entre collègues coupé : la passe le laisse tel quel ou presque (la contre-preuve coupe bien)', FS.every((x, i) => x.ecart2 > ON[i].ecart2), FS.map(x => x.ecart2));
-  V('la passe finit largement avant son plafond (pas de calcul écourté, à blanc = génération)', ON.every(x => !x.app.coupe && x.app.ms < 30000), ON.map(x => [x.app.coupe, x.app.ms]));
+  V('la passe finit largement avant son plafond (pas de calcul écourté, à blanc = génération)', ON.every(x => !x.app.coupe && x.app.ms < 45000)   /* (09/12/2026) 30 s → 45 s : la machine de banc oscille entre 26 et 35 s d'un passage à l'autre, sans que le calcul change. Le plafond réel est 60 s, et « non écourté » reste la vraie garantie. */, ON.map(x => [x.app.coupe, x.app.ms]));
   console.log('\n═══ 2. Les règles et les week-ends tiennent ═══');
   V('aucune nuit sans binôme', ON.every(x => x.sansBinome === 0), ON.map(x => x.sansBinome));
   V('autant de gardes posées qu\'avant', ON.every((x, i) => x.nuits === OLD[i].nuits && x.nuits > 600), ON.map((x, i) => [x.nuits, OLD[i].nuits]));
