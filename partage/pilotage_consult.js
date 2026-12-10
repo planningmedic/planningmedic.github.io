@@ -147,6 +147,24 @@
     });
     const ordreG = Object.keys(groupesDJ).map(k => groupesDJ[k])
       .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.per < b.per ? -1 : a.per > b.per ? 1 : b.nb - a.nb || (a.code < b.code ? -1 : 1));
+    /* (10/12/2026, décision du responsable) QUI PEUT VENIR FAIRE LA CONSULTATION, pour chaque patient
+       que le MAR retenu ne pourra pas endormir : même règle que « Mes consultations » — membre du
+       groupement, présent le jour de la consultation ET le jour du bloc ; d'abord le MAR placé dans
+       le secteur les deux jours, puis le jour du bloc, puis les autres ; dans chaque groupe le rang
+       30 % (ordre seul). Trois noms au plus. */
+    function quiPeut(G, bloc, sauf) {
+      const B = BLOC[G.secteur];
+      const niv = x => secteursJour(bloc, x).indexOf(B) < 0 ? 2 : (secteursDemi(G.date, G.per, x).indexOf(B) > -1 ? 0 : 1);
+      return ids.filter(x => x !== sauf && grp[x] && presentJour(G.date, x) && presentJour(bloc, x))
+        .sort((a, b) => niv(a) - niv(b) || (rangs[a] || 1e9) - (rangs[b] || 1e9) || (a < b ? -1 : 1)).slice(0, 3);
+    }
+    function aVoirDe(G, r, manque, sauf) { return (manque || []).map(g => ({ bloc: g.bloc, nb: g.nb, qui: quiPeut(G, g.bloc, sauf) })); }
+    function phraseAVoir(av) {
+      const n = av.reduce((t, g) => t + g.nb, 0), sans = av.filter(g => !g.qui.length).reduce((t, g) => t + g.nb, 0);
+      if (!sans) return plur(n, 'patient') + ' à faire voir par un confrère (proposé ci-dessous).';
+      if (sans === n) return plur(n, 'patient') + ' sans solution : aucun confrère n\'est présent aux deux jours.';
+      return plur(n - sans, 'patient') + ' à faire voir par un confrère, ' + plur(sans, 'patient') + ' sans personne aux deux jours.';
+    }
     const lignes = [], prisDemi = {};
     const arr = x => Math.round(x * 2) / 2;
     const fmt = x => (x >= 0 ? '+' : '') + String(Math.round(x * 10) / 10).replace('.', ',');
@@ -221,6 +239,7 @@
         R.forEach((r, i) => {
           const l = base(r, i);
           Object.assign(l, { fixe: true, propose: actuels[i].id || null, couv: cA[i].couv, sect: cA[i].sect, manque: cA[i].manque.map(g => g.bloc),
+            aVoir: aVoirDe(G, r, cA[i].manque, actuels[i].id || null),
             raison: 'Règle fixe : la consultation de mater revient au MAR de mater du jour. Rien à changer.' });
           lignes.push(l);
         });
@@ -236,23 +255,29 @@
         if (G.secteur === 'VIS' && secteursDemi(G.date, G.per, id).indexOf('VIS') < 0) return false;
         return true;
       };
+      /* (10/12/2026, décision du responsable) PRIORITÉ AU MAR DU SECTEUR, même s'il laisse plus de
+         patients à faire voir par un confrère : un MAR placé dans le secteur de la consultation ce
+         jour-là (planning, sinon affectation du mois) passe avant tout autre ; les patients qu'il ne
+         pourra pas endormir reçoivent une liste « qui peut venir faire la consultation ». */
+      const duSecteur = id => secteursDemi(G.date, G.per, id).indexOf(BLOC[G.secteur]) > -1 ? 1 : 0;
       const C = ids.filter(eligible).map(id => ({ id, cov: R.map(r => couverture(r, id)), titulaire: titulaires.indexOf(id) > -1,
-        ec: ecart(T, id), libre: libre(G.date, G.per, id), rang: rangs[id] || 1e9 }));
-      // Options d'une salle : un candidat, ou laisser comme aujourd'hui.
+        secC: duSecteur(id), ec: ecart(T, id), libre: libre(G.date, G.per, id), rang: rangs[id] || 1e9 }));
+      // Options d'une salle : un candidat (qui couvre au moins un patient, ou qui est du secteur), ou laisser comme aujourd'hui.
       const opts = R.map((r, i) => {
-        const o = C.filter(c => c.cov[i].couv > 0).map(c => ({ c, couv: c.cov[i].couv, sect: c.cov[i].sect }));
-        o.push({ garder: true, couv: cA[i].couv, sect: cA[i].sect, id: actuels[i].type === 'mar' ? actuels[i].id : null });
+        const o = C.filter(c => c.cov[i].couv > 0 || c.secC).map(c => ({ c, secC: c.secC, couv: c.cov[i].couv, sect: c.cov[i].sect }));
+        const a = actuels[i], hOk = a.type === 'mar' && grp[a.id] && presentDemi(G.date, G.per, a.id);
+        o.push({ garder: true, secC: hOk ? duSecteur(a.id) : 0, couv: cA[i].couv, sect: cA[i].sect, id: a.type === 'mar' ? a.id : null });
         return o;
       });
       let meilleur = null;
       const score = choix => {
-        let couv = 0, sect = 0, nomin = 0, cout = 0, lib2 = 0, rang = 0;
+        let secC = 0, couv = 0, sect = 0, nomin = 0, cout = 0, lib2 = 0, rang = 0;
         choix.forEach((o, i) => {
-          couv += o.couv; sect += o.sect;
+          secC += o.secC; couv += o.couv; sect += o.sect;
           if (o.garder) { if (o.id) { nomin++; const c = C.find(x => x.id === o.id); cout += c ? arr(c.ec) - 2 : 0; } return; }
           nomin++; cout += arr(o.c.ec) - (o.c.titulaire ? 2 : 0); lib2 += o.c.libre ? 1 : 0; rang += o.c.rang;
         });
-        return [couv, sect, nomin, -cout, lib2, -rang];
+        return [secC, couv, sect, nomin, -cout, lib2, -rang];
       };
       const mieux = (a, b) => { for (let k = 0; k < a.length; k++) { if (a[k] !== b[k]) return a[k] > b[k]; } return false; };
       (function essai(i, choix, utilises) {
@@ -314,6 +339,7 @@
             morceaux.push('Les deux couvrent tout. ' + n + ' est proposé pour l\'équité (' + nomH + ' : ' + fmt(t.ec) + ' ce trimestre).');
           else {
             if (a.type === 'mar' && !grp[a.id]) morceaux.push(nomH + ' n\'est pas dans le groupement libéral.');
+            else if (a.type === 'mar' && presentDemi(G.date, G.per, a.id) && !duSecteur(a.id) && c.secC) morceaux.push(nomH + ' n\'est pas en ' + NOM_SEC[BLOC[G.secteur]] + ' ce jour-là : priorité au MAR du secteur.');
             else if (a.type === 'mar' && !presentDemi(G.date, G.per, a.id)) morceaux.push(nomH + ' est absent ce jour-là.');
             else if (a.type === 'mar' && cA[i].couv < c.cov[i].couv) {
               const k = r.nb - cA[i].couv;
@@ -329,7 +355,8 @@
             if (pareils.length && c.rang < 1e9 && pareils.some(x => x.rang !== c.rang)) morceaux.push('À égalité, départagé par la règle des 30 %.');
           }
         }
-        if (id && l.couv < r.nb) morceaux.push(plur(r.nb - l.couv, 'patient') + ' sans solution : personne n\'est présent aux deux jours.');
+        l.aVoir = aVoirDe(G, r, cv.manque, id);
+        if (id && l.couv < r.nb) morceaux.push(phraseAVoir(l.aVoir));
         if (plusieurs && id && (l.change || l.salleAPoser)) morceaux.push('Salle ' + r.salle + ' enregistrée pour ' + n + '.');
         l.raison = morceaux.join(' ');
         lignes.push(l);
@@ -341,6 +368,7 @@
     lignes.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.per < b.per ? -1 : a.per > b.per ? 1 : b.nb - a.nb || (a.salle < b.salle ? -1 : 1));
     lignes.forEach(l => { l.aAppliquer = l.change || l.salleAPoser; kpi.patients += l.nb; kpi.couvActuel += l.couvActuel; kpi.couv += l.couv; kpi.sect += l.sect; if (l.aAppliquer) kpi.changements++; });
     kpi.sans = kpi.patients - kpi.couv;
+    kpi.personne = lignes.reduce((t, l) => t + (l.aVoir || []).filter(g => !g.qui.length).reduce((u, g) => u + g.nb, 0), 0);
     const equite = {};
     Object.keys(eq).sort().forEach(cle => {
       const e = eq[cle], P = ids.reduce((t, x) => t + e.pres[x], 0), N = ids.reduce((t, x) => t + e.compte[x], 0);

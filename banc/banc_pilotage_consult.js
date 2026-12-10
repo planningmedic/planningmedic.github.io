@@ -181,14 +181,38 @@ V('le MAR placé en double poste garde son autre poste',
   V('deux salles : il garde sa salle, l\'autre se règle sans lui', r3.lignes.find(x => x.salle === '2').propose === 'N' && r3.lignes.find(x => x.salle === '1').propose === 'E'
     && !r3.lignes.some(x => x.remplace && x.remplace.id === 'N'), r3.lignes.map(x => [x.salle, x.propose]));
 }
+// (10/12/2026) Priorité au MAR du secteur, même s'il laisse plus de patients aux confrères ; et qui peut venir.
+{
+  // ORT : C et D sont du secteur. C absent le jour du 1er bloc, D absent le jour du 2e. A (viscéral) est là les deux jours.
+  const S = service(LUN, { absents: [[B1, 'C', 'V'], [B2, 'D', 'V'], [B2, 'C', 'V']] });
+  const ln = [{ consult: LUN, per: 'pm', salle: '4', secteur: 'ORT', bloc: B1, nb: 1 }, { consult: LUN, per: 'pm', salle: '4', secteur: 'ORT', bloc: B2, nb: 2 }];
+  const r = P.calculerPilotage({ lignes: ln, aujourdhui: '2027-03-01', lecture: S.L, groupement: S.groupement, rangs: { B: 1, A: 2 } });
+  const l2 = r.lignes[0];
+  V('secteur d\'abord : D (orthopédie, 1 patient couvert) plutôt que A (viscéral, 3 patients couverts)', l2.propose === 'D' && l2.couv === 1, l2);
+  V('… les 2 patients du 16/03 ont leurs confrères proposés (présents les deux jours, rang 30 % d\'abord) : BB, AA…',
+    l2.aVoir.length === 1 && l2.aVoir[0].bloc === B2 && l2.aVoir[0].nb === 2 && l2.aVoir[0].qui[0] === 'B' && l2.aVoir[0].qui[1] === 'A' && l2.aVoir[0].qui.indexOf('D') < 0 && l2.aVoir[0].qui.indexOf('C') < 0, l2.aVoir);
+  V('… et la raison renvoie vers eux', /2 patients à faire voir par un confrère/.test(l2.raison), l2.raison);
+  {
+    // C tient l'orthopédie mais est absent le 16/03 ; D, en réa cet après-midi-là (donc pas candidat), est en orthopédie le 16/03.
+    const S2 = service(LUN, { absents: [[B2, 'C', 'V']], poses: [[LUN, 'C', 'pm', 'CS-ORT'], [LUN, 'D', 'pm', 'REA']] });
+    const x = P.calculerPilotage({ lignes: [{ consult: LUN, per: 'pm', salle: '4', secteur: 'ORT', bloc: B2, nb: 1 }], aujourdhui: '2027-03-01', lecture: S2.L, groupement: { C: true, D: true, A: true, B: true }, rangs: { A: 1, B: 2, D: 9 } });
+    const l = x.lignes[0];
+    V('qui peut venir : le MAR du secteur le jour du bloc (DD) passe avant le rang 30 % (AA, BB)', l.propose === 'C' && l.aVoir[0].qui[0] === 'D' && l.aVoir[0].qui[1] === 'A', l);
+  }
+  const S3 = service(LUN, { absents: [[B1, 'C', 'V'], [B2, 'C', 'V']], poses: [[LUN, 'C', 'pm', 'CS-ORT']] });
+  const r3 = P.calculerPilotage({ lignes: ln, aujourdhui: '2027-03-01', lecture: S3.L, groupement: S3.groupement });
+  V('titulaire du secteur absent aux deux jours de bloc, D du secteur présent → D (pas A)', r3.lignes[0].propose === 'D', r3.lignes[0]);
+}
 K = cas({ modifiable: false });
 K.res.lignes.forEach(x => { x.coche = true; });
 V('jour hors de l\'année affichée : proposé mais rien n\'est posé', K.res.lignes.some(x => x.change) && P.operationsPilotage(K.res.lignes, K.S.L).poses.length === 0);
 {
   const S = service(LUN, { absents: [[B1, 'C', 'V'], [B1, 'D', 'V'], [B1, 'A', 'V'], [B1, 'B', 'V'], [B1, 'E', 'V'], [B1, 'M', 'V'], [B1, 'R', 'V']] });
   const r = P.calculerPilotage({ lignes: [{ consult: LUN, per: 'pm', salle: '4', secteur: 'ORT', bloc: B1, nb: 2 }], aujourdhui: '2027-03-01', lecture: S.L, groupement: S.groupement });
-  V('personne présent aux deux jours : rien n\'est changé, 2 patients comptés à appeler',
-    !r.lignes[0].change && r.kpi.sans === 2 && /2 patients à appeler/.test(r.lignes[0].raison), r.lignes[0]);
+  // (10/12/2026) Priorité au MAR du secteur : la consultation (vide) est tenue par C, du secteur, même sans patient couvert.
+  V('personne présent aux deux jours : le MAR du secteur tient la consultation, 2 patients sans personne',
+    r.lignes[0].propose === 'C' && r.kpi.sans === 2 && r.kpi.personne === 2 && /aucun confrère n'est présent aux deux jours/.test(r.lignes[0].raison)
+    && r.lignes[0].aVoir.length === 1 && r.lignes[0].aVoir[0].qui.length === 0, r.lignes[0]);
 }
 // Équité du trimestre : toutes les consultations, publiques comprises, et le miroir mater.
 {
@@ -300,7 +324,7 @@ console.log('\n[3] Page : admin.html, onglet Consultations');
   w.showTab('consult');
   await new Promise(r => setTimeout(r, 300));
   const corps = w.document.getElementById('pcCorps'), txt = () => corps.textContent.replace(/\s+/g, ' ');
-  V('l\'onglet s\'ouvre sur les tuiles et la semaine', /3\s*patients lib à venir/.test(txt()) && /sans solution : à appeler/.test(txt()), txt().slice(0, 300));
+  V('l\'onglet s\'ouvre sur les tuiles et la semaine', /3\s*patients lib à venir/.test(txt()) && /à faire voir par un confrère/.test(txt()), txt().slice(0, 300));
   V('A absent le jour du bloc → BR proposé à sa place', /ALBR/.test(txt().replace(/[\s→]/g, '')), txt());
   V('consultation ORL tenue par le secteur → DE (seul MAR d\'ORL), nominative', /ORLDE/.test(txt().replace(/[\s→]/g, '')) && /devient nominative/.test(txt()));
   const btn = w.document.getElementById('pcApp');
