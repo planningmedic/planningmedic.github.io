@@ -105,6 +105,45 @@ V('secteur inconnu → refus', C.proposer(OP, 'XYZ', base()).erreur === 'secteur
 V('la sortie ne contient aucun rang ni chiffre libéral',
   !/rang|marge|%/.test(JSON.stringify(C.proposer(OP, 'END', base()))));
 
+/* (10/12/2026) Secteur DU JOUR plutôt que secteur habituel, et 3 recommandés. */
+console.log('\n[1 bis] Secteur du jour, recommandés, vue par date');
+const PL = { A: { [OP]: 'VIS' }, V: { [OP]: 'END', '2026-10-15': 'END' }, B: { [OP]: ['END', 'VIS'] } };
+c = base(); c.secteurLe = (m, d) => (PL[m] && PL[m][d]) || c.secteurDe[m];
+r = C.proposer(OP, 'END', c);
+V('placé ailleurs le jour du bloc (A, affecté END, en VIS le 21) → passe dans les autres', ids(r.enSecteur).indexOf('A') < 0 && ids(r.autresSecteurs).indexOf('A') > -1, r);
+V('placé dans le secteur le jour du bloc (V, affecté VIS, en END le 21) → passe en tête de liste', ids(r.enSecteur) === 'B,V', r);
+V('deux secteurs le même jour (B : END + VIS) → compte comme dans le secteur', r.enSecteur.some(x => x.mar === 'B') && r.enSecteur.find(x => x.mar === 'B').secteurBloc.join() === 'END,VIS', r);
+V('créneau du jour où le médecin est aussi dans le secteur → marqué', r.enSecteur.find(x => x.mar === 'V').creneaux[0].secteurConsult === true, r);
+c = base(); c.secteurLe = () => '';
+r = C.proposer(OP, 'END', c);
+V('placement inconnu ce jour-là (volant, vide) → jamais compté dans le secteur', r.enSecteur.length === 0 && r.autresSecteurs.length === 4, r);
+// Recommandés : priorité aux deux jours dans le secteur, puis rang ; médecins et jours tous différents.
+c = base();
+c.consultations = [
+  { date: '2026-10-13', per: 'am', cs: 'CS-END', mar: 'B' }, { date: '2026-10-13', per: 'pm', cs: 'CS-END', mar: 'A' },
+  { date: '2026-10-14', per: 'am', cs: 'CS-END', mar: 'B' }, { date: '2026-10-15', per: 'am', cs: 'CS-END', mar: 'A' },
+  { date: '2026-10-16', per: 'am', cs: 'CS-END', mar: 'E' }, { date: '2026-10-19', per: 'am', cs: 'CS-END', mar: 'F' },
+];
+c.groupement = { A: 1, B: 1, E: 1, F: 1 }; c.secteurDe = { A: 'END', B: 'END', E: 'END', F: 'END' }; c.rang = { B: 1, A: 2, E: 3, F: 4 };
+c.secteurLe = (m, d) => (m === 'B' && d !== OP) ? 'VIS' : 'END';   // B : en END le jour du bloc seulement
+r = C.proposer(OP, 'END', c);
+const rk = r.recommandes.map(x => x.mar + '@' + x.date.slice(8));
+V('recommandés : au plus 3, médecins tous différents', r.recommandes.length === 3 && new Set(r.recommandes.map(x => x.mar)).size === 3, rk);
+V('recommandés : jours tous différents', new Set(r.recommandes.map(x => x.date)).size === 3, rk);
+V('recommandés : « dans le secteur les deux jours » passe avant le rang (A avant B, pourtant rang 1)', rk[0] === 'A@13', rk);
+V('recommandés : le rang départage ensuite (E rang 3 avant F rang 4, B placé hors secteur le jour de consultation en dernier)', rk.join() === 'A@13,E@16,F@19', rk);
+V('vue par date : tous les créneaux, du plus tôt au plus tard, matin avant après-midi',
+  r.parDate.enSecteur.map(x => x.date.slice(8) + x.per).join() === '13am,13pm,14am,15am,16am,19am', r.parDate);
+c = base(); c.absences = { B: [OP] };
+r = C.proposer(OP, 'END', c);
+V('un seul médecin du secteur le jour du bloc → un seul recommandé, jamais complété par les autres secteurs',
+  r.recommandes.length === 1 && r.recommandes[0].mar === 'A', r.recommandes);
+c = base(); c.absences = { A: [OP], B: [OP] };
+r = C.proposer(OP, 'END', c);
+V('personne du secteur le jour du bloc → les recommandés viennent des autres', r.recommandes.length > 0 && r.recommandes.every(x => ['V', 'P'].indexOf(x.mar) > -1), r);
+V('la sortie ne contient toujours aucun rang ni chiffre libéral',
+  !/rang|marge|%/.test(JSON.stringify(C.proposer(OP, 'END', base()))));
+
 /* ── 2. PAGE DE DÉMONSTRATION ───────────────────────────────────────────── */
 console.log('\n[2] Page de démonstration');
 const PAGE = fs.readFileSync(racine('demo-secretariat.html'), 'utf8');
@@ -142,20 +181,34 @@ V('six secteurs proposés, Endoscopie choisi par défaut',
 
 $('ex1').click();
 const grp1 = [...$('res').querySelectorAll('.grp-t')].map(e => e.textContent);
-V('exemple 1 : des médecins de l\'endoscopie sont proposés', grp1.length === 1 && /Endoscopie/.test(grp1[0]) && $('res').querySelectorAll('.mar:not(.autre)').length >= 2, txt());
+const recos = [...$('res').querySelectorAll('.rc')];
+V('exemple 1 : 3 créneaux à proposer en premier, médecins et jours différents',
+  recos.length === 3 && new Set(recos.map(e => e.dataset.m)).size === 3 && new Set(recos.map(e => e.dataset.d)).size === 3, recos.map(e => e.dataset.m + e.dataset.d));
+V('exemple 1 : les recommandés sont rangés par date', recos.map(e => e.dataset.d).join() === recos.map(e => e.dataset.d).sort().join());
+V('exemple 1 : puis tous les créneaux, jour par jour', /Tous les créneaux possibles, par date/.test(grp1.join('|')) &&
+  $('res').querySelectorAll('.jour:not(.autre)').length >= 2, grp1);
+const datesJ = [...$('res').querySelectorAll('.jour:not(.autre) .slot')].map(e => e.dataset.d + e.dataset.p);
+V('… dans l\'ordre des dates', datesJ.join() === datesJ.slice().sort().join(), datesJ);
+V('chaque créneau dit pourquoi le médecin est proposé (« En Endoscopie le … »)',
+  [...$('res').querySelectorAll('.jour:not(.autre) .ln')].every(l => /En Endoscopie le \d+/.test(l.textContent)));
 V('exemple 1 : un médecin hors groupement n\'apparaît jamais', !/Givre|Houle/.test(txt()));
-V('exemple 1 : les autres secteurs sont repliés derrière un bouton', !!$('btnAutres') && $('res').querySelectorAll('.mar.autre').length === 0);
+V('exemple 1 : les médecins placés ailleurs sont repliés derrière un bouton', !!$('btnAutres') && $('res').querySelectorAll('.jour.autre').length === 0);
 $('btnAutres').click();
-V('… et s\'affichent au clic', $('res').querySelectorAll('.mar.autre').length >= 1);
-const s0 = $('res').querySelector('.slot'); const nom0 = s0.closest('.mar').querySelector('h3').textContent;
+V('… et s\'affichent au clic, avec leur secteur du jour', $('res').querySelectorAll('.jour.autre').length >= 1 &&
+  [...$('res').querySelectorAll('.jour.autre .tag')].every(t => t.classList.contains('ailleurs')));
+const s0 = $('res').querySelector('.jour .slot'); const nom0 = s0.closest('.ln').querySelector('.doc').textContent;
 s0.click();
 V('le clic sur un créneau affiche le rappel à noter', /À noter dans l'agenda/.test(txt()) && txt().includes(nom0), txt());
 V('le créneau choisi est marqué', $('res').querySelectorAll('.slot[aria-pressed="true"]').length === 1);
+const rc0 = $('res').querySelector('.rc[aria-pressed="false"]'), cle0 = rc0.dataset.m + rc0.dataset.d + rc0.dataset.p;
+rc0.click();
+V('un toucher sur un recommandé le choisit aussi', [...$('res').querySelectorAll('.rc[aria-pressed="true"]')].some(e => e.dataset.m + e.dataset.d + e.dataset.p === cle0) && /À noter dans l'agenda/.test(txt()));
+V('le rappel parle du docteur au masculin', !/présent\(e\)|présente /.test(txt()), txt());
 
 $('ex2').click();
 V('exemple 2 : équipe d\'endoscopie absente → message et médecins d\'autres secteurs',
-  /Aucun médecin de l'Endoscopie/.test(txt()) && $('res').querySelectorAll('.mar.autre').length >= 1 &&
-  $('res').querySelectorAll('.mar:not(.autre)').length === 0, txt());
+  /Aucun médecin ne sera en Endoscopie/.test(txt()) && $('res').querySelectorAll('.jour.autre').length >= 1 &&
+  $('res').querySelectorAll('.jour:not(.autre)').length === 0, txt());
 V('exemple 2 : aucun membre de l\'équipe d\'endoscopie absente n\'est proposé', !/Ambre|Bruyère|Cèdre/.test(txt()));
 
 $('ex3').click();

@@ -18,13 +18,23 @@
      4. le médecin est PRÉSENT le jour de la consultation ;
      5. le médecin est PRÉSENT le jour de l'intervention.
 
-   L'ORDRE PROPOSÉ :
-     · d'abord les médecins AFFECTÉS au secteur demandé (pas de changement de
-       secteur le jour de l'intervention) ;
-     · ensuite seulement les médecins des autres secteurs ;
+   L'ORDRE PROPOSÉ (revu le 10/12/2026, même règle que l'onglet Consultations
+   du comité) :
+     · d'abord les médecins PLACÉS dans le secteur demandé LE JOUR DE
+       L'INTERVENTION (planning du jour, sinon affectation du mois — c'est
+       `secteurLe` qui le dit ; à défaut, le secteur d'affectation `secteurDe`) ;
+     · ensuite seulement les médecins placés ailleurs ce jour-là ;
      · dans chaque groupe, du plus grand écart à la règle des 30 % au plus
        petit — reçu sous forme de RANG (1 = passe en premier), jamais d'un
        montant : la vue secrétariat ne doit contenir aucun chiffre libéral.
+
+   LES RECOMMANDÉS (10/12/2026). Au plus 3 créneaux à proposer en premier,
+   tous de MÉDECINS DIFFÉRENTS et de JOURS DIFFÉRENTS (répartit les patients
+   sans rien compter : l'outil oriente, l'agenda reste dans HM). Ordre :
+     1. placé dans le secteur le jour de la consultation ET le jour du bloc ;
+     2. placé dans le secteur le jour du bloc seulement ;
+     3. le rang ; 4. la date la plus proche.
+   Une fois choisis, ils sont rendus dans l'ordre des dates.
 
    HORIZON. Les absences ne sont connues que sur la fenêtre `jours`. Une
    intervention hors de cette fenêtre est REFUSÉE avec un motif : sans
@@ -37,11 +47,17 @@
      consultations  [{date, per:'am'|'pm', cs:'CS-END', mar}]
      absences       {mar: ['AAAA-MM-JJ', …]}   (ou [{d:'AAAA-MM-JJ'}])
      groupement     {mar: true}
-     secteurDe      {mar: 'END'}       secteur d'affectation du médecin
+     secteurDe      {mar: 'END'}       secteur d'affectation du médecin (repli)
+     secteurLe      function(mar, date) → 'END' | ['END','VIS'] | ''   (facultatif)
+                    secteur(s) du bloc où le médecin est placé ce jour-là
      rang           {mar: 1}           ordre de priorité (absent = en dernier)
    SORTIE :
      {erreur:'format'|'hors_horizon'|'secteur'|'delai_court', …}
-     ou {enSecteur:[{mar, creneaux:[…]}], autresSecteurs:[…]}
+     ou {auPlusTot, auPlusTard,
+         enSecteur:[{mar, secteurBloc:[…], creneaux:[{date, per, cs, secteurConsult}]}],
+         autresSecteurs:[…],
+         recommandes:[{mar, date, per, cs, secteurConsult}]   (≤ 3)
+         parDate:{enSecteur:[{mar, date, per, cs, secteurConsult}], autresSecteurs:[…]}}
    ═══════════════════════════════════════════════════════════════════════ */
 var CRENEAUX_SECRETARIAT = (function () {
   var SECTEURS = {
@@ -108,11 +124,47 @@ var CRENEAUX_SECRETARIAT = (function () {
       });
       return { mar: m, creneaux: parMar[m] };
     }).sort(function (a, b) { return (r(a.mar) - r(b.mar)) || (a.mar < b.mar ? -1 : 1); });
+    // Secteur(s) du bloc ce jour-là : planning (secteurLe), sinon affectation.
     var sd = ctx.secteurDe || {};
+    var secteursLe = function (m, d) {
+      var v = (typeof ctx.secteurLe === 'function') ? ctx.secteurLe(m, d) : sd[m];
+      return (Array.isArray(v) ? v : [v]).map(function (x) { return String(x || '').toUpperCase(); }).filter(Boolean);
+    };
+    var dans = function (m, d) { return secteursLe(m, d).indexOf(secteur) > -1; };
+    liste.forEach(function (x) {
+      x.secteurBloc = secteursLe(x.mar, dateIntervention);
+      x.creneaux.forEach(function (c) { c.secteurConsult = dans(x.mar, c.date); });
+    });
+    var enSecteur = liste.filter(function (x) { return x.secteurBloc.indexOf(secteur) > -1; });
+    var autres    = liste.filter(function (x) { return x.secteurBloc.indexOf(secteur) < 0; });
+    var aplat = function (l) {
+      var t = [];
+      l.forEach(function (x) { x.creneaux.forEach(function (c) {
+        t.push({ mar: x.mar, date: c.date, per: c.per, cs: c.cs, secteurConsult: c.secteurConsult });
+      }); });
+      return t;
+    };
+    var parDate = function (l) {
+      return aplat(l).sort(function (a, b) {
+        return a.date < b.date ? -1 : a.date > b.date ? 1 : a.per !== b.per ? (a.per === 'am' ? -1 : 1) : (r(a.mar) - r(b.mar));
+      });
+    };
+    // Recommandés : 3 au plus, médecins différents, jours différents.
+    var vivier = aplat(enSecteur.length ? enSecteur : autres).sort(function (a, b) {
+      return (b.secteurConsult - a.secteurConsult) || (r(a.mar) - r(b.mar)) ||
+             (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.per === 'am' ? -1 : 1));
+    });
+    var reco = [], vusM = {}, vusD = {};
+    vivier.forEach(function (c) {
+      if (reco.length >= 3 || vusM[c.mar] || vusD[c.date]) return;
+      vusM[c.mar] = vusD[c.date] = true; reco.push(c);
+    });
+    reco.sort(function (a, b) { return a.date < b.date ? -1 : 1; });   // affichés dans l'ordre des dates
     return {
       auPlusTot: b.auPlusTot, auPlusTard: b.auPlusTard,
-      enSecteur:      liste.filter(function (x) { return sd[x.mar] === secteur; }),
-      autresSecteurs: liste.filter(function (x) { return sd[x.mar] !== secteur; })
+      enSecteur: enSecteur, autresSecteurs: autres,
+      recommandes: reco,
+      parDate: { enSecteur: parDate(enSecteur), autresSecteurs: parDate(autres) }
     };
   }
 
