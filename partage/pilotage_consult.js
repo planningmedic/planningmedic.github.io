@@ -151,14 +151,19 @@
        que le MAR retenu ne pourra pas endormir : même règle que « Mes consultations » — membre du
        groupement, présent le jour de la consultation ET le jour du bloc ; d'abord le MAR placé dans
        le secteur les deux jours, puis le jour du bloc, puis les autres ; dans chaque groupe le rang
-       30 % (ordre seul). Trois noms au plus. */
+       30 % (ordre seul). (10/12/2026) TOUS les MAR possibles, pas seulement trois ; ceux du secteur
+       (placés dans le secteur le jour du bloc) sont signalés pour être privilégiés. */
     function quiPeut(G, bloc, sauf) {
       const B = BLOC[G.secteur];
       const niv = x => secteursJour(bloc, x).indexOf(B) < 0 ? 2 : (secteursDemi(G.date, G.per, x).indexOf(B) > -1 ? 0 : 1);
       return ids.filter(x => x !== sauf && grp[x] && presentJour(G.date, x) && presentJour(bloc, x))
-        .sort((a, b) => niv(a) - niv(b) || (rangs[a] || 1e9) - (rangs[b] || 1e9) || (a < b ? -1 : 1)).slice(0, 3);
+        .sort((a, b) => niv(a) - niv(b) || (rangs[a] || 1e9) - (rangs[b] || 1e9) || (a < b ? -1 : 1));
     }
-    function aVoirDe(G, r, manque, sauf) { return (manque || []).map(g => ({ bloc: g.bloc, nb: g.nb, qui: quiPeut(G, g.bloc, sauf) })); }
+    function duSecteurBloc(G, bloc, x) { return secteursJour(bloc, x).indexOf(BLOC[G.secteur]) > -1; }
+    function aVoirDe(G, r, manque, sauf) {
+      return (manque || []).map(g => { const qui = quiPeut(G, g.bloc, sauf);
+        return { bloc: g.bloc, nb: g.nb, qui, duSecteur: qui.filter(x => duSecteurBloc(G, g.bloc, x)) }; });
+    }
     function phraseAVoir(av) {
       const n = av.reduce((t, g) => t + g.nb, 0), sans = av.filter(g => !g.qui.length).reduce((t, g) => t + g.nb, 0);
       if (!sans) return plur(n, 'patient') + ' à faire voir par un confrère (proposé ci-dessous).';

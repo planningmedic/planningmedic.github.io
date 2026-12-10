@@ -195,9 +195,11 @@ V('le MAR placé en double poste garde son autre poste',
   {
     // C tient l'orthopédie mais est absent le 16/03 ; D, en réa cet après-midi-là (donc pas candidat), est en orthopédie le 16/03.
     const S2 = service(LUN, { absents: [[B2, 'C', 'V']], poses: [[LUN, 'C', 'pm', 'CS-ORT'], [LUN, 'D', 'pm', 'REA']] });
-    const x = P.calculerPilotage({ lignes: [{ consult: LUN, per: 'pm', salle: '4', secteur: 'ORT', bloc: B2, nb: 1 }], aujourdhui: '2027-03-01', lecture: S2.L, groupement: { C: true, D: true, A: true, B: true }, rangs: { A: 1, B: 2, D: 9 } });
+    const x = P.calculerPilotage({ lignes: [{ consult: LUN, per: 'pm', salle: '4', secteur: 'ORT', bloc: B2, nb: 1 }], aujourdhui: '2027-03-01', lecture: S2.L, groupement: S2.groupement, rangs: { A: 1, B: 2, D: 9 } });
     const l = x.lignes[0];
     V('qui peut venir : le MAR du secteur le jour du bloc (DD) passe avant le rang 30 % (AA, BB)', l.propose === 'C' && l.aVoir[0].qui[0] === 'D' && l.aVoir[0].qui[1] === 'A', l);
+    V('qui peut venir : TOUS les MAR possibles (D, A, B, E, R, M), pas seulement trois', l.aVoir[0].qui.length === 6 && l.aVoir[0].qui.indexOf('C') < 0, l.aVoir[0].qui);
+    V('… ceux du secteur signalés à part (D seul en orthopédie le jour du bloc)', JSON.stringify(l.aVoir[0].duSecteur) === '["D"]', l.aVoir[0].duSecteur);
   }
   const S3 = service(LUN, { absents: [[B1, 'C', 'V'], [B2, 'C', 'V']], poses: [[LUN, 'C', 'pm', 'CS-ORT']] });
   const r3 = P.calculerPilotage({ lignes: ln, aujourdhui: '2027-03-01', lecture: S3.L, groupement: S3.groupement });
