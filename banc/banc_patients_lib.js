@@ -179,6 +179,17 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
     rdv(2, CONSULT, '13:25', 'CPA Endoscopie Libérale', BLOC_OK, 'Libéral')]).lignes;
   V('demi-journée : 11 h 50 = matin ; 12 h 45, 12 h 55 et 13 h 25 = après-midi (endo de l\'après-midi dès 12 h 45)',
     midi.length === 4 && midi[0].per === 'am' && midi.slice(1).every(l => l.per === 'pm' && l.secteur === 'END'), midi);
+  /* (10/12/2026) Défaut vu en production (lundi 14/12) : deux patients lib « opérés » le jour même
+     de leur consultation. Impossible : ligne écartée, montrée au bilan ; le serveur refuse aussi. */
+  const memeJour = lireExportCpa([TETE,
+    rdv(2, CONSULT, '14:10', 'CPA Endoscopie Libérale', CONSULT, 'Libéral'),
+    rdv(2, CONSULT, '14:20', 'CPA Endoscopie Libérale', plus(CONSULT, -2), 'Libéral'),
+    rdv(2, CONSULT, '14:30', 'CPA Endoscopie Libérale', BLOC_OK, 'Libéral')]);
+  V('date opératoire le jour de la consultation (ou avant) : ligne écartée et listée à part',
+    memeJour.lignes.length === 1 && memeJour.lignes[0].bloc === BLOC_OK && memeJour.blocFaux.length === 2
+    && memeJour.blocFaux[0].bloc === CONSULT && memeJour.blocFaux[0].salle === '2' && memeJour.blocFaux[0].per === 'pm', memeJour);
+  V('… Maintenance la montre (« date opératoire le jour de la consultation »), le serveur la refuse aussi',
+    /date opératoire le jour de la consultation \(impossible\)/.test(lire('maintenance.html')) && /\|\| b <= c\) \{ rejetees\+\+; return; \}/.test(lire('gas/indisponibilites.gs')));
   V('Maintenance affiche les secteurs repris de la salle', /Secteur repris de la salle/.test(lire('maintenance.html')));
   V('lecture : un autre fichier est refusé avec un message clair', /Colonnes introuvables/.test(lireExportCpa([['A', 'B']]).erreur || ''));
 

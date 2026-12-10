@@ -53,6 +53,7 @@
     if (manque.length) return { erreur: 'Colonnes introuvables : ' + manque.join(', ') + '. Est-ce bien l\'export du CPA ?' };
     const out = [], inconnus = {}, deduits = {}, devines = {}, parSalle = {}, couvert = {};
     let rdv = 0, lib = 0, sansDate = 0;
+    const blocFaux = [];                    // (10/12/2026) opéré le jour de la consultation (ou avant) : impossible
     const cle = l => net(l[c.salle]) + '|' + jour(l[c.date]) + '|' + ((net(l[c.heure]).match(/^(\d{1,2})/) || [])[1] < MIDI ? 'am' : 'pm');
     const secteurDe = l => {
       if (!parType) return SECTEURS.find(x => x[0].test(net(l[c.agenda])));
@@ -83,9 +84,13 @@
       const h = net(l[c.heure]).match(/^(\d{1,2})/);
       if (!s) { inconnus[agenda || '(sans agenda)'] = (inconnus[agenda || '(sans agenda)'] || 0) + 1; return; }
       if (!consult || !bloc || !salle || !h) { sansDate++; return; }
+      /* (10/12/2026, responsable) Un patient ne peut pas être opéré le jour de sa consultation
+         (la consultation précède toujours le bloc) : date opératoire fausse dans l'export, ligne
+         écartée et montrée au bilan pour vérification dans Hôpital Manager. */
+      if (bloc <= consult) { blocFaux.push({ consult, per: Number(h[1]) < MIDI ? 'am' : 'pm', salle, bloc }); return; }
       out.push({ consult, per: Number(h[1]) < MIDI ? 'am' : 'pm', salle, secteur: s[1], bloc, nb: 1 });
     });
-    return { lignes: out, rdv, lib, sansDate, inconnus, deduits, devines, parType, couvert: Object.keys(couvert).sort() };
+    return { lignes: out, rdv, lib, sansDate, blocFaux, inconnus, deduits, devines, parType, couvert: Object.keys(couvert).sort() };
   }
   racine.lireExportCpa = lireExportCpa;
   if (typeof module !== 'undefined') module.exports = { lireExportCpa };

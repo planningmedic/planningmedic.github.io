@@ -759,6 +759,10 @@ $('cpaFichier').addEventListener('change', async e => {
         + b.sans.map(x => esc(_jCpa(x.date) + ' ' + (x.per === 'am' ? 'matin' : 'après-midi') + ' · salle ' + x.salle + ' · ' + (_SEC_CPA[x.secteur] || x.secteur) + ' · ' + x.nb)).join('<br>')
         + '<br><span style="font-size:12px">Posez ces consultations dans le planning : leurs patients seront rattachés tout seuls, sans réimporter.</span></div>';
     }
+    // (10/12/2026) Date opératoire le jour de la consultation (ou avant) : impossible, ligne écartée.
+    if ((lu.blocFaux || []).length) h += '<div class="cpa-warn"><b>⚠ ' + lu.blocFaux.length + ' patient' + (lu.blocFaux.length > 1 ? 's' : '') + ' lib écarté' + (lu.blocFaux.length > 1 ? 's' : '') + ' : date opératoire le jour de la consultation (impossible)</b><br>'
+      + lu.blocFaux.map(x => esc(_jCpa(x.consult) + ' ' + (x.per === 'am' ? 'matin' : 'après-midi') + ' · salle ' + x.salle + ' · opéré le ' + _jCpa(x.bloc))).join('<br>')
+      + '<br><span style="font-size:12px">Vérifiez la date opératoire dans Hôpital Manager, puis réimportez.</span></div>';
     const dev = Object.keys(lu.devines || {});   // (09/12/2026) export par salle : secteur deviné du type d'intervention
     if (dev.length) h += '<div class="info">Secteur deviné d\'après le type d\'intervention : ' + dev.map(k => esc(_SEC_CPA[k] || k) + ' (' + lu.devines[k] + ')').join(', ') + '</div>';
     const ded = Object.keys(lu.deduits || {});
