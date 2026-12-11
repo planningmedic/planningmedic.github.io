@@ -1138,10 +1138,10 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 .bx-pres .sous b { color:#fff; font-weight:600; }
 .bx-pres .ouvrir { display:inline-block; margin-top:16px; font-size:12.5px; font-weight:600; border:1px solid rgba(255,255,255,.2); border-radius:10px; padding:8px 14px; }
 .pres-d { display:flex; flex-direction:column; justify-content:center; min-width:0; }
-.pres-mois, .hm-mois { display:grid; grid-template-columns:repeat(52,1fr); gap:3px; font-size:11px; color:#98A2B3; height:15px; white-space:nowrap; }
-.pres-vs, .hm-vs { display:grid; grid-template-columns:repeat(52,1fr); gap:3px; height:3px; margin:5px 0; }
+.pres-mois, .hm-mois { display:grid; grid-template-columns:repeat(var(--nsem,52),1fr); gap:3px; font-size:11px; color:#98A2B3; height:15px; white-space:nowrap; }
+.pres-vs, .hm-vs { display:grid; grid-template-columns:repeat(var(--nsem,52),1fr); gap:3px; height:3px; margin:5px 0; }
 .pres-vs i, .hm-vs i { border-radius:2px; } .pres-vs i.on, .hm-vs i.on { background:#2E90FA; }
-.pres-mini { display:grid; grid-template-columns:repeat(52,1fr); grid-template-rows:repeat(5,16px); grid-auto-flow:column; gap:3px; }
+.pres-mini { display:grid; grid-template-columns:repeat(var(--nsem,52),1fr); grid-template-rows:repeat(5,16px); grid-auto-flow:column; gap:3px; }
 .pres-mini i { border-radius:3px; background:#1D2939; }
 .pres-leg, .hm-leg { display:flex; gap:18px; margin-top:12px; font-size:12px; color:#98A2B3; flex-wrap:wrap; align-items:center; }
 .pres-leg span, .hm-leg span { display:flex; align-items:center; gap:6px; }
@@ -1160,7 +1160,7 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 .hm-leg .d i { background:transparent; border:2px dashed #fff; width:12px; height:12px; }
 .hm-gw { position:relative; padding-left:26px; }
 .hm-mois, .hm-vs { gap:4px; }
-.hm-big { display:grid; grid-template-columns:repeat(52,1fr); grid-template-rows:repeat(5,1fr); grid-auto-flow:column; gap:4px; }
+.hm-big { display:grid; grid-template-columns:repeat(var(--nsem,52),1fr); grid-template-rows:repeat(5,1fr); grid-auto-flow:column; gap:4px; }
 .hm-big b { aspect-ratio:1; border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; color:rgba(11,18,32,.82); cursor:pointer; transition:transform .12s, box-shadow .12s; position:relative; }
 .hm-big b:hover { transform:scale(1.35); z-index:2; box-shadow:0 0 0 2px #fff; }
 .hm-big b.sel { box-shadow:0 0 0 2px #fff, 0 0 18px rgba(255,255,255,.35); }
@@ -1625,8 +1625,9 @@ if (sessionStorage.getItem('adminCode')) {
 <!-- NAV TABS -->
 <div class="nav-tabs">
   <button class="nav-tab active" onclick="showTab('planning')" id="tab-planning">📅 Planning</button>
-  <!-- (19/11/2026) Contrôles en 2e position, juste après Planning : c'est là que se valident les TP en attente. -->
-  <button class="nav-tab" onclick="showTab('controles')" id="tab-controles">🩺 Contrôles<span id="pastilleCtl" style="display:none;margin-left:7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E04F16;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;vertical-align:1px"></span></button>
+  <!-- (19/11/2026) Contrôles en 2e position, juste après Planning : c'est là que se valident les TP en attente.
+       (11/12/2026) Icône 🔍 et non le stéthoscope : cet emoji de 2017 manque aux polices des PC du service, qui affichaient un carré vide. -->
+  <button class="nav-tab" onclick="showTab('controles')" id="tab-controles">🔍 Contrôles<span id="pastilleCtl" style="display:none;margin-left:7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E04F16;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;vertical-align:1px"></span></button>
   <!-- (09/12/2026) Pilotage des consultations : après Contrôles (qui reste 2e, décision du 19/11/2026). -->
   <button class="nav-tab" onclick="showTab('consult')" id="tab-consult">🗂️ Consultations</button>
   <button class="nav-tab" onclick="showTab('equipe')" id="tab-equipe">👥 Équipe</button>
@@ -7009,7 +7010,10 @@ function _presModele(){
   const J = CTL.presence || {}, S = CTL.seuils.alerte;
   const sem = [], d0 = new Date(CTL.an, 0, 4, 12);
   while (d0.getDay() !== 1) d0.setDate(d0.getDate() - 1);
-  for (let w = 0; w < 52; w++) { const s = []; for (let k = 0; k < 5; k++) { const x = new Date(d0); x.setDate(x.getDate() + w * 7 + k); s.push(_presIso(x)); } sem.push(s); }
+  /* (11/12/2026) Autant de semaines qu'il en faut pour atteindre le 31 décembre (52 ou 53) :
+     avec 52 fixes, la dernière semaine de 2026 (28 → 31 déc.) n'était pas dessinée. */
+  const fin = _presIso(new Date(CTL.an, 11, 31, 12));
+  for (let w = 0; w < 54; w++) { const s = []; for (let k = 0; k < 5; k++) { const x = new Date(d0); x.setDate(x.getDate() + w * 7 + k); s.push(_presIso(x)); } if (s[0] > fin) break; sem.push(s); }
   const jours = Object.keys(J).sort(), cnt = [0, 0, 0, 0];
   jours.forEach(ds => cnt[_presCat(J[ds].p)]++);
   const mini = jours.reduce((m, ds) => (m === null || J[ds].p < J[m].p) ? ds : m, null);
@@ -7035,7 +7039,7 @@ function _ctlPresTuile(){
     + '<div class="bx-big">' + tendus + '</div><div class="sous"><b>' + (tendus > 1 ? 'jours tendus' : 'jour tendu') + '</b> (moins de ' + CTL.seuils.alerte + ' postables).'
     + (M.mini ? '<br>Plus bas : <b>' + _presNb(M.J[M.mini].p) + '</b> le ' + _presLib(M.mini) + '.' : '') + '</div>'
     + '<span class="ouvrir">Ouvrir la heatmap →</span></div>'
-    + '<div class="pres-d"><div class="pres-mois">' + M.mois + '</div><div class="pres-vs">' + M.vs + '</div>'
+    + '<div class="pres-d" style="--nsem:' + M.sem.length + '"><div class="pres-mois">' + M.mois + '</div><div class="pres-vs">' + M.vs + '</div>'
     + '<div class="pres-mini">' + M.sem.flat().map(ds => M.J[ds] ? '<i style="background:' + _presCol(M.J[ds].p) + '"></i>' : '<i></i>').join('') + '</div>'
     + '<div class="pres-leg">' + _presLegende(M.cnt) + '</div></div></section>';
 }
@@ -7053,7 +7057,7 @@ function presOuvrir(){
   fond.innerHTML = '<div class="hm"><div class="hm-hd"><div><h2>Présence des MAR · ' + CTL.an + '</h2><p>MAR postables par jour ouvré — repos de garde retirés, '
     + 'MAR hors effectif non comptés. Jour tendu : moins de ' + CTL.seuils.alerte + '.</p></div><button class="hm-x" onclick="presFermer()" aria-label="Fermer">×</button></div>'
     + '<div class="hm-leg">' + _presLegende(M.cnt) + '<span class="d"><i></i>demande de TP en attente</span></div>'
-    + '<div class="hm-gw"><div class="hm-mois">' + M.mois + '</div><div class="hm-vs">' + M.vs + '</div><div class="hm-j"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span></div>'
+    + '<div class="hm-gw" style="--nsem:' + M.sem.length + '"><div class="hm-mois">' + M.mois + '</div><div class="hm-vs">' + M.vs + '</div><div class="hm-j"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span></div>'
     + '<div class="hm-big" id="hmBig">' + M.sem.flat().map(ds => { const j = M.J[ds];
         if (j) return '<b data-d="' + ds + '"' + (M.dem[ds] ? ' class="dem"' : '') + ' style="background:' + _presCol(j.p) + '">' + _presNb(j.p) + '</b>';
         if (+ds.slice(0, 4) !== +CTL.an) return '<b class="nul"></b>';
@@ -7445,7 +7449,7 @@ function tensionJours() {
 }
 
 /* (26/11/2026) MÊME THÈME QUE LA HEATMAP DE L'ONGLET CONTRÔLES (demande du responsable) : fond sombre,
-   52 semaines × 5 jours, les quatre couleurs et les bornes de l'onglet SEUILS, le trait bleu des
+   52 ou 53 semaines × 5 jours, les quatre couleurs et les bornes de l'onglet SEUILS, le trait bleu des
    vacances scolaires quand les contrôles sont chargés. Un clic sur un jour ouvre sa semaine. */
 function _tensionCol(n) { return n < SEUIL_ALERTE - 1 ? 'var(--h0)' : n < SEUIL_ALERTE ? 'var(--h1)' : n < SEUIL_CONFORT ? 'var(--h2)' : 'var(--h3)'; }
 function _tensionCat(n) { return n < SEUIL_ALERTE - 1 ? 0 : n < SEUIL_ALERTE ? 1 : n < SEUIL_CONFORT ? 2 : 3; }
@@ -7462,10 +7466,13 @@ function renderTension() {
   const JL = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const lib = ds => { const d = new Date(ds + 'T12:00:00'); return JL[d.getDay()] + ' ' + d.getDate() + ' ' + MC[d.getMonth()]; };
-  // Les 52 semaines de la heatmap des Contrôles : à partir du lundi de la semaine du 4 janvier.
+  // Les semaines de la heatmap des Contrôles : à partir du lundi de la semaine du 4 janvier,
+  // jusqu'à celle du 31 décembre (52 ou 53 — 53 en 2026, 11/12/2026).
   const sem = [], d0 = new Date(an, 0, 4, 12);
   while (d0.getDay() !== 1) d0.setDate(d0.getDate() - 1);
-  for (let w = 0; w < 52; w++) { const x = []; for (let k = 0; k < 5; k++) { const d = new Date(d0); d.setDate(d.getDate() + w * 7 + k); x.push(iso(d)); } sem.push(x); }
+  const fin = an + '-12-31';
+  for (let w = 0; w < 54; w++) { const x = []; for (let k = 0; k < 5; k++) { const d = new Date(d0); d.setDate(d.getDate() + w * 7 + k); x.push(iso(d)); } if (x[0] > fin) break; sem.push(x); }
+  const corps = document.getElementById('tensionBody'); if (corps) corps.style.setProperty('--nsem', sem.length);
   const vacsc = (typeof CTL !== 'undefined' && Number(CTL.an) === an && CTL.vacsc) || [];
   const enVs = ds => vacsc.some(v => ds >= v[0] && ds <= v[1]);
   let mm = -1;

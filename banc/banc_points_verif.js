@@ -485,6 +485,24 @@ console.log('\n═══ RT · le routeur et l\'écran ═══');
   V('un jour à demande : « ZO → 13 si accordée »', /Demande de TP en attente : ZO → 13 si accordée/.test(D.getElementById('hmDet').textContent), D.getElementById('hmDet').textContent);
   D.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
   V('Échap ferme le panneau', !fond.classList.contains('on'));
+  /* (11/12/2026) Défaut vu en production : 2026 compte 53 semaines (1er janvier un jeudi) et la
+     dernière (28 → 31 déc.) manquait à la heatmap, bâtie sur 52 semaines fixes. */
+  { w.eval("window.__ctlSauve = { an: CTL.an, presence: CTL.presence, feries: CTL.feries }; CTL.an = 2026; CTL.feries = ['2026-12-25'];"
+      + "CTL.presence = { '2026-01-02': { p: 15, rg: 0, ab: {} }, '2026-12-24': { p: 10, rg: 2, ab: {} }, '2026-12-31': { p: 12, rg: 1, ab: {} } };");
+    const t26 = new w.DOMParser().parseFromString(w.eval('_ctlPresTuile()'), 'text/html');
+    V('2026 (53 semaines) : la frise de la tuile va jusqu\'au 31 décembre (53 × 5 cases)', t26.querySelectorAll('.pres-mini i').length === 265
+      && /--nsem:\s*53/.test(t26.querySelector('.pres-d').getAttribute('style') || ''), t26.querySelectorAll('.pres-mini i').length);
+    w.eval('presOuvrir()');
+    V('2026 : le panneau dessine la semaine du 28 au 31 décembre', D.querySelectorAll('#hmBig b').length === 265 && !!D.querySelector('#hmBig b[data-d="2026-12-31"]')
+      && /--nsem:\s*53/.test(D.querySelector('#hmFond .hm-gw').getAttribute('style') || ''), D.querySelectorAll('#hmBig b').length);
+    V('2026 : le 2 janvier reste dessiné, en première colonne', D.querySelectorAll('#hmBig b')[4] === D.querySelector('#hmBig b[data-d="2026-01-02"]'));
+    D.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
+    w.eval('CTL.an = __ctlSauve.an; CTL.presence = __ctlSauve.presence; CTL.feries = __ctlSauve.feries;');
+    V('2027 (52 semaines) : toujours 52 colonnes', w.eval('_presModele().sem.length') === 52);
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'admin.html'), 'utf8');
+    V('bande de présence de l\'onglet Planning : même règle (jusqu\'à la semaine du 31 décembre), plus de 52 fixe', !/for \(let w = 0; w < 52; w\+\+\)/.test(src)
+      && /if \(x\[0\] > fin\) break; sem\.push\(x\)/.test(src) && /setProperty\('--nsem', sem\.length\)/.test(src));
+    V('icône de l\'onglet Contrôles lisible sur les PC du service (🔍, pas 🩺 absent de leurs polices)', /id="tab-controles">🔍 Contrôles/.test(src) && !/🩺/.test(src)); }
   V('aucune erreur de script (tuile et panneau)', !erreurs.length, erreurs);
   w.eval("ctlFam('tp')");
   V('filtrer une famille : la liste ne garde qu\'elle (sans la demande en attente)', D.querySelectorAll('#ctlContenu .bx-l').length === 1);
