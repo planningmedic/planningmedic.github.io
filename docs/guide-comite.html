@@ -579,6 +579,15 @@
       <p>Toute la demi-journée d'un secteur est calculée d'un coup : toutes les répartitions possibles entre les salles sont essayées. Dans l'ordre : d'abord <b>le MAR du secteur</b> (placé dans le secteur ce jour-là, ou affecté ce mois-là), même s'il laisse plus de patients à faire voir par un confrère ; puis celui qui couvre le plus de patients — <b>être là les jours de bloc passe toujours avant l'équité</b> ; à égalité, celui qui est dans le secteur le jour du bloc ; puis celui qui a le moins de consultations ce trimestre ; enfin la règle des 30 % du libéral (seul l'ordre compte, aucun montant n'apparaît). Une consultation déjà bien tenue n'est pas changée ; pour la seule équité, on ne change que si l'écart gagné atteint deux consultations.</p>
       <p>Les jours d'une autre année que celle choisie en haut de l'écran sont montrés, mais ne se posent qu'après avoir choisi cette année-là.</p>
     </details>
+
+    <h3>Les secteurs posent aussi leurs consultations</h3>
+    <p>Les MAR des secteurs qui ont du libéral (endoscopie, viscéral, orthopédie, ORL, interventionnelle) ont la même proposition, limitée à leur secteur, sur la page <b>consultations.html</b>. Ils s'y connectent avec un <b>code commun</b> et leurs initiales, et posent eux-mêmes : c'est publié tout de suite.</p>
+    <ul>
+      <li>Dans l'onglet Planning, une consultation posée par un secteur porte une petite étiquette verte, par exemple <b>ORL·AL</b> : survolez-la pour savoir qui l'a posée, et quand.</li>
+      <li>Un secteur ne peut pas retirer du bloc un MAR placé dans un <b>autre</b> secteur ce jour-là : la ligne est verrouillée chez lui. Il vous appellera.</li>
+      <li>Si vous aviez modifié la même case sans publier, c'est la pose du secteur qui reste. Un bandeau bleu, en haut de l'onglet Planning, le dit à l'ouverture.</li>
+    </ul>
+    <div class="geste">Le code commun se règle dans le fichier maître, onglet CONFIG, ligne <b>CONSULT_CODE</b>. Donnez-le aux MAR des secteurs concernés. Pour le changer, modifiez la ligne : l'ancien cesse de fonctionner.</div>
     <a class="backtop" href="#">↑ Sommaire</a>
   </section>
 

@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_INDISPOS = '2026-12-09.2';   // (09/12/2026) .2 : action staffTermine · (09/12/2026) .1 : actions getPilotageConsult (admin, lecture) et poserSallesCpa (admin, sous verrou) — onglet Consultations du comité · (08/12/2026) .3 : action pousserEchanges · (08/12/2026) .2 : journalAppliquerMaintenant transmet les noms des fiches déposées · (08/12/2026) .1 : _rendreVerrou_ — le verrou d'écriture du routeur n'est plus rendu en cours d'action par les fonctions appelées (note de poussée, republication, réouverture, retrait de placements) · (07/12/2026) .2 : action envoyerNotif (rôle maintenance) — notification libre depuis la page Maintenance · (07/12/2026) .1 : action deplacerRecup (le MAR déplace sa récup de samedi), sous verrou d'écriture · (03/12/2026) .1 : traçabilité — le routeur écrit une ligne TRACES pour toute action réussie de TRACE_CENTRALE (gardes.gs), portail compris · (29/11/2026) .1 : une écriture sous verrou est envoyée au classeur AVANT que le verrou ne se libère (la requête suivante ne lit plus l'état d'avant) · (27/11/2026) .4 : action solveurRecaps (récapitulatifs depuis la page Maintenance) · .3 : deciderJourTp, deciderJourTpLot et solveurAppliquer sous verrou d'écriture · .2 : action declinerBourse (bourse, offre réservée), sous verrou · (27/11/2026) .1 : initYear recopie les jours de JANVIER_SUIVANT dans la nouvelle grille · (26/11/2026) .3 : action importCpa (droit maintenance), sous verrou · .2 : action patientsLib (mar, droit patlib), sous verrou · .1 : action paieModeEmploi (rôle maintenance) · (25/11/2026) .3 : action republierPlanning (rôle maintenance), sous verrou · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse), sous verrou · (25/11/2026) .1 : action getRecapPdf (mar seulement) dans la table · (20/11/2026) .1 : initYear réservé au responsable · (19/11/2026) .1 : action savePlanningNotes (notes du planning : interne en réa, infos du jour), sous verrou · (18/11/2026) .2 : actions solveurLancer, solveurEtat, solveurAppliquer (rôle maintenance, solveur.gs) · (18/11/2026) action miroirSyncMaintenant (rôle maintenance) · (17/11/2026) actions getPointsVerif et marquerPrevenu (comité) · (15/11/2026) .2 : clôture, répétition, changement d'année et fermeture de campagne réservés au droit Maintenance (code comité refusé) · (15/11/2026) clôture d'année : archiveYear délègue à la clôture complète en un appel (cloturerAnnee_), actions cloturerAnnee et clotureVerifier (répétition à blanc) ; setActiveYear relit la case et échoue si rien n'a été écrit · (11/11/2026) action annulerEchange (tout code valide, le demandeur seul — contrôlé dans echanges.gs) · (11/11/2026) action recupsReparer (rôle maintenance) · (01/11/2026) rôle `maintenance` (diagComplet, viderCacheConfig, sendCodes) · (27/10/2026) demi-journées de vacances VM/VA (CODES_DEMI_VAC) · (27/10/2026) champ ordreMc (colonne ORDRE_MC) · (24/10/2026) action journalAppliquerMaintenant (journal.gs) · (18/10/2026) rôle « paie » (code partagé des secrétaires de paie) + refus par défaut de tout rôle autre que admin/mar hors de sa liste blanche
+const GAS_VERSION_INDISPOS = '2026-12-11.1';   // (11/12/2026) .1 : rôle « consult » (code partagé CONFIG / CONSULT_CODE, liste blanche CONSULT_ACTIONS) ; actions getConsultSecteur, poserConsultSecteur (sous verrou) — consultations des secteurs · (09/12/2026) .2 : action staffTermine · (09/12/2026) .1 : actions getPilotageConsult (admin, lecture) et poserSallesCpa (admin, sous verrou) — onglet Consultations du comité · (08/12/2026) .3 : action pousserEchanges · (08/12/2026) .2 : journalAppliquerMaintenant transmet les noms des fiches déposées · (08/12/2026) .1 : _rendreVerrou_ — le verrou d'écriture du routeur n'est plus rendu en cours d'action par les fonctions appelées (note de poussée, republication, réouverture, retrait de placements) · (07/12/2026) .2 : action envoyerNotif (rôle maintenance) — notification libre depuis la page Maintenance · (07/12/2026) .1 : action deplacerRecup (le MAR déplace sa récup de samedi), sous verrou d'écriture · (03/12/2026) .1 : traçabilité — le routeur écrit une ligne TRACES pour toute action réussie de TRACE_CENTRALE (gardes.gs), portail compris · (29/11/2026) .1 : une écriture sous verrou est envoyée au classeur AVANT que le verrou ne se libère (la requête suivante ne lit plus l'état d'avant) · (27/11/2026) .4 : action solveurRecaps (récapitulatifs depuis la page Maintenance) · .3 : deciderJourTp, deciderJourTpLot et solveurAppliquer sous verrou d'écriture · .2 : action declinerBourse (bourse, offre réservée), sous verrou · (27/11/2026) .1 : initYear recopie les jours de JANVIER_SUIVANT dans la nouvelle grille · (26/11/2026) .3 : action importCpa (droit maintenance), sous verrou · .2 : action patientsLib (mar, droit patlib), sous verrou · .1 : action paieModeEmploi (rôle maintenance) · (25/11/2026) .3 : action republierPlanning (rôle maintenance), sous verrou · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse), sous verrou · (25/11/2026) .1 : action getRecapPdf (mar seulement) dans la table · (20/11/2026) .1 : initYear réservé au responsable · (19/11/2026) .1 : action savePlanningNotes (notes du planning : interne en réa, infos du jour), sous verrou · (18/11/2026) .2 : actions solveurLancer, solveurEtat, solveurAppliquer (rôle maintenance, solveur.gs) · (18/11/2026) action miroirSyncMaintenant (rôle maintenance) · (17/11/2026) actions getPointsVerif et marquerPrevenu (comité) · (15/11/2026) .2 : clôture, répétition, changement d'année et fermeture de campagne réservés au droit Maintenance (code comité refusé) · (15/11/2026) clôture d'année : archiveYear délègue à la clôture complète en un appel (cloturerAnnee_), actions cloturerAnnee et clotureVerifier (répétition à blanc) ; setActiveYear relit la case et échoue si rien n'a été écrit · (11/11/2026) action annulerEchange (tout code valide, le demandeur seul — contrôlé dans echanges.gs) · (11/11/2026) action recupsReparer (rôle maintenance) · (01/11/2026) rôle `maintenance` (diagComplet, viderCacheConfig, sendCodes) · (27/10/2026) demi-journées de vacances VM/VA (CODES_DEMI_VAC) · (27/10/2026) champ ordreMc (colonne ORDRE_MC) · (24/10/2026) action journalAppliquerMaintenant (journal.gs) · (18/10/2026) rôle « paie » (code partagé des secrétaires de paie) + refus par défaut de tout rôle autre que admin/mar hors de sa liste blanche
 
 /* ── (01/08/2026) MARQUEUR DE TEMPS GLOBAL — mesure, ne change rien ───────
    `_srv_ms` chronometre l'INTERIEUR de doGet. Or avant que doGet soit appele,
@@ -140,6 +140,10 @@ function checkCode(code) {
      voit les gardes et les vacances (G, G2, V) et RIEN d'autre. Même régime que
      les deux codes ci-dessus : aucun défaut, la clé CONFIG / PAIE_CODE doit exister. */
   let paieCode = null;
+  /* (11/12/2026) Code PARTAGÉ des consultations des secteurs (consultations.html) : chaque
+     secteur qui a du libéral pose lui-même ses consultations. Même régime : aucun défaut,
+     la clé CONFIG / CONSULT_CODE doit exister ; périmètre verrouillé par CONSULT_ACTIONS. */
+  let consultCode = null;
   /* (08/09/2026) Tuiles reservees — cle CONFIG / TUILES_PRIVEES. Lue ICI, dans
      la boucle qui parcourt deja CONFIG : aucune lecture supplementaire du
      classeur a chaque connexion. */
@@ -153,6 +157,7 @@ function checkCode(code) {
       if (_cle === 'ADMIN_CODE'       && adminCode === null)       adminCode = String(configData[r][1]).trim();
       else if (_cle === 'SECRETARIAT_CODE' && secretariatCode === null) secretariatCode = String(configData[r][1]).trim();
       else if (_cle === 'PAIE_CODE'        && paieCode === null)        paieCode = String(configData[r][1]).trim();
+      else if (_cle === 'CONSULT_CODE'     && consultCode === null)     consultCode = String(configData[r][1]).trim();
       else if (_cle === 'TUILES_PRIVEES'   && tuilesBrut === null)      tuilesBrut = String(configData[r][1]);
     }
   }
@@ -171,6 +176,10 @@ function checkCode(code) {
   // fichier maitre demande de toute facon deux codes differents.
   if (paieCode && _normCode(paieCode) === codeN) {
     return {role: 'paie', id: 'PAIE', name: 'Secrétariat paie', initials: 'PAIE'};
+  }
+  // ROLE CONSULT (11/12/2026). Code partage des secteurs : perimetre verrouille par CONSULT_ACTIONS.
+  if (consultCode && _normCode(consultCode) === codeN) {
+    return {role: 'consult', id: 'CONSULT', name: 'Consultations des secteurs', initials: 'CONS'};
   }
 
   const sheet = ss.getSheetByName('MEDECINS');
@@ -286,6 +295,7 @@ const WRITE_ACTIONS_LOCK = new Set([
   'declareLiberal', 'deleteLiberal',
   'importCpa',           // (26/11/2026) export CPA : remplace les jours importés
   'poserSallesCpa',      // (09/12/2026) onglet Consultations : salles de CPA (lire-modifier-écrire CPA_SALLES)
+  'poserConsultSecteur', // (11/12/2026) un secteur pose ses consultations (lit l'état, écrit placements, notes, salles, republie)
   'patientsLib',         // (26/11/2026) patients lib : ajouter, confier, reprendre, supprimer
   'savePlanningNotes',   // (19/11/2026) notes du planning : lire-modifier-écrire sur PLANNING_NOTES
   /* (27/11/2026) Trois écritures étaient restées hors de la liste, sans verrou propre :
@@ -319,6 +329,14 @@ const PAIE_ACTIONS = new Set([
   'getPlanningPaie',
 ]);
 
+/* (11/12/2026) PERIMETRE DU ROLE CONSULT (code partage des secteurs, consultations.html) :
+   lire ce qu'il faut pour le calcul du comite, poser les consultations de SON secteur
+   (verifiees une a une par le serveur). Rien d'autre. */
+const CONSULT_ACTIONS = new Set([
+  'getConsultSecteur',
+  'poserConsultSecteur',
+]);
+
 /* (18/10/2026) Liste blanche de chaque role a code PARTAGE. Le routeur refuse
    tout role qui n'est ni 'admin' ni 'mar' et n'a pas de ligne ici : un role
    ajoute demain dans checkCode sans sa liste est ferme, pas grand ouvert.
@@ -327,6 +345,7 @@ const PAIE_ACTIONS = new Set([
 function _listeBlancheRole_(role) {
   if (role === 'secretariat') return SECRETARIAT_ACTIONS;
   if (role === 'paie') return PAIE_ACTIONS;
+  if (role === 'consult') return CONSULT_ACTIONS;
   return null;
 }
 
@@ -436,7 +455,9 @@ function _actions_() {
     "annulerAbsenceLongue"        : { role: 'admin'             , fn: _act_annulerAbsenceLongue },   // indisponibilites.gs
     "getConsultAbsences"          : { role: 'conditionnel'      , fn: _act_getConsultAbsences },   // indisponibilites.gs
     "getPilotageConsult"          : { role: 'admin'             , fn: _act_getPilotageConsult },   // indisponibilites.gs (09/12/2026) onglet Consultations : patients lib à venir, groupement, rangs 30 % (lecture)
-    "poserSallesCpa"              : { role: 'admin'             , fn: _act_poserSallesCpa },   // indisponibilites.gs (09/12/2026) onglet Consultations : salle de CPA choisie pour le MAR (CPA_SALLES)
+    "poserSallesCpa"              : { role: 'admin'             , fn: _act_poserSallesCpa },
+    "getConsultSecteur"           : { role: 'conditionnel'      , fn: _act_getConsultSecteur },   // indisponibilites.gs (11/12/2026) consultations.html : lecture pour le calcul du secteur (code partagé « consult »)
+    "poserConsultSecteur"         : { role: 'conditionnel'      , fn: _act_poserConsultSecteur },   // indisponibilites.gs (11/12/2026) consultations.html : un secteur pose ses consultations (sous verrou, revérifiées, publiées)   // indisponibilites.gs (09/12/2026) onglet Consultations : salle de CPA choisie pour le MAR (CPA_SALLES)
     "importCpa"                   : { role: 'maintenance'       , fn: _act_importCpa },   // indisponibilites.gs (26/11/2026) export CPA de la semaine (patients lib)
     "patientsLib"                 : { role: 'mar seulement'     , fn: _act_patientsLib },   // indisponibilites.gs (26/11/2026) patients lib d'une consultation (droit patlib)
     "getPlanningJson"             : { role: 'tout code valide'  , fn: _act_getPlanningJson },   // gardes.gs

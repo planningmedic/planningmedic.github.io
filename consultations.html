@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consultations des secteurs — Planning-Med</title>
+<!-- (11/12/2026) CONSULTATIONS DES SECTEURS — décision du responsable : chaque secteur qui a
+     du libéral organise lui-même ses consultations avec l'outil de l'onglet Consultations du
+     comité, et les pose directement dans le planning.
+     Qui l'ouvre : le code COMMUN des consultations (CONFIG / CONSULT_CODE, rôle « consult ») ;
+     chacun choisit son secteur et donne ses initiales (elles signent chaque pose).
+     Le calcul est celui du comité (partage/pilotage_consult.js), fait sur TOUTES les
+     consultations puis limité au secteur choisi : même proposition que dans l'admin.
+     Le serveur (poserConsultSecteur) revérifie chaque ligne : un secteur ne touche qu'à ses
+     consultations, et ne retire jamais du bloc un MAR placé dans un autre secteur ce jour-là. -->
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/fonts/polices.css">
+<link rel="stylesheet" href="partage/theme.css?r=2">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased}
+.header{background:var(--white);border-bottom:1px solid var(--line);padding:0 26px;height:60px;display:flex;align-items:center;gap:14px}
+.header-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.header-flag{width:30px;height:30px;border-radius:8px;overflow:hidden;flex-shrink:0}
+.header-title{font-size:15px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.header-sub{font-size:11px;color:var(--ink-4)}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:9px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--ink-2);background:var(--white);white-space:nowrap}
+.chip.sec{background:#F0FDF4;color:#065F46;border-color:#BBF7D0}
+.lien{font:inherit;font-size:12px;font-weight:700;color:#1D4ED8;background:none;border:0;cursor:pointer}
+.wrap{max-width:1320px;margin:0 auto;padding:22px 26px 60px}
+/* entrée */
+.entree{position:fixed;inset:0;z-index:50;background:linear-gradient(135deg,#0F172A 0%,#1a0508 100%);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.boite{background:#fff;border-radius:20px;padding:30px 32px;width:100%;max-width:580px;box-shadow:0 8px 32px rgba(0,0,0,.25);color:#0F172A}
+.boite h2{font-size:20px;font-weight:800;text-align:center}
+.boite .sous{font-size:12.5px;color:#64748B;text-align:center;margin:5px 0 20px;line-height:1.45}
+.champs{display:grid;grid-template-columns:1fr 150px;gap:10px;margin-bottom:16px}
+.champ label{display:block;font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.champ input{width:100%;border:2px solid #E2E8F0;border-radius:12px;padding:12px 14px;font-size:16px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;text-align:center;background:#fff;color:#0F172A}
+.qsec{font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.secs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.secb{font:inherit;border:1.5px solid #E2E8F0;border-radius:14px;padding:12px 6px 10px;text-align:center;background:#fff;cursor:pointer;color:#0F172A}
+.secb:hover{border-color:#94A3B8}
+.secb b{display:block;font-size:13px;font-weight:800}.secb small{display:block;font-size:11px;color:#64748B;margin-top:3px;min-height:14px}
+.secb .n{display:inline-block;margin-top:7px;font-size:11px;font-weight:800;border-radius:10px;padding:2px 8px;background:#FFF7ED;color:#C2410C}
+.secb .n.z{background:#F0FDF4;color:#166534}
+.secb.on{border-color:#0F172A;box-shadow:0 0 0 2px #0F172A inset}
+.err{display:none;margin-top:12px;font-size:13px;color:#CE1126;font-weight:600;text-align:center}
+.memo{font-size:11.5px;color:#94A3B8;text-align:center;margin-top:14px}
+@media (max-width:620px){.secs{grid-template-columns:repeat(2,1fr)}.champs{grid-template-columns:1fr}}
+/* tableau (repris de l'onglet Consultations du comité) */
+.barre{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.barre h1{font-size:16px;font-weight:700}
+.acts{margin-left:auto;display:flex;gap:8px}
+.btn{font:inherit;font-size:12.5px;font-weight:700;border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--white);color:var(--ink-2);cursor:pointer}
+.btn.p{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.pc-src{font-size:12px;color:var(--ink-3);margin-bottom:14px}
+.pc-tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.pc-tuile{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pc-tuile b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.pc-tuile span{font-size:12px;color:var(--ink-3)}.pc-tuile small{display:block;font-size:11px;color:var(--ink-4);margin-top:3px}
+.pc-tuile.ok b{color:#166534}.pc-tuile.warn b{color:#C2410C}
+.pc-sems{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.pc-sem{font:inherit;border:1px solid var(--line);background:var(--white);border-radius:20px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--ink-2);cursor:pointer}
+.pc-sem.on{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.pc-sem i{font-style:normal;display:inline-block;min-width:18px;text-align:center;margin-left:6px;border-radius:9px;background:#FFF7ED;color:#C2410C;font-size:10px;padding:1px 5px}
+.pc-sem i.z{background:#F0FDF4;color:#166534}.pc-sem.on i{background:rgba(255,255,255,.2);color:#fff}
+.pc-grille{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media (max-width:980px){.pc-grille{grid-template-columns:1fr}.pc-tuiles{grid-template-columns:1fr}}
+.pc-carte{background:var(--white);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pc-carte h2{font-size:13px;font-weight:700;padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pc-carte h2 small{font-weight:500;color:var(--ink-3);font-size:11px}
+.defil{overflow-x:auto}
+.pc-t{width:100%;border-collapse:collapse;min-width:640px}
+.pc-t th{font-size:10px;font-weight:700;color:var(--ink-4);text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--line-light)}
+.pc-t td{padding:10px;border-bottom:1px solid var(--line-light);vertical-align:top}
+.pc-t tr.pc-jour td{background:var(--bg);font-size:11px;font-weight:800;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em;padding:7px 10px}
+.pc-dj{font-weight:700;white-space:nowrap}.pc-dj small{display:block;font-weight:500;color:var(--ink-4);font-size:11px}
+.pc-bloc{display:inline-block;font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border-radius:6px;padding:1px 5px;margin:3px 3px 0 0;color:var(--ink-2)}
+.pc-bloc.ko{border-color:#FDBA74;background:#FFF7ED;color:#C2410C}
+.pc-ini{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:24px;border-radius:7px;font-weight:800;font-size:12px;padding:0 6px;background:var(--line-light);color:var(--ink-2)}
+.pc-ini.new{background:var(--ink);color:var(--white)}
+.pc-ini.vide{background:var(--white);border:1px dashed var(--ink-4);color:var(--ink-4);font-weight:600}
+.pc-fl{color:var(--ink-4);margin:0 6px}
+.pc-cov{font-weight:800;white-space:nowrap}.pc-cov.ok{color:#166534}.pc-cov.mid{color:#C2410C}
+.pc-why{font-size:11.5px;color:var(--ink-3);line-height:1.4;max-width:300px}
+.pc-avoir{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:3px}
+.pc-qui{display:inline-block;font-weight:700;font-size:11px;border-radius:6px;padding:1px 6px;margin:2px 2px 0 0;background:var(--line-light);color:var(--ink-3)}
+.pc-qui.sect{background:#F0FDF4;color:#166534;border:1px solid #BBF7D0}
+.pc-qui-leg{font-size:10.5px;color:var(--ink-4);margin-top:2px}
+.pc-badge{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.pc-badge.same{background:#F0FDF4;color:#166534}.pc-badge.hors{background:#EFF6FF;color:#1D4ED8}
+.pc-t input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+.pc-t tr.pc-fixe td{color:var(--ink-4)}
+.verrou{margin-top:6px;font-size:11.5px;border-radius:8px;padding:6px 8px;background:#EFF6FF;color:#1D4ED8;line-height:1.4}
+.cadenas{font-size:13px}
+.deja{font-size:10.5px;font-weight:700;color:#7E22CE;background:#FDF4FF;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.pc-reste{margin:12px 16px 14px;border:1.5px solid #FDE68A;background:#FEF3C7;border-radius:12px;padding:10px 12px;font-size:12px;color:#78350F;line-height:1.45}
+.pc-vide{padding:28px 16px;text-align:center;color:var(--ink-3);font-size:13px;line-height:1.5}
+.pc-tri{display:flex;gap:6px;padding:10px 16px 0;flex-wrap:wrap}
+.pc-tri button{font:inherit;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:14px;padding:3px 10px;color:var(--ink-3);background:var(--white);cursor:pointer}
+.pc-tri button.on{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.pc-eq{padding:8px 16px 12px}
+.pc-eqr{display:grid;grid-template-columns:34px 1fr 50px;gap:8px;align-items:center;padding:4px 0;font-size:12px}
+.pc-eqr .n{font-weight:800}
+.pc-barre{position:relative;height:12px;background:var(--line-light);border-radius:6px}
+.pc-barre .cib{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.pc-barre .av{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#CBD5E1}
+.pc-barre .ap{position:absolute;top:0;bottom:0;border-radius:0 6px 6px 0;background:var(--ink)}
+.pc-eqr .e{font-family:var(--mono);font-size:11.5px;text-align:right;font-weight:600}
+.pc-eqr .e.plus{color:#C2410C}.pc-eqr .e.moins{color:#1D4ED8}.pc-eqr .e.zero{color:#166534}
+.pc-leg{font-size:11px;color:var(--ink-3);padding:0 16px 14px;line-height:1.45}
+.pc-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.trace{margin-top:16px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:12px;color:var(--ink-3)}
+.trace b{color:var(--ink-2)}.trace li{list-style:none;padding:3px 0}
+.bilan{margin-bottom:14px;border:1.5px solid #BFDBFE;background:#EFF6FF;color:#1E3A8A;border-radius:12px;padding:10px 14px;font-size:12.5px;line-height:1.5}
+.bilan.ko{border-color:#FECACA;background:#FEF2F2;color:#991B1B}
+.fond{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+.mod{max-width:500px;width:100%;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 34px rgba(15,23,42,.16);padding:20px 22px;color:var(--ink)}
+.mod h3{font-size:15px;font-weight:800;margin-bottom:8px}
+.mod p{font-size:12.5px;color:var(--ink-2);line-height:1.5;margin-bottom:8px}
+.mod ul{font-size:12.5px;color:var(--ink-2);line-height:1.6;margin:0 0 10px 18px}
+.mod .pied{font-size:12px;color:var(--ink-3);margin-bottom:14px}
+.charge{padding:40px 0;text-align:center;color:var(--ink-3)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--white);padding:10px 16px;border-radius:10px;font-size:13px;z-index:70}
+</style>
+<script src="partage/pilotage_consult.js"></script>
+</head>
+<body>
+
+<!-- ── ENTRÉE : code commun, initiales, secteur ── -->
+<div class="entree" id="entree">
+  <div class="boite">
+    <h2>🗂️ Consultations des secteurs</h2>
+    <div class="sous">Organisez les consultations de votre secteur avec vos collègues,<br>puis posez-les directement dans le planning.</div>
+    <div class="champs">
+      <div class="champ"><label for="inCode">Code des consultations</label><input id="inCode" type="password" autocomplete="off" autocapitalize="characters"></div>
+      <div class="champ"><label for="inIni">Vos initiales</label><input id="inIni" maxlength="4" autocomplete="off" autocapitalize="characters"></div>
+    </div>
+    <div class="qsec">Votre secteur</div>
+    <div class="secs" id="secs"></div>
+    <div class="err" id="err"></div>
+    <div class="memo">Code, initiales et secteur restent mémorisés sur cet appareil.</div>
+  </div>
+</div>
+
+<div class="header pm-h" id="hdr" style="display:none">
+  <div class="header-brand">
+    <div class="header-flag"><img src="assets/logo.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+    <div><div class="header-title" id="titre">Consultations</div><div class="header-sub">Planning-Med</div></div>
+  </div>
+  <div class="header-right">
+    <span class="chip sec" id="chipSec"></span>
+    <span class="chip" id="chipIni"></span>
+    <button class="lien" id="btnChanger" type="button">Changer de secteur</button>
+  </div>
+</div>
+
+<div class="wrap" id="main" style="display:none">
+  <div class="barre">
+    <div><h1 id="h1">Consultations à venir</h1></div>
+    <div class="acts">
+      <button class="btn" id="btnRecalc" type="button">↻ Recalculer</button>
+      <button class="btn p" id="btnApp" type="button" disabled>Appliquer la sélection</button>
+    </div>
+  </div>
+  <div class="pc-src" id="src"></div>
+  <div id="bilan"></div>
+  <div id="corps"><div class="charge">Chargement…</div></div>
+</div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbxDbTnhgdjCNBqkeAblZWgS3CK-IptjJoRDQd1AtGF7WQoQkXriWGvISIo7LJG8zUtjTQ/exec';
+const SECTEURS = [['END', 'Endoscopie'], ['VIS', 'Viscéral'], ['ORT', 'Orthopédie'], ['ORL', 'ORL'], ['INTER', 'Interventionnelle']];
+const NOM = { END: 'endoscopie', VIS: 'viscéral', ORT: 'orthopédie', ORL: 'ORL', INTER: 'interventionnelle', CI: 'interventionnelle' };
+const NOM_DE = { END: 'd\'endoscopie', VIS: 'de viscéral', ORT: 'd\'orthopédie', ORL: 'd\'ORL', INTER: 'd\'interventionnelle' };
+const CODE_CS = { END: 'CS-END', VIS: 'CS-VIS', ORT: 'CS-ORT', ORL: 'CS-ORL', INTER: 'CS-INTER' };
+const BLOC = { END: 'END', VIS: 'VIS', ORT: 'ORT', ORL: 'ORL', INTER: 'CI' };
+const J_C = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const J_L = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MEMO = 'pmConsultSecteurs';
+let CODE = '', INI = '', SEC = '', D = null, L = null, RES = null, SEMAINE = '', TRIM = '', COCHES = {};
+
+/* ── Appel serveur : même filet que les autres pages (un renvoi sur échec de transport) ── */
+async function api(payload) {
+  const envoi = async () => {
+    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({}, payload, { code: CODE })), redirect: 'follow' });
+    return await res.json();
+  };
+  let r;
+  try { r = await envoi(); } catch (e) { r = await envoi(); }
+  if (r && r.success === false && r.error === 'Code absent de la requête') r = await envoi();
+  return r;
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 3200); }
+function memoLire() { try { return JSON.parse(localStorage.getItem(MEMO) || '{}') || {}; } catch (e) { return {}; } }
+function memoEcrire(o) { try { localStorage.setItem(MEMO, JSON.stringify(o)); } catch (e) {} }
+const dt = d => new Date(d + 'T12:00:00');
+const iso = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+const jc = d => { const x = dt(d); return J_C[x.getDay()] + ' ' + x.getDate() + '/' + String(x.getMonth() + 1).padStart(2, '0'); };
+const jl = d => { const x = dt(d); return J_C[x.getDay()] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()].slice(0, 4) + (MOIS[x.getMonth()].length > 4 ? '.' : ''); };
+const trim = d => d.slice(0, 4) + '-T' + (Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1);
+/* Année de planning d'une date (même règle que le serveur : l'année commence au premier lundi). */
+function anneeDe(d) {
+  const y = Number(d.slice(0, 4)), w = new Date(y, 0, 1).getDay(), off = w === 1 ? 7 : w === 0 ? 1 : 8 - w;
+  return dt(d) < new Date(y, 0, 1 + off, 12) ? y - 1 : y;
+}
+const toks = v => String(v || '').split('+').map(s => s.trim().toUpperCase()).filter(Boolean);
+
+/* ── Entrée ── */
+function erreur(m) { const e = document.getElementById('err'); e.textContent = m; e.style.display = m ? 'block' : 'none'; }
+function dessinerSecteurs() {
+  const n = compteParSecteur();
+  document.getElementById('secs').innerHTML = SECTEURS.map(([c, lib]) => {
+    const x = n && n[c];
+    return '<button class="secb' + (c === SEC ? ' on' : '') + '" type="button" data-sec="' + c + '"><b>' + lib + '</b><small>'
+      + (x ? x.patients + ' patient' + (x.patients > 1 ? 's' : '') + ' lib' : '') + '</small>'
+      + (x ? '<span class="n' + (x.revoir ? '' : ' z') + '">' + (x.revoir ? x.revoir + ' à revoir' : 'rien à changer') + '</span>' : '') + '</button>';
+  }).join('');
+  document.querySelectorAll('.secb').forEach(b => b.addEventListener('click', () => choisir(b.dataset.sec)));
+}
+async function choisir(sec) {
+  const code = document.getElementById('inCode').value.trim().toUpperCase();
+  const ini = document.getElementById('inIni').value.trim().toUpperCase();
+  if (!code) return erreur('Entrez le code des consultations.');
+  if (!/^[A-Z]{2,4}$/.test(ini)) return erreur('Entrez vos initiales (2 à 4 lettres).');
+  erreur('');
+  if (code !== CODE || !D) {
+    CODE = code;
+    document.querySelectorAll('.secb').forEach(b => { b.disabled = true; });
+    const r = await charger(true);
+    document.querySelectorAll('.secb').forEach(b => { b.disabled = false; });
+    if (!r.ok) { CODE = ''; return erreur(r.erreur); }
+  }
+  INI = ini; SEC = sec;
+  memoEcrire({ code: CODE, ini: INI, sec: SEC });
+  ouvrir();
+}
+function ouvrir() {
+  document.getElementById('entree').style.display = 'none';
+  document.getElementById('hdr').style.display = 'flex';
+  document.getElementById('main').style.display = '';
+  const lib = SECTEURS.find(s => s[0] === SEC)[1];
+  document.getElementById('titre').textContent = 'Consultations · ' + lib;
+  document.getElementById('chipSec').textContent = lib;
+  document.getElementById('chipIni').textContent = 'Vous : ' + INI;
+  document.getElementById('h1').textContent = 'Consultations ' + NOM_DE[SEC] + ' à venir';
+  document.title = 'Consultations · ' + lib + ' — Planning-Med';
+  SEMAINE = ''; TRIM = ''; COCHES = {};
+  rendre();
+}
+document.getElementById('btnChanger').addEventListener('click', () => {
+  document.getElementById('entree').style.display = 'flex';
+  document.getElementById('hdr').style.display = 'none';
+  document.getElementById('main').style.display = 'none';
+  document.getElementById('bilan').innerHTML = '';
+  dessinerSecteurs();
+});
+
+/* ── Données : le serveur envoie ce qu'il faut pour le MÊME calcul que l'onglet du comité ── */
+async function charger(ouverture) {
+  try {
+    const r = await api({ action: 'getConsultSecteur', ouverture: ouverture ? 1 : 0 });
+    if (!r || !r.success) {
+      const refuse = r && (r.error === 'Code invalide' || r.error === 'Accès refusé' || /non autoris/.test(r.error || ''));
+      return { ok: false, erreur: refuse ? 'Ce code n\'ouvre pas les consultations des secteurs.' : ((r && r.error) || 'Lecture impossible') };
+    }
+    D = r; calculer();
+    return { ok: true };
+  } catch (e) { return { ok: false, erreur: 'Erreur réseau — réessayez.' }; }
+}
+function lecture() {
+  const fiches = {}; (D.mars || []).forEach(m => { fiches[m.id] = m; });
+  const ids = Object.keys(D.init || {}).filter(id => !fiches[id] || (fiches[id].actif !== false && !fiches[id].horsEffectif));
+  const dates = Object.keys(D.jours || {}).sort();
+  const cel = (d, id) => { const c = D.jours[d] && D.jours[d].c[id]; return c ? { am: c[0], pm: c[1], status: c[2] } : null; };
+  return {
+    mars: ids.map(id => ({ id, init: D.init[id] })),
+    cellule: cel,
+    jour: d => D.jours[d] ? { we: D.jours[d].we, ferie: D.jours[d].ferie } : null,
+    actif: (id, d) => { const f = fiches[id]; return !f || ((!f.dateDebut || d >= f.dateDebut) && (!f.dateFin || d < f.dateFin)); },
+    css: (d, per) => { const c = (D.notes[d] || {}).css; return (c && Array.isArray(c[per])) ? c[per] : []; },
+    baseAff: (d, id) => { const a = ((D.aff || {})[anneeDe(d)] || {})[id] || {}; return String(a[Number(d.slice(5, 7))] || '').toUpperCase(); },
+    joursTrimestre: cle => dates.filter(d => trim(d) === cle),
+    modifiable: d => !!(D.modifiables || {})[anneeDe(d)] && d >= D.aujourdhui,
+    valeur: (d, id, per) => (cel(d, id) || {})[per] || '',
+  };
+}
+function calculer() {
+  L = lecture();
+  const P = D.pilotage || {};
+  RES = PilotageConsult.calculerPilotage({ lignes: P.lignes || [], aujourdhui: D.aujourdhui, lecture: L, groupement: P.groupement || {},
+    rangs: P.rangs || {}, choisies: P.choisies || {}, propre: P.propre || {} });
+}
+const init = id => (L && L.mars.find(m => m.id === id) || {}).init || (D && D.init[id]) || id;
+const cleL = l => l.date + '|' + l.per + '|' + l.salle;
+/* Règle décidée le 11/12/2026 : un secteur ne retire jamais du bloc un MAR placé dans un AUTRE
+   secteur ce demi-jour-là (le comité seul le peut). Même lecture que le serveur. */
+function verrou(l, sec) {
+  if (!l.change || !l.propose) return '';
+  const c = L.cellule(l.date, l.propose), t = c ? toks(c[l.per]) : [];
+  if (t.indexOf('VOLANT') > -1) return '';
+  let s = t.filter(x => x.indexOf('CS-') !== 0);
+  if (!s.length && !t.length) { const b = L.baseAff(l.date, l.propose); s = b && b !== 'VOLANT' ? [b] : []; }
+  const ailleurs = s.filter(x => x !== BLOC[sec]);
+  return ailleurs.length ? init(l.propose) + ' est placé en ' + ailleurs.map(x => NOM[x] || x.toLowerCase()).join(' + ') + ' ce jour-là' : '';
+}
+function lignesDe(sec) { return RES ? RES.lignes.filter(l => l.secteur === sec) : []; }
+function cochee(l) { return l.aAppliquer && l.modifiable && !verrou(l, l.secteur) && COCHES[cleL(l)] !== false; }
+function compteParSecteur() {
+  if (!RES) return null;
+  const o = {};
+  SECTEURS.forEach(([c]) => { const ls = lignesDe(c); o[c] = { patients: ls.reduce((t, l) => t + l.nb, 0), revoir: ls.filter(l => l.aAppliquer && l.modifiable && !verrou(l, c)).length }; });
+  return o;
+}
+
+/* ── Affichage du secteur ── */
+function rendre() {
+  const corps = document.getElementById('corps'), src = document.getElementById('src');
+  const lig = lignesDe(SEC), P = D.pilotage || {};
+  const imp = P.importe ? 'Export CPA importé le <b>' + jl(P.importe.slice(0, 10)) + '</b> · ' : '';
+  if (!lig.length) {
+    src.innerHTML = imp ? imp.replace(/ · $/, '') : 'Aucun export CPA importé';
+    corps.innerHTML = '<div class="pc-carte"><div class="pc-vide">Aucun patient lib à venir pour ce secteur dans l\'export CPA.<br>L\'export est importé chaque jeudi : revenez après.</div></div>' + traces();
+    bouton(); return;
+  }
+  const sems = [...new Set(lig.map(l => l.semaine))];
+  src.innerHTML = imp + 'consultations ' + NOM_DE[SEC] + ' du <b>' + jl(lig[0].date) + '</b> au <b>' + jl(lig[lig.length - 1].date) + '</b> (' + sems.length + ' semaine' + (sems.length > 1 ? 's' : '') + ') · seuls les patients lib comptent';
+  if (sems.indexOf(SEMAINE) < 0) SEMAINE = sems[0];
+  const pat = lig.reduce((t, l) => t + l.nb, 0), couv = lig.reduce((t, l) => t + l.couv, 0), couvA = lig.reduce((t, l) => t + l.couvActuel, 0);
+  const pct = n => pat ? Math.round(100 * n / pat) : 0, sans = pat - couv;
+  const personne = lig.reduce((t, l) => t + (l.aVoir || []).filter(g => !g.qui.length).reduce((u, g) => u + g.nb, 0), 0);
+  let h = '<div class="pc-tuiles">'
+    + '<div class="pc-tuile"><b>' + pat + '</b><span>patients lib ' + NOM_DE[SEC] + ' à venir</span><small>dans ' + lig.length + ' consultation' + (lig.length > 1 ? 's' : '') + '</small></div>'
+    + '<div class="pc-tuile ok"><b>' + couv + '</b><span>couverts par la proposition</span><small>' + pct(couv) + ' % · aujourd\'hui ' + couvA + ' (' + pct(couvA) + ' %)</small></div>'
+    + '<div class="pc-tuile' + (sans ? ' warn' : ' ok') + '"><b>' + sans + '</b><span>à faire voir par un confrère</span><small>' + (personne ? 'dont ' + personne + ' sans personne aux deux jours' : sans ? 'un confrère est proposé pour chacun' : 'tous couverts') + '</small></div></div>';
+  h += '<div class="pc-sems">' + sems.map(s => {
+    const n = lig.filter(l => l.semaine === s && l.aAppliquer && l.modifiable && !verrou(l, SEC)).length, x = dt(s), v = new Date(x); v.setDate(v.getDate() + 4);
+    const lab = x.getDate() + (x.getMonth() !== v.getMonth() ? ' ' + MOIS[x.getMonth()].slice(0, 4) + '.' : '') + '–' + v.getDate() + ' ' + MOIS[v.getMonth()].slice(0, 4) + '.';
+    return '<button class="pc-sem' + (s === SEMAINE ? ' on' : '') + '" type="button" data-sem="' + s + '">' + lab + '<i class="' + (n ? '' : 'z') + '">' + n + '</i></button>';
+  }).join('') + '<span style="margin-left:auto;font-size:11px;color:var(--ink-3)">pastille = changements proposés</span></div>';
+  const ls = lig.filter(l => l.semaine === SEMAINE), x = dt(SEMAINE), v = new Date(x); v.setDate(v.getDate() + 4);
+  h += '<div class="pc-grille"><div class="pc-carte"><h2>Semaine du ' + x.getDate() + (x.getMonth() !== v.getMonth() ? ' ' + MOIS[x.getMonth()] : '') + ' au ' + v.getDate() + ' ' + MOIS[v.getMonth()] + '<small>coché = sera posé dans le planning</small></h2>';
+  h += '<div class="defil"><table class="pc-t"><thead><tr><th></th><th>Consultation</th><th>Patients lib · jours de bloc</th><th>Planning → Proposé</th><th>Couverts</th><th>Pourquoi</th></tr></thead><tbody>';
+  let jourPrec = '';
+  ls.forEach(l => {
+    if (l.date !== jourPrec) { const dd = dt(l.date); h += '<tr class="pc-jour"><td colspan="6">' + J_L[dd.getDay()] + ' ' + dd.getDate() + ' ' + MOIS[dd.getMonth()] + '</td></tr>'; jourPrec = l.date; }
+    const vr = verrou(l, SEC);
+    const act = l.actuel.type === 'mar' ? '<span class="pc-ini">' + esc(init(l.actuel.id)) + '</span>'
+      : '<span class="pc-ini vide">' + (l.actuel.type === 'secteur' ? esc(SECTEURS.find(s => s[0] === SEC)[1].slice(0, 5).toUpperCase()) : '—') + '</span>';
+    const autre = l.propose && (l.actuel.type !== 'mar' || l.actuel.id !== l.propose);
+    const prop = autre ? act + '<span class="pc-fl">→</span><span class="pc-ini new">' + esc(init(l.propose)) + '</span>' : act;
+    const blocs = l.groupes.map(g => '<span class="pc-bloc' + ((l.manque || []).indexOf(g.bloc) < 0 ? '' : ' ko') + '">' + jc(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span>').join('');
+    const badge = !autre || l.fixe ? '' : (l.sect === l.couv ? '<span class="pc-badge same">secteur</span>' : l.sect === 0 ? '<span class="pc-badge hors">autre secteur</span>' : '');
+    const k = cleL(l), coche = cochee(l);
+    let caseC = '';
+    if (l.aAppliquer && vr) caseC = '<span class="cadenas" title="Réservé au comité">🔒</span>';
+    else if (l.aAppliquer) caseC = '<input type="checkbox" data-k="' + esc(k) + '"' + (coche ? ' checked' : '') + (l.modifiable ? '' : ' disabled') + '>';
+    h += '<tr' + (l.fixe || !l.aAppliquer || vr ? ' class="pc-fixe"' : '') + '><td>' + caseC + '</td>'
+      + '<td class="pc-dj">' + (l.per === 'am' ? 'Matin' : 'Après-midi') + '<small>salle ' + esc(l.salle) + '</small>' + (l.lib ? ' <span class="pc-badge" style="background:#F5EDFF;color:#6D28D9">LIB</span>' : '') + '</td>'
+      + '<td><b>' + l.nb + ' lib</b><br>' + blocs + '</td><td style="white-space:nowrap">' + prop + '</td>'
+      + '<td class="pc-cov ' + (l.couv === l.nb ? 'ok' : 'mid') + '">' + l.couv + '/' + l.nb + '</td>'
+      + '<td class="pc-why">' + esc(l.raison) + badge + dejaPose(l) + aVoir(l)
+      + (l.aAppliquer && vr ? '<div class="verrou">🔒 ' + esc(vr) + ' : seul le comité peut le retirer de son secteur. Prévenez-le, ou trouvez une autre solution entre vous.</div>' : '')
+      + (l.aAppliquer && !l.modifiable ? '<div class="verrou">Ce jour ne se modifie pas ici (année pas encore ouverte, ou jour passé) : voyez avec le comité.</div>' : '') + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  const sansSem = ls.reduce((t, l) => t + (l.nb - l.couv), 0);
+  if (sansSem) h += '<div class="pc-reste">⚠️ <b>' + sansSem + ' patient' + (sansSem > 1 ? 's' : '') + ' à faire voir par un confrère cette semaine.</b> Le confrère qui peut venir est proposé sur la ligne ; le MAR le retrouve aussi dans « Mes consultations », avec son DECT.</div>';
+  h += '</div>' + equite(ls) + '</div>' + traces();
+  h += '<details class="pc-carte" style="margin-top:16px;padding:0 16px"><summary style="padding:12px 0;font-weight:700;cursor:pointer">Comment la proposition est choisie</summary><ol style="padding:0 0 14px 18px;line-height:1.55;color:var(--ink-2)">'
+    + '<li>Le même calcul que l\'onglet Consultations du comité, fait sur toutes les consultations puis limité à votre secteur.</li>'
+    + '<li><b>Le MAR du secteur d\'abord</b>, puis couvrir le plus de patients lib (présent le jour de la consultation et le jour du bloc), puis l\'équité du trimestre, puis la règle des 30 % (ordre seul).</li>'
+    + '<li>Jamais un MAR absent, hors groupement libéral, en réa ou en mater. La consultation de viscéral revient à un MAR du viscéral.</li>'
+    + '<li><b>Un MAR placé dans un autre secteur ce jour-là</b> ne peut être retiré que par le comité : la ligne est verrouillée 🔒.</li>'
+    + '<li>Ce que vous posez est publié aussitôt, signé de vos initiales ; le comité le voit dans son planning.</li></ol></details>';
+  corps.innerHTML = h;
+  corps.querySelectorAll('.pc-sem').forEach(b => b.addEventListener('click', () => { SEMAINE = b.dataset.sem; rendre(); }));
+  corps.querySelectorAll('input[type=checkbox][data-k]').forEach(c => c.addEventListener('change', () => { COCHES[c.dataset.k] = c.checked; rendre(); }));
+  corps.querySelectorAll('.pc-tri button').forEach(b => b.addEventListener('click', () => { TRIM = b.dataset.t; rendre(); }));
+  bouton();
+}
+function aVoir(l) {
+  if (l.propre || !(l.aVoir || []).length) return '';
+  return '<div class="pc-avoir">' + l.aVoir.map(g => '<div><span class="pc-bloc ko">' + jc(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span> '
+    + (g.qui.length ? 'peut venir : ' + g.qui.map(id => '<span class="pc-qui' + ((g.duSecteur || []).indexOf(id) > -1 ? ' sect' : '') + '">' + esc(init(id)) + '</span>').join(' ') : '<i>personne aux deux jours</i>') + '</div>').join('')
+    + (l.aVoir.some(g => (g.duSecteur || []).length) ? '<div class="pc-qui-leg"><span class="pc-qui sect">AB</span> du secteur, à privilégier</div>' : '') + '</div>';
+}
+/* La consultation telle qu'elle est a été posée par un secteur : qui, quand. */
+function dejaPose(l) {
+  const id = l.actuel.type === 'mar' ? l.actuel.id : null; if (!id) return '';
+  const p = (D.poses || []).find(x => x.date === l.date && x.per === l.per && x.mar === id && x.apres === CODE_CS[l.secteur]);
+  return p ? '<span class="deja">posé par ' + esc(p.secteur) + ' · ' + esc(p.ini) + ' · ' + esc(p.h.slice(8, 10) + '/' + p.h.slice(5, 7)) + '</span>' : '';
+}
+/* Équité du trimestre : celle de tout le service (toutes les consultations comptent), recalculée
+   avec les seules lignes cochées de ce secteur ; affichée pour les MAR concernés par le secteur. */
+function equite(ls) {
+  const tris = Object.keys(RES.equite || {});
+  if (!tris.length) return '<div></div>';
+  if (tris.indexOf(TRIM) < 0) TRIM = tris.indexOf(trim(SEMAINE)) > -1 ? trim(SEMAINE) : tris[0];
+  const base = (RES.equite[TRIM] || []).map(e => Object.assign({}, e)), par = {};
+  base.forEach(e => { par[e.id] = e; e.apres = e.avant; });
+  lignesDe(SEC).forEach(l => {
+    if (!cochee(l) || l.trimestre !== TRIM) return;
+    if (l.change && par[l.propose]) par[l.propose].apres++;
+    if (l.remplace && l.remplace.type === 'mar' && par[l.remplace.id]) par[l.remplace.id].apres--;
+  });
+  const N = base.reduce((t, e) => t + e.apres, 0), C = base.reduce((t, e) => t + e.cible, 0) || 1;
+  base.forEach(e => { e.cible = e.cible * N / C; e.ecart = e.apres - e.cible; });
+  const vus = new Set();
+  lignesDe(SEC).filter(l => l.trimestre === TRIM).forEach(l => {
+    if (l.actuel.type === 'mar') vus.add(l.actuel.id); if (l.propose) vus.add(l.propose);
+    if (l.remplace && l.remplace.id) vus.add(l.remplace.id);
+    (l.aVoir || []).forEach(g => (g.duSecteur || []).forEach(id => vus.add(id)));
+  });
+  const E = base.filter(e => vus.has(e.id)).sort((a, b) => b.ecart - a.ecart || (a.id < b.id ? -1 : 1));
+  const mx = Math.max(1, ...E.map(e => Math.max(e.apres, e.avant, e.cible)));
+  let h = '<div class="pc-carte"><h2>Équité du trimestre<small>consultations</small></h2><div class="pc-tri">'
+    + tris.map(t => '<button type="button" data-t="' + t + '" class="' + (t === TRIM ? 'on' : '') + '">' + t.slice(-2) + ' ' + t.slice(0, 4) + '</button>').join('') + '</div><div class="pc-eq">';
+  E.forEach(e => {
+    const ec = Math.round(e.ecart * 10) / 10, cl = Math.abs(ec) < 0.5 ? 'zero' : ec > 0 ? 'plus' : 'moins';
+    const av = Math.min(e.avant, e.apres), ap = e.apres - av;
+    h += '<div class="pc-eqr"><span class="n">' + esc(e.init) + '</span><div class="pc-barre"><div class="av" style="width:' + (100 * av / mx) + '%"></div>'
+      + (ap > 0 ? '<div class="ap" style="left:' + (100 * av / mx) + '%;width:' + (100 * ap / mx) + '%"></div>' : '')
+      + '<div class="cib" style="left:' + (100 * e.cible / mx) + '%"></div></div><span class="e ' + cl + '">' + (ec > 0 ? '+' : '') + String(ec).replace('.', ',') + '</span></div>';
+  });
+  if (!E.length) h += '<p style="font-size:12px;color:var(--ink-3)">Aucun MAR concerné ce trimestre.</p>';
+  return h + '</div><div class="pc-leg"><i style="background:#CBD5E1"></i>déjà posées · <i style="background:var(--ink)"></i>ajoutées par la sélection · trait = cible<br>'
+    + 'Équité de tout le service (toutes les consultations comptent) ; seuls les MAR concernés par ce secteur sont affichés. L\'écart est compté <b>après</b> la sélection.</div></div>';
+}
+function traces() {
+  const P = (D.poses || []).filter(p => p.secteur === SEC).slice(0, 8);
+  if (!P.length) return '';
+  return '<div class="trace"><b>Derniers changements dans ce secteur</b><ul>' + P.map(p => '<li>' + esc(p.h.slice(8, 10) + '/' + p.h.slice(5, 7) + ' à ' + p.h.slice(11, 13) + ' h ' + p.h.slice(14, 16))
+    + ' · <b>' + esc(p.ini) + '</b> · ' + esc(jl(p.date)) + ' ' + (p.per === 'am' ? 'matin' : 'après-midi') + ' : '
+    + (p.mar ? esc(init(p.mar)) + (p.apres === CODE_CS[SEC] ? ' en consultation' : ' rend la consultation') : 'la consultation sans nom devient nominative') + '</li>').join('') + '</ul></div>';
+}
+function selection() { return lignesDe(SEC).filter(l => cochee(l)); }
+function bouton() {
+  const b = document.getElementById('btnApp'), n = selection().length;
+  b.disabled = !n; b.textContent = 'Appliquer la sélection' + (n ? ' (' + n + ')' : '');
+}
+
+/* ── Appliquer : confirmation, puis le serveur revérifie, pose et publie ── */
+document.getElementById('btnApp').addEventListener('click', () => {
+  const sel = selection(); if (!sel.length) return;
+  const poses = sel.filter(l => l.change), nomin = sel.filter(l => l.change && l.remplace && l.remplace.type === 'secteur');
+  const remp = [...new Set(sel.filter(l => l.change && l.remplace && l.remplace.type === 'mar').map(l => init(l.remplace.id)))], nSal = sel.filter(l => l.salleAPoser).length;
+  const ov = document.createElement('div'); ov.className = 'fond';
+  ov.innerHTML = '<div class="mod"><h3>' + (poses.length ? 'Poser ' + poses.length + ' consultation' + (poses.length > 1 ? 's' : '') + ' ' + NOM_DE[SEC] + ' dans le planning ?' : 'Enregistrer ' + nSal + ' salle' + (nSal > 1 ? 's' : '') + ' ?') + '</h3>'
+    + (poses.length ? '<p>Chaque MAR proposé est posé en consultation sur sa demi-journée : il quitte ce jour-là sa case du bloc.</p>' : '')
+    + '<ul>' + (nomin.length ? '<li>' + nomin.length + ' consultation' + (nomin.length > 1 ? 's' : '') + ' sans nom deviennent nominatives</li>' : '')
+    + (remp.length ? '<li>' + remp.length + ' MAR remplacé' + (remp.length > 1 ? 's' : '') + ' : ' + esc(remp.join(', ')) + ' (retour dans leur secteur)</li>' : '')
+    + (nSal ? '<li>' + nSal + ' salle' + (nSal > 1 ? 's' : '') + ' de CPA choisie' + (nSal > 1 ? 's' : '') + ' pour les MAR</li>' : '') + '</ul>'
+    + '<p class="pied">Enregistré au nom de <b>' + esc(INI) + '</b> (secteur ' + esc(SECTEURS.find(s => s[0] === SEC)[1]) + '). Le planning est publié aussitôt ; le comité voit ces cases marquées « ' + esc(SEC) + ' · ' + esc(INI) + ' ».</p>'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="non" type="button">Annuler</button><button class="btn p" id="oui" type="button">' + (poses.length ? 'Poser et publier' : 'Enregistrer') + '</button></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#non').onclick = () => ov.remove();
+  ov.querySelector('#oui').onclick = async () => {
+    ov.remove();
+    const b = document.getElementById('btnApp'); b.disabled = true; b.textContent = 'Enregistrement…';
+    const lignes = sel.map(l => ({ date: l.date, per: l.per, salle: l.salleAPoser ? l.salle : '', propose: l.propose,
+      remplace: l.change && l.remplace ? { type: l.remplace.type, id: l.remplace.id || '' } : null }));
+    let r;
+    try { r = await api({ action: 'poserConsultSecteur', secteur: SEC, initiales: INI, lignes }); }
+    catch (e) { r = { success: false, error: 'Erreur réseau — rien n\'est sûr : rechargez la page pour vérifier.' }; }
+    const bil = document.getElementById('bilan');
+    if (!r || !r.success) { bil.innerHTML = '<div class="bilan ko">Rien n\'a été posé : ' + esc((r && r.error) || 'refus du serveur') + '</div>'; bouton(); return; }
+    const refus = r.refus || [];
+    bil.innerHTML = '<div class="bilan' + (refus.length ? ' ko' : '') + '">' + (r.faites ? '✓ <b>' + r.faites + ' changement' + (r.faites > 1 ? 's' : '') + '</b> posé' + (r.faites > 1 ? 's' : '') + ' et publié' + (r.faites > 1 ? 's' : '') + '.' : 'Aucun changement posé.')
+      + (refus.length ? '<br>Refusé par le serveur (le planning a changé entre-temps) :<br>' + refus.map(x => '· ' + esc(jl(x.date) + ' ' + (x.per === 'am' ? 'matin' : 'après-midi') + ' : ' + x.raison)).join('<br>') : '') + '</div>';
+    COCHES = {};
+    document.getElementById('corps').innerHTML = '<div class="charge">Relecture du planning…</div>';
+    const c = await charger(false);
+    if (!c.ok) document.getElementById('corps').innerHTML = '<div class="pc-carte"><div class="pc-vide">' + esc(c.erreur) + '</div></div>';
+    else rendre();
+  };
+});
+document.getElementById('btnRecalc').addEventListener('click', async () => {
+  document.getElementById('corps').innerHTML = '<div class="charge">Relecture du planning…</div>';
+  const c = await charger(false);
+  if (!c.ok) document.getElementById('corps').innerHTML = '<div class="pc-carte"><div class="pc-vide">' + esc(c.erreur) + '</div></div>';
+  else rendre();
+});
+
+/* ── Démarrage : reprise de ce qui est mémorisé sur l'appareil ── */
+(async function demarrer() {
+  const m = memoLire();
+  if (m.code) document.getElementById('inCode').value = m.code;
+  if (m.ini) document.getElementById('inIni').value = m.ini;
+  SEC = SECTEURS.some(s => s[0] === m.sec) ? m.sec : '';
+  dessinerSecteurs();
+  if (m.code && m.ini && SEC) {
+    CODE = m.code;
+    erreur(''); document.getElementById('err').textContent = '';
+    const r = await charger(true);
+    if (r.ok) { INI = m.ini; ouvrir(); }
+    else { CODE = ''; erreur(r.erreur); dessinerSecteurs(); }
+  }
+})();
+</script>
+</body>
+</html>

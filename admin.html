@@ -827,6 +827,10 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 .cs-chip-lib { border-color:#c4b5fd !important; box-shadow:0 0 0 1px #ede9fe inset; }
 .cs-lib-inline { display:inline-block; font-size:8px; font-weight:800; color:#fff; background:#7c3aed; border-radius:3px; padding:0 3px; margin-right:4px; letter-spacing:.4px; vertical-align:1px; }
 .cs-chip-wrap { position:relative; display:inline-flex; align-items:center; gap:1px; }
+/* (11/12/2026) Consultation posée par un secteur (consultations.html) : d'où vient la case. */
+.cs-par { display:inline-block; font-size:8.5px; font-weight:800; color:#065F46; background:#F0FDF4; border:1px solid #BBF7D0; border-radius:4px; padding:0 3px; margin-left:3px; letter-spacing:.2px; vertical-align:1px; cursor:help; white-space:nowrap; }
+.sect-bandeau { margin:0 0 12px; border:1.5px solid #BFDBFE; background:#EFF6FF; color:#1E3A8A; border-radius:12px; padding:10px 40px 10px 14px; font-size:12.5px; line-height:1.5; position:relative; }
+.sect-bandeau button { position:absolute; top:6px; right:8px; border:0; background:none; font-size:18px; line-height:1; color:#1E3A8A; cursor:pointer; }
 .cs-chip-wrap .cs-chip-x { display:none; width:14px; height:14px; line-height:12px; text-align:center; border-radius:50%; background:#FEF2F2; color:#B91C1C; border:1px solid #FCA5A5; font-size:11px; font-weight:800; cursor:pointer; flex:none; }
 .cs-chip-wrap:hover .cs-chip-x { display:inline-block; }
 .cs-chip-wrap .cs-chip-x:hover { background:#FCA5A5; color:#fff; }
@@ -1645,6 +1649,8 @@ if (sessionStorage.getItem('adminCode')) {
 
   <!-- ── PLANNING ── -->
 <div class="tab-panel active" id="panel-planning">
+  <!-- (11/12/2026) Consultations posées par les secteurs depuis la dernière ouverture (consultations.html). -->
+  <div class="sect-bandeau" id="sectBandeau" style="display:none"></div>
 
   <!-- TOOLBAR SEMAINE -->
   <div class="plan-toolbar">
@@ -4276,6 +4282,7 @@ async function loadPlanningData(pre) {
     const weeks = getAllWeeks();
     const idx = weeks.findIndex(w => w.lundi === _lundiDe(today));
     currentWeekIdx = idx >= 0 ? idx : 0;
+    try { chargerPosesSecteurs(); } catch (eP) {}   // (11/12/2026) étiquettes des secteurs (copie rapide), avant le dessin
     try {
       renderWeek();
     } catch(renderErr) {
@@ -4900,10 +4907,10 @@ function renderWeek() {
       } else if (p.lib) {
         // Case combinée : badge LIB + initiales du MAR qui fait la consultation libérale
         const cls = p.isNew ? 'slot-name cs-chip cs-chip-lib slot-new slot-clickable' : 'slot-name cs-chip cs-chip-lib slot-clickable';
-        prim += `<span class="cs-chip-wrap"><span class="${cls}" title="${p.id||''} — consultation libérale endoscopie" onclick="openMarMenu('${p.id}','${p.init}','${type}','${date}','${slotKey}')"><span class="cs-lib-inline">LIB</span>${p.init}</span>${_chipX(p.id,p.init)}</span>`;
+        prim += `<span class="cs-chip-wrap"><span class="${cls}" title="${p.id||''} — consultation libérale endoscopie" onclick="openMarMenu('${p.id}','${p.init}','${type}','${date}','${slotKey}')"><span class="cs-lib-inline">LIB</span>${p.init}</span>${_poseSecteurTag(date, slotKey, p.id, type)}${_chipX(p.id,p.init)}</span>`;
       } else {
         const cls = (p.isNew ? 'slot-name cs-chip slot-new slot-clickable' : 'slot-name cs-chip slot-clickable') + (p.absent ? ' mar-absent' : '');
-        prim += `<span class="cs-chip-wrap"><span class="${cls}" title="${p.absent ? (p.id||'') + ' — ABSENT ce jour (' + p.absent + ') : ne sera pas publié ici' : (p.id||'')}" onclick="openMarMenu('${p.id}','${p.init}','${type}','${date}','${slotKey}')">${p.init}</span>${_chipX(p.id,p.init)}</span>`;
+        prim += `<span class="cs-chip-wrap"><span class="${cls}" title="${p.absent ? (p.id||'') + ' — ABSENT ce jour (' + p.absent + ') : ne sera pas publié ici' : (p.id||'')}" onclick="openMarMenu('${p.id}','${p.init}','${type}','${date}','${slotKey}')">${p.init}</span>${_poseSecteurTag(date, slotKey, p.id, type)}${_chipX(p.id,p.init)}</span>`;
       }
     });
     // (20/11/2026) Plus de consultation « à pourvoir » : flash vaut toujours 0 (voir makeSlot).
@@ -5257,6 +5264,52 @@ function basculerCsSecteur(type, date, demi) {
   window._PLAN_NOTES = n; renderWeek();
   try { if (window._sideCtx && window._sideCtx.date === date && window._sideCtx.sector === type) openSidePanel(type, date, window._sideCtx.sectorLabel, demi); } catch (e) {}
   return _enregistrerNotes([{ date: date, type: 'CSS', demi: demi, texte: css[demi].join(',') }], avant);
+}
+/* ══ (11/12/2026) CONSULTATIONS POSÉES PAR LES SECTEURS (consultations.html) ══════════
+   Décision du responsable : chaque secteur qui a du libéral pose lui-même ses consultations,
+   publiées aussitôt. Ici, le comité : (1) voit d'où vient la case (étiquette « ORL · AL ») ;
+   (2) une modification du comité NON PUBLIÉE sur la même case est retirée : c'est la pose du
+   secteur qui reste (sinon le prochain « Publier » l'écraserait en silence), et un bandeau le dit.
+   Lu dans la copie rapide (config_admin) après le planning : aucun appel à Apps Script. */
+let _POSES_SECT = [];
+const _POSES_VUES = 'pm_posesSecteursVues';
+function _poseSecteur(date, per, id, code) {
+  return _POSES_SECT.find(p => p.date === date && p.per === per && p.mar === id && p.apres === code) || null;
+}
+function _poseSecteurTag(date, per, id, code) {
+  const p = _poseSecteur(date, per, id, code); if (!p) return '';
+  const quand = p.h.slice(8, 10) + '/' + p.h.slice(5, 7) + ' à ' + p.h.slice(11, 13) + ' h ' + p.h.slice(14, 16);
+  return '<span class="cs-par" title="Posé par le secteur ' + _escHtml(p.secteur) + ' (' + _escHtml(p.ini) + ') le ' + quand + '">' + _escHtml(p.secteur) + '·' + _escHtml(p.ini) + '</span>';
+}
+function chargerPosesSecteurs() {
+  /* Servies par la copie rapide (config_admin) : AUCUN appel à Apps Script à l'ouverture. */
+  const lu = _MIROIR_CFG && _MIROIR_CFG.posesSecteurs;
+  if (!Array.isArray(lu)) return;
+  _POSES_SECT = lu;
+  let vu = ''; try { vu = localStorage.getItem(_POSES_VUES) || ''; } catch (e) {}
+  const nouv = _POSES_SECT.filter(p => p.h > vu), retirees = [];
+  nouv.forEach(p => {
+    if (!p.mar) return;
+    const o = _localOverrides[p.date] && _localOverrides[p.date][p.mar];
+    if (o && o[p.per] != null && String(o[p.per]) !== p.apres) {
+      retirees.push(p); o[p.per] = null;
+      if (o.am == null && o.pm == null) delete _localOverrides[p.date][p.mar];
+    }
+    const k = p.date + '|' + p.mar, b = _batchPending[k], champ = p.per === 'am' ? 'morning' : 'afternoon';
+    if (b && b[champ] != null && String(b[champ]) !== p.apres) { b[champ] = null; if (b.morning == null && b.afternoon == null) delete _batchPending[k]; }
+  });
+  if (retirees.length) { saveLocalEdits(); _batchPersist(); _batchBadge(); }
+  const el = document.getElementById('sectBandeau');
+  if (el && nouv.length && (vu || retirees.length)) {
+    const par = {}; nouv.filter(p => p.apres && p.apres.indexOf('CS-') === 0).forEach(p => { const k = p.secteur; (par[k] = par[k] || { n: 0, ini: new Set(), h: '' }).n++; par[k].ini.add(p.ini); if (p.h > par[k].h) par[k].h = p.h; });
+    const lib = Object.keys(par).map(k => '<b>' + _escHtml(k) + '</b> : ' + par[k].n + ' consultation' + (par[k].n > 1 ? 's' : '') + ' (' + _escHtml([...par[k].ini].join(', ')) + ', le ' + par[k].h.slice(8, 10) + '/' + par[k].h.slice(5, 7) + ')').join(' · ');
+    el.innerHTML = 'ℹ️ <b>Consultations posées par les secteurs</b> depuis votre dernière ouverture' + (lib ? ' — ' + lib : '') + '.'
+      + (retirees.length ? '<br>Vos modifications non publiées sur les mêmes cases ont été remplacées par les leurs : '
+        + retirees.map(p => _escHtml(_pcJ(p.date) + ' ' + (p.per === 'am' ? 'matin' : 'après-midi') + ' (' + ((Array.isArray(marsData) && getInitials(p.mar)) || p.mar) + ')')).join(', ') + '.' : '')
+      + '<button type="button" aria-label="Fermer" onclick="this.parentNode.style.display=\'none\'">×</button>';
+    el.style.display = '';
+  }
+  if (nouv.length) { try { localStorage.setItem(_POSES_VUES, nouv.reduce((m, p) => p.h > m ? p.h : m, vu)); } catch (e) {} }
 }
 /* ══ (09/12/2026) PILOTAGE DES CONSULTATIONS — onglet Consultations ═══════════════
    Décision du responsable : à partir de l'export CPA (importé le jeudi, horizon le plus

@@ -248,7 +248,7 @@ console.log('\n[2] Serveur : getPilotageConsult');
   const src = lire('gas/indisponibilites.gs');
   for (const c of ['CPA_ONGLET', 'CPA_SALLES_ONGLET', 'CPA_SALLES_ENTETE']) vm.runInContext(src.match(new RegExp('const ' + c + ' = [^;]+;'))[0], ctx);
   for (const [f, n] of [['../gas/code.gs', '_medecinsRows_'], ['../gas/Indispos.gs', '_deny'], ['../gas/Indispos.gs', '_error'],
-    ['../gas/indisponibilites.gs', '_patlibJour_'], ['../gas/indisponibilites.gs', '_rangsMarge_'], ['../gas/indisponibilites.gs', '_act_getPilotageConsult'],
+    ['../gas/indisponibilites.gs', '_patlibJour_'], ['../gas/indisponibilites.gs', '_rangsMarge_'], ['../gas/indisponibilites.gs', '_act_getPilotageConsult'], ['../gas/indisponibilites.gs', '_pilotageDonnees_'],
     ['../gas/indisponibilites.gs', '_cpaSallesLire_'], ['../gas/indisponibilites.gs', '_cpaSalleEcrire_'], ['../gas/indisponibilites.gs', '_act_poserSallesCpa']])
     vm.runInContext(extraireFonction(f, n), ctx);
   const rep = u => JSON.parse(ctx._act_getPilotageConsult({ payload: {}, user: u }).getContent());

@@ -1772,6 +1772,23 @@ encore restreinte (réglage <code>only</code>) le temps que le comité pose les 
 MAR.</p>
 </div></details>
 
+<details class="tech"><summary>Repères techniques — consultations des secteurs (11/12/2026)</summary><div class="corps">
+<p>Page : <code>consultations.html</code>. Rôle <code>consult</code> : code partagé <code>CONSULT_CODE</code>
+(CONFIG), liste blanche <code>CONSULT_ACTIONS</code> (Indispos.gs) = <code>getConsultSecteur</code> +
+<code>poserConsultSecteur</code>. Le calcul est celui de l'onglet Consultations du comité
+(<code>partage/pilotage_consult.js</code>), fait sur toutes les consultations puis filtré au secteur ;
+les données viennent de <code>_pilotageDonnees_</code> (même fonction que <code>getPilotageConsult</code>)
+et du planning publié compacté par <code>_csecJours_</code> (placements de PLANNING_OVERRIDES en dernière
+couche). La pose (<code>_act_poserConsultSecteur</code>, indisponibilites.gs, sous verrou) applique d'abord
+le journal du comité, revérifie chaque ligne (secteur, MAR placé ailleurs, groupement, absence, réa/mater,
+jour passé, année close), écrit par <code>savePlanningOverridesBatch</code> (trace « secteur X · initiales »),
+retire la consultation sans nom des notes, enregistre la salle, note chaque case dans
+<code>CONSULT_SECTEURS</code>, republie et note la poussée <code>planning</code> + <code>config_admin</code>.
+Le comité lit les poses dans <code>config_admin.posesSecteurs</code> (miroir.gs) : étiquette
+<code>_poseSecteurTag</code>, priorité sur une modification non publiée <code>chargerPosesSecteurs</code>
+(admin.html). Banc : <code>banc_consult_secteurs.js</code>.</p>
+</div></details>
+
 <p class="haut"><a href="#top">↑ Sommaire</a></p>
 
 <h2 id="c5"><span class="num">C5</span>La boîte de réception (Messages)</h2>

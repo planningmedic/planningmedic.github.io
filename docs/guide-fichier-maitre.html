@@ -255,7 +255,7 @@ des versions de code.</p>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#1D4ED8;margin-right:7px;vertical-align:-1px"></span><a href="#p1">1. Réglages permanents</a></td><td>CONFIG · MEDECINS · SECTEURS · CS_TEMPLATE · SALLES_TYPE · SEUILS · ANNUAIRE · ETABLISSEMENT</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#60A5FA;margin-right:7px;vertical-align:-1px"></span><a href="#p1b">2. Préparation de l'année</a></td><td>GROUPES_VAC · PERIODES_VAC · CONFIG_CONGES · RELIQUATS · JANVIER_SUIVANT · CONFIG_TRANSITION</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#166534;margin-right:7px;vertical-align:-1px"></span><a href="#p2">3. Les années</a></td><td>INDISPOS_{année} · REA1_{année} · FETES_{année} · GARDES_{année} · LIENS_R_{année} · STATS_GARDES_{année} · AFFECTATIONS_{année}</td><td>visibles</td></tr>
-<tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#C2410C;margin-right:7px;vertical-align:-1px"></span><a href="#p3">4. Écrits par l'interface</a></td><td>PLANNING_OVERRIDES · TP_DEMANDES et TP_FERMES · ECHANGES · ABSENCES_LONGUES · VERIF_PREVENUS · PLANNING_NOTES · PATIENTS_LIB · CPA_EXPORT et CPA_SALLES</td><td>visibles</td></tr>
+<tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#C2410C;margin-right:7px;vertical-align:-1px"></span><a href="#p3">4. Écrits par l'interface</a></td><td>PLANNING_OVERRIDES · TP_DEMANDES et TP_FERMES · ECHANGES · ABSENCES_LONGUES · VERIF_PREVENUS · PLANNING_NOTES · PATIENTS_LIB · CPA_EXPORT et CPA_SALLES · CONSULT_SECTEURS</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#0D9488;margin-right:7px;vertical-align:-1px"></span><a href="#p4">5. Libéral</a></td><td>SPECIALITES · COTATIONS_TYPE · LIBERAL_{année} · LIBERAL_CA_{année}</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#7E22CE;margin-right:7px;vertical-align:-1px"></span><a href="#p5">6. Contenu du portail</a></td><td>VEILLE_CFG · STAFFS · VEILLE · VEILLE_MARQUES · VEILLE_ARCHIVE · VEILLE_ABONNES</td><td>en partie masqués</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#9CA3AF;margin-right:7px;vertical-align:-1px"></span><a href="#p6">7. Mémoires et journaux</a></td><td>HISTORIQUE · TRACES · CONNEXIONS et LOGS · NOTIFS_JOURNAL · STATS_HEURES, STATS_ACTIONS et STATS_SEMAINE</td><td>masqués</td></tr>
@@ -295,6 +295,7 @@ code — toute autre ligne est ignorée.</p>
 <tr><td>ADMIN_CODE</td><td>Code d'accès du comité. <strong>Aucune valeur par défaut</strong> : ligne absente = plus personne n'est admin.</td><td>À la main</td></tr>
 <tr><td>SECRETARIAT_CODE</td><td>Code partagé du secrétariat d'anesthésie. Donne accès à <strong>deux actions seulement</strong>.</td><td>À la main</td></tr>
 <tr><td>PAIE_CODE</td><td>Code partagé des <strong>secrétaires de paie</strong> (page <em>Planning paie</em>, lecture seule : gardes et vacances). Donne accès à <strong>deux actions seulement</strong>. Doit être <strong>différent</strong> des autres codes. Ligne absente = la page refuse tout code de secrétaire.</td><td>À la main</td></tr>
+<tr><td>CONSULT_CODE</td><td>Code partagé des <strong>consultations des secteurs</strong> (page <em>consultations.html</em>, 11/12/2026) : les MAR des secteurs qui ont du libéral posent eux-mêmes les consultations de leur secteur. Donne accès à <strong>deux actions seulement</strong>. Doit être <strong>différent</strong> des autres codes. Ligne absente = la page refuse tout code.</td><td>À la main</td></tr>
 <tr><td>PAIE_EMAILS</td><td>Adresses des secrétaires de paie, séparées par une virgule. Elles reçoivent un mail à chaque changement de garde ou de vacances. Ligne absente ou vide : aucun envoi.</td><td>À la main</td></tr>
 <tr><td>GITHUB_TOKEN</td><td>Clé de publication vers GitHub. Le Diagnostic la teste réellement.</td><td>À la main</td></tr>
 <tr><td>ANTHROPIC_TOKEN</td><td>Clé du générateur de comptes rendus.</td><td>À la main</td></tr>
@@ -932,6 +933,14 @@ qu'une, le rattachement est automatique et rien n'est écrit ici.</td></tr>
 <tr><td>MAJ</td><td>La dernière modification.</td></tr>
 </table>
 <p>Aucun de ces deux onglets ne se remplit à la main : l'import se refait depuis la page Maintenance.</p>
+<table class="sig">
+<tr><th>CONSULT_SECTEURS</th><th>Contenu (11/12/2026)</th></tr>
+<tr><td>HORODATAGE</td><td>Le moment de la pose.</td></tr>
+<tr><td>DATE · PER · MAR</td><td>La case du planning changée par un secteur (vide : une consultation sans nom devenue nominative).</td></tr>
+<tr><td>SECTEUR · INITIALES</td><td>Le secteur qui a posé, et les initiales données par celui qui a cliqué.</td></tr>
+<tr><td>AVANT · APRES</td><td>La valeur de la case avant et après.</td></tr>
+</table>
+<p>Écrit par la page des secteurs, jamais à la main. Le comité le lit pour l'étiquette des cases ; ses lignes partent dans l'archive à la clôture de l'année.</p>
 </section>
 
 <section id="p4">
