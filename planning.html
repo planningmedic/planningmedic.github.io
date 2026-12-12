@@ -613,6 +613,7 @@ body{font-variant-numeric:tabular-nums}
   .jb-aim{position:relative;min-width:46px;height:40px;padding:0 9px;border-radius:8px;background:var(--jb-aim);color:#18222E;font-weight:800;font-size:17px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 0 var(--jb-aim-ombre)}
   .jb-aim.moi{background:var(--jb-moi);color:#fff;box-shadow:0 2px 0 var(--jb-moi-ombre)}
   .jb-aim.petit{min-width:42px;height:34px;font-size:15px;padding:0 7px}
+  .ann-mini{position:absolute;top:0;right:0;font-size:7px;font-weight:900;color:var(--st-plein);border-radius:3px;padding:0 2px;line-height:1.3}   /* (12/12/2026) formation + 18 h / garde */
   .jb-ong{position:absolute;top:-8px;right:-6px;padding:1px 5px;border-radius:6px;color:#fff;font-size:10px;font-weight:800;line-height:1.4}
   .jb-ong.g{background:var(--st-g);color:var(--st-plein)}.jb-ong.g2{background:var(--st-g2);color:var(--st-plein)}.jb-ong.h{background:var(--st-18);color:var(--st-plein)}.jb-ong.l{background:var(--jb-lib);top:auto;bottom:-8px}
   .jb-ico{display:inline-flex;flex-shrink:0}.jb-ico svg{width:100%;height:100%}
@@ -1783,8 +1784,10 @@ function renderAnnee(){
       const dm=x.m.doctors.find(dc=>dc.id===id);
       if(!dm){ row+=`<td class="ann-cell inactive${we?' we':''}${td}"></td>`; return; }
       let st=(dm.days[x.i]&&dm.days[x.i].status)||''; if(st==='I') st='';
-      const mt=meta(st);
-      row+=`<td class="ann-cell${we?' we':''}${td}" title="${init[id]} · ${x.d.date} · ${st||'présent'}" style="background:${st?mt.bg:(we?'var(--bg)':'var(--white)')};color:${mt.fg}">${st}</td>`;
+      /* (12/12/2026) Formation la journée, 18 h ou garde gardés : la F jaune, le poste du soir en petit. */
+      const fo=!!(dm.days[x.i]&&dm.days[x.i].form), mt=meta(fo?'F':st);
+      const mini=fo?`<span class="ann-mini" style="background:var(--st-${st==='18'?'18':st==='G2'?'g2':'g'})">${st}</span>`:'';
+      row+=`<td class="ann-cell${we?' we':''}${td}" title="${init[id]} · ${x.d.date} · ${fo?'formation, puis '+(st==='18'?'18 h':'garde'):(st||'présent')}" style="background:${(fo||st)?mt.bg:(we?'var(--bg)':'var(--white)')};color:${mt.fg}${fo?';position:relative':''}">${fo?'F':st}${mini}</td>`;
     });
     return row+'</tr>';
   }).join('');
@@ -2117,9 +2120,10 @@ function renderBottom(month,daySlots,week){
       }
       const st=entry.status||'';
       if(st==='G'||st==='G2') guards[dow].push({i:doc.initials,st});
-      if(st==='18') h18[dow]=doc.initials;
+      if(st==='18') h18[dow]=doc.initials+(entry.form?' · en formation':'');   // (12/12/2026) formation la journée, puis 18 h
       if(st==='RG') sorties[dow].push(doc.initials);
-      if(ABSENT_PANNEAU.includes(st)) absents[dow].push({init:doc.initials,reason:st});
+      if(entry.form) absents[dow].push({init:doc.initials+'·'+(st==='18'?'18':st),reason:'F'});
+      else if(ABSENT_PANNEAU.includes(st)) absents[dow].push({init:doc.initials,reason:st});
     });
   });
 
@@ -2253,10 +2257,10 @@ function renderMedecins(){
       const entry=doc.days[i]||{};
       const st=entry.status||'';
       if(counts[st]!==undefined) counts[st]++;
-      if(ABSENT_COMPTEUR.has(st)) counts.abs++;
+      if(ABSENT_COMPTEUR.has(st)||entry.form) counts.abs++;   // (12/12/2026) formation la journée, 18 h ou garde gardés
       const isWe=isWeekend(day.weekday);
       if(isWe){if(st==='G')counts.presents++;}
-      else{if(!ABSENT_STATUSES.has(st))counts.presents++;}
+      else{if(!ABSENT_STATUSES.has(st)&&!entry.form)counts.presents++;}
       (entry.morning||'').split('+').forEach(raw=>{const s=raw.trim();if(s&&!s.startsWith('CS-'))sectorCounts[s]=(sectorCounts[s]||0)+1;});
     });
     // Secteur depuis affectations JSON (source de vérité), fallback mode statistique
@@ -2365,10 +2369,10 @@ function renderDocPanel(){
     const entry=doc.days[i]||{};
     const st=entry.status||'';
     if(counts[st]!==undefined) counts[st]++;
-    if(ABSENT_COMPTEUR.has(st)) counts.abs++;
+    if(ABSENT_COMPTEUR.has(st)||entry.form) counts.abs++;   // (12/12/2026) formation la journée, 18 h ou garde gardés
     const isWe=isWeekend(day.weekday);
     if(isWe){if(st==='G')counts.presents++;}
-    else{if(!ABSENT_STATUSES.has(st))counts.presents++;}
+    else{if(!ABSENT_STATUSES.has(st)&&!entry.form)counts.presents++;}
   });
   const absTotal=counts.abs;
 
@@ -2378,11 +2382,11 @@ function renderDocPanel(){
     const d=m.doctors.find(x=>x.id===currentDocId);
     if(!d) return;
     m.days.forEach((day,i)=>{
-      const st=(d.days[i]||{}).status||'';
+      const st=(d.days[i]||{}).status||'', fo=!!(d.days[i]||{}).form;
       if(st==='G'||st==='G2') annualG++;
       const isWe=isWeekend(day.weekday);
       if(isWe){if(st==='G')annualPresents++;}
-      else{if(!ABSENT_STATUSES.has(st))annualPresents++;}
+      else{if(!ABSENT_STATUSES.has(st)&&!fo)annualPresents++;}
     });
   });
 
@@ -2414,7 +2418,10 @@ function renderDocPanel(){
     let stClass='';
     let tags=[];
 
-    if(st==='G'||st==='G2'){ stClass=`dc-${st}`; tags.push(`<div class="doc-cal-tag dc-tag-st">${st}</div>`); }
+    /* (12/12/2026) Formation la journée, 18 h ou garde gardés : la F, puis le poste du soir. */
+    if(entry.form){ stClass='dc-F'; tags.push(`<div class="doc-cal-tag" style="background:var(--st-f-bg);color:var(--st-f-fg)">F</div>`);
+      tags.push(`<div class="doc-cal-tag" style="background:var(--st-${st==='18'?'18':st==='G2'?'g2':'g'});color:var(--st-plein)">${st==='18'?'18 h':st}</div>`); }
+    else if(st==='G'||st==='G2'){ stClass=`dc-${st}`; tags.push(`<div class="doc-cal-tag dc-tag-st">${st}</div>`); }
     else if(st==='18'){ stClass='dc-18'; tags.push(`<div class="doc-cal-tag dc-tag-st">18 h</div>`); }
     else if(st==='RG'){ stClass='dc-RG'; tags.push(`<div class="doc-cal-tag dc-tag-st">RG</div>`); }
     else if(['A','CP','F'].includes(st)){ stClass=`dc-${st}`; tags.push(`<div class="doc-cal-tag" style="background:var(--line-light);color:var(--ink-3)">${st}</div>`); }
@@ -2455,10 +2462,10 @@ function renderDocPanel(){
     mo.days.forEach((day,i)=>{
       const st2=(d2.days[i]||{}).status||'';
       if(mc[st2]!==undefined) mc[st2]++;
-      if(ABSENT_COMPTEUR.has(st2)) mc.abs++;
+      if(ABSENT_COMPTEUR.has(st2)||(d2.days[i]||{}).form) mc.abs++;   // (12/12/2026) formation la journée
       const isWe2=isWeekend(day.weekday);
       if(isWe2){if(st2==='G')mc.presents++;}
-      else{if(!ABSENT_STATUSES.has(st2))mc.presents++;}
+      else{if(!ABSENT_STATUSES.has(st2)&&!(d2.days[i]||{}).form)mc.presents++;}
     });
     const abs2=mc.abs;
     const isCurrentPanel=mi===docPanelMonthIdx;
@@ -3143,8 +3150,8 @@ function renderMobileDay() {
     if (st==='G'||st==='G2') { guards.push(doc.initials); guardSt[doc.initials] = st; }
     if (st==='18') h18arr.push(doc.initials);
     if (st==='RG') rg.push(doc.initials);
-    if (ABSENT_PANNEAU.includes(st)) absents.push(doc.initials);
-    if (ABSENT_STATUSES.has(st)) return;
+    if (ABSENT_PANNEAU.includes(st) || entry.form) absents.push(doc.initials);
+    if (ABSENT_STATUSES.has(st) || entry.form) return;   // (12/12/2026) formation la journée : hors des plaques du bloc
     // multi-secteur "VIS+REA" → le MAR apparaît dans chaque secteur
     [['am',entry.morning],['pm',entry.afternoon]].forEach(([half,val])=>{
       (val||'').split('+').forEach(raw=>{
@@ -3211,13 +3218,15 @@ function renderMobileDay() {
       const def=SECTORS_DEF.find(s=>s.code===x);
       return {t:((def&&(def.court||def.label))||x)+(p.length>1?' +'+(p.length-1):''),c:coul(x),k:x}; };
     let corps;
-    if (ABSENT_STATUSES.has(st)) corps='<div class="jb-demi seul"><small>Aujourd’hui</small><b>'+esc(LIB_ST[st]||'Absent')+'</b></div>';
+    if (e.form) corps='<div class="jb-demi seul"><small>Aujourd’hui</small><b>Formation</b></div>';   // (12/12/2026) puis le poste du soir (étiquette)
+    else if (ABSENT_STATUSES.has(st)) corps='<div class="jb-demi seul"><small>Aujourd’hui</small><b>'+esc(LIB_ST[st]||'Absent')+'</b></div>';
     else if (isWE && !e.morning && !e.afternoon) corps='<div class="jb-demi seul"><small>'+(dayData.isFerie?'Férié':'Week-end')+'</small><b>'+((st==='G'||st==='G2')?'De garde':'Libre')+'</b></div>';
     else { const libPm = !!(e.lib && String(e.afternoon||'').indexOf('CS-END')>=0);
       const cell = (lab, x, lib) => '<div class="jb-demi"><small>'+lab+'</small><b>'+(x.k&&sectIco(x.k,x.c,14)||'<i style="background:'+x.c+'"></i>')
         +(x.cs?'<span class="jb-cs">'+(lib?'Consult. lib.':'Consult.')+'</span>'+(lib?'':esc(x.t)):esc(x.t))+'</b></div>';
       corps = cell('Matin', demi(e.morning), false) + cell('Après-midi', demi(e.afternoon), libPm); }
-    const devoir = (st==='G'||st==='G2')?'<span class="jb-devoir '+(st==='G2'?'g2':'g')+'">garde ce soir</span>':(st==='18'?'<span class="jb-devoir h">poste 18 h</span>':'');
+    const _puis = e.form ? 'puis ' : '';   // (12/12/2026) formation la journée, puis le poste du soir
+    const devoir = (st==='G'||st==='G2')?'<span class="jb-devoir '+(st==='G2'?'g2':'g')+'">'+_puis+'garde ce soir</span>':(st==='18'?'<span class="jb-devoir h">'+_puis+'poste 18 h</span>':'');
     html += '<section class="jb-vous" aria-label="Votre journée">'+aim(MY_INIT,{duty:false})+corps+devoir+'</section>';
   }
 
@@ -3247,13 +3256,16 @@ function renderMobileDay() {
   // Hors du tableau : une ligne par motif (repos de garde, vacances, temps partiel…)
   const BACS=[['RG','Repos de garde'],['TP','Temps partiel'],['CTP','Temps partiel'],['V','Vacances'],['A','Absence'],['F','Formation'],['R','Récupération'],['CL','Congé long'],['CP','Congé']];
   const groupes=[], vus=new Set();
-  BACS.forEach(([code,lab])=>{ const qui=month.doctors.filter(dc=>((dc.days[dayIdx]||{}).status||'')===code).map(dc=>dc.initials);
+  /* (12/12/2026) Formation la journée, 18 h ou garde gardés : rangé en Formation, et son aimant
+     garde la pastille du soir (18 h, G) — tout le monde voit qu'il revient. */
+  const enForm = new Set(month.doctors.filter(dc=>(dc.days[dayIdx]||{}).form).map(dc=>dc.initials));
+  BACS.forEach(([code,lab])=>{ const qui=month.doctors.filter(dc=>{ const x=dc.days[dayIdx]||{}; return code==='F' ? ((x.status||'')==='F'||x.form) : ((x.status||'')===code && !x.form); }).map(dc=>dc.initials);
     if(!qui.length) return; let g=groupes.find(x=>x.lab===lab); if(!g){ g={lab,v:[]}; groupes.push(g); }
     qui.forEach(i=>{ if(!vus.has(i)){ vus.add(i); g.v.push(i); } }); });
   if (groupes.length) {
     const total=groupes.reduce((n,g)=>n+g.v.length,0);
     html += '<h2 class="jb-h2">Hors du tableau <span>'+total+'</span></h2><div class="jb-bacs">'
-      + groupes.map(g=>'<div class="jb-bac"><div class="jb-bac-t">'+esc(g.lab)+'<span>'+g.v.length+'</span></div><div class="jb-mag">'+g.v.map(i=>aim(i,{petit:true,duty:false})).join('')+'</div></div>').join('')+'</div>';
+      + groupes.map(g=>'<div class="jb-bac"><div class="jb-bac-t">'+esc(g.lab)+'<span>'+g.v.length+'</span></div><div class="jb-mag">'+g.v.map(i=>aim(i,{petit:true,duty:enForm.has(i)})).join('')+'</div></div>').join('')+'</div>';
   }
   html += '<div class="jb-legende"><span><i class="g">G</i><i class="g2">G</i>de garde le soir (Réa, Mater)</span><span><i class="h">18 h</i>poste jusqu’à 18 h</span><span><i class="l">lib.</i>consultation libérale</span>'
     + (MY_INIT?'<span><i class="m">'+esc(MY_INIT)+'</i>vous</span>':'')+'</div>';

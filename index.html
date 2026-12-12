@@ -388,6 +388,9 @@ html[data-theme="dark"] .mg-tag.h18 { color:#1A0E03; }
 .mga-d.we { color:var(--ink); font-weight:700; }
 .mga-d.g  { background:var(--me);   color:var(--white); }
 .mga-d.g2 { background:var(--rose); color:var(--white); }
+/* (12/12/2026) Formation la journée, puis le 18 h ou la garde : un petit F jaune dans le coin. */
+.mga-d.fo { position:relative; }
+.mga-f { position:absolute; top:-4px; left:-3px; font-style:normal; font-size:7.5px; font-weight:900; background:#FDE68A; color:#854D0E; border-radius:3px; padding:0 2px; line-height:1.3; }
 .mga-d.h18 { background:var(--h18); color:var(--white); }
 .mga-d.passe { opacity:.42; }
 .mga-d.jf { box-shadow:inset 0 0 0 1.5px var(--red); }   /* (17/11/2026) jour férié : liseré rouge */
@@ -2123,6 +2126,19 @@ function _mgQue18(){
   });
   return vu && !garde && h18;
 }
+/* (12/12/2026) Formation la journée, puis la garde ou le 18 h : la carte le rappelle. */
+function _mgEnForm(date){
+  const an=+String(date).slice(0,4);
+  const pl=_planCache[an] || (typeof _planDejaLa==='function' ? _planDejaLa(an) : null);
+  if(!pl || !pl.months) return false;
+  for(const m of pl.months){
+    const i=(m.days||[]).findIndex(function(j){ return j && j.date===date; });
+    if(i<0) continue;
+    const d=(m.doctors||[]).find(function(doc){ return doc.id===MY_ID; });
+    return !!(d && d.days && d.days[i] && d.days[i].form);
+  }
+  return false;
+}
 function renderMyGardesHero(){
   const main=document.getElementById('mgHeroMain'), sub=document.getElementById('mgHeroSub');
   if(!main||!sub) return;
@@ -2134,18 +2150,18 @@ function renderMyGardesHero(){
     if(!h.length){ main.textContent='Aucun 18 h à venir'; sub.textContent=''; return; }
     const n18=_daysUntil(h[0].date);
     main.textContent=_mgDateCarte(h[0].date);
-    sub.textContent = n18<=0 ? "Aujourd'hui" : n18===1 ? 'Demain' : 'dans '+n18+' jours';
+    sub.textContent = (n18<=0 ? "Aujourd'hui" : n18===1 ? 'Demain' : 'dans '+n18+' jours') + (_mgEnForm(h[0].date)?' · après votre formation':'');
     return;
   }
   // (11/11/2026) Le prochain 18 h, sur sa propre ligne : visible d'un coup d'œil.
-  let p18=''; try { const h=_mes18(); if(h.length) p18='<br><span class="mg-18">18 h · '+esc(_mgDateCarte(h[0].date))+'</span>'; } catch(e){}
+  let p18=''; try { const h=_mes18(); if(h.length) p18='<br><span class="mg-18">18 h · '+esc(_mgDateCarte(h[0].date))+(_mgEnForm(h[0].date)?' · après votre formation':'')+'</span>'; } catch(e){}
   if(!MY_GARDES || !MY_GARDES.length){ main.textContent='Aucune garde à venir'; sub.innerHTML=p18.replace(/^<br>/,''); return; }
   const g0=MY_GARDES[0], n=_daysUntil(g0.date);
   const secteur = (g0.type==='G2'?'Mater/Bloc':'Réa');
   main.textContent = _mgDateCarte(g0.date) + ' · ' + secteur;
   const when = n<=0 ? "Aujourd'hui" : n===1 ? 'Demain' : 'dans '+n+' jours';
   const c=_mgCollegue(g0.date, g0.type);
-  sub.innerHTML = esc(when) + (c ? (' · avec <b>'+esc(c.nom)+'</b> en '+esc(c.ligne)) : '') + p18;
+  sub.innerHTML = esc(when) + (_mgEnForm(g0.date)?' · après votre formation':'') + (c ? (' · avec <b>'+esc(c.nom)+'</b> en '+esc(c.ligne)) : '') + p18;
 }
 function openMesGardes(){
   if(!MY_ID) return;
@@ -2359,6 +2375,7 @@ function _mgaStatuts(){
       for(let i=0;i<doc.days.length;i++){
         const st=(doc.days[i]||{}).status;
         if(st && m.days[i] && m.days[i].date) S[m.days[i].date]=String(st);
+        if((doc.days[i]||{}).form && m.days[i] && m.days[i].date) S['f:'+m.days[i].date]=1;   // (12/12/2026) formation la journée, puis le poste du soir
       }
     });
   });
@@ -2416,6 +2433,9 @@ function _mgaMois(y, m, S, today){
     if(st==='G'){ cls+=' g'; lab='Réa'; nb++; }
     else if(st==='G2'){ cls+=' g2'; lab='Mater'; nb++; }
     else if(st==='18'){ cls+=' h18'; lab='18 h'; }
+    /* (12/12/2026) Formation la journée, puis le 18 h ou la garde : un petit « F » jaune dans le coin. */
+    const _fo = !!(lab && S['f:'+iso]);
+    if(_fo){ cls+=' fo'; lab = 'Formation, puis '+lab; }
     /* (29/11/2026) « Mes gardes » ne montre plus que les gardes et les 18 h (décision du
        responsable) : vacances, temps partiel, formation et récupérations se lisent dans
        « Mon récapitulatif », qui a aussi les quotas. Deux calendriers presque identiques
@@ -2424,7 +2444,7 @@ function _mgaMois(y, m, S, today){
     if(S['jf:'+iso]) cls += ' jf';
     if(iso < today) cls += ' passe';
     if(iso === today) cls += ' auj';
-    cases += '<div class="'+cls+'" data-date="'+iso+'"'+((lab||S['jf:'+iso])?' title="'+(S['jf:'+iso]?'Férié'+(lab?' · ':''):'')+lab+'"':'')+'>'+d+(lab?'<small>'+lab+'</small>':'')+'</div>';
+    cases += '<div class="'+cls+'" data-date="'+iso+'"'+((lab||S['jf:'+iso])?' title="'+(S['jf:'+iso]?'Férié'+(lab?' · ':''):'')+lab+'"':'')+'>'+d+(lab?'<small>'+(_fo?lab.replace('Formation, puis ',''):lab)+'</small>':'')+(_fo?'<i class="mga-f">F</i>':'')+'</div>';
   }
   const enCours = today.slice(0,7)===cle;
   return '<div class="mga-mois'+(MGA_OUVERT===cle?' ouvert':'')+(enCours?' encours':'')+'" id="mga-'+cle+'" onclick="mgaBasculerMois(\''+cle+'\')">'

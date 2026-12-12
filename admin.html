@@ -1925,6 +1925,15 @@ if (sessionStorage.getItem('adminCode')) {
   .stat-cell{position:relative;aspect-ratio:1/1;border:1.5px solid var(--cbd,#E5E9F0);background:var(--cbg,#fff);color:var(--cfg,#334155);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .05s}
   .stat-cell:active{transform:scale(.94)}
   .stat-cell.empty{border:0;background:transparent;cursor:default}
+  /* (12/12/2026) Formation la journée, 18 h ou garde gardés : la F jaune + le poste du soir en petit. */
+  .sf-mini{position:absolute;top:-6px;right:-6px;font-size:8.5px;font-weight:900;color:#fff;border-radius:5px;padding:1px 3px;line-height:1.15;border:1.5px solid #fff;z-index:1}
+  .sf-mini.sf-h{background:var(--st-18)}.sf-mini.sf-g{background:var(--st-g)}.sf-mini.sf-g2{background:var(--st-g2)}
+  td.sa-cell{position:relative}
+  td.sa-cell .sf-mini{top:-1px;right:-1px;font-size:7px;border-width:0;border-radius:3px;padding:0 2px}
+  .stat-fmenu{position:fixed;z-index:9999;width:270px;background:#fff;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:10px;font-size:12.5px;color:#0F172A}
+  .stat-fmenu h4{font-size:12.5px;font-weight:800;margin:0 0 2px}.stat-fmenu small{display:block;font-size:11px;color:#64748B;margin-bottom:6px}
+  .stat-fmenu button{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-weight:700;border:1px solid #E2E8F0;background:#fff;border-radius:9px;padding:8px 10px;margin-top:6px;text-align:left;color:#334155;cursor:pointer}
+  .stat-fmenu button.on{border-color:#FDE68A;background:#FFFBEB;color:#854D0E}
   .stat-cell.we{box-shadow:inset 0 0 0 100px rgba(148,163,184,.06)}
   .stat-cell.lock{cursor:not-allowed;opacity:.92}
   .stat-cell.lock::after{content:"🔒";position:absolute;top:3px;right:5px;font-size:9px;opacity:.7}
@@ -3455,7 +3464,12 @@ const STAT = {
   view: 'annee', gardes: {}, days: [], marId: null, monthKey: null,
   selected: new Set(), plageMode: false, plageStart: null, year: null,
   feries: new Set(), pending: 0, alerteR: null,
+  form: new Set(),   // (12/12/2026) 'date|MAR' : formation la journée, 18 h ou garde gardés (onglet FORMATIONS_GARDE)
 };
+const STAT_FORM_CODES = new Set(['18','G','G2']);
+function statForm(id, date){ return STAT.form.has(date + '|' + id); }
+/* Pastille d'une case en formation la journée : la F jaune, le poste du soir en petit dans le coin. */
+function statFormMini(code){ return `<span class="sf-mini sf-${code==='18'?'h':code==='G2'?'g2':'g'}">${code}</span>`; }
 const STAT_LOCK = new Set(['G','G2','RG']); // gardes → verrouillées
 const STAT_META = {
   '':   {label:'Présent',        bg:'#FFFFFF', fg:'#94A3B8', bd:'#E5E9F0'},
@@ -3646,6 +3660,7 @@ async function loadStatuts(){
     if(needMeds && medRes && medRes.success) marData=medRes.medecins;
     if(!g.success) throw new Error(g.error||'getGardes');
     STAT.gardes=g.data||{};
+    STAT.form=new Set((g && g.formations) || []);   // (12/12/2026) formation la journée, garde gardée
     // (C3) 'I' (indispo garde) : utile seulement à la génération W2 → masqué dans l'éditeur
     Object.keys(STAT.gardes).forEach(d=>Object.keys(STAT.gardes[d]).forEach(id=>{ if(STAT.gardes[d][id]==='I') delete STAT.gardes[d][id]; }));
     STAT.feries=new Set((jf&&jf.success&&jf.joursFeries)||[]);
@@ -3716,12 +3731,16 @@ function renderStatCalendar(monthDays, ro){
   for(let i=0;i<col(monthDays[0]);i++) cells+='<div class="stat-cell empty"></div>';
   monthDays.forEach(d=>{
     const code=statCode(STAT.marId,d.date), lock=STAT_LOCK.has(code), sel=STAT.selected.has(d.date);
-    const m=statMeta(code), we=d.dow===0||d.dow===6;
-    cells+=`<div class="stat-cell${lock?' lock':''}${sel?' sel':''}${we?' we':''}"
-      ${(!ro&&!lock)?`onclick="statSelectDay('${d.date}')"`:''}
-      title="${m.label}${lock?' — passez par échange/don':''}"
+    const form=STAT_FORM_CODES.has(code) && statForm(STAT.marId,d.date);
+    const m=statMeta(form?'F':code), we=d.dow===0||d.dow===6;
+    /* (12/12/2026) Une case 18 / G / G2 ouvre un petit menu : « En formation la journée »
+       (et, pour un 18, la sélection habituelle). Les gardes restent verrouillées pour le reste. */
+    const clic = ro ? '' : (STAT_FORM_CODES.has(code) && !(we && code!=='18') ? `onclick="statFormMenu(event,'${d.date}')"` : (!lock ? `onclick="statSelectDay('${d.date}')"` : ''));
+    cells+=`<div class="stat-cell${lock&&!form?' lock':''}${sel?' sel':''}${we?' we':''}"
+      ${clic}
+      title="${form?'Formation la journée, puis '+statMeta(code).label:m.label+(lock?' — passez par échange/don':'')}"
       style="--cbg:${m.bg};--cfg:${m.fg};--cbd:${m.bd}">
-      <span class="sc-day">${d.day}</span><span class="sc-code">${code}</span></div>`;
+      <span class="sc-day">${d.day}</span><span class="sc-code">${form?'F':code}</span>${form?statFormMini(code):''}</div>`;
   });
   return `<div class="stat-cal"><div class="stat-wd">${['L','M','M','J','V','S','D'].map(w=>`<div>${w}</div>`).join('')}</div>
     <div class="stat-grid">${cells}</div></div>`;
@@ -3759,7 +3778,7 @@ function statActive(m, date){
 const STAT_ABSENTS_EFFECTIF = new Set(['V','F','TP','CL','CTP','CP','A','R','RG']);
 function statPostables(date){
   return marData.filter(m => m.actif && !m.horsEffectif && statActive(m, date)
-    && !STAT_ABSENTS_EFFECTIF.has(statCode(m.id, date))).length;
+    && !STAT_ABSENTS_EFFECTIF.has(statCode(m.id, date)) && !statForm(m.id, date)).length;   // (12/12/2026) formation la journée
 }
 function statAlerteRecup(poses){
   return poses.filter(d => { const j = new Date(d + 'T12:00:00').getDay(); return j >= 1 && j <= 5 && !STAT.feries.has(d); })
@@ -3796,16 +3815,17 @@ function renderStatAnnee(ro){
   const body=actifs.map(m=>{
     let row=`<tr><td class="sa-name" onclick="statJumpMar('${m.id}')">${m.id}</td>`;
     STAT.days.forEach(d=>{
-      const code=statCode(m.id,d.date), we=d.dow===0||d.dow===6, meta=statMeta(code);
-      row+=`<td class="sa-cell${we?' we':''}${d.date===todayStr?' today':''}" title="${m.id} · ${d.date} · ${meta.label}"
+      const code0=statCode(m.id,d.date), form=STAT_FORM_CODES.has(code0) && statForm(m.id,d.date);   // (12/12/2026) formation la journée
+      const code=form?'F':code0, we=d.dow===0||d.dow===6, meta=statMeta(code);
+      row+=`<td class="sa-cell${we?' we':''}${d.date===todayStr?' today':''}" title="${m.id} · ${d.date} · ${form?'Formation la journée, puis '+statMeta(code0).label:meta.label}"
         onclick="statJumpCell('${m.id}','${d.date}')"
-        style="background:${code?meta.bg:(we?'#F8FAFC':'#fff')};color:${meta.fg}">${code}</td>`;
+        style="background:${code?meta.bg:(we?'#F8FAFC':'#fff')};color:${meta.fg}">${code}${form?statFormMini(code0):''}</td>`;
     });
     return row+'</tr>';
   }).join('');
   const presentRow = `<tr class="sa-spacer"><td class="sa-name"></td>${STAT.days.map(()=>'<td></td>').join('')}</tr>`
     + `<tr class="sa-present"><td class="sa-name">Présents</td>${STAT.days.map(d=>{
-        const n=actifs.filter(m=>statActive(m,d.date) && PRESENT_CODES.has(statCode(m.id,d.date))).length;
+        const n=actifs.filter(m=>statActive(m,d.date) && PRESENT_CODES.has(statCode(m.id,d.date)) && !statForm(m.id,d.date)).length;   // (12/12/2026) en formation la journée : pas présent
         const we=d.dow===0||d.dow===6;
         return `<td class="sa-pcell${we?' we':''}${d.date===todayStr?' today':''}">${n}</td>`;
       }).join('')}</tr>`;
@@ -3842,6 +3862,44 @@ function statSelectDay(date){
     }
   } else { if(STAT.selected.has(date)) STAT.selected.delete(date); else STAT.selected.add(date); }
   renderStatuts();
+}
+/* (12/12/2026) FORMATION LA JOURNÉE, 18 H OU GARDE GARDÉS — décision du responsable.
+   Un toucher sur une case 18 / G / G2 ouvre ce menu. La case du classeur garde son code ;
+   la formation s'ajoute à part (setFormationGarde), à publier comme tout statut. */
+function statFormFermer(){ const x=document.getElementById('statFmenu'); if(x) x.remove(); }
+function statFormMenu(ev, date){
+  ev.stopPropagation(); statFormFermer();
+  const id=STAT.marId, code=statCode(id,date), on=statForm(id,date), lib=statMeta(code).label;
+  const dd=new Date(date+'T12:00:00'), jl=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][dd.getDay()]+' '+dd.getDate()+' '+MOIS_FR[dd.getMonth()+1].toLowerCase();
+  const el=document.createElement('div'); el.className='stat-fmenu'; el.id='statFmenu';
+  el.innerHTML=`<h4>${_escHtml(id)} · ${jl}</h4><small>${_escHtml(lib)} ce jour-là</small>`
+    + (on ? `<button type="button" class="on" onclick="statFormToggle('${date}',false)">↩ Retirer la formation (${code==='18'?'le 18 h':'la garde'} reste)</button>`
+          : `<button type="button" onclick="statFormToggle('${date}',true)">📚 En formation la journée</button>`)
+    + (code==='18' && !on ? `<button type="button" onclick="statFormFermer();statSelectDay('${date}')">Sélectionner ce jour (autre statut)</button>` : '')
+    + `<button type="button" onclick="statFormFermer()">Fermer</button>`;
+  document.body.appendChild(el);
+  const r=ev.currentTarget.getBoundingClientRect(), w=270;
+  el.style.left=Math.max(8, Math.min(window.innerWidth-w-8, r.left + r.width/2 - w/2))+'px';
+  el.style.top=Math.min(window.innerHeight-el.offsetHeight-8, r.bottom+6)+'px';
+  setTimeout(()=>document.addEventListener('click', function f(e){ if(!el.contains(e.target)){ statFormFermer(); document.removeEventListener('click', f); } }), 0);
+}
+function statFormToggle(date, on){
+  statFormFermer();
+  if(ADMIN_YEAR_READONLY){ toast('Année archivée — lecture seule', 'error'); return; }
+  const id=STAT.marId, year=STAT.year, k=date+'|'+id, avant=STAT.form.has(k);
+  if(on) STAT.form.add(k); else STAT.form.delete(k);
+  STAT.pending++; invaliderCacheSemaine(); renderStatuts();
+  toast((on?'Formation la journée posée':'Formation retirée')+' — à publier');
+  apiSerie({action:'setFormationGarde', year, marId:id, date, on}).then(r=>{
+    if(!(r && r.success)) throw new Error((r && r.error) || 'setFormationGarde');
+    if(Array.isArray(r.formations) && STAT.year===year) STAT.form=new Set(r.formations);
+    if(STAT.year===year) renderStatuts();
+  }).catch(e=>{
+    if(avant) STAT.form.add(k); else STAT.form.delete(k);
+    STAT.pending=Math.max(0,STAT.pending-1);
+    if(STAT.year===year) renderStatuts();
+    toast('Formation non enregistrée : '+e.message, 'error');
+  });
 }
 /* (v1.21, etage 4) POSE DE STATUT OPTIMISTE — récit : docs/JOURNAL-Planning-Med.md §9 */
 async function statApply(statut){
@@ -4504,16 +4562,19 @@ function renderWeek() {
         ? (slot.sourceMonth.doctors.find(d=>d.id===doc.id)?.days[slot.dayIdx]||{})
         : (doc.days[slot.dayIdx]||{});
       const st = entry.status||'';
-      stMap[dow][doc.id] = st;
+      /* (12/12/2026) Formation la journée, 18 h ou garde gardés (`form`) : le poste du soir
+         reste dans sa ligne, la journée compte en formation (absent, jamais « à placer »). */
+      const stP = entry.form ? 'F' : st;
+      stMap[dow][doc.id] = stP;
 
       // Bottom rows
       if (st==='G')  gardes[dow].g  = doc.initials;
       if (st==='G2') gardes[dow].g2 = doc.initials;
-      if (st==='18') h18row[dow]    = doc.initials;
+      if (st==='18') h18row[dow]    = doc.initials + (entry.form ? ' · en formation' : '');
       if (st==='RG') sortieRow[dow].push(doc.initials);
-      if (['A','V','F','CTP','R','CP','TP','CL'].includes(st)) absentRow[dow].push({init:doc.initials, reason:st});
+      if (['A','V','F','CTP','R','CP','TP','CL'].includes(stP)) absentRow[dow].push({init:doc.initials + (entry.form ? '·' + (st === '18' ? '18' : st) : ''), reason:stP});
 
-      if (ABSENT_V2.has(st)) return;
+      if (ABSENT_V2.has(stP)) return;
 
       const am = entry.morning||'', pm = entry.afternoon||'';
       // un demi-jour peut contenir 2 secteurs ("VIS+REA") → le MAR apparaît dans les deux
@@ -4804,7 +4865,7 @@ function renderWeek() {
       const entry = slot.sourceMonth
         ? (slot.sourceMonth.doctors.find(d=>d.id===doc.id)?.days[slot.dayIdx]||{})
         : (doc.days[slot.dayIdx]||{});
-      if (ABSENT_V2.has(entry.status||'')) return;
+      if (ABSENT_V2.has(entry.form ? 'F' : (entry.status||''))) return;   // (12/12/2026) formation la journée
       ['am','pm'].forEach(half => {
         const ov = _localOverrides[slot.date] && _localOverrides[slot.date][doc.id];
         let v = (ov && ov[half] != null) ? ov[half]
@@ -5344,7 +5405,7 @@ function _pcIndexer(doc, ov) {
         if (o.cells[md.id]) return;
         if (!init[md.id]) init[md.id] = md.initials || md.id;
         const e = (md.days && md.days[i]) || {}, v = ov && ov[j.date] && ov[j.date][md.id];
-        o.cells[md.id] = { am: (v && v.am != null) ? v.am : (e.morning || ''), pm: (v && v.pm != null) ? v.pm : (e.afternoon || ''), status: e.status || '' };
+        o.cells[md.id] = { am: (v && v.am != null) ? v.am : (e.morning || ''), pm: (v && v.pm != null) ? v.pm : (e.afternoon || ''), status: e.form ? 'F' : (e.status || '') };   // (12/12/2026) formation la journée : jamais proposé en consultation
       });
     });
   });
@@ -6080,7 +6141,7 @@ function nonPlacesJour(date) {
       const _f = _fiches[doc.id];
       if (_f && !statActive(_f, date)) continue;  // pas encore arrivé / déjà parti
       const e = (doc.days && doc.days[i]) || {};
-      if (EXCL.has(e.status || '')) continue;
+      if (EXCL.has(e.form ? 'F' : (e.status || ''))) continue;   // (12/12/2026) formation la journée, 18 h ou garde gardés
       [['am','morning'], ['pm','afternoon']].forEach(([half, field]) => {
         let eff = e[field] || '';
         const o = ov[doc.id] && ov[doc.id][half];
@@ -7872,8 +7933,9 @@ async function exportWeekExcel(){
       if(st==='G'||st==='G2')guards[dow].push(doc.initials);
       if(st==='18')h18[dow]=doc.initials;
       if(st==='RG')sorties[dow].push(doc.initials);
-      if(['A','CP','F','R','TP','V'].includes(st))absents[dow].push(doc.initials);
-      if(ABSENT_S.has(st))return;
+      const stP=entry.form?'F':st;   // (12/12/2026) formation la journée, 18 h ou garde gardés
+      if(['A','CP','F','R','TP','V'].includes(stP))absents[dow].push(doc.initials);
+      if(ABSENT_S.has(stP))return;
       ['am','pm'].forEach(half=>{(half==='am'?am:pm||'').split('+').forEach(raw=>{const s=raw.trim();if(!s)return;if(s.startsWith('CS-'))pushCS(s,dow,half,doc.initials);else if(smap[s]&&!smap[s][dow][half].includes(doc.initials))smap[s][dow][half].push(doc.initials);});});
       // entry.cs : secours seulement si la consult n'est pas déjà captée dans matin/après-midi (évite le doublon AM)
       if(entry.cs){const raw=entry.cs.includes('-')?entry.cs.split('-')[1]:entry.cs;let idx=subToRow[raw];if(idx==null)idx=POLYI;

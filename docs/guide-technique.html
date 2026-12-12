@@ -1789,6 +1789,18 @@ Le comité lit les poses dans <code>config_admin.posesSecteurs</code> (miroir.gs
 (admin.html). Banc : <code>banc_consult_secteurs.js</code>.</p>
 </div></details>
 
+<details class="curieux"><summary>Formation la journée, 18 h ou garde gardés (12/12/2026)</summary><div class="corps">
+<p>GARDES garde 18 / G / G2 (lus tels quels par les échanges, les compteurs, l'équité). La formation vit à part,
+onglet <code>FORMATIONS_GARDE</code> (DATE, MAR, PAR, HORODATAGE), posée par <code>setFormationGarde</code>
+(gardes.gs, comité, sous verrou, <code>historiser_</code>) et lue par <code>_formationsGarde_</code> (un Set
+« date|ID », une lecture par exécution). <code>getGardes</code> et la copie rapide <code>gardes_Y</code> rendent
+<code>formations</code> (onglet Statuts). À la publication (code.gs, étape 6, après les placements et VM/VA) :
+statut 18/G/G2 → <code>form: true</code> et secteur vidé un jour ouvré ; statut vide → <code>F</code> ; autre
+absence → rien. Lecteurs de présence : <code>_tpMondePresence_</code> (FORM), consultations (F), paie
+(18 + form → F), admin <code>entry.form</code>, planning.html (bac Formation, pastille du soir), index.html
+(Mes gardes, carte). Banc : <code>banc_formation_garde.js</code>.</p>
+</div></details>
+
 <p class="haut"><a href="#top">↑ Sommaire</a></p>
 
 <h2 id="c5"><span class="num">C5</span>La boîte de réception (Messages)</h2>
