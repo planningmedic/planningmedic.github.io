@@ -238,7 +238,7 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
   ctx.anneePlanning = d => Number(String(d).slice(0, 4));
   const src = lire('gas/indisponibilites.gs');
   for (const c of ['CPA_ONGLET', 'CPA_ENTETE', 'CPA_SALLES_ONGLET', 'CPA_SALLES_ENTETE', 'CPA_SECTEURS', 'CPA_BLOC']) vm.runInContext(src.match(new RegExp('const ' + c + ' = [^;]+;'))[0], ctx);
-  for (const n of ['_cpaSecteur_', '_cpaLire_', '_cpaSallesLire_', '_cpaSalleEcrire_', '_cpaPrise_', '_cpaASalle_', '_cpaAjSalle_', '_cpaConsultsJours_', '_cpaResoudre_', '_cpaLignes_', '_act_importCpa'])
+  for (const n of ['_cpaSecteur_', '_cpaLire_', '_cpaSallesLire_', '_cpaSalleEcrire_', '_cpaPrise_', '_cpaASalle_', '_cpaAjSalle_', '_cpaConsultsJours_', '_cpaResoudre_', '_cpaLignes_', '_cpaFeuille_', '_cpaFaux_', '_act_importCpa'])
     vm.runInContext(extraireFonction('../gas/indisponibilites.gs', n), ctx);
   vm.runInContext(extraireFonction('../gas/equipe.gs', '_droitMaintenance_'), ctx);
   cl.getSheetByName('CONFIG').lignes[1][1] = 'ALPHA: consult, patlib, maintenance; CHARLIE: patlib';
@@ -293,6 +293,42 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
   const ind = lire('gas/Indispos.gs');
   V('import sous verrou, réservé au droit maintenance', /'importCpa',/.test(ind) && /"importCpa"\s*:\s*\{ role: 'maintenance'/.test(ind));
   V('aucune poussée vers le relais pour l\'import', !/MIROIR_APRES_ECRITURE = \{[\s\S]*?importCpa[\s\S]*?\};/.test(lire('gas/miroir.gs')));
+
+  /* (13/12/2026) Défaut vu en production (salles 1 et 2, 16-17/12) : trois patients lib saisis opérés le 2/10/2026
+     ou le 6/1/2026 (au lieu du 18/12, du 21/12 et du 6/1/2027), écartés à chaque import. La vraie date se tape
+     dans la page Maintenance (corrigerCpa) et elle est reprise toute seule au réimport. */
+  for (const n of ['_act_corrigerCpa']) vm.runInContext(extraireFonction('../gas/indisponibilites.gs', n), ctx);
+  const corr = (p, id) => JSON.parse(ctx._act_corrigerCpa({ payload: p, user: { id: id || 'ALPHA', role: 'mar' } }).getContent());
+  const FAUX = plus(CONSULT, -60), VRAI = plus(CONSULT, 3);
+  const ec = { consult: CONSULT, per: 'pm', salle: '2', secteur: 'END', faux: FAUX, nb: 1 };
+  const lignesCpa = () => cl.getSheetByName('CPA_EXPORT').lignes.slice(1).filter(l => l[0]);
+  const corrigee = () => lignesCpa().filter(l => ctx._patlibJour_(l[7]) === FAUX);
+  let ri = imp({ lignes: lu.lignes, faux: [ec] });
+  V('import avec un patient à date impossible : renvoyé « à corriger », rien d\'inventé dans l\'onglet',
+    ri.success && ri.ecartes.length === 1 && ri.ecartes[0].faux === FAUX && !ri.corrigees.length && !corrigee().length, ri);
+  V('… l\'onglet porte la colonne DATE_SAISIE', cl.getSheetByName('CPA_EXPORT').lignes[0][7] === 'DATE_SAISIE', cl.getSheetByName('CPA_EXPORT').lignes[0]);
+  V('correction refusée à un MAR sans la clé maintenance', corr(Object.assign({ vrai: VRAI }, ec), 'CHARLIE').error === 'Accès refusé');
+  V('correction refusée : vraie date le jour de la consultation', !corr(Object.assign({}, ec, { vrai: CONSULT })).success);
+  V('correction refusée : « date fausse » qui n\'est pas impossible', !corr(Object.assign({}, ec, { faux: VRAI, vrai: VRAI })).success);
+  const avantC = lignesCpa().length;
+  let rc = corr(Object.assign({}, ec, { vrai: VRAI }));
+  V('correction : une ligne ajoutée, vraie date + date fausse gardée en DATE_SAISIE, rattachée à la consultation d\'endo',
+    rc.success && rc.rattache === true && lignesCpa().length === avantC + 1 && corrigee().length === 1 && ctx._patlibJour_(corrigee()[0][4]) === VRAI, rc);
+  rc = corr(Object.assign({}, ec, { vrai: plus(CONSULT, 4) }));
+  V('… corrigée une 2e fois : la ligne est remplacée, jamais doublée', rc.success && corrigee().length === 1 && ctx._patlibJour_(corrigee()[0][4]) === plus(CONSULT, 4));
+  corr(Object.assign({}, ec, { vrai: VRAI }));
+  V('… le patient corrigé est lu comme les autres (Mes consultations, pilotage)', ctx._cpaLire_().some(x => x.consult === CONSULT && x.salle === '2' && x.bloc === VRAI));
+  ri = imp({ lignes: lu.lignes, faux: [ec], couvert: lu.couvert });
+  V('réimport du même fichier : la correction est reprise toute seule, plus rien à corriger',
+    ri.success && !ri.ecartes.length && ri.corrigees.length === 1 && ri.corrigees[0].vrai === VRAI && corrigee().length === 1 && ctx._patlibJour_(corrigee()[0][4]) === VRAI, ri);
+  ri = imp({ lignes: lu.lignes, faux: [ec, Object.assign({}, ec, { faux: plus(CONSULT, -1) })], couvert: lu.couvert });
+  V('… une autre date fausse dans la même salle : elle seule est à corriger', ri.ecartes.length === 1 && ri.ecartes[0].faux === plus(CONSULT, -1) && ri.corrigees.length === 1, ri);
+  ri = imp({ lignes: lu.lignes, faux: [], couvert: lu.couvert });
+  V('réimport après correction dans Hôpital Manager (plus d\'erreur) : la ligne corrigée disparaît', ri.success && !corrigee().length);
+  corr(Object.assign({}, ec, { vrai: VRAI }));
+  rc = corr(Object.assign({}, ec, { annuler: true }));
+  V('« Annuler » retire la ligne corrigée', rc.success && !corrigee().length);
+  V('… sous verrou, réservée au droit maintenance, tracée', /'corrigerCpa',/.test(ind) && /"corrigerCpa"\s*:\s*\{ role: 'maintenance'/.test(ind) && /corrigerCpa: 'date opératoire corrigée/.test(lire('gas/gardes.gs')));
 }
 
 /* ══ 1 ter. CONSULTATION TENUE PAR LE SECTEUR ══════════════════════════ */
@@ -721,7 +757,7 @@ async function page(patlib, modif) {
     V('Maintenance : la carte d\'import existe', /id="cCpa"/.test(m) && /id="cpaFichier"/.test(m));
     V('Maintenance : le lecteur de tableur n\'est chargé qu\'au moment de l\'import', /assets\/vendor\/xlsx\.full\.min\.js/.test(m) && !/<script src="assets\/vendor\/xlsx/.test(m)
       && fs.existsSync(path.join(__dirname, '..', 'assets/vendor/xlsx.full.min.js')));
-    V('Maintenance : seul ce que rend lireExportCpa part au serveur', /api\(\{ action: 'importCpa', lignes: lu\.lignes, couvert: lu\.couvert \}\)/.test(m));   // (09/12/2026) + les salles couvertes (jour|salle), rien de plus
+    V('Maintenance : seul ce que rend lireExportCpa part au serveur', /api\(\{ action: 'importCpa', lignes: lu\.lignes, couvert: lu\.couvert, faux: faux \}\)/.test(m) && /const faux = _cpaGrouperFaux\(lu\.blocFaux/.test(m));   // (09/12/2026) + les salles couvertes (jour|salle), rien de plus
   }
 
   console.log('\n═══ 3. Accueil : la tuile « Mes consultations » ═══');

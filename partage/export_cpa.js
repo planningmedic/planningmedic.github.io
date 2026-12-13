@@ -92,8 +92,9 @@
       if (!consult || !bloc || !salle || !h) { sansDate++; return; }
       /* (10/12/2026, responsable) Un patient ne peut pas être opéré le jour de sa consultation
          (la consultation précède toujours le bloc) : date opératoire fausse dans l'export, ligne
-         écartée et montrée au bilan pour vérification dans Hôpital Manager. */
-      if (bloc <= consult) { blocFaux.push({ consult, per: h, salle, bloc }); return; }
+         écartée et montrée au bilan pour vérification dans Hôpital Manager.
+         (13/12/2026) Le secteur part avec : la page propose de taper la vraie date (corrigerCpa). */
+      if (bloc <= consult) { blocFaux.push({ consult, per: h, salle, secteur: s[1], bloc }); return; }
       out.push({ consult, per: h, salle, secteur: s[1], bloc, nb: 1 });
     });
     return { lignes: out, rdv, lib, sansDate, blocFaux, inconnus, deduits, devines, parType, couvert: Object.keys(couvert).sort() };

@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_INDISPOS_METIER = '2026-12-12.1';   // (12/12/2026) .1 : formation la journée, 18 h ou garde gardés — absent de « qui appeler » et des consultations des secteurs · (11/12/2026) .1 : consultations des secteurs — getConsultSecteur (lecture du calcul du comité pour un secteur), poserConsultSecteur (un secteur pose ses consultations : revérifiées une à une, tracées « secteur X · initiales », onglet CONSULT_SECTEURS, republication), étiquettes du comité servies par config_admin (miroir.gs) ; données du pilotage sorties dans _pilotageDonnees_ (même résultat pour le comité) · (10/12/2026) .1 : import CPA — une date opératoire le jour de la consultation est refusée (impossible) · (09/12/2026) .6 : getPilotageConsult sert `propre` (colonne LIBERAL = « P » : libéral sur son propre compte, consultation jamais remplacée par l'onglet) · (09/12/2026) .5 : temps partiels de campagne ouverts seulement après le staff vacances (action staffTermine, ligne STAFF_VACANCES_FAIT) et sur un jour qui reste vert · (09/12/2026) .4 : pilotage des consultations — action getPilotageConsult (admin, lecture : patients lib à venir de l'export CPA, groupement, rang de la règle des 30 %, salles déjà choisies) et poserSallesCpa (admin : salle de CPA choisie par l'onglet, écrite dans CPA_SALLES) ; calcul du rang sorti dans _rangsMarge_ (même résultat pour getConsultAbsences) · (09/12/2026) .3 : saveIndisposBatch n'applique que les cases changées sur l'écran qui valide (photo `connus`) — deux membres du comité ne s'écrasent plus · .2 : le staff vacances se ferme quand les gardes de l'année sont générées (saveIndisposBatch refusé) ; getVacancesConfig sert seuilsPresence, anneeIndispos, staffFerme · (09/12/2026) .1 : import CPA salle par salle — `couvert` (jour|salle du fichier) : seules ces salles sont remplacées, les autres salles du jour restent ; bilan compté sur toutes les salles du jour · (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
+const GAS_VERSION_INDISPOS_METIER = '2026-12-13.1';   // (13/12/2026) .1 : import CPA — date opératoire impossible corrigée à la main (action corrigerCpa, colonne DATE_SAISIE de CPA_EXPORT) et reprise toute seule au réimport (payload.faux → corrigees / ecartes) · (12/12/2026) .1 : formation la journée, 18 h ou garde gardés — absent de « qui appeler » et des consultations des secteurs · (11/12/2026) .1 : consultations des secteurs — getConsultSecteur (lecture du calcul du comité pour un secteur), poserConsultSecteur (un secteur pose ses consultations : revérifiées une à une, tracées « secteur X · initiales », onglet CONSULT_SECTEURS, republication), étiquettes du comité servies par config_admin (miroir.gs) ; données du pilotage sorties dans _pilotageDonnees_ (même résultat pour le comité) · (10/12/2026) .1 : import CPA — une date opératoire le jour de la consultation est refusée (impossible) · (09/12/2026) .6 : getPilotageConsult sert `propre` (colonne LIBERAL = « P » : libéral sur son propre compte, consultation jamais remplacée par l'onglet) · (09/12/2026) .5 : temps partiels de campagne ouverts seulement après le staff vacances (action staffTermine, ligne STAFF_VACANCES_FAIT) et sur un jour qui reste vert · (09/12/2026) .4 : pilotage des consultations — action getPilotageConsult (admin, lecture : patients lib à venir de l'export CPA, groupement, rang de la règle des 30 %, salles déjà choisies) et poserSallesCpa (admin : salle de CPA choisie par l'onglet, écrite dans CPA_SALLES) ; calcul du rang sorti dans _rangsMarge_ (même résultat pour getConsultAbsences) · (09/12/2026) .3 : saveIndisposBatch n'applique que les cases changées sur l'écran qui valide (photo `connus`) — deux membres du comité ne s'écrasent plus · .2 : le staff vacances se ferme quand les gardes de l'année sont générées (saveIndisposBatch refusé) ; getVacancesConfig sert seuilsPresence, anneeIndispos, staffFerme · (09/12/2026) .1 : import CPA salle par salle — `couvert` (jour|salle du fichier) : seules ces salles sont remplacées, les autres salles du jour restent ; bilan compté sur toutes les salles du jour · (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
 // précédente : '2026-10-22.2'
 
 // La campagne de saisie des indispos est-elle EN COURS ?
@@ -2853,7 +2853,29 @@ function _act_poserConsultSecteur(R) {
    lignes (id « cpa|date|per|salle|bloc ») ; confier / reprendre / retirer une
    de ces lignes s'écrit dans PATIENTS_LIB sous le même id. */
 const CPA_ONGLET = 'CPA_EXPORT';
-const CPA_ENTETE = ['DATE_CONSULT', 'PER', 'SALLE', 'SECTEUR', 'DATE_BLOC', 'NB', 'IMPORT'];
+const CPA_ENTETE = ['DATE_CONSULT', 'PER', 'SALLE', 'SECTEUR', 'DATE_BLOC', 'NB', 'IMPORT', 'DATE_SAISIE'];
+/* (13/12/2026, responsable) DATE_SAISIE : remplie seulement sur une ligne dont la date opératoire a
+   été corrigée à la main (page Maintenance) parce que celle de l'export était impossible (avant ou
+   le jour de la consultation : faute de saisie dans Hôpital Manager). Elle garde la date FAUSSE :
+   au réimport, un patient écarté avec la même date fausse, le même jour, la même demi-journée, la
+   même salle et le même secteur reprend la correction tout seul. Si l'export n'a plus l'erreur,
+   la ligne corrigée disparaît avec le reste de la salle. Les autres lecteurs ignorent la colonne. */
+function _cpaFeuille_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(CPA_ONGLET);
+  if (!sh) { sh = ss.insertSheet(CPA_ONGLET); sh.appendRow(CPA_ENTETE); sh.setFrozenRows(1); }
+  else if (String(sh.getRange(1, 8).getValue()).trim() !== 'DATE_SAISIE') sh.getRange(1, 8).setValue('DATE_SAISIE');
+  return sh;
+}
+// Un patient écarté (date opératoire impossible) tel qu'envoyé par la page : null s'il est mal formé.
+function _cpaFaux_(x) {
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!x) return null;
+  const c = String(x.consult || ''), f = String(x.faux || x.bloc || ''), per = x.per === 'am' || x.per === 'pm' ? x.per : '';
+  const salle = String(x.salle || '').trim(), sec = String(x.secteur || '');
+  if (!re.test(c) || !re.test(f) || f > c || !per || !/^\d{1,2}$/.test(salle) || CPA_SECTEURS.indexOf(sec) < 0) return null;
+  return { consult: c, per: per, salle: salle, secteur: sec, faux: f, nb: Math.max(1, Math.min(50, Number(x.nb) || 1)) };
+}
 const CPA_SALLES_ONGLET = 'CPA_SALLES';
 const CPA_SALLES_ENTETE = ['DATE', 'PER', 'MAR', 'SALLE', 'MAJ'];
 const CPA_SECTEURS = ['END', 'VIS', 'ORT', 'ORL', 'INTER', 'MAT'];
@@ -3063,25 +3085,44 @@ function _act_importCpa(R) {
       const k = [c, per, salle, sec, b].join('|');
       agg[k] = (agg[k] || 0) + nb; jours[c] = true;
     });
-    const dates = Object.keys(jours).sort();
-    if (!dates.length) return _error('Aucun patient lib reconnu dans ce fichier.');
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    let sh = ss.getSheetByName(CPA_ONGLET);
-    if (!sh) { sh = ss.insertSheet(CPA_ONGLET); sh.appendRow(CPA_ENTETE); sh.setFrozenRows(1); }
+    if (!Object.keys(jours).length && !(payload.faux || []).length) return _error('Aucun patient lib reconnu dans ce fichier.');
+    const sh = _cpaFeuille_();
     // Un nouvel import remplace l'ancien. (09/12/2026) Fichier d'une seule salle : `couvert` liste
     // chaque jour|salle du fichier (publics compris) et seules ces salles sont remplacées ; sans
     // `couvert` (ancienne page), tout le jour, comme avant.
     const couvert = {};
     (payload.couvert || []).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}\|\d{1,2}$/.test(String(k))) couvert[k] = true; });
     const parSalle = Object.keys(couvert).length > 0;
-    const vals = sh.getDataRange().getValues();
+    const vals = sh.getDataRange().getValues(), corr = {};
     for (let r = vals.length - 1; r >= 1; r--) {
       const j = _patlibJour_(vals[r][0]);
-      if (parSalle ? couvert[j + '|' + String(vals[r][2]).trim()] : jours[j]) sh.deleteRow(r + 1);
+      if (!(parSalle ? couvert[j + '|' + String(vals[r][2]).trim()] : jours[j])) continue;
+      // (13/12/2026) Correction à la main d'une date impossible : retenue pour ce réimport
+      const f = _patlibJour_(vals[r][7]);
+      if (f) corr[[j, String(vals[r][1]).trim(), String(vals[r][2]).trim(), String(vals[r][3]).trim(), f].join('|')] = _patlibJour_(vals[r][4]);
+      sh.deleteRow(r + 1);
     }
+    // (13/12/2026) Patients écartés (date opératoire impossible) : corrigés d'après une correction
+    // précédente, sinon renvoyés à la page qui propose de taper la vraie date.
+    const aggC = {}, corrigees = [], ecartes = [];
+    (payload.faux || []).forEach(function (x) {
+      const e = _cpaFaux_(x);
+      if (!e) return;
+      jours[e.consult] = true;
+      const v = corr[[e.consult, e.per, e.salle, e.secteur, e.faux].join('|')];
+      if (v && v > e.consult) {
+        const k = [e.consult, e.per, e.salle, e.secteur, v, e.faux].join('|');
+        if (!aggC[k]) corrigees.push({ consult: e.consult, per: e.per, salle: e.salle, secteur: e.secteur, faux: e.faux, vrai: v });
+        aggC[k] = (aggC[k] || 0) + e.nb;
+      } else ecartes.push(e);
+    });
+    corrigees.forEach(function (c) { c.nb = aggC[[c.consult, c.per, c.salle, c.secteur, c.vrai, c.faux].join('|')]; });
     const maintenant = new Date();
-    const lignes = Object.keys(agg).sort().map(function (k) { const p = k.split('|'); return [p[0], p[1], p[2], p[3], p[4], agg[k], maintenant]; });
-    sh.getRange(sh.getLastRow() + 1, 1, lignes.length, 7).setValues(lignes);
+    const lignes = Object.keys(agg).sort().map(function (k) { const p = k.split('|'); return [p[0], p[1], p[2], p[3], p[4], agg[k], maintenant, '']; })
+      .concat(Object.keys(aggC).sort().map(function (k) { const p = k.split('|'); return [p[0], p[1], p[2], p[3], p[4], aggC[k], maintenant, p[5]]; }));
+    if (lignes.length) sh.getRange(sh.getLastRow() + 1, 1, lignes.length, 8).setValues(lignes);
+    const dates = Object.keys(jours).sort();
+    if (!dates.length) return _error('Aucun patient lib reconnu dans ce fichier.');
     // Bilan : chaque salle de chaque demi-journée face aux consultations du planning
     const cons = _cpaConsultsJours_(dates), grp = {}, tous = {};
     lignes.forEach(function (l) { const k = [l[0], l[1], l[2], l[3]].join('|'); grp[k] = (grp[k] || 0) + l[5]; });
@@ -3097,6 +3138,32 @@ function _act_importCpa(R) {
       else { bilan.aConfirmer.consultations++; bilan.aConfirmer.patients += grp[k]; }
     });
     return ContentService.createTextOutput(JSON.stringify({ success: true, jours: dates, lignes: lignes.length, rejetees: rejetees,
-      patients: lignes.reduce(function (t, l) { return t + l[5]; }, 0), bilan: bilan })).setMimeType(ContentService.MimeType.JSON);
+      patients: lignes.reduce(function (t, l) { return t + l[5]; }, 0), bilan: bilan, corrigees: corrigees, ecartes: ecartes })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) { return _error(err.message); }
+}
+/* (13/12/2026, responsable) Page Maintenance : la vraie date opératoire d'un patient écarté (date de
+   l'export impossible). Écrit une ligne de CPA_EXPORT avec la date fausse en DATE_SAISIE (même
+   jour, demi-journée, salle, secteur et date fausse : la ligne est remplacée, jamais doublée).
+   `annuler` retire la ligne. Répond si une consultation du planning accueille le patient. */
+function _act_corrigerCpa(R) {
+  const { payload, user } = R;
+  if (!_droitMaintenance_(user)) return _deny();
+  try {
+    const e = _cpaFaux_(payload), annuler = payload.annuler === true, vrai = String(payload.vrai || '');
+    if (!e) return _error('Patient introuvable : réimportez le fichier.');
+    if (!annuler && (!/^\d{4}-\d{2}-\d{2}$/.test(vrai) || vrai <= e.consult)) return _error('La date opératoire doit être après le jour de la consultation.');
+    const sh = _cpaFeuille_(), vals = sh.getDataRange().getValues();
+    let ligne = 0;
+    for (let r = 1; r < vals.length && !ligne; r++) {
+      if (_patlibJour_(vals[r][0]) === e.consult && String(vals[r][1]).trim() === e.per && String(vals[r][2]).trim() === e.salle
+          && String(vals[r][3]).trim() === e.secteur && _patlibJour_(vals[r][7]) === e.faux) ligne = r + 1;
+    }
+    if (annuler) { if (ligne) sh.deleteRow(ligne); }
+    else {
+      const l = [[e.consult, e.per, e.salle, e.secteur, vrai, e.nb, new Date(), e.faux]];
+      sh.getRange(ligne || sh.getLastRow() + 1, 1, 1, 8).setValues(l);
+    }
+    const rattache = !annuler && _cpaConsultsJours_([e.consult]).some(function (c) { return c.date === e.consult && c.per === e.per && _cpaSecteur_(c.cs) === e.secteur; });
+    return ContentService.createTextOutput(JSON.stringify({ success: true, annule: annuler, vrai: annuler ? '' : vrai, rattache: rattache })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) { return _error(err.message); }
 }

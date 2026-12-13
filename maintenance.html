@@ -120,6 +120,20 @@ details.grp .card{border:none;border-top:1px solid var(--line-light);border-radi
 .cpa-chiffres div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
 .cpa-chiffres b{display:block;font-size:20px}
 .cpa-chiffres span{font-size:11px;color:var(--ink-3)}
+/* (13/12/2026) patients écartés : vraie date opératoire */
+.cpa-auto{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13px;color:#1E3A8A}
+.cpa-ec{background:#fff;border:1px solid #FDE68A;border-radius:10px;padding:9px 10px;margin-top:8px}
+.cpa-ec .q{font-size:13px;font-weight:600}
+.cpa-ec .fx{font-size:12px;color:#B45309;margin-top:2px}.cpa-ec .fx s{color:#B91C1C}
+.cpa-ec .idee{font:inherit;font-size:11.5px;color:#166534;background:none;border:none;padding:0;margin-top:5px;cursor:pointer;text-align:left}
+.cpa-ec .lg{display:flex;gap:6px;margin-top:8px}
+.cpa-ec input{flex:1;min-width:0;font:inherit;font-size:15px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff}
+.cpa-ec .gd{font:inherit;font-size:13px;font-weight:700;min-height:40px;border-radius:10px;border:none;background:var(--red);color:#fff;padding:0 14px;cursor:pointer}
+.cpa-ec .gd:disabled{opacity:.45;cursor:default}
+.cpa-ec .ms{font-size:12px;color:#B91C1C;margin-top:4px}
+.cpa-ec.ok{background:#F0FDF4;border-color:#BBF7D0}
+.cpa-ec .okt{font-size:12.5px;color:#166534;font-weight:600;margin-top:4px}
+.cpa-ec .an{font:inherit;font-size:11.5px;color:var(--ink-3);text-decoration:underline;background:none;border:none;padding:0;margin-top:3px;cursor:pointer}
 </style>
 <script src="partage/session.js"></script>
 <script src="partage/export_cpa.js"></script>   <!-- (26/11/2026) lecture de l'export CPA (logique pure) -->
@@ -745,7 +759,8 @@ $('cpaFichier').addEventListener('change', async e => {
     if (lu.erreur) throw new Error(lu.erreur);
     if (!lu.lignes.length) throw new Error('Aucun patient au régime Libéral reconnu (' + lu.rdv + ' rendez-vous lus).');
     out.innerHTML = '<span>Envoi de ' + lu.lignes.length + ' patients lib…</span>';
-    const r = await api({ action: 'importCpa', lignes: lu.lignes, couvert: lu.couvert });   // (09/12/2026) ne remplace que ces jours|salles
+    const faux = _cpaGrouperFaux(lu.blocFaux || []);   // (13/12/2026) écartés : le serveur reprend une correction précédente
+    const r = await api({ action: 'importCpa', lignes: lu.lignes, couvert: lu.couvert, faux: faux });   // (09/12/2026) ne remplace que ces jours|salles
     if (!r || !r.success) throw new Error(refus(r) ? MSG_RESERVE : ((r && r.error) || 'réponse illisible'));
     const b = r.bilan, inc = Object.keys(lu.inconnus);
     let h = '<div class="cpa-ok"><b>✓ Du ' + _jCpa(r.jours[0]) + ' au ' + _jCpa(r.jours[r.jours.length - 1]) + ' importé</b><br>'
@@ -759,8 +774,11 @@ $('cpaFichier').addEventListener('change', async e => {
         + b.sans.map(x => esc(_jCpa(x.date) + ' ' + (x.per === 'am' ? 'matin' : 'après-midi') + ' · salle ' + x.salle + ' · ' + (_SEC_CPA[x.secteur] || x.secteur) + ' · ' + x.nb)).join('<br>')
         + '<br><span style="font-size:12px">Posez ces consultations dans le planning : leurs patients seront rattachés tout seuls, sans réimporter.</span></div>';
     }
+    // (13/12/2026) Serveur à jour : corrections reprises (bleu) et écartés à corriger (champ de date).
+    if (Array.isArray(r.ecartes)) _cpaEcartes = r.ecartes;
+    if (Array.isArray(r.ecartes)) h += _cpaCorrigeesHtml(r.corrigees || []) + _cpaEcartesHtml(r.ecartes);
     // (10/12/2026) Date opératoire le jour de la consultation (ou avant) : impossible, ligne écartée.
-    if ((lu.blocFaux || []).length) h += '<div class="cpa-warn"><b>⚠ ' + lu.blocFaux.length + ' patient' + (lu.blocFaux.length > 1 ? 's' : '') + ' lib écarté' + (lu.blocFaux.length > 1 ? 's' : '') + ' : date opératoire le jour de la consultation (impossible)</b><br>'
+    else if ((lu.blocFaux || []).length) h += '<div class="cpa-warn"><b>⚠ ' + lu.blocFaux.length + ' patient' + (lu.blocFaux.length > 1 ? 's' : '') + ' lib écarté' + (lu.blocFaux.length > 1 ? 's' : '') + ' : date opératoire le jour de la consultation (impossible)</b><br>'
       + lu.blocFaux.map(x => esc(_jCpa(x.consult) + ' ' + (x.per === 'am' ? 'matin' : 'après-midi') + ' · salle ' + x.salle + ' · opéré le ' + _jCpa(x.bloc))).join('<br>')
       + '<br><span style="font-size:12px">Vérifiez la date opératoire dans Hôpital Manager, puis réimportez.</span></div>';
     const dev = Object.keys(lu.devines || {});   // (09/12/2026) export par salle : secteur deviné du type d'intervention
@@ -772,8 +790,81 @@ $('cpaFichier').addEventListener('change', async e => {
         lu.sansDate ? lu.sansDate + ' sans date ou salle' : ''].filter(Boolean).join(' · ') + '</div>';
     }
     out.innerHTML = h;
+    _cpaEcartesBrancher(out);
   } catch (err) { out.innerHTML = '<span class="err">❌ ' + esc(err.message) + '</span>'; }
 });
+/* (13/12/2026, responsable) Patient lib écarté : date opératoire de l'export impossible (avant ou le
+   jour de la consultation — faute de saisie dans Hôpital Manager). On tape la vraie date, « Garder »
+   l'enregistre (corrigerCpa) ; la correction est reprise toute seule au réimport du même fichier. */
+function _cpaGrouperFaux(liste){
+  const g = {};
+  liste.forEach(x => { const k = [x.consult, x.per, x.salle, x.secteur, x.bloc].join('|');
+    g[k] = g[k] || { consult: x.consult, per: x.per, salle: x.salle, secteur: x.secteur, faux: x.bloc, nb: 0 }; g[k].nb++; });
+  return Object.values(g);
+}
+function _jCpaAn(iso){ return _jCpa(iso) + '/' + iso.slice(0, 4); }
+function _cpaQui(x){ return _jCpa(x.consult) + ' ' + (x.per === 'am' ? 'matin' : 'après-midi') + ' · salle ' + x.salle + ' · ' + (_SEC_CPA[x.secteur] || x.secteur) + (x.nb > 1 ? ' · ' + x.nb + ' patients' : ''); }
+// Erreur d'année probable : même jour l'année suivante, dans les 90 jours après la consultation.
+function _cpaIdee(x){
+  const a = (Number(x.faux.slice(0, 4)) + 1) + x.faux.slice(4);
+  const ecart = (new Date(a + 'T12:00:00') - new Date(x.consult + 'T12:00:00')) / 864e5;
+  return ecart > 0 && ecart <= 90 ? a : '';
+}
+function _cpaCorrigeesHtml(l){
+  if (!l.length) return '';
+  return '<div class="cpa-auto"><b>↻ ' + l.length + ' date' + (l.length > 1 ? 's' : '') + ' opératoire' + (l.length > 1 ? 's' : '') + ' corrigée' + (l.length > 1 ? 's' : '') + ' d\'après vos corrections précédentes</b><br>'
+    + l.map(x => esc(_jCpa(x.consult) + ' ' + (x.per === 'am' ? 'matin' : 'après-midi') + ' · salle ' + x.salle + ' : ' + _jCpaAn(x.faux) + ' → ') + '<b>' + esc(_jCpa(x.vrai)) + '</b>').join('<br>') + '</div>';
+}
+function _cpaEcartesHtml(l){
+  if (!l.length) return '';
+  const n = l.reduce((t, x) => t + x.nb, 0);
+  return '<div class="cpa-warn"><b>⚠ <span class="cpa-nbec">' + n + '</span> patient' + (n > 1 ? 's' : '') + ' lib écarté' + (n > 1 ? 's' : '') + ' : date opératoire impossible</b><br>'
+    + '<span style="font-size:12px;color:#92400E">Opéré avant ou le jour même de sa consultation : faute de saisie dans Hôpital Manager. Tapez la vraie date et touchez « Garder ».</span>'
+    + l.map((x, i) => { const idee = _cpaIdee(x);
+        return '<div class="cpa-ec" data-i="' + i + '"><div class="q">' + esc(_cpaQui(x)) + '</div>'
+          + '<div class="fx">Saisi opéré le <s>' + esc(_jCpaAn(x.faux)) + '</s></div>'
+          + (idee ? '<button type="button" class="idee" data-d="' + idee + '">💡 Erreur d\'année ? <u>Prendre le ' + esc(_jCpaAn(idee)) + '</u></button>' : '')
+          + '<div class="lg"><input type="date" min="' + x.consult + '"><button type="button" class="gd" disabled>Garder</button></div><div class="ms"></div></div>'; }).join('')
+    + '<div style="font-size:11.5px;color:var(--ink-3);margin-top:6px">Laissé vide : le patient reste écarté. La correction est retenue — un nouvel import du même fichier la reprend tout seul.</div></div>';
+}
+function _cpaEcartesBrancher(out){
+  out.querySelectorAll('.cpa-ec').forEach(e => _cpaEcBrancher(e));
+}
+function _cpaEcBrancher(e){
+  const x = _cpaEcartes[Number(e.dataset.i)], inp = e.querySelector('input'), btn = e.querySelector('.gd'), ms = e.querySelector('.ms'), idee = e.querySelector('.idee');
+  const verif = () => { ms.textContent = ''; btn.disabled = !inp.value;
+    if (inp.value && inp.value <= x.consult) { ms.textContent = 'Toujours avant ou le jour de la consultation.'; btn.disabled = true; } };
+  inp.addEventListener('input', verif);
+  if (idee) idee.addEventListener('click', () => { inp.value = idee.dataset.d; verif(); });
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; btn.textContent = '…'; ms.textContent = '';
+    try {
+      const r = await api(Object.assign({}, x, { action: 'corrigerCpa', vrai: inp.value }));
+      if (!r || !r.success) throw new Error(refus(r) ? MSG_RESERVE : ((r && r.error) || 'réponse illisible'));
+      e.classList.add('ok'); x.vrai = r.vrai;
+      e.innerHTML = '<div class="q">' + esc(_cpaQui(x)) + '</div><div class="okt">✓ Gardé · opéré le ' + esc(_jCpa(r.vrai)) + (r.rattache ? ' · rattaché à la consultation' : ' · aucune consultation de ce secteur posée ce jour-là') + '</div>'
+        + '<button type="button" class="an">Annuler</button>';
+      _cpaCompter(e);
+      e.querySelector('.an').addEventListener('click', () => _cpaAnnuler(e, x));
+    } catch (err) { ms.textContent = '❌ ' + err.message; btn.disabled = false; btn.textContent = 'Garder'; }
+  });
+}
+async function _cpaAnnuler(e, x){
+  const b = e.querySelector('.an'); b.disabled = true;
+  try {
+    const r = await api(Object.assign({}, x, { action: 'corrigerCpa', annuler: true }));
+    if (!r || !r.success) throw new Error(refus(r) ? MSG_RESERVE : ((r && r.error) || 'réponse illisible'));
+    const p = document.createElement('div'); p.innerHTML = _cpaEcartesHtml([x]);
+    const neuf = p.querySelector('.cpa-ec'); neuf.dataset.i = e.dataset.i;
+    e.replaceWith(neuf); _cpaEcBrancher(neuf); _cpaCompter(neuf);
+  } catch (err) { b.disabled = false; toast('❌ ' + err.message); }
+}
+function _cpaCompter(e){
+  const bloc = e.closest('.cpa-warn'); if (!bloc) return;
+  const n = [...bloc.querySelectorAll('.cpa-ec:not(.ok)')].reduce((t, d) => t + _cpaEcartes[Number(d.dataset.i)].nb, 0);
+  const c = bloc.querySelector('.cpa-nbec'); if (c) c.textContent = n;
+}
+let _cpaEcartes = [];
 
 /* ── 2. Cache ── */
 $('btnCache').addEventListener('click', async () => {

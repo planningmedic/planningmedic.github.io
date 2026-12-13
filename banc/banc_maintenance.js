@@ -177,6 +177,7 @@ console.log('\n═══ M2. Les cinq actions ═══');
     if (c.action === 'paieModeEmploi') return { success: true, nb: 2 };
     if (c.action === 'miroirSyncMaintenant') return { success: true, ecrites: 3, cles: 40, secondes: 12 };
     if (c.action === 'republierPlanning') return c.year === 2099 ? { success: false, error: 'Les gardes 2099 ne sont pas encore générées : rien à publier' } : { success: true, year: c.year, secondes: 9 };
+    if (c.action === 'corrigerCpa') return c.annuler ? { success: true, annule: true, vrai: '' } : { success: true, vrai: c.vrai, rattache: c.salle === '2' };   // (13/12/2026)
     if (c.action === 'sendCodesMar') return c.medecin === 'MAR03' ? { success: false, error: 'Envoi échoué pour Dr Trois : quota' } : { success: true, sent: 1 };
     return { success: false, error: 'Action non autorisée pour ce code' };
   };
@@ -208,6 +209,50 @@ console.log('\n═══ M2. Les cinq actions ═══');
     V('second appui : un envoi par MAR coché, pas le MAR sans adresse', JSON.stringify(envois) === JSON.stringify(['MAR01', 'MAR03']), envois);
     const res = d.getElementById('codesRes').textContent;
     V('le résultat compte les envois et nomme l\'échec', /1 code envoyé/.test(res) && /1 échec/.test(res) && /quota/.test(res), res);
+
+    /* (13/12/2026) Patients lib écartés (date opératoire impossible) : vraie date tapée, « Garder », « Annuler ». */
+    {
+      const { w } = await monter(serveurMoi, 'MOI');
+      const out = w.document.getElementById('cpaRes');
+      const ecartes = [{ consult: '2026-12-16', per: 'pm', salle: '2', secteur: 'END', faux: '2026-10-02', nb: 1 },
+                       { consult: '2026-12-17', per: 'pm', salle: '1', secteur: 'INTER', faux: '2026-01-06', nb: 1 }];
+      w.eval('_cpaEcartes = ' + JSON.stringify(ecartes));
+      out.innerHTML = w._cpaCorrigeesHtml([{ consult: '2026-12-17', per: 'pm', salle: '2', secteur: 'END', faux: '2026-10-02', vrai: '2026-12-21', nb: 1 }]) + w._cpaEcartesHtml(ecartes);
+      w._cpaEcartesBrancher(out);
+      const cartes = () => [...out.querySelectorAll('.cpa-ec')];
+      V('écartés : une ligne par patient, date fausse barrée, champ de date et « Garder » grisé',
+        cartes().length === 2 && /Saisi opéré le ven\. 2\/10\/2026/.test(cartes()[0].textContent) && cartes().every(c => c.querySelector('.gd').disabled)
+        && /2<\/span> patients lib écartés/.test(out.innerHTML), out.textContent);
+      V('… erreur d\'année : la date un an plus tard est proposée (6/1/2027), pas pour le 2/10',
+        !cartes()[0].querySelector('.idee') && /Prendre le mer\. 6\/1\/2027/.test(cartes()[1].querySelector('.idee').textContent));
+      V('… corrections reprises au réimport : encadré bleu', /1 date opératoire corrigée d'après vos corrections précédentes/.test(out.textContent) && /2\/10\/2026 → lun\. 21\/12/.test(out.textContent), out.textContent);
+      const in0 = cartes()[0].querySelector('input');
+      in0.value = '2026-12-16'; in0.dispatchEvent(new w.Event('input'));
+      V('… le jour de la consultation : refusé à l\'écran', cartes()[0].querySelector('.gd').disabled && /Toujours avant ou le jour/.test(cartes()[0].textContent));
+      in0.value = '2026-12-18'; in0.dispatchEvent(new w.Event('input'));
+      cartes()[0].querySelector('.gd').click(); await dodo(60);
+      V('« Garder » : la ligne passe au vert, rattachée, et le compteur descend à 1',
+        cartes()[0].classList.contains('ok') && /Gardé · opéré le ven\. 18\/12 · rattaché à la consultation/.test(cartes()[0].textContent) && out.querySelector('.cpa-nbec').textContent === '1', out.textContent);
+      cartes()[1].querySelector('.idee').click();
+      V('… la proposition remplit la date', cartes()[1].querySelector('input').value === '2027-01-06' && !cartes()[1].querySelector('.gd').disabled);
+      cartes()[1].querySelector('.gd').click(); await dodo(60);
+      V('… sans consultation de ce secteur ce jour-là, c\'est dit', /aucune consultation de ce secteur posée ce jour-là/.test(cartes()[1].textContent) && out.querySelector('.cpa-nbec').textContent === '0');
+      cartes()[0].querySelector('.an').click(); await dodo(60);
+      V('« Annuler » : la ligne redevient à corriger, le compteur remonte', !cartes()[0].classList.contains('ok') && !!cartes()[0].querySelector('input') && out.querySelector('.cpa-nbec').textContent === '1', out.textContent);
+    }
+    {
+      const { w, appels } = await monter(serveurMoi, 'MOI');
+      const out = w.document.getElementById('cpaRes'), x = { consult: '2026-12-16', per: 'pm', salle: '2', secteur: 'END', faux: '2026-10-02', nb: 1 };
+      w.eval('_cpaEcartes = ' + JSON.stringify([x]));
+      out.innerHTML = w._cpaEcartesHtml([x]); w._cpaEcartesBrancher(out);
+      const i = out.querySelector('input'); i.value = '2026-12-18'; i.dispatchEvent(new w.Event('input'));
+      out.querySelector('.gd').click(); await dodo(60);
+      out.querySelector('.an').click(); await dodo(60);
+      const c = appels.filter(a => a.action === 'corrigerCpa');
+      V('… ce qui part au serveur : jour, demi-journée, salle, secteur, date fausse, nombre, vraie date (puis annulation), avec le code',
+        c.length === 2 && c[0].vrai === '2026-12-18' && c[0].faux === '2026-10-02' && c[0].secteur === 'END' && c[0].code === 'MOI' && c[1].annuler === true
+        && Object.keys(c[0]).sort().join() === 'action,code,consult,faux,nb,per,salle,secteur,vrai', c);
+    }
 
     d.getElementById('btnCache').click(); await dodo(80);
     V('vider le cache : l\'action part et le message s\'affiche', appels.some(a => a.action === 'viderCacheConfig') && /Cache de configuration vidé/.test(d.getElementById('cacheRes').textContent));
