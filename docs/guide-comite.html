@@ -575,6 +575,10 @@
       <p>Un MAR qui fait du libéral <b>sur son propre compte</b> (case « P » de la colonne LIBERAL du fichier maître) a normalement sa part des consultations libérales de son secteur : sa consultation est laissée telle quelle, ligne grisée. Ajustez ce secteur à la main si besoin.</p>
     </div>
 
+    <h3>Choisir vous-même le MAR d'une consultation</h3>
+    <div class="geste">Cliquez les initiales proposées (✎), cliquez un MAR, puis <b>Choisir</b>. Pour annuler : <b>Revenir à la proposition</b> dans la même fenêtre, ou <b>Revenir aux propositions</b> en haut.</div>
+    <p>La fenêtre ne propose que les MAR <b>du secteur ce jour-là</b> (placés dans le secteur, sinon affectés ce mois-ci, et celui qui tient déjà la consultation), avec le nombre de patients lib que chacun couvre ; les autres sont listés avec leur motif. Le reste de la demi-journée se recalcule autour de votre choix. La ligne passe en violet, « choix manuel », et n'est posée qu'avec <b>Appliquer la sélection</b>. Les secteurs ont le même geste sur leur page.</p>
+
     <details class="pourquoi"><summary>Pour les curieux : comment le MAR est choisi</summary>
       <p>Toute la demi-journée d'un secteur est calculée d'un coup : toutes les répartitions possibles entre les salles sont essayées. Dans l'ordre : d'abord <b>le MAR du secteur</b> (placé dans le secteur ce jour-là, ou affecté ce mois-là), même s'il laisse plus de patients à faire voir par un confrère ; puis celui qui couvre le plus de patients — <b>être là les jours de bloc passe toujours avant l'équité</b> ; à égalité, celui qui est dans le secteur le jour du bloc ; puis celui qui a le moins de consultations ce trimestre ; enfin la règle des 30 % du libéral (seul l'ordre compte, aucun montant n'apparaît). Une consultation déjà bien tenue n'est pas changée ; pour la seule équité, on ne change que si l'écart gagné atteint deux consultations.</p>
       <p>Les jours d'une autre année que celle choisie en haut de l'écran sont montrés, mais ne se posent qu'après avoir choisi cette année-là.</p>
@@ -585,6 +589,7 @@
     <ul>
       <li>Dans l'onglet Planning, une consultation posée par un secteur porte une petite étiquette verte, par exemple <b>ORL·AL</b> : survolez-la pour savoir qui l'a posée, et quand.</li>
       <li>Un secteur ne peut pas retirer du bloc un MAR placé dans un <b>autre</b> secteur ce jour-là : la ligne est verrouillée chez lui. Il vous appellera.</li>
+      <li>Un secteur peut choisir lui-même le MAR d'une consultation, mais seulement parmi les MAR de son secteur ce jour-là : vous n'avez rien à placer à l'avance, l'affectation du mois suffit.</li>
       <li>Si vous aviez modifié la même case sans publier, c'est la pose du secteur qui reste. Un bandeau bleu, en haut de l'onglet Planning, le dit à l'ouverture.</li>
     </ul>
     <div class="geste">Le code commun se règle dans le fichier maître, onglet CONFIG, ligne <b>CONSULT_CODE</b>. Donnez-le aux MAR des secteurs concernés. Pour le changer, modifiez la ligne : l'ancien cesse de fonctionner.</div>

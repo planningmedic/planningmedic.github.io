@@ -1613,7 +1613,14 @@ const TILES = [
   // suivent chaque consultation. ACCES RESTREINT (CONFIG / TUILES_PRIVEES).
   // (11/10/2026) Rangée dans le bloc Réservé, à côté du Libéral.
   // (27/11/2026) Ouverte à tout le groupement libéral, dans Moi (avant : réservée, le temps du test).
-  { key:'consult', title:'Mes consultations', sub:'Vos consultations libérales à venir et vos absences sur la même période.', icon:'calendar-check', href:'absences.html', tint:'bleu', ready:true, liberal:true, bloc:'moi' },
+  // (12/12/2026) Deuxième choix « Organiser mon secteur » (consultations.html), RÉSERVÉ le temps du
+  // test (CONFIG / TUILES_PRIVEES, clé `consultsect`) : sans la clé, un seul choix visible et la tuile
+  // ouvre directement « Mes consultations », comme avant. Pour OUVRIR : retirer `prive` du 2e choix.
+  { key:'consult', title:'Mes consultations', sub:'Vos consultations libérales à venir et vos absences sur la même période.', icon:'calendar-check', href:'absences.html', tint:'bleu', ready:true, liberal:true, bloc:'moi',
+    split:[
+      {t:'Mes consultations',     s:'Vos consultations libérales à venir et vos absences.',          icon:'calendar-check', tint:'bleu', href:'absences.html'},
+      {t:'Organiser mon secteur', s:'Choisir qui tient les consultations du secteur, puis les poser.', icon:'clipboard-list', tint:'viol', href:'consultations.html', prive:'consultsect'},
+    ] },
   { key:'crh',      title:'CRH', sub:'Comptes rendus de réanimation.', icon:'file-text', href:'crh.html', tint:'peche', ready:true, prive:true, bloc:'reserve' },
   // Documentation TECHNIQUE du systeme (architecture, wizards, deploiement,
   // depannage). Sans interet pour l'equipe : tuile reservee, comme CRH.
@@ -1821,6 +1828,9 @@ function _tuileAccueil(t){
       arrow;
     // Tuile a deux destinations : une tuile ordinaire ; les deux choix vivent
     // dans la feuille du bas (choixOuvrir), remplie au moment du toucher.
+    /* (12/12/2026) Un choix réservé (`prive`) n'apparaît qu'à qui a la clé ; un seul choix restant → lien direct. */
+    const sp = _splitVisible(t);
+    if (t.ready && sp && sp.length === 1) return '<a class="tile'+large+'" href="'+sp[0].href+'"'+gen+'>'+inner+'</a>';
     if (t.ready && t.split) return '<div class="tile clickable'+large+'" id="tile-'+t.key+'" role="button" tabindex="0"'
       + ' onclick="choixOuvrir(\''+t.key+'\')"'
       + ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();choixOuvrir(\''+t.key+'\');}"'+gen+'>'+inner+'</div>';
@@ -2991,11 +3001,12 @@ function openView(v){ location.hash = '#'+v; }
 /* Tuile a deux destinations : la toucher fait monter la feuille du bas avec
    ses deux choix. La feuille est remplie a chaque ouverture depuis TILES : une
    seule source pour les titres et les liens. Échap ou le voile la referment. */
+function _splitVisible(t){ return t.split ? t.split.filter(h => !h.prive || MY_TUILES.indexOf(h.prive) > -1) : null; }
 function choixOuvrir(key){
   const t = TILES.find(x => x.key === key);
   if(!t || !t.split) return;
   document.getElementById('choixTitre').textContent = t.title;
-  document.getElementById('choixListe').innerHTML = t.split.map(h =>
+  document.getElementById('choixListe').innerHTML = _splitVisible(t).map(h =>
     '<a class="choix-item" href="'+h.href+'">'
     + '<div class="tile-ico'+(h.tint?' '+h.tint:'')+'"><i data-lucide="'+(h.icon||'arrow-right')+'"></i></div>'
     + '<div class="choix-txt"><div class="choix-t">'+esc(h.t)+'</div><div class="choix-s">'+esc(h.s)+'</div></div>'

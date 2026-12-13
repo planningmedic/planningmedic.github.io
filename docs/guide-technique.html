@@ -1787,6 +1787,17 @@ retire la consultation sans nom des notes, enregistre la salle, note chaque case
 Le comité lit les poses dans <code>config_admin.posesSecteurs</code> (miroir.gs) : étiquette
 <code>_poseSecteurTag</code>, priorité sur une modification non publiée <code>chargerPosesSecteurs</code>
 (admin.html). Banc : <code>banc_consult_secteurs.js</code>.</p>
+<p><b>(12/12/2026) Choix à la main.</b> <code>calculerPilotage</code> reçoit <code>forces</code>
+(<code>'date|per|salle'</code> → MAR) : l'option de la salle est réduite au MAR imposé, la recherche refait le
+reste (autres salles, remplacé, équité, « qui peut venir ») ; un choix impossible est ignoré
+(<code>forceRefus</code>), un même MAR imposé deux fois dans la demi-journée ne compte qu'une fois. Chaque
+ligne porte <code>choix</code> (MAR du secteur ce demi-jour : placé, case vide → secteur du mois, retiré par le
+comité → secteur du mois, plus le titulaire ; un volant du mois n'en est pas) et <code>exclus</code> (motif des
+autres membres du groupement). Pages : <code>ouvrirChoix</code> (consultations.html), <code>_pcChoix</code>
+(admin.html) ; la proposition seule (<code>RES0</code> / <code>_pc.res0</code>) sert à dire « le calcul proposait … ».
+Rien côté serveur : la pose revérifie comme avant. Accès depuis l'accueil : 2e choix de la tuile
+« Mes consultations », réservé par la clé <code>consultsect</code> (<code>_splitVisible</code>, index.html) ; un
+seul choix permis → lien direct. Page des secteurs en cartes sous 700 px. Banc : <code>banc_choix_main.js</code>.</p>
 </div></details>
 
 <details class="curieux"><summary>Formation la journée, 18 h ou garde gardés (12/12/2026)</summary><div class="corps">

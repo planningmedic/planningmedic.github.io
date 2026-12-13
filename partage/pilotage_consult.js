@@ -138,6 +138,11 @@
        équité (un titulaire garde sa place sauf écart de 2 consultations), puis MAR libre, puis 30 %.
        La disponibilité aux jours de bloc passe donc TOUJOURS avant l'équité. */
     const choisies = E.choisies || {};
+    /* (12/12/2026, décision du responsable) CHOIX À LA MAIN : 'date|per|salle' → MAR imposé pour cette
+       salle (page des secteurs). Le calcul garde ce choix et refait le reste autour (autres salles de la
+       demi-journée, qui rend sa consultation, équité, qui appeler). Un choix devenu impossible est ignoré
+       et la ligne le dit (forceRefus). */
+    const forces = E.forces || {};
     const propre = E.propre || {};              // MAR en libéral sur son propre compte (LIBERAL = « P »)          // 'date|per|MAR' -> salle déjà choisie ('-' : aucune)
     const groupesDJ = {};
     salles.forEach(r => {
@@ -268,8 +273,24 @@
       const C = ids.filter(eligible).map(id => ({ id, cov: R.map(r => couverture(r, id)), titulaire: titulaires.indexOf(id) > -1,
         secC: duSecteur(id), ec: ecart(T, id), libre: libre(G.date, G.per, id), rang: rangs[id] || 1e9 }));
       // Options d'une salle : un candidat (qui couvre au moins un patient, ou qui est du secteur), ou laisser comme aujourd'hui.
+      // Choix à la main : une seule option pour la salle (un même MAR imposé deux fois : le premier compte).
+      const vusF = {};
+      const forcees = R.map((r, i) => {
+        const f = forces[G.date + '|' + G.per + '|' + r.salle];
+        if (!f || vusF[f]) return null;
+        const a = actuels[i];
+        if ((a.type === 'mar' && a.id === f) || C.some(c => c.id === f)) { vusF[f] = true; return f; }
+        return null;
+      });
       const opts = R.map((r, i) => {
-        const o = C.filter(c => c.cov[i].couv > 0 || c.secC).map(c => ({ c, secC: c.secC, couv: c.cov[i].couv, sect: c.cov[i].sect }));
+        const f = forcees[i];
+        if (f) {
+          const a = actuels[i];
+          if (a.type === 'mar' && a.id === f) return [{ garder: true, secC: duSecteur(f), couv: cA[i].couv, sect: cA[i].sect, id: f }];
+          const c = C.find(x => x.id === f);
+          return [{ c, secC: c.secC, couv: c.cov[i].couv, sect: c.cov[i].sect }];
+        }
+        const o = C.filter(c => !vusF[c.id] && (c.cov[i].couv > 0 || c.secC)).map(c => ({ c, secC: c.secC, couv: c.cov[i].couv, sect: c.cov[i].sect }));
         const a = actuels[i], hOk = a.type === 'mar' && grp[a.id] && presentDemi(G.date, G.per, a.id);
         o.push({ garder: true, secC: hOk ? duSecteur(a.id) : 0, couv: cA[i].couv, sect: cA[i].sect, id: a.type === 'mar' ? a.id : null });
         return o;
@@ -320,6 +341,22 @@
         nouveaux.forEach(id => { if (e.compte[id] !== undefined) e.compte[id]++; });
         Object.keys(rempl).forEach(i => { const p = rempl[i]; if (p.type === 'mar' && e.compte[p.id] !== undefined) e.compte[p.id]--; });
       }
+      /* (12/12/2026, décision du responsable) QUI PEUT ÊTRE CHOISI À LA MAIN : seulement les MAR du secteur
+         ce demi-jour (placés dans le secteur ; case vide → secteur du mois ; retiré par le comité → toujours
+         de son secteur du mois ; un volant n'est d'aucun secteur), plus ceux qui tiennent déjà une
+         consultation de ce secteur. Toujours parmi les éligibles (groupement, présent, ni réa ni mater…).
+         Les autres membres du groupement reçoivent le motif de leur absence de la liste. */
+      const choixListe = C.filter(c => c.secC || c.titulaire);
+      const exclus = ids.filter(x => grp[x] && !choixListe.some(c => c.id === x) && !propre[x]).map(x => {
+        const t = toks((cel(G.date, x) || {})[G.per]), s = secteursDemi(G.date, G.per, x);
+        let pourquoi;
+        if (!presentDemi(G.date, G.per, x)) pourquoi = 'absent ce jour-là';
+        else if (t.some(y => INTERDITS.has(y))) pourquoi = 'en réa ou en mater ce jour-là';
+        else if (pris[x] || t.some(y => y.indexOf('CS-') === 0)) pourquoi = 'tient une autre consultation ce jour-là';
+        else if (!s.length) pourquoi = 'volant, d\'aucun secteur ce jour-là';
+        else pourquoi = 'placé en ' + s.map(y => NOM_SEC[y] || y.toLowerCase()).join(' + ') + ' ce jour-là';
+        return { id: x, pourquoi };
+      }).sort((a, b) => (init[a.id] < init[b.id] ? -1 : 1));
       final.forEach(id => { if (id) pris[id] = true; });
       gardes.forEach(id => { pris[id] = true; });
       const plusieurs = R.length > 1 || titulaires.length + cssN > 1;
@@ -331,8 +368,16 @@
         l.change = !!id && nouveaux.indexOf(id) > -1;
         l.salleAPoser = !!id && plusieurs && choisies[kd + '|' + id] !== r.salle;
         const n = id ? init[id] : '', nomH = actuels[i].type === 'mar' ? init[actuels[i].id] : '';
+        const fd = forces[G.date + '|' + G.per + '|' + r.salle];
+        l.force = !!forcees[i];
+        l.forceRefus = !!fd && !forcees[i];
+        l.choix = choixListe.map(c => ({ id: c.id, couv: c.cov[i].couv, sect: c.cov[i].sect, manque: c.cov[i].manque.map(g => g.bloc), titulaire: c.titulaire }));
+        l.exclus = exclus;
         const morceaux = [];
-        if (!id) {
+        if (l.force) {
+          morceaux.push('Choisi à la main.');
+          if (l.couv === r.nb) morceaux.push(n + (l.sect === l.couv ? ' couvre tous les patients, dans le secteur.' : ' couvre tous les patients.'));
+        } else if (!id) {
           morceaux.push(l.couv ? 'Pas de meilleur choix que le secteur.' : 'Aucun MAR du groupement n\'est présent ce jour-là et un des jours de bloc : ' + plur(r.nb - l.couv, 'patient') + ' à appeler.');
         } else if (!l.change) {
           if (actuels[i].type === 'mar' && actuels[i].id === id) morceaux.push(l.couv === r.nb ? 'Déjà bien tenue.' : 'Déjà au mieux.');
@@ -363,6 +408,7 @@
         l.aVoir = aVoirDe(G, r, cv.manque, id);
         if (id && l.couv < r.nb) morceaux.push(phraseAVoir(l.aVoir));
         if (plusieurs && id && (l.change || l.salleAPoser)) morceaux.push('Salle ' + r.salle + ' enregistrée pour ' + n + '.');
+        if (l.forceRefus) morceaux.unshift('Votre choix (' + (init[fd] || fd) + ') n\'est pas possible ici : proposition du calcul.');
         l.raison = morceaux.join(' ');
         lignes.push(l);
       });

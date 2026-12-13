@@ -1240,6 +1240,14 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 .pc-qui-leg{font-size:10.5px;color:var(--ink-4);margin-top:2px}
 .pc-badge{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
 .pc-badge.same{background:var(--green-soft);color:var(--green)}.pc-badge.hors{background:var(--blue-soft);color:var(--blue)}
+/* (12/12/2026) choix à la main */
+.pc-ini.main{background:#7C3AED;color:#fff}.pc-badge.main{background:#F5F3FF;color:#6D28D9}
+.pc-chg{font:inherit;display:inline-flex;align-items:center;gap:2px;border:0;background:none;padding:3px 4px;margin:-3px -4px;border-radius:9px;cursor:pointer;color:inherit}
+.pc-chg:hover{background:#F5F3FF}.pc-chg i{font-style:normal;font-size:11px;font-weight:800;color:#6D28D9;margin-left:4px}
+.pc-opt{font:inherit;display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;background:var(--white);color:var(--ink);cursor:pointer}
+.pc-opt:hover{border-color:var(--ink-4)}.pc-opt.sel{border:2px solid var(--ink)}.pc-opt:disabled{opacity:.45;cursor:default}
+.pc-opt .q{font-size:12px;color:var(--ink-2);line-height:1.35}.pc-opt .q small{display:block;color:var(--ink-4);font-size:11px;margin-top:1px}
+.pc-opt .c{font-weight:800;font-size:13px}
 .pc-t input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
 .pc-t tr.pc-fixe td{color:var(--ink-4)}
 .pc-reste{margin:12px 16px 14px;border:1.5px solid #FDE68A;background:#FEF3C7;border-radius:12px;padding:10px 12px;font-size:12px;color:#78350F;line-height:1.45}
@@ -1995,6 +2003,7 @@ if (sessionStorage.getItem('adminCode')) {
     <div class="pc-titre">
       <div><h1>Pilotage des consultations</h1><div class="pc-src" id="pcSrc">Chargement…</div></div>
       <div class="pc-acts">
+        <button class="btn-secondary" id="pcRaz" onclick="_pc.forces={};_pcCalculer();toast('Toutes les propositions du calcul sont revenues')" style="display:none">Revenir aux propositions</button>
         <button class="btn-secondary" onclick="pcCharger(true)">↻ Recalculer</button>
         <button class="btn-primary" id="pcApp" onclick="pcAppliquer()" disabled>Appliquer la sélection</button>
       </div>
@@ -5433,7 +5442,7 @@ async function pcCharger(force) {
   try {
     const r = await api({ action: 'getPilotageConsult' });
     if (!r || !r.success) throw new Error((r && r.error) || 'refus du serveur');
-    _pc = { donnees: r, semaine: _pc && _pc.semaine, trimestre: _pc && _pc.trimestre, docs: {} };
+    _pc = { donnees: r, semaine: _pc && _pc.semaine, trimestre: _pc && _pc.trimestre, docs: {}, forces: (_pc && _pc.forces) || {} };
     // Années de planning utiles : jours de consultation, de bloc, et trimestres entiers.
     const ans = new Set([ADMIN_YEAR]);
     (r.lignes || []).forEach(l => {
@@ -5474,8 +5483,12 @@ function _pcCalculer() {
   const r = _pc.donnees, L = _pcLecture();
   const coches = _pc.res ? _pc.res.lignes.reduce((o, l) => { o[l.date + '|' + l.per + '|' + l.salle] = l.coche; return o; }, {}) : {};
   _pc.L = L;
-  _pc.res = PilotageConsult.calculerPilotage({ lignes: r.lignes || [], aujourdhui: _pcIso(new Date()), lecture: L, groupement: r.groupement || {}, rangs: r.rangs || {}, choisies: r.choisies || {}, propre: r.propre || {} });
-  _pc.res.lignes.forEach(l => { const k = l.date + '|' + l.per + '|' + l.salle; l.coche = l.aAppliquer && l.modifiable && (k in coches ? coches[k] !== false : true); });
+  /* (12/12/2026) Choix à la main (_pc.forces : 'date|per|salle' → MAR) ; res0 = la proposition du calcul seul. */
+  const calc = f => PilotageConsult.calculerPilotage({ lignes: r.lignes || [], aujourdhui: _pcIso(new Date()), lecture: L, groupement: r.groupement || {}, rangs: r.rangs || {}, choisies: r.choisies || {}, propre: r.propre || {}, forces: f });
+  _pc.forces = _pc.forces || {};
+  _pc.res0 = calc({});
+  _pc.res = Object.keys(_pc.forces).length ? calc(_pc.forces) : _pc.res0;
+  _pc.res.lignes.forEach(l => { const k = l.date + '|' + l.per + '|' + l.salle; l.coche = l.aAppliquer && l.modifiable && (k in coches && !l.force ? coches[k] !== false : true); });
   pcRendre();
 }
 /* (10/12/2026) Patients que le MAR retenu ne pourra pas endormir : qui peut venir faire la consultation. */
@@ -5522,17 +5535,21 @@ function pcRendre() {
     const act = l.actuel.type === 'mar' ? '<span class="pc-ini">' + _escHtml(_pcInit(l.actuel.id)) + '</span>'
       : '<span class="pc-ini vide">' + (l.actuel.type === 'secteur' ? _PC_SEC[l.secteur] : '—') + '</span>';
     const autre = l.propose && (l.actuel.type !== 'mar' || l.actuel.id !== l.propose);   // un autre MAR dans cette salle
-    const prop = autre ? act + '<span class="pc-fl">→</span><span class="pc-ini new">' + _escHtml(_pcInit(l.propose)) + '</span>' : act;
+    const pI = l.propose ? '<span class="pc-ini' + (l.force ? ' main' : autre ? ' new' : '') + '">' + _escHtml(_pcInit(l.propose)) + '</span>' : '';
+    const dedans = autre ? act + '<span class="pc-fl">→</span>' + pI : (l.force ? pI : act);
+    const prop = !l.fixe && l.modifiable && Array.isArray(l.choix) ? '<button type="button" class="pc-chg" onclick="_pcChoix(' + gi + ')" title="Choisir un autre MAR du secteur">' + dedans + '<i>✎</i></button>' : dedans;
     const blocs = l.groupes.map(g => {
       const ok = (l.manque || []).indexOf(g.bloc) < 0;   // jour de bloc où le MAR retenu n'est pas là : orange
       return '<span class="pc-bloc' + (ok ? '' : ' ko') + '">' + _pcJ(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span>';
     }).join('');
-    const badge = !autre || l.fixe ? '' : (l.sect === l.couv ? '<span class="pc-badge same">secteur</span>' : l.sect === 0 ? '<span class="pc-badge hors">autre secteur</span>' : '');
+    const badge = l.force ? '<span class="pc-badge main">choix manuel</span>' : !autre || l.fixe ? '' : (l.sect === l.couv ? '<span class="pc-badge same">secteur</span>' : l.sect === 0 ? '<span class="pc-badge hors">autre secteur</span>' : '');
+    const p0 = l.force ? (_pc.res0.lignes.find(y => y.secteur === l.secteur && y.date === l.date && y.per === l.per && y.salle === l.salle) || {}).propose : null;
+    const raison = l.force && p0 && p0 !== l.propose ? l.raison.replace('Choisi à la main.', 'Choisi à la main (le calcul proposait ' + _pcInit(p0) + ').') : l.raison;
     h += '<tr' + (l.fixe || !l.aAppliquer ? ' class="pc-fixe"' : '') + '><td>' + (l.aAppliquer ? '<input type="checkbox"' + (l.coche ? ' checked' : '') + (l.modifiable ? '' : ' disabled') + ' onchange="_pc.res.lignes[' + gi + '].coche=this.checked;pcRendre()">' : '') + '</td>'
       + '<td class="pc-dj">' + (l.per === 'am' ? 'Matin' : 'Après-midi') + '<small>' + (l.secteur === 'MAT' ? 'mater' : 'salle ' + _escHtml(l.salle)) + '</small><span class="pc-sec">' + _PC_SEC[l.secteur] + '</span>' + (l.lib ? ' <span class="pc-sec" style="background:#F5EDFF;color:#6D28D9">LIB</span>' : '') + '</td>'
       + '<td><b>' + l.nb + ' lib</b><br>' + blocs + '</td><td style="white-space:nowrap">' + prop + '</td>'
       + '<td class="pc-cov ' + (l.couv === l.nb ? 'ok' : 'mid') + '">' + l.couv + '/' + l.nb + '</td>'
-      + '<td class="pc-why">' + _escHtml(l.raison) + badge + _pcAVoir(l) + '</td></tr>';
+      + '<td class="pc-why">' + _escHtml(raison) + badge + _pcAVoir(l) + '</td></tr>';
   });
   h += '</tbody></table>';
   const sansSem = ls.reduce((t, l) => t + (l.nb - l.couv), 0);
@@ -5560,7 +5577,8 @@ function pcRendre() {
     + '<li><b>Puis couvrir le plus de patients lib :</b> le MAR doit être présent le jour de la consultation et le jour du bloc de chacun de ses patients (garde comptée comme présent).</li>'
     + '<li><b>Pour chaque patient qu\'il ne pourra pas endormir,</b> les confrères qui peuvent venir faire la consultation (présents les deux jours, ceux du secteur d\'abord, puis la règle des 30 %).</li>'
     + '<li><b>À égalité :</b> l\'équité du trimestre d\'abord, puis la règle des 30 % (ordre seul, aucun montant).</li>'
-    + '<li>Une consultation déjà bien tenue n\'est pas changée. Pour la seule équité, on ne change que si l\'écart gagné atteint 2 consultations.</li></ol></details>';
+    + '<li>Une consultation déjà bien tenue n\'est pas changée. Pour la seule équité, on ne change que si l\'écart gagné atteint 2 consultations.</li>'
+    + '<li><b>Choisir soi-même :</b> touchez les initiales proposées (✎), puis un MAR du secteur ce jour-là. Le reste se recalcule autour de ce choix.</li></ol></details>';
   corps.innerHTML = h;
   _pcBouton();
 }
@@ -5581,6 +5599,54 @@ function _pcBouton() {
   const b = document.getElementById('pcApp'); if (!b) return;
   const n = _pc && _pc.res ? _pc.res.lignes.filter(l => l.aAppliquer && l.coche && l.modifiable).length : 0;
   b.disabled = !n; b.textContent = 'Appliquer la sélection' + (n ? ' (' + n + ')' : '');
+  const z = document.getElementById('pcRaz'); if (z) z.style.display = _pc && _pc.forces && Object.keys(_pc.forces).length ? '' : 'none';
+}
+/* (12/12/2026) CHOIX À LA MAIN — même règle que la page des secteurs : la liste ne contient que les MAR
+   du secteur ce demi-jour (l.choix, fournie par le calcul) ; le calcul garde le choix et refait le reste. */
+function _pcChoix(gi) {
+  const l = _pc.res.lignes[gi]; if (!l || !Array.isArray(l.choix)) return;
+  const k = l.date + '|' + l.per + '|' + l.salle, plur = (n, m) => n + ' ' + m + (n > 1 ? 's' : '');
+  const p0 = (_pc.res0.lignes.find(y => y.secteur === l.secteur && y.date === l.date && y.per === l.per && y.salle === l.salle) || {}).propose;
+  let sel = l.choix.some(o => o.id === l.propose) ? l.propose : null;
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px';
+  const dessiner = () => {
+    const ailleurs = {};
+    _pc.res.lignes.forEach(x => { if (x !== l && x.secteur === l.secteur && x.date === l.date && x.per === l.per && x.propose) ailleurs[x.propose] = x; });
+    const opts = l.choix.slice().sort((a, b) => b.couv - a.couv || b.sect - a.sect || (_pcInit(a.id) < _pcInit(b.id) ? -1 : 1));
+    let h = '<div style="max-width:520px;width:100%;max-height:90vh;overflow:auto;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 34px rgba(15,23,42,.16);padding:20px 22px">'
+      + '<h3 style="font-size:15px;font-weight:800;margin:0 0 4px">Qui tient cette consultation ?</h3><p style="font-size:12px;color:var(--ink-3);margin:0 0 10px">'
+      + _pcJ(l.date) + ', ' + (l.per === 'am' ? 'matin' : 'après-midi') + ' · ' + _PC_SEC[l.secteur] + ' · salle ' + _escHtml(l.salle) + ' · ' + plur(l.nb, 'patient') + ' lib</p>'
+      + '<div style="font-size:10.5px;font-weight:800;color:var(--ink-4);text-transform:uppercase;letter-spacing:.06em;margin:6px 0">MAR du secteur ce jour-là</div>';
+    if (!opts.length) h += '<p style="font-size:12.5px">Aucun MAR du secteur n\'est disponible ce jour-là.</p>';
+    opts.forEach(o => {
+      const x = ailleurs[o.id], bloque = !!(x && x.force), tags = [];
+      const desc = o.couv === l.nb ? (o.sect === o.couv ? 'Couvre tous les patients, dans le secteur' : 'Couvre tous les patients, hors secteur pour ' + plur(o.couv - o.sect, 'patient'))
+        : plur(l.nb - o.couv, 'patient') + ' à faire voir par un confrère' + (o.manque.length ? ' (absent ' + o.manque.map(_pcJ).join(', ') + ')' : '');
+      if (o.id === p0) tags.push('proposé par le calcul');
+      if (l.actuel.type === 'mar' && l.actuel.id === o.id) tags.push('tient la consultation aujourd\'hui');
+      if (x) tags.push(bloque ? 'choisi pour la salle ' + x.salle : 'prévu en salle ' + x.salle + ', qui sera recalculée');
+      h += '<button type="button" class="pc-opt' + (o.id === sel ? ' sel' : '') + '" data-id="' + _escHtml(o.id) + '"' + (bloque ? ' disabled' : '') + '>'
+        + '<span class="pc-ini' + (o.id === sel ? ' new' : '') + '">' + _escHtml(_pcInit(o.id)) + '</span><span class="q">' + _escHtml(desc) + (tags.length ? '<small>' + _escHtml(tags.join(' · ')) + '</small>' : '') + '</span>'
+        + '<span class="c" style="color:' + (o.couv === l.nb ? 'var(--green)' : '#C2410C') + '">' + o.couv + '/' + l.nb + '</span></button>';
+    });
+    if ((l.exclus || []).length) h += '<details style="margin-top:8px;border-top:1px dashed var(--line);padding-top:10px;font-size:12px;color:var(--ink-3)"><summary style="cursor:pointer;font-weight:700;color:var(--ink-2)">Pourquoi les autres MAR du groupement ne sont pas proposés</summary><ul style="list-style:none;margin:6px 0 0;padding:0">'
+      + l.exclus.map(e => '<li style="padding:2px 0"><b>' + _escHtml(_pcInit(e.id)) + '</b> — ' + _escHtml(e.pourquoi) + '</li>').join('') + '</ul></details>';
+    h += '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">' + (_pc.forces[k] ? '<button class="btn-secondary" data-a="revenir">Revenir à la proposition</button>' : '')
+      + '<button class="btn-secondary" data-a="non">Annuler</button><button class="btn-primary" data-a="oui"' + (sel ? '' : ' disabled') + '>Choisir ' + _escHtml(sel ? _pcInit(sel) : '') + '</button></div></div>';
+    ov.innerHTML = h;
+    ov.querySelectorAll('.pc-opt[data-id]').forEach(b => b.addEventListener('click', () => { sel = b.dataset.id; dessiner(); }));
+    ov.querySelector('[data-a=non]').onclick = () => ov.remove();
+    const rv = ov.querySelector('[data-a=revenir]');
+    if (rv) rv.onclick = () => { delete _pc.forces[k]; ov.remove(); _pcCalculer(); toast('Retour à la proposition du calcul'); };
+    ov.querySelector('[data-a=oui]').onclick = () => {
+      ov.remove();
+      if (!sel || (sel === l.propose && !_pc.forces[k])) return;
+      _pc.forces[k] = sel; _pcCalculer(); toast(_pcInit(sel) + ' choisi — le reste est recalculé autour');
+    };
+  };
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  dessiner(); document.body.appendChild(ov);
 }
 function pcAppliquer() {
   if (ADMIN_YEAR_READONLY) { toast('Année archivée — lecture seule', 'error'); return; }
@@ -5597,6 +5663,7 @@ function pcAppliquer() {
     + '<ul style="font-size:12.5px;color:var(--ink-2);line-height:1.6;margin:0 0 10px 18px">'
     + (nomin ? '<li>' + nomin + ' consultation' + (nomin > 1 ? 's' : '') + ' sans nom deviennent nominatives</li>' : '')
     + (remp.length ? '<li>' + remp.length + ' MAR remplacé' + (remp.length > 1 ? 's' : '') + ' : ' + _escHtml(remp.join(', ')) + ' (retour dans leur secteur)</li>' : '')
+    + (sel.some(l => l.force && l.change) ? '<li>' + sel.filter(l => l.force && l.change).length + ' choisi' + (sel.filter(l => l.force && l.change).length > 1 ? 's' : '') + ' à la main</li>' : '')
     + (nSalles ? '<li>' + nSalles + ' salle' + (nSalles > 1 ? 's' : '') + ' de CPA choisie' + (nSalles > 1 ? 's' : '') + ' pour le MAR : rien à choisir dans « Mes consultations »</li>' : '') + '</ul>'
     + '<p style="font-size:12px;color:var(--ink-3);margin:0 0 14px">Le planning est ensuite publié : les MAR voient le changement dans leur planning et dans « Mes consultations ».</p>'
     + '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-secondary" id="pcNon">Annuler</button><button class="btn-primary" id="pcOui">' + (poses ? 'Poser et publier' : 'Enregistrer') + '</button></div></div>';
@@ -5633,6 +5700,7 @@ function pcAppliquer() {
     }
     renderWeek();
     if (poses || ops.cssOff.length) await publishPlanning();
+    _pc.forces = {};
     _pcCalculer();
   };
 }

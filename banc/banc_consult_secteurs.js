@@ -225,8 +225,8 @@ console.log('\n[2] Page : consultations.html');
   // Semaine des deux consultations d'ORL
   V('seules les consultations d\'ORL : 3 patients lib, jamais celle du viscéral', /3\s*patients lib d'ORL à venir/.test(txt()) && !/salle 3/.test(txt()), txt().slice(0, 300));
   V('la consultation tenue par le secteur devient nominative : DELTA (DE)', /ORL\s*→\s*DE/.test(txt()) && /devient nominative/.test(txt()), txt());
-  const cad = corps.querySelectorAll('.cadenas');
-  V('la ligne qui retirerait un MAR d\'un autre secteur est verrouillée 🔒, avec l\'explication', cad.length === 1 && /seul le comité peut le retirer de son secteur/.test(txt()), txt());
+  const cad = corps.querySelectorAll('.pc-t .cadenas');   // (12/12/2026) le tableau (PC) ; les cartes (téléphone) portent le même cadenas
+  V('la ligne qui retirerait un MAR d\'un autre secteur est verrouillée 🔒, avec l\'explication', cad.length === 1 && corps.querySelectorAll('.cm .cadenas').length === 1 && /seul le comité peut le retirer de son secteur/.test(txt()), txt());
   V('bouton : « Appliquer la sélection (1) » — la ligne verrouillée n\'en fait pas partie', d.getElementById('btnApp').textContent === 'Appliquer la sélection (1)', d.getElementById('btnApp').textContent);
   V('équité : affichée pour les seuls MAR concernés par l\'ORL', corps.querySelectorAll('.pc-eqr').length >= 2 && corps.querySelectorAll('.pc-eqr').length < 4, corps.querySelectorAll('.pc-eqr').length);
   d.getElementById('btnApp').click(); await attendre(30);

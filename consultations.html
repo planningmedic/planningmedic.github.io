@@ -124,6 +124,58 @@ body{background:var(--bg);font-family:'DM Sans',system-ui,sans-serif;color:var(-
 .mod .pied{font-size:12px;color:var(--ink-3);margin-bottom:14px}
 .charge{padding:40px 0;text-align:center;color:var(--ink-3)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--white);padding:10px 16px;border-radius:10px;font-size:13px;z-index:70}
+/* (12/12/2026) choix à la main */
+.pc-ini.main{background:#7C3AED;color:#fff}
+.pc-badge.main{background:#F5F3FF;color:#6D28D9}
+.chg{font:inherit;display:inline-flex;align-items:center;gap:2px;border:0;background:none;padding:3px 4px;margin:-3px -4px;border-radius:9px;cursor:pointer;color:inherit}
+.chg:hover{background:#F5F3FF}
+.chg i{font-style:normal;font-size:11px;font-weight:800;color:#6D28D9;margin-left:4px}
+.fond-choix .mod.choix{max-width:520px;max-height:90vh;overflow:auto}
+.mod.choix .sous-t{font-size:12px;color:var(--ink-3);margin:-4px 0 10px}
+.mod.choix .grp{font-size:10.5px;font-weight:800;color:var(--ink-4);text-transform:uppercase;letter-spacing:.06em;margin:6px 0 6px}
+.opt{font:inherit;display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;background:var(--white);color:var(--ink);cursor:pointer}
+.opt:hover{border-color:var(--ink-4)}.opt.sel{border:2px solid var(--ink)}.opt:disabled{opacity:.45;cursor:default}
+.opt .q{font-size:12px;color:var(--ink-2);line-height:1.35}.opt .q small{display:block;color:var(--ink-4);font-size:11px;margin-top:1px}
+.opt .c{font-weight:800;font-size:13px}.opt .c.ok{color:#166534}.opt .c.mid{color:#C2410C}
+.mod.choix details{margin-top:8px;border-top:1px dashed var(--line);padding-top:10px;font-size:12px;color:var(--ink-3)}
+.mod.choix summary{cursor:pointer;font-weight:700;color:var(--ink-2)}
+.mod.choix details ul{list-style:none;margin:6px 0 0}.mod.choix details li{padding:2px 0}
+.mod.choix .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+/* cartes : téléphone seulement */
+.cm-liste{display:none}
+.cm-jour{background:var(--bg);font-size:11px;font-weight:800;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em;padding:8px 14px;border-bottom:1px solid var(--line)}
+.cm{border-bottom:1px solid var(--line-light);padding:12px 14px}
+.cm1{display:flex;align-items:center;gap:10px}
+.cm1 input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
+.cm-dj{font-weight:800;font-size:14px}.cm-dj small{font-weight:600;color:var(--ink-4);font-size:12px;margin-left:5px}
+.cm1 .pc-cov{margin-left:auto;font-size:15px}
+.cm-blocs{margin-top:4px}
+.cm-prop{display:flex;align-items:center;gap:2px;width:100%;margin:8px 0 0;border:1.5px solid var(--line);border-radius:12px;padding:7px 10px;min-height:46px;background:var(--white)}
+.cm-prop .pc-ini{height:30px;min-width:38px;font-size:13px}
+.chg.cm-prop i{margin-left:auto;font-size:12.5px}
+.cm .pc-why{max-width:none;font-size:12px;margin-top:8px}
+.cm.pc-fixe .cm-dj,.cm.pc-fixe .pc-why{color:var(--ink-4)}
+@media (max-width:700px){
+  .header{padding:0 12px;gap:8px}.header-sub{display:none}.header-title{font-size:14px;overflow:hidden;text-overflow:ellipsis}
+  .header-brand{flex:1}.header-right{margin-left:0}.header-right .chip{display:none}
+  .mot{display:none}
+  .wrap{padding:14px 10px 110px}
+  .barre h1{font-size:15px}
+  .acts{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--white);box-shadow:0 -4px 16px rgba(15,23,42,.1);padding:10px 12px calc(10px + env(safe-area-inset-bottom));margin:0}
+  .acts .btn{flex:1;min-height:46px}
+  #btnRecalc{flex:0 0 auto}
+  .pc-tuiles{grid-template-columns:repeat(3,1fr);gap:8px}
+  .pc-tuile{padding:10px}.pc-tuile b{font-size:20px}.pc-tuile span{display:block;font-size:11px;line-height:1.25}.pc-tuile small{display:none}
+  .pc-sems span{display:none}
+  .pc-carte h2{flex-direction:column;align-items:flex-start;gap:2px}
+  .defil{display:none}
+  .cm-liste{display:block}
+  .fond-choix{align-items:flex-end;padding:0}
+  .fond-choix .mod.choix{max-width:none;border-radius:20px 20px 0 0;max-height:88vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .opt{min-height:56px}
+  .mod.choix .btns .btn{flex:1;min-height:46px}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100% - 28px);text-align:center}
+}
 </style>
 <script src="partage/pilotage_consult.js"></script>
 </head>
@@ -161,7 +213,8 @@ body{background:var(--bg);font-family:'DM Sans',system-ui,sans-serif;color:var(-
   <div class="barre">
     <div><h1 id="h1">Consultations à venir</h1></div>
     <div class="acts">
-      <button class="btn" id="btnRecalc" type="button">↻ Recalculer</button>
+      <button class="btn" id="btnRaz" type="button" style="display:none">Revenir aux propositions</button>
+      <button class="btn" id="btnRecalc" type="button" title="Relire le planning">↻<span class="mot"> Recalculer</span></button>
       <button class="btn p" id="btnApp" type="button" disabled>Appliquer la sélection</button>
     </div>
   </div>
@@ -182,6 +235,8 @@ const J_L = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Sam
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const MEMO = 'pmConsultSecteurs';
 let CODE = '', INI = '', SEC = '', D = null, L = null, RES = null, SEMAINE = '', TRIM = '', COCHES = {};
+/* (12/12/2026) Choix à la main : 'date|per|salle' → MAR. RES0 = la proposition du calcul seul (pour dire « le calcul proposait … »). */
+let FORCES = {}, RES0 = null;
 
 /* ── Appel serveur : même filet que les autres pages (un renvoi sur échec de transport) ── */
 async function api(payload) {
@@ -250,8 +305,8 @@ function ouvrir() {
   document.getElementById('chipIni').textContent = 'Vous : ' + INI;
   document.getElementById('h1').textContent = 'Consultations ' + NOM_DE[SEC] + ' à venir';
   document.title = 'Consultations · ' + lib + ' — Planning-Med';
-  SEMAINE = ''; TRIM = ''; COCHES = {};
-  rendre();
+  SEMAINE = ''; TRIM = ''; COCHES = {}; FORCES = {};
+  calculer(); rendre();
 }
 document.getElementById('btnChanger').addEventListener('click', () => {
   document.getElementById('entree').style.display = 'flex';
@@ -293,8 +348,10 @@ function lecture() {
 function calculer() {
   L = lecture();
   const P = D.pilotage || {};
-  RES = PilotageConsult.calculerPilotage({ lignes: P.lignes || [], aujourdhui: D.aujourdhui, lecture: L, groupement: P.groupement || {},
-    rangs: P.rangs || {}, choisies: P.choisies || {}, propre: P.propre || {} });
+  const calc = f => PilotageConsult.calculerPilotage({ lignes: P.lignes || [], aujourdhui: D.aujourdhui, lecture: L, groupement: P.groupement || {},
+    rangs: P.rangs || {}, choisies: P.choisies || {}, propre: P.propre || {}, forces: f });
+  RES0 = calc({});
+  RES = Object.keys(FORCES).length ? calc(FORCES) : RES0;
 }
 const init = id => (L && L.mars.find(m => m.id === id) || {}).init || (D && D.init[id]) || id;
 const cleL = l => l.date + '|' + l.per + '|' + l.salle;
@@ -345,30 +402,31 @@ function rendre() {
   }).join('') + '<span style="margin-left:auto;font-size:11px;color:var(--ink-3)">pastille = changements proposés</span></div>';
   const ls = lig.filter(l => l.semaine === SEMAINE), x = dt(SEMAINE), v = new Date(x); v.setDate(v.getDate() + 4);
   h += '<div class="pc-grille"><div class="pc-carte"><h2>Semaine du ' + x.getDate() + (x.getMonth() !== v.getMonth() ? ' ' + MOIS[x.getMonth()] : '') + ' au ' + v.getDate() + ' ' + MOIS[v.getMonth()] + '<small>coché = sera posé dans le planning</small></h2>';
-  h += '<div class="defil"><table class="pc-t"><thead><tr><th></th><th>Consultation</th><th>Patients lib · jours de bloc</th><th>Planning → Proposé</th><th>Couverts</th><th>Pourquoi</th></tr></thead><tbody>';
+  let tab = '<div class="defil"><table class="pc-t"><thead><tr><th></th><th>Consultation</th><th>Patients lib · jours de bloc</th><th>Planning → Proposé</th><th>Couverts</th><th>Pourquoi</th></tr></thead><tbody>';
+  let cartes = '<div class="cm-liste">';
   let jourPrec = '';
   ls.forEach(l => {
-    if (l.date !== jourPrec) { const dd = dt(l.date); h += '<tr class="pc-jour"><td colspan="6">' + J_L[dd.getDay()] + ' ' + dd.getDate() + ' ' + MOIS[dd.getMonth()] + '</td></tr>'; jourPrec = l.date; }
-    const vr = verrou(l, SEC);
-    const act = l.actuel.type === 'mar' ? '<span class="pc-ini">' + esc(init(l.actuel.id)) + '</span>'
-      : '<span class="pc-ini vide">' + (l.actuel.type === 'secteur' ? esc(SECTEURS.find(s => s[0] === SEC)[1].slice(0, 5).toUpperCase()) : '—') + '</span>';
-    const autre = l.propose && (l.actuel.type !== 'mar' || l.actuel.id !== l.propose);
-    const prop = autre ? act + '<span class="pc-fl">→</span><span class="pc-ini new">' + esc(init(l.propose)) + '</span>' : act;
+    if (l.date !== jourPrec) {
+      const dd = dt(l.date), lib = J_L[dd.getDay()] + ' ' + dd.getDate() + ' ' + MOIS[dd.getMonth()];
+      tab += '<tr class="pc-jour"><td colspan="6">' + lib + '</td></tr>'; cartes += '<div class="cm-jour">' + lib + '</div>'; jourPrec = l.date;
+    }
+    const vr = verrou(l, SEC), k = cleL(l), coche = cochee(l);
     const blocs = l.groupes.map(g => '<span class="pc-bloc' + ((l.manque || []).indexOf(g.bloc) < 0 ? '' : ' ko') + '">' + jc(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span>').join('');
-    const badge = !autre || l.fixe ? '' : (l.sect === l.couv ? '<span class="pc-badge same">secteur</span>' : l.sect === 0 ? '<span class="pc-badge hors">autre secteur</span>' : '');
-    const k = cleL(l), coche = cochee(l);
     let caseC = '';
     if (l.aAppliquer && vr) caseC = '<span class="cadenas" title="Réservé au comité">🔒</span>';
     else if (l.aAppliquer) caseC = '<input type="checkbox" data-k="' + esc(k) + '"' + (coche ? ' checked' : '') + (l.modifiable ? '' : ' disabled') + '>';
-    h += '<tr' + (l.fixe || !l.aAppliquer || vr ? ' class="pc-fixe"' : '') + '><td>' + caseC + '</td>'
-      + '<td class="pc-dj">' + (l.per === 'am' ? 'Matin' : 'Après-midi') + '<small>salle ' + esc(l.salle) + '</small>' + (l.lib ? ' <span class="pc-badge" style="background:#F5EDFF;color:#6D28D9">LIB</span>' : '') + '</td>'
-      + '<td><b>' + l.nb + ' lib</b><br>' + blocs + '</td><td style="white-space:nowrap">' + prop + '</td>'
-      + '<td class="pc-cov ' + (l.couv === l.nb ? 'ok' : 'mid') + '">' + l.couv + '/' + l.nb + '</td>'
-      + '<td class="pc-why">' + esc(l.raison) + badge + dejaPose(l) + aVoir(l)
-      + (l.aAppliquer && vr ? '<div class="verrou">🔒 ' + esc(vr) + ' : seul le comité peut le retirer de son secteur. Prévenez-le, ou trouvez une autre solution entre vous.</div>' : '')
-      + (l.aAppliquer && !l.modifiable ? '<div class="verrou">Ce jour ne se modifie pas ici (année pas encore ouverte, ou jour passé) : voyez avec le comité.</div>' : '') + '</td></tr>';
+    const why = pourquoi(l, vr), dj = (l.per === 'am' ? 'Matin' : 'Après-midi'), libB = l.lib ? ' <span class="pc-badge" style="background:#F5EDFF;color:#6D28D9">LIB</span>' : '';
+    const cov = '<span class="pc-cov ' + (l.couv === l.nb ? 'ok' : 'mid') + '">' + l.couv + '/' + l.nb + '</span>';
+    const fixe = l.fixe || (!l.aAppliquer && !l.force) || vr;
+    tab += '<tr' + (fixe ? ' class="pc-fixe"' : '') + '><td>' + caseC + '</td>'
+      + '<td class="pc-dj">' + dj + '<small>salle ' + esc(l.salle) + '</small>' + libB + '</td>'
+      + '<td><b>' + l.nb + ' lib</b><br>' + blocs + '</td><td style="white-space:nowrap">' + celProp(l, false) + '</td>'
+      + '<td>' + cov + '</td><td class="pc-why">' + why + '</td></tr>';
+    cartes += '<div class="cm' + (fixe ? ' pc-fixe' : '') + '"><div class="cm1">' + caseC + '<span class="cm-dj">' + dj + '<small>salle ' + esc(l.salle) + ' · ' + l.nb + ' lib</small>' + libB + '</span>' + cov + '</div>'
+      + '<div class="cm-blocs">' + blocs + '</div>' + celProp(l, true) + '<div class="pc-why">' + why + '</div></div>';
   });
-  h += '</tbody></table></div>';
+  tab += '</tbody></table></div>';
+  h += tab + cartes + '</div>';
   const sansSem = ls.reduce((t, l) => t + (l.nb - l.couv), 0);
   if (sansSem) h += '<div class="pc-reste">⚠️ <b>' + sansSem + ' patient' + (sansSem > 1 ? 's' : '') + ' à faire voir par un confrère cette semaine.</b> Le confrère qui peut venir est proposé sur la ligne ; le MAR le retrouve aussi dans « Mes consultations », avec son DECT.</div>';
   h += '</div>' + equite(ls) + '</div>' + traces();
@@ -377,12 +435,81 @@ function rendre() {
     + '<li><b>Le MAR du secteur d\'abord</b>, puis couvrir le plus de patients lib (présent le jour de la consultation et le jour du bloc), puis l\'équité du trimestre, puis la règle des 30 % (ordre seul).</li>'
     + '<li>Jamais un MAR absent, hors groupement libéral, en réa ou en mater. La consultation de viscéral revient à un MAR du viscéral.</li>'
     + '<li><b>Un MAR placé dans un autre secteur ce jour-là</b> ne peut être retiré que par le comité : la ligne est verrouillée 🔒.</li>'
+    + '<li><b>Vous pouvez choisir vous-même</b> : touchez les initiales proposées, puis un MAR du secteur ce jour-là. Le reste se recalcule autour de votre choix.</li>'
     + '<li>Ce que vous posez est publié aussitôt, signé de vos initiales ; le comité le voit dans son planning.</li></ol></details>';
   corps.innerHTML = h;
   corps.querySelectorAll('.pc-sem').forEach(b => b.addEventListener('click', () => { SEMAINE = b.dataset.sem; rendre(); }));
   corps.querySelectorAll('input[type=checkbox][data-k]').forEach(c => c.addEventListener('change', () => { COCHES[c.dataset.k] = c.checked; rendre(); }));
   corps.querySelectorAll('.pc-tri button').forEach(b => b.addEventListener('click', () => { TRIM = b.dataset.t; rendre(); }));
+  corps.querySelectorAll('[data-chg]').forEach(b => b.addEventListener('click', () => ouvrirChoix(b.dataset.chg)));
   bouton();
+}
+/* ── (12/12/2026) Choix à la main ─────────────────────────────────────────
+   Décision du responsable : on touche les initiales proposées et on choisit soi-même un
+   MAR DU SECTEUR ce jour-là (le calcul en fournit la liste : l.choix) ; le calcul garde ce
+   choix et refait le reste autour. Le serveur revérifie chaque ligne à la pose, comme avant. */
+function modifiableIci(l) { return !l.fixe && l.modifiable && Array.isArray(l.choix); }
+function proposition0(l) { const x = RES0 && RES0.lignes.find(y => y.secteur === l.secteur && cleL(y) === cleL(l)); return x ? x.propose : null; }
+function celProp(l, carte) {
+  const act = l.actuel.type === 'mar' ? '<span class="pc-ini">' + esc(init(l.actuel.id)) + '</span>'
+    : '<span class="pc-ini vide">' + (l.actuel.type === 'secteur' ? esc(SECTEURS.find(s => s[0] === SEC)[1].slice(0, 5).toUpperCase()) : '—') + '</span>';
+  const autre = l.propose && (l.actuel.type !== 'mar' || l.actuel.id !== l.propose);
+  const prop = l.propose ? '<span class="pc-ini' + (l.force ? ' main' : autre ? ' new' : '') + '">' + esc(init(l.propose)) + '</span>' : '';
+  const dedans = autre ? act + '<span class="pc-fl">→</span>' + prop : (l.force ? prop : act);
+  if (!modifiableIci(l)) return carte ? '<div class="cm-prop">' + dedans + '</div>' : dedans;
+  return '<button type="button" class="chg' + (carte ? ' cm-prop' : '') + '" data-chg="' + esc(cleL(l)) + '" title="Choisir un autre MAR du secteur">' + dedans + '<i>' + (carte ? 'Changer ›' : '✎') + '</i></button>';
+}
+function pourquoi(l, vr) {
+  const autre = l.propose && (l.actuel.type !== 'mar' || l.actuel.id !== l.propose);
+  const badge = l.force ? '<span class="pc-badge main">choix manuel</span>'
+    : (!autre || l.fixe ? '' : (l.sect === l.couv ? '<span class="pc-badge same">secteur</span>' : l.sect === 0 ? '<span class="pc-badge hors">autre secteur</span>' : ''));
+  let r = esc(l.raison);
+  if (l.force) { const p0 = proposition0(l); if (p0 && p0 !== l.propose) r = r.replace('Choisi à la main.', 'Choisi à la main (le calcul proposait ' + esc(init(p0)) + ').'); }
+  return r + badge + dejaPose(l) + aVoir(l)
+    + (l.aAppliquer && vr ? '<div class="verrou">🔒 ' + esc(vr) + ' : seul le comité peut le retirer de son secteur. Prévenez-le, ou choisissez un autre MAR du secteur (touchez les initiales).</div>' : '')
+    + (l.aAppliquer && !l.modifiable ? '<div class="verrou">Ce jour ne se modifie pas ici (année pas encore ouverte, ou jour passé) : voyez avec le comité.</div>' : '');
+}
+function recalculer(msg) { calculer(); rendre(); if (msg) toast(msg); }
+function ouvrirChoix(k) {
+  const l = lignesDe(SEC).find(x => cleL(x) === k); if (!l) return;
+  let sel = l.choix.some(o => o.id === l.propose) ? l.propose : null;
+  const ov = document.createElement('div'); ov.className = 'fond fond-choix';
+  const plur = (n, m) => n + ' ' + m + (n > 1 ? 's' : '');
+  const dessiner = () => {
+    const p0 = proposition0(l), ailleurs = {};
+    lignesDe(SEC).forEach(x => { if (x !== l && x.date === l.date && x.per === l.per && x.propose) ailleurs[x.propose] = x; });
+    const opts = l.choix.slice().sort((a, b) => b.couv - a.couv || b.sect - a.sect || (init(a.id) < init(b.id) ? -1 : 1));
+    let h = '<div class="mod choix"><h3>Qui tient cette consultation ?</h3><p class="sous-t">' + esc(jl(l.date)) + ', ' + (l.per === 'am' ? 'matin' : 'après-midi')
+      + ' · salle ' + esc(l.salle) + ' · ' + plur(l.nb, 'patient') + ' lib</p><div class="grp">MAR ' + NOM_DE[SEC] + ' ce jour-là</div>';
+    if (!opts.length) h += '<p>Aucun MAR du secteur n\'est disponible ce jour-là.</p>';
+    opts.forEach(o => {
+      const x = ailleurs[o.id], bloque = !!(x && x.force), tags = [];
+      const desc = o.couv === l.nb ? (o.sect === o.couv ? 'Couvre tous les patients, dans le secteur' : 'Couvre tous les patients, hors secteur pour ' + plur(o.couv - o.sect, 'patient'))
+        : plur(l.nb - o.couv, 'patient') + ' à faire voir par un confrère' + (o.manque.length ? ' (absent ' + o.manque.map(jc).join(', ') + ')' : '');
+      if (o.id === p0) tags.push('proposé par le calcul');
+      if (l.actuel.type === 'mar' && l.actuel.id === o.id) tags.push('tient la consultation aujourd\'hui');
+      if (x) tags.push(bloque ? 'choisi pour la salle ' + x.salle : 'prévu en salle ' + x.salle + ', qui sera recalculée');
+      h += '<button type="button" class="opt' + (o.id === sel ? ' sel' : '') + '" data-id="' + esc(o.id) + '"' + (bloque ? ' disabled' : '') + '>'
+        + '<span class="pc-ini' + (o.id === sel ? ' new' : '') + '">' + esc(init(o.id)) + '</span><span class="q">' + esc(desc) + (tags.length ? '<small>' + esc(tags.join(' · ')) + '</small>' : '') + '</span>'
+        + '<span class="c ' + (o.couv === l.nb ? 'ok' : 'mid') + '">' + o.couv + '/' + l.nb + '</span></button>';
+    });
+    if ((l.exclus || []).length) h += '<details><summary>Pourquoi les autres MAR du groupement ne sont pas proposés</summary><ul>'
+      + l.exclus.map(e => '<li><b>' + esc(init(e.id)) + '</b> — ' + esc(e.pourquoi) + '</li>').join('') + '</ul></details>';
+    h += '<div class="btns">' + (FORCES[k] ? '<button class="btn" type="button" data-a="revenir">Revenir à la proposition</button>' : '')
+      + '<button class="btn" type="button" data-a="non">Annuler</button><button class="btn p" type="button" data-a="oui"' + (sel ? '' : ' disabled') + '>Choisir ' + esc(sel ? init(sel) : '') + '</button></div></div>';
+    ov.innerHTML = h;
+    ov.querySelectorAll('.opt[data-id]').forEach(b => b.addEventListener('click', () => { sel = b.dataset.id; dessiner(); }));
+    ov.querySelector('[data-a=non]').onclick = () => ov.remove();
+    const rv = ov.querySelector('[data-a=revenir]');
+    if (rv) rv.onclick = () => { delete FORCES[k]; ov.remove(); recalculer('Retour à la proposition du calcul'); };
+    ov.querySelector('[data-a=oui]').onclick = () => {
+      ov.remove();
+      if (!sel || (sel === l.propose && !FORCES[k])) return;
+      FORCES[k] = sel; delete COCHES[k]; recalculer(init(sel) + ' choisi — le reste est recalculé autour');
+    };
+  };
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  dessiner(); document.body.appendChild(ov);
 }
 function aVoir(l) {
   if (l.propre || !(l.aVoir || []).length) return '';
@@ -443,6 +570,7 @@ function selection() { return lignesDe(SEC).filter(l => cochee(l)); }
 function bouton() {
   const b = document.getElementById('btnApp'), n = selection().length;
   b.disabled = !n; b.textContent = 'Appliquer la sélection' + (n ? ' (' + n + ')' : '');
+  document.getElementById('btnRaz').style.display = Object.keys(FORCES).length ? '' : 'none';
 }
 
 /* ── Appliquer : confirmation, puis le serveur revérifie, pose et publie ── */
@@ -455,6 +583,7 @@ document.getElementById('btnApp').addEventListener('click', () => {
     + (poses.length ? '<p>Chaque MAR proposé est posé en consultation sur sa demi-journée : il quitte ce jour-là sa case du bloc.</p>' : '')
     + '<ul>' + (nomin.length ? '<li>' + nomin.length + ' consultation' + (nomin.length > 1 ? 's' : '') + ' sans nom deviennent nominatives</li>' : '')
     + (remp.length ? '<li>' + remp.length + ' MAR remplacé' + (remp.length > 1 ? 's' : '') + ' : ' + esc(remp.join(', ')) + ' (retour dans leur secteur)</li>' : '')
+    + (sel.some(l => l.force && l.change) ? '<li>' + sel.filter(l => l.force && l.change).length + ' choisi' + (sel.filter(l => l.force && l.change).length > 1 ? 's' : '') + ' à la main</li>' : '')
     + (nSal ? '<li>' + nSal + ' salle' + (nSal > 1 ? 's' : '') + ' de CPA choisie' + (nSal > 1 ? 's' : '') + ' pour les MAR</li>' : '') + '</ul>'
     + '<p class="pied">Enregistré au nom de <b>' + esc(INI) + '</b> (secteur ' + esc(SECTEURS.find(s => s[0] === SEC)[1]) + '). Le planning est publié aussitôt ; le comité voit ces cases marquées « ' + esc(SEC) + ' · ' + esc(INI) + ' ».</p>'
     + '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="non" type="button">Annuler</button><button class="btn p" id="oui" type="button">' + (poses.length ? 'Poser et publier' : 'Enregistrer') + '</button></div></div>';
@@ -473,13 +602,14 @@ document.getElementById('btnApp').addEventListener('click', () => {
     const refus = r.refus || [];
     bil.innerHTML = '<div class="bilan' + (refus.length ? ' ko' : '') + '">' + (r.faites ? '✓ <b>' + r.faites + ' changement' + (r.faites > 1 ? 's' : '') + '</b> posé' + (r.faites > 1 ? 's' : '') + ' et publié' + (r.faites > 1 ? 's' : '') + '.' : 'Aucun changement posé.')
       + (refus.length ? '<br>Refusé par le serveur (le planning a changé entre-temps) :<br>' + refus.map(x => '· ' + esc(jl(x.date) + ' ' + (x.per === 'am' ? 'matin' : 'après-midi') + ' : ' + x.raison)).join('<br>') : '') + '</div>';
-    COCHES = {};
+    COCHES = {}; FORCES = {};
     document.getElementById('corps').innerHTML = '<div class="charge">Relecture du planning…</div>';
     const c = await charger(false);
     if (!c.ok) document.getElementById('corps').innerHTML = '<div class="pc-carte"><div class="pc-vide">' + esc(c.erreur) + '</div></div>';
     else rendre();
   };
 });
+document.getElementById('btnRaz').addEventListener('click', () => { FORCES = {}; recalculer('Toutes les propositions du calcul sont revenues'); });
 document.getElementById('btnRecalc').addEventListener('click', async () => {
   document.getElementById('corps').innerHTML = '<div class="charge">Relecture du planning…</div>';
   const c = await charger(false);
