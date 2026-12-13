@@ -168,7 +168,7 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
     lu.lignes.some(l => l.salle === '3' && l.secteur === 'VIS' && l.per === 'pm') && lu.deduits['Consultation UB Pré-anesthésie'] === 1, lu);
   V('lecture : rien d\'autre que jour, demi-journée, salle, secteur, date opératoire, nombre',
     lu.lignes.every(l => Object.keys(l).sort().join() === 'bloc,consult,nb,per,salle,secteur') && !JSON.stringify(lu.lignes).includes('Coloscopie') && !JSON.stringify(lu.lignes).includes('14:'));
-  V('lecture : demi-journée (avant 12 h = matin), salle, secteur', lu.lignes[3].per === 'am' && lu.lignes[3].salle === '1' && lu.lignes[3].secteur === 'ORL' && lu.lignes[0].secteur === 'END' && lu.lignes[0].per === 'pm');
+  V('lecture : demi-journée (avant 12 h 30 = matin), salle, secteur', lu.lignes[3].per === 'am' && lu.lignes[3].salle === '1' && lu.lignes[3].secteur === 'ORL' && lu.lignes[0].secteur === 'END' && lu.lignes[0].per === 'pm');
   V('… salle mixte (maternité + ORL) : non devinée, comptée à part ; ligne sans date aussi', lu.inconnus['Consultation UB Pré-anesthésie'] === 1 && lu.sansDate === 1, lu);
   /* (02/12/2026) Défaut trouvé en production : un patient lib d'endo à 12 h 45 (consultation
      de l'après-midi) était compté le matin, la bascule étant à 13 h. Bascule à 12 h. */
@@ -179,6 +179,15 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
     rdv(2, CONSULT, '13:25', 'CPA Endoscopie Libérale', BLOC_OK, 'Libéral')]).lignes;
   V('demi-journée : 11 h 50 = matin ; 12 h 45, 12 h 55 et 13 h 25 = après-midi (endo de l\'après-midi dès 12 h 45)',
     midi.length === 4 && midi[0].per === 'am' && midi.slice(1).every(l => l.per === 'pm' && l.secteur === 'END'), midi);
+  /* (13/12/2026) Défaut vu en production : un patient lib ORL à 12 h 00 (salle 1, ven. 18/12,
+     consultation du matin) partait l'après-midi, où il n'y avait pas de consultation. Bascule à 12 h 30. */
+  const bascule = lireExportCpa([TETE,
+    rdv(1, CONSULT, '12:00', 'CPA ORL/Ophtalmo Adulte Libérale', BLOC_OK, 'Libéral'),
+    rdv(1, CONSULT, '12h29', 'CPA ORL/Ophtalmo Adulte Libérale', BLOC_OK, 'Libéral'),
+    rdv(1, CONSULT, '12:30', 'CPA ORL/Ophtalmo Adulte Libérale', BLOC_OK, 'Libéral'),
+    rdv(1, CONSULT, '9:05:00', 'CPA ORL/Ophtalmo Adulte Libérale', BLOC_OK, 'Libéral')]).lignes;
+  V('demi-journée : 12 h 00 et 12 h 29 = matin ; 12 h 30 = après-midi ; « 9:05:00 » = matin',
+    bascule.length === 4 && bascule[0].per === 'am' && bascule[1].per === 'am' && bascule[2].per === 'pm' && bascule[3].per === 'am', bascule);
   /* (10/12/2026) Défaut vu en production (lundi 14/12) : deux patients lib « opérés » le jour même
      de leur consultation. Impossible : ligne écartée, montrée au bilan ; le serveur refuse aussi. */
   const memeJour = lireExportCpa([TETE,
