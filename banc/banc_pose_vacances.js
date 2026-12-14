@@ -286,13 +286,15 @@ console.log('\n═══ PV06 · le quota ; déplacer = retirer puis poser, dans
     r2.resultat[ouvres[0]] === 'retiré' && r2.resultat['2027-04-01'] === 'V' && r2.quota.poses === 33, { r: r2.resultat[ouvres[0]], n: r2.resultat['2027-04-01'], q: r2.quota });
 }
 
-console.log('\n═══ PV07 · retirer : GARDES ET INDISPOS (le contrôle « Indispos ↔ planning » reste muet) ═══');
+console.log('\n═══ PV07 · retirer : du planning seulement — INDISPOS, saisie initiale, reste figé (14/12/2026) ═══');
 {
   const b = monde({ indispos: [['PLEIN01', '2027-03-15', 'VAC']] });   // le décor recopie VAC → V dans GARDES
   V('décor : le jour est V au planning et VAC dans la saisie', b.lireGarde('PLEIN01', '2027-03-15') === 'V' && b.lireIndBrut('PLEIN01', '2027-03-15') === 'VAC');
   const r = b.appel({ vac: true, year: 2027, vacances: {} }, MAR);
   V('retiré du planning', r.resultat['2027-03-15'] === 'retiré' && b.lireGarde('PLEIN01', '2027-03-15') === '', r.resultat);
-  V('…et de la saisie de campagne', b.lireIndBrut('PLEIN01', '2027-03-15') === '');
+  /* (14/12/2026) Règle du responsable : INDISPOS garde la saisie initiale des MAR ; une fois
+     GARDES_{Y} créé, plus rien n'y écrit (banc_indispos_fige.js). Avant, le retrait l'effaçait aussi. */
+  V('…mais PAS de la saisie de campagne : INDISPOS est figé après la génération', b.lireIndBrut('PLEIN01', '2027-03-15') === 'VAC', b.lireIndBrut('PLEIN01', '2027-03-15'));
 }
 
 console.log('\n═══ PV08 · demi-journées : ½ dans le quota, et le changement de type ═══');

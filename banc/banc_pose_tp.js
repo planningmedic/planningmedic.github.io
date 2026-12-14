@@ -80,7 +80,10 @@ function monde(opts) {
   });
   cl.ajouter('INDISPOS_2027', ind27.lignes);
   cl.ajouter('INDISPOS_2026', ongletIndispos(2026, ids).lignes);   // témoin anti-fuite
-  if (opts.gardes2027 !== false) {
+  /* (14/12/2026) Une campagne de saisie se tient AVANT la génération : depuis qu'INDISPOS
+     est figé dès que GARDES_{Y} existe (banc_indispos_fige.js), un monde « campagne »
+     n'a pas de GARDES_2027, sauf demande expresse (gardes2027: true). */
+  if (opts.campagne ? opts.gardes2027 === true : opts.gardes2027 !== false) {
     /* GARDES_{Y} : colonnes positionnelles depuis le 1er jour planning
        (buildDateToCol), MAR dès la ligne 4. 04/01/2027 = colonne 1. */
     const nCols = 364;
