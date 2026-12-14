@@ -1548,7 +1548,7 @@ console.log('\n═══ PT-R1 · semaine Réa 1 (16/11/2026) : TP NON bloquant 
    comme à la validation du comité ; jamais une récup à moins de 30 jours (7 depuis le 07/12/2026) ;
    tout ou rien ; le MAR dont la récup bouge est prévenu. Code RÉEL : les
    fonctions des récups sont extraites d'echanges.gs, rien n'est recopié. */
-console.log('\n═══ PT40 · le TP passe avant la récup de samedi (sauf à moins de 7 jours) ═══');
+console.log('\n═══ PT40 · le TP passe avant la récup de samedi (sauf à moins de 14 jours) ═══');
 {
   const SRC_ECH = fs.readFileSync('../gas/echanges.gs', 'utf8');
   const SRC_TP = fs.readFileSync('../gas/temps_partiel.gs', 'utf8');
@@ -1597,14 +1597,14 @@ console.log('\n═══ PT40 · le TP passe avant la récup de samedi (sauf à 
   V('une récup ne suffit pas à rendre le jour vert : elle RESTE, le TP part en attente',
     rep.resultat[JOUR] === 'TPA' && b.lireGarde('PLEIN01', JOUR) === 'R' && !b.envois.some(e => e.titre === 'Récupération déplacée'), rep.resultat);
 
-  // 3. À moins de 7 jours (30 jusqu'au 07/12/2026) : la récup ne bouge pas.
-  b = mondeR(Object.assign({ auj: '2027-03-10' }, deuxR));
+  // 3. À moins de 14 jours (30 jusqu'au 07/12/2026, 7 jusqu'au 14/12/2026) : la récup ne bouge pas.
+  b = mondeR(Object.assign({ auj: '2027-03-02' }, deuxR));
   rep = b.appel({ tp: true, indispos: { [JOUR]: 'TP' } }, MAR);
-  V('récups dans 5 jours : elles RESTENT, le TP part en attente',
+  V('récups dans 13 jours : elles RESTENT, le TP part en attente',
     rep.resultat[JOUR] === 'TPA' && b.lireGarde('PLEIN01', JOUR) === 'R' && b.lireGarde('PLEIN02', JOUR) === 'R', rep.resultat);
-  b = mondeR(Object.assign({ auj: '2027-03-08' }, deuxR));
+  b = mondeR(Object.assign({ auj: '2027-03-01' }, deuxR));
   rep = b.appel({ tp: true, indispos: { [JOUR]: 'TP' } }, MAR);
-  V('contre-épreuve — récups dans 7 jours pile : elles partent, le TP passe',
+  V('contre-épreuve — récups dans 14 jours pile : elles partent, le TP passe',
     rep.resultat[JOUR] === 'TP' && b.lireGarde('PLEIN01', JOUR) === '', rep.resultat);
 
   // 4. Validation par le comité d'une demande en attente.

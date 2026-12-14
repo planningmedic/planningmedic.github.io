@@ -3192,7 +3192,7 @@ function rcxListe() {
   });
   h += tous.length ? '<div class="rcx-liste">' + avenir.concat(tous.filter(function (ds) { return ds <= auj; }).reverse()).map(rcxCarte).join('') + '</div>'
                    : '<div class="rcx-vide">Aucune récupération de samedi en ' + RCX.annee + ' pour le moment.</div>';
-  h += '<div class="rcx-info"><b>Bon à savoir</b><ul><li>Les vacances et le temps partiel de vos collègues passent avant une récup. À plus de 7 jours, votre récup peut être décalée sur un autre jour vert : vous êtes prévenu, et vous pouvez la redéplacer ici.</li>'
+  h += '<div class="rcx-info"><b>Bon à savoir</b><ul><li>Les vacances et le temps partiel de vos collègues passent avant une récup. À plus de 14 jours, votre récup peut être décalée sur un autre jour vert : vous êtes prévenu, et vous pouvez la redéplacer ici.</li>'
     + '<li>À moins de 7 jours, elle ne bouge plus toute seule.</li><li>Le secrétariat est prévenu à chaque déplacement.</li></ul></div>';
   return h;
 }
