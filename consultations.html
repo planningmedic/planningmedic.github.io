@@ -96,6 +96,13 @@ body{background:var(--bg);font-family:'DM Sans',system-ui,sans-serif;color:var(-
 .verrou{margin-top:6px;font-size:11.5px;border-radius:8px;padding:6px 8px;background:#EFF6FF;color:#1D4ED8;line-height:1.4}
 .cadenas{font-size:13px}
 .deja{font-size:10.5px;font-weight:700;color:#7E22CE;background:#FDF4FF;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.ech{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px;border:1.5px solid #FDE68A;background:#FFFBEB;color:#78350F;border-radius:12px;padding:10px 14px;font-size:12.5px;line-height:1.45}
+.ech.ok{border-color:#BBF7D0;background:#F0FDF4;color:#166534}.ech.ko{border-color:#FECACA;background:#FEF2F2;color:#991B1B}
+.ech span{flex:1;min-width:220px}.ech .btn{flex-shrink:0}
+.arb{margin-top:6px;font-size:11.5px;border-radius:8px;padding:6px 8px;background:#FEF2F2;color:#991B1B;line-height:1.4}
+.arb .lien{font-size:11.5px;color:#991B1B;text-decoration:underline}
+.btn-arb{font:inherit;font-size:11.5px;font-weight:700;border-radius:8px;padding:5px 10px;border:0;background:#CE1126;color:#fff;cursor:pointer;margin-top:6px}
+.mod textarea{width:100%;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:76px;margin:4px 0 12px;resize:vertical}
 .pc-reste{margin:12px 16px 14px;border:1.5px solid #FDE68A;background:#FEF3C7;border-radius:12px;padding:10px 12px;font-size:12px;color:#78350F;line-height:1.45}
 .pc-vide{padding:28px 16px;text-align:center;color:var(--ink-3);font-size:13px;line-height:1.5}
 .pc-tri{display:flex;gap:6px;padding:10px 16px 0;flex-wrap:wrap}
@@ -398,9 +405,11 @@ function rendre() {
   h += '<div class="pc-sems">' + sems.map(s => {
     const n = lig.filter(l => l.semaine === s && l.aAppliquer && l.modifiable && !verrou(l, SEC)).length, x = dt(s), v = new Date(x); v.setDate(v.getDate() + 4);
     const lab = x.getDate() + (x.getMonth() !== v.getMonth() ? ' ' + MOIS[x.getMonth()].slice(0, 4) + '.' : '') + '–' + v.getDate() + ' ' + MOIS[v.getMonth()].slice(0, 4) + '.';
-    return '<button class="pc-sem' + (s === SEMAINE ? ' on' : '') + '" type="button" data-sem="' + s + '">' + lab + '<i class="' + (n ? '' : 'z') + '">' + n + '</i></button>';
+    const ok = suivi().valides[SEC + '|' + s] ? ' ✓' : '';   // (13/12/2026) semaine validée
+    return '<button class="pc-sem' + (s === SEMAINE ? ' on' : '') + '" type="button" data-sem="' + s + '">' + lab + ok + '<i class="' + (n ? '' : 'z') + '">' + n + '</i></button>';
   }).join('') + '<span style="margin-left:auto;font-size:11px;color:var(--ink-3)">pastille = changements proposés</span></div>';
   const ls = lig.filter(l => l.semaine === SEMAINE), x = dt(SEMAINE), v = new Date(x); v.setDate(v.getDate() + 4);
+  h += echeance();
   h += '<div class="pc-grille"><div class="pc-carte"><h2>Semaine du ' + x.getDate() + (x.getMonth() !== v.getMonth() ? ' ' + MOIS[x.getMonth()] : '') + ' au ' + v.getDate() + ' ' + MOIS[v.getMonth()] + '<small>coché = sera posé dans le planning</small></h2>';
   let tab = '<div class="defil"><table class="pc-t"><thead><tr><th></th><th>Consultation</th><th>Patients lib · jours de bloc</th><th>Planning → Proposé</th><th>Couverts</th><th>Pourquoi</th></tr></thead><tbody>';
   let cartes = '<div class="cm-liste">';
@@ -442,7 +451,71 @@ function rendre() {
   corps.querySelectorAll('input[type=checkbox][data-k]').forEach(c => c.addEventListener('change', () => { COCHES[c.dataset.k] = c.checked; rendre(); }));
   corps.querySelectorAll('.pc-tri button').forEach(b => b.addEventListener('click', () => { TRIM = b.dataset.t; rendre(); }));
   corps.querySelectorAll('[data-chg]').forEach(b => b.addEventListener('click', () => ouvrirChoix(b.dataset.chg)));
+  corps.querySelectorAll('[data-arb]').forEach(b => b.addEventListener('click', () => demanderArbitrage(b.dataset.arb)));
+  corps.querySelectorAll('[data-arbx]').forEach(b => b.addEventListener('click', () => retirerArbitrage(b.dataset.arbx)));
+  const bv = document.getElementById('btnValider'); if (bv) bv.addEventListener('click', validerSemaine);
   bouton();
+}
+/* ── (13/12/2026, responsable) CHAQUE SECTEUR S'ORGANISE, LE COMITÉ ARBITRE ───────────────
+   Date limite : le vendredi 12 h qui précède la semaine (le comité publie l'après-midi).
+   « Valider la semaine » dit au comité que c'est fait (aussi en posant). Rien ne se ferme
+   après la date limite : le comité peut seulement reprendre un secteur resté muet. Une ligne
+   verrouillée (MAR placé dans un autre secteur) se règle par une demande au comité. */
+const suivi = () => (D && D.pilotage && D.pilotage.suivi) || { valides: {}, arbitrages: [] };
+function heureTxt(h) { return h ? jl(h.slice(0, 10)) + ' à ' + h.slice(11, 13) + ' h ' + h.slice(14, 16) : ''; }
+function maintenant() { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0') + 'T' + String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); }
+function echeance() {
+  const lim = PilotageConsult.limiteSemaine(SEMAINE), va = suivi().valides[SEC + '|' + SEMAINE];
+  const quand = jl(lim.slice(0, 10)) + ' à 12 h';
+  if (va) return '<div class="ech ok">✓ <span>Semaine validée par <b>' + esc(va.ini) + '</b> le ' + esc(heureTxt(va.h)) + '. Le comité sait que c\'est fait ; vous pouvez encore modifier.</span></div>';
+  const passe = maintenant() >= lim;
+  return '<div class="ech' + (passe ? ' ko' : '') + '">⏰ <span>' + (passe ? 'Date limite passée (' + quand + ') : le comité peut reprendre votre secteur. Validez dès que possible.'
+    : 'À valider avant le <b>' + quand + '</b>. Après, le comité reprend votre secteur s\'il n\'a rien reçu. Vous pourrez toujours modifier ensuite.') + '</span>'
+    + '<button class="btn p" id="btnValider" type="button" title="Dire au comité que cette semaine est organisée">Valider la semaine</button></div>';
+}
+async function validerSemaine() {
+  const b = document.getElementById('btnValider'); b.disabled = true; b.textContent = 'Envoi…';
+  let r;
+  try { r = await api({ action: 'poserConsultSecteur', secteur: SEC, initiales: INI, lignes: [], valider: [SEMAINE] }); }
+  catch (e) { r = { success: false, error: 'Erreur réseau — réessayez.' }; }
+  if (!r || !r.success) { toast((r && r.error) || 'Refus du serveur'); b.disabled = false; b.textContent = 'Valider la semaine'; return; }
+  if (r.suivi) D.pilotage.suivi = r.suivi;
+  rendre(); toast('Semaine validée : le comité est informé');
+}
+function arbitrageDe(l) { return suivi().arbitrages.find(a => a.secteur === SEC && a.date === l.date && a.per === l.per) || null; }
+function blocArbitrage(l, vr) {
+  const a = arbitrageDe(l);
+  if (a) return '<div class="arb">⏳ Demande envoyée au comité par <b>' + esc(a.ini) + '</b> le ' + esc(heureTxt(a.h)) + ' : « ' + esc(a.msg) + ' » <button class="lien" type="button" data-arbx="' + esc(cleL(l)) + '">Retirer</button></div>';
+  return vr ? '<button class="btn-arb" type="button" data-arb="' + esc(cleL(l)) + '">Demander au comité</button>' : '';
+}
+function demanderArbitrage(k) {
+  const l = lignesDe(SEC).find(x => cleL(x) === k); if (!l) return;
+  const vr = verrou(l, SEC);
+  const ov = document.createElement('div'); ov.className = 'fond';
+  ov.innerHTML = '<div class="mod"><h3>Demander au comité</h3><p>' + esc(jl(l.date) + ', ' + (l.per === 'am' ? 'matin' : 'après-midi') + ' · salle ' + l.salle + ' · ' + l.nb + ' patient' + (l.nb > 1 ? 's' : '') + ' lib') + '<br>' + esc(vr) + '.</p>'
+    + '<p style="margin-bottom:2px"><b>Ce qu\'il faudrait</b> (le comité le lira tel quel) :</p><textarea id="arbTxt" maxlength="300">' + esc(init(l.propose) + ' en consultation : il opère ' + (l.couv === l.nb ? 'tous les patients' : 'nos patients') + '. Il faudrait le remplacer dans son secteur.') + '</textarea>'
+    + '<p class="pied">Le comité la voit dans son écran. Vous serez prévenu quand il aura tranché.</p>'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="non" type="button">Annuler</button><button class="btn p" id="oui" type="button">Envoyer</button></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#non').onclick = () => ov.remove();
+  ov.querySelector('#oui').onclick = async () => {
+    const msg = ov.querySelector('#arbTxt').value.trim();
+    if (!msg) { toast('Écrivez en un mot ce qu\'il faudrait'); return; }
+    ov.remove();
+    await envoyerArbitrage({ date: l.date, per: l.per, message: msg }, 'Demande envoyée au comité');
+  };
+}
+async function retirerArbitrage(k) {
+  const l = lignesDe(SEC).find(x => cleL(x) === k); if (!l) return;
+  await envoyerArbitrage({ date: l.date, per: l.per, retirer: true }, 'Demande retirée');
+}
+async function envoyerArbitrage(p, ok) {
+  let r;
+  try { r = await api(Object.assign({ action: 'demanderArbitrage', secteur: SEC, initiales: INI }, p)); }
+  catch (e) { r = { success: false, error: 'Erreur réseau — réessayez.' }; }
+  if (!r || !r.success) { toast((r && r.error) || 'Refus du serveur'); return; }
+  if (r.suivi) D.pilotage.suivi = r.suivi;
+  rendre(); toast(ok);
 }
 /* ── (12/12/2026) Choix à la main ─────────────────────────────────────────
    Décision du responsable : on touche les initiales proposées et on choisit soi-même un
@@ -466,7 +539,8 @@ function pourquoi(l, vr) {
   let r = esc(l.raison);
   if (l.force) { const p0 = proposition0(l); if (p0 && p0 !== l.propose) r = r.replace('Choisi à la main.', 'Choisi à la main (le calcul proposait ' + esc(init(p0)) + ').'); }
   return r + badge + dejaPose(l) + aVoir(l)
-    + (l.aAppliquer && vr ? '<div class="verrou">🔒 ' + esc(vr) + ' : seul le comité peut le retirer de son secteur. Prévenez-le, ou choisissez un autre MAR du secteur (touchez les initiales).</div>' : '')
+    + (l.aAppliquer && vr ? '<div class="verrou">🔒 ' + esc(vr) + ' : seul le comité peut le retirer de son secteur. Demandez-le-lui, ou choisissez un autre MAR du secteur (touchez les initiales).</div>' : '')
+    + blocArbitrage(l, l.aAppliquer ? vr : '')
     + (l.aAppliquer && !l.modifiable ? '<div class="verrou">Ce jour ne se modifie pas ici (année pas encore ouverte, ou jour passé) : voyez avec le comité.</div>' : '');
 }
 function recalculer(msg) { calculer(); rendre(); if (msg) toast(msg); }
@@ -585,7 +659,7 @@ document.getElementById('btnApp').addEventListener('click', () => {
     + (remp.length ? '<li>' + remp.length + ' MAR remplacé' + (remp.length > 1 ? 's' : '') + ' : ' + esc(remp.join(', ')) + ' (retour dans leur secteur)</li>' : '')
     + (sel.some(l => l.force && l.change) ? '<li>' + sel.filter(l => l.force && l.change).length + ' choisi' + (sel.filter(l => l.force && l.change).length > 1 ? 's' : '') + ' à la main</li>' : '')
     + (nSal ? '<li>' + nSal + ' salle' + (nSal > 1 ? 's' : '') + ' de CPA choisie' + (nSal > 1 ? 's' : '') + ' pour les MAR</li>' : '') + '</ul>'
-    + '<p class="pied">Enregistré au nom de <b>' + esc(INI) + '</b> (secteur ' + esc(SECTEURS.find(s => s[0] === SEC)[1]) + '). Le planning est publié aussitôt ; le comité voit ces cases marquées « ' + esc(SEC) + ' · ' + esc(INI) + ' ».</p>'
+    + '<p class="pied">' + ([...new Set(sel.map(l => l.semaine))].length > 1 ? 'Ces semaines seront notées comme organisées. ' : 'La semaine sera notée comme organisée. ') + 'Enregistré au nom de <b>' + esc(INI) + '</b> (secteur ' + esc(SECTEURS.find(s => s[0] === SEC)[1]) + '). Le planning est publié aussitôt ; le comité voit ces cases marquées « ' + esc(SEC) + ' · ' + esc(INI) + ' ».</p>'
     + '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="non" type="button">Annuler</button><button class="btn p" id="oui" type="button">' + (poses.length ? 'Poser et publier' : 'Enregistrer') + '</button></div></div>';
   document.body.appendChild(ov);
   ov.querySelector('#non').onclick = () => ov.remove();
@@ -595,7 +669,8 @@ document.getElementById('btnApp').addEventListener('click', () => {
     const lignes = sel.map(l => ({ date: l.date, per: l.per, salle: l.salleAPoser ? l.salle : '', propose: l.propose,
       remplace: l.change && l.remplace ? { type: l.remplace.type, id: l.remplace.id || '' } : null }));
     let r;
-    try { r = await api({ action: 'poserConsultSecteur', secteur: SEC, initiales: INI, lignes }); }
+    const valider = [...new Set(sel.map(l => l.semaine))];   // (13/12/2026) poser = la semaine est organisée
+    try { r = await api({ action: 'poserConsultSecteur', secteur: SEC, initiales: INI, lignes, valider }); }
     catch (e) { r = { success: false, error: 'Erreur réseau — rien n\'est sûr : rechargez la page pour vérifier.' }; }
     const bil = document.getElementById('bilan');
     if (!r || !r.success) { bil.innerHTML = '<div class="bilan ko">Rien n\'a été posé : ' + esc((r && r.error) || 'refus du serveur') + '</div>'; bouton(); return; }

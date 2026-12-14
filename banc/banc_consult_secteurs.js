@@ -61,8 +61,8 @@ const ind = lire('gas/Indispos.gs'), metier = lire('gas/indisponibilites.gs');
   vm.runInContext(ind.match(/const SECRETARIAT_ACTIONS = new Set\(\[[\s\S]*?\]\);/)[0] + ind.match(/const PAIE_ACTIONS = new Set\(\[[\s\S]*?\]\);/)[0]
     + ind.match(/const CONSULT_ACTIONS = new Set\(\[[\s\S]*?\]\);/)[0] + extraireFonction(path.join(__dirname, '../gas/Indispos.gs'), '_listeBlancheRole_')
     + ';this.L = _listeBlancheRole_("consult");', ctx);
-  V('liste blanche : la lecture et la pose, rien d\'autre (ni planning brut, ni échanges, ni login)',
-    JSON.stringify([...ctx.L].sort()) === '["getConsultSecteur","poserConsultSecteur"]', [...ctx.L]);
+  V('liste blanche : la lecture, la pose et la demande au comité, rien d\'autre (ni planning brut, ni échanges, ni login)',
+    JSON.stringify([...ctx.L].sort()) === '["demanderArbitrage","getConsultSecteur","poserConsultSecteur"]', [...ctx.L]);   // (13/12/2026) + demanderArbitrage
   V('la pose est une écriture sous verrou', /'poserConsultSecteur',/.test(ind.slice(ind.indexOf('WRITE_ACTIONS_LOCK'), ind.indexOf(']);', ind.indexOf('WRITE_ACTIONS_LOCK')))));
 }
 
@@ -72,12 +72,14 @@ function monde(opts) {
   const ent = ['ID', 'NOM', 'INITIALES', 'ACTIF'].concat(Array(13).fill('')).concat(['LIBERAL']);
   const med = (id, lib) => [id, 'Dr ' + id, id.slice(0, 2), 'O'].concat(Array(13).fill('')).concat([lib]);
   cl.ajouter('MEDECINS', [ent, med('ALPHA', opts.alphaHors ? 'N' : 'O'), med('BRAVO', 'O'), med('CHARLIE', 'O'), med('DELTA', 'O'), med('ZULU', 'N')]);
+  cl.ajouter('CONFIG', [['PARAMETRE', 'VALEUR'], ['TUILES_PRIVEES', opts.tuiles || 'DELTA: consultsect']]);   // (13/12/2026) page en essai : clé consultsect
   cl.ajouter('CPA_EXPORT', [['DATE_CONSULT', 'PER', 'SALLE', 'SECTEUR', 'DATE_BLOC', 'NB', 'IMPORT']].concat(
     LIGNES_CPA.map(l => [l.consult, l.per, l.salle, l.secteur, l.bloc, l.nb, new Date('2026-12-10T09:30:00')])));
   const doc = planningPublie();
   const notes = { [MAR_]: { css: { am: ['CS-ORL'], pm: [] } } };
   const ov = opts.ov || {};
-  const trace = { batch: [], par: [], notes: [], hist: [], publie: [], journal: 0, miroir: [], notif: [] };
+  const trace = { batch: [], par: [], notes: [], hist: [], publie: [], journal: 0, miroir: [], notif: [], push: [] };
+  const props = {};
   const ctx = vm.createContext({ console, JSON, Date, Number, String, Object, Array, Set, Math, Error, isNaN, RegExp,
     SpreadsheetApp: { getActiveSpreadsheet: () => cl, flush: () => {} },
     ContentService: { createTextOutput: t => ({ texte: t, setMimeType() { return this; }, getContent() { return this.texte; } }), MimeType: { JSON: 'json' } },
@@ -96,21 +98,32 @@ function monde(opts) {
     getActiveYear: () => opts.active || AN,
     getMedecinFlags: () => ({ horsEffectif: new Set(), dateDebut: {}, dateFin: opts.dateFin || {} }),
     logConnexion: () => {}, _rangsMarge_: () => ({ rangs: {} }), logAction: () => {},
+    _cacheLire_: () => null, _cacheEcrire_: () => {}, _serDate_: x => x, _deserDate_: x => x,
+    notifierPush_: (titre, corps, url, cible) => { trace.push.push({ titre, corps, url, cible }); return { success: true }; },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = v; } }) },
   });
   ctx.globalThis = ctx;
   vm.runInContext('const COL_MED = Object.freeze({ ID:0, NOM:1, INITIALES:2, ACTIF:3 }); const CADUC_ABSENT_CODES = new Set([\'RG\',\'V\',\'CP\',\'F\',\'CTP\',\'A\',\'CL\']);', ctx);
-  for (const c of ['CPA_ONGLET', 'CPA_SALLES_ONGLET', 'CPA_SALLES_ENTETE', 'CSEC_CODES', 'CSEC_BLOC', 'CSEC_NOMS', 'CSEC_ONGLET', 'CSEC_ENTETE', 'CSEC_ABSENTS', 'CSEC_INTERDITS'])
+  for (const c of ['CPA_ONGLET', 'CPA_SALLES_ONGLET', 'CPA_SALLES_ENTETE', 'CSEC_CODES', 'CSEC_BLOC', 'CSEC_NOMS', 'CSEC_ONGLET', 'CSEC_ENTETE', 'CSEC_ABSENTS', 'CSEC_INTERDITS', 'CSEC_NOM_LONG'])
     vm.runInContext(metier.match(new RegExp('const ' + c + ' = [^;]+;'))[0], ctx);
   for (const [f, n] of [['../gas/code.gs', '_medecinsRows_'], ['../gas/code.gs', 'anneePlanning'], ['../gas/code.gs', 'getPremierJourPlanning'],
     ['../gas/Indispos.gs', '_deny'], ['../gas/Indispos.gs', '_error'], ['../gas/indisponibilites.gs', '_patlibJour_'],
     ['../gas/indisponibilites.gs', '_pilotageDonnees_'], ['../gas/indisponibilites.gs', '_cpaSallesLire_'], ['../gas/indisponibilites.gs', '_cpaSalleEcrire_'],
     ['../gas/indisponibilites.gs', '_csecToks_'], ['../gas/indisponibilites.gs', '_csecIso_'], ['../gas/indisponibilites.gs', '_csecTrimestre_'],
     ['../gas/indisponibilites.gs', '_csecJours_'], ['../gas/indisponibilites.gs', '_csecGroupement_'], ['../gas/indisponibilites.gs', '_csecPosesLire_'],
-    ['../gas/indisponibilites.gs', '_act_getConsultSecteur'], ['../gas/indisponibilites.gs', '_act_poserConsultSecteur']])
+    ['../gas/indisponibilites.gs', '_act_getConsultSecteur'], ['../gas/indisponibilites.gs', '_act_poserConsultSecteur'],
+    // (13/12/2026) chaque secteur s'organise, le comité arbitre
+    ['../gas/code.gs', '_configRows_'], ['../gas/equipe.gs', '_tuilesPriveesDe_'], ['../gas/equipe.gs', '_aDroitTuile_'], ['../gas/indisponibilites.gs', '_cpaLire_'],
+    ['../gas/indisponibilites.gs', '_csecEcrire_'], ['../gas/indisponibilites.gs', '_csecHeure_'], ['../gas/indisponibilites.gs', '_csecSuiviLire_'],
+    ['../gas/indisponibilites.gs', '_csecJourTxt_'], ['../gas/indisponibilites.gs', '_csecPousser_'], ['../gas/indisponibilites.gs', '_csecMarsDuSecteur_'],
+    ['../gas/indisponibilites.gs', '_csecOuvertA_'], ['../gas/indisponibilites.gs', '_consultAnnoncerImport_'], ['../gas/indisponibilites.gs', '_csecLimites_'],
+    ['../gas/indisponibilites.gs', '_act_demanderArbitrage'], ['../gas/indisponibilites.gs', '_act_fermerArbitrage']])
     vm.runInContext(extraireFonction(path.join(__dirname, f), n), ctx);
   const lireR = u => JSON.parse(ctx._act_getConsultSecteur({ payload: { ouverture: 1 }, user: u }).getContent());
   const poser = (u, p) => JSON.parse(ctx._act_poserConsultSecteur({ payload: p, user: u }).getContent());
-  return { cl, ctx, trace, lireR, poser, doc };
+  const demander = (u, p) => JSON.parse(ctx._act_demanderArbitrage({ payload: p, user: u }).getContent());
+  const fermer = (u, p) => JSON.parse(ctx._act_fermerArbitrage({ payload: p, user: u }).getContent());
+  return { cl, ctx, trace, lireR, poser, demander, fermer, doc };
 }
 const CONS = { role: 'consult', id: 'CONSULT' };
 let LECTURE = null;
@@ -185,12 +198,80 @@ let LECTURE = null;
   V('la consultation de viscéral revient à un MAR du viscéral (DELTA, d\'ORL, refusé)', r4.faites === 0 && /ORL ce jour-là|viscéral/.test(r4.refus[0].raison), r4);
 }
 
+/* ── 1 bis. CHAQUE SECTEUR S'ORGANISE, LE COMITÉ ARBITRE (13/12/2026) ───── */
+console.log('\n[1 bis] Chaque secteur s\'organise, le comité arbitre : calcul, serveur');
+const P = require('../partage/pilotage_consult.js');
+{
+  V('date limite d\'une semaine : le vendredi qui la précède, à 12 h', P.limiteSemaine('2026-12-21') === '2026-12-18T12:00' && P.limiteSemaine('2027-01-04') === '2027-01-01T12:00');
+  const lg = (sec, sem, nb, couvA, aApp) => ({ secteur: sec, semaine: sem, nb, couvActuel: couvA, aAppliquer: aApp });
+  const L0 = [lg('ORT', '2026-12-21', 4, 3, true), lg('ORT', '2026-12-21', 3, 3, false), lg('VIS', '2026-12-21', 2, 2, false), lg('MAT', '2026-12-21', 1, 1, false),
+              lg('ORL', '2026-12-21', 2, 1, false), lg('END', '2026-12-21', 5, 5, true)];
+  const suivi = { valides: { 'VIS|2026-12-21': { ini: 'TR', h: '2026-12-17T13:05' }, 'ORL|2026-12-21': { ini: 'PD', h: '2026-12-16T08:12' } },
+                  arbitrages: [{ secteur: 'ORT', date: '2026-12-24', per: 'pm', ini: 'NS', h: '2026-12-17T19:02', msg: 'MB en consult' }] };
+  const E = P.etatSecteurs(L0, suivi, '2026-12-17T20:00'), e = s => E.find(x => x.secteur === s);
+  V('état : une ligne par secteur avec du libéral (la maternité n\'en fait pas partie)', E.length === 4 && !e('MAT'), E.map(x => x.secteur));
+  V('… demande d\'arbitrage ouverte → « bloqué », même avec des patients couverts', e('ORT').etat === 'bloque' && e('ORT').arbitrages.length === 1 && e('ORT').patients === 7 && e('ORT').couvActuel === 6);
+  V('… semaine validée → « posé », tout couvert', e('VIS').etat === 'pose' && e('VIS').aAppeler === 0 && e('VIS').valide.ini === 'TR');
+  V('… validée mais un patient sans MAR au bloc → « posé », 1 à appeler', e('ORL').etat === 'pose' && e('ORL').aAppeler === 1);
+  V('… pas validée avant la date limite → « attente », changements comptés', e('END').etat === 'attente' && e('END').changements === 1);
+  const E2 = P.etatSecteurs(L0, suivi, '2026-12-18T12:00');
+  V('… vendredi 12 h passé sans validation → « retard » (le comité reprend)', E2.find(x => x.secteur === 'END').etat === 'retard' && E2.find(x => x.secteur === 'VIS').etat === 'pose');
+}
+{
+  const W = monde(), lun = LUN;
+  V('valider : seulement avec un lundi (une autre date est ignorée → rien à poser)', /Rien à poser/.test(W.poser(CONS, { secteur: 'ORL', initiales: 'AL', lignes: [], valider: [MAR_] }).error || ''));
+  const r = W.poser(CONS, { secteur: 'ORL', initiales: 'AL', lignes: [], valider: [lun, lun] });
+  const lg = W.cl.getSheetByName('CONSULT_SECTEURS').getDataRange().getValues();
+  V('« Valider la semaine » sans rien poser : une ligne SEM (lundi, secteur, initiales), rien publié', r.success && r.valides === 1 && lg.length === 2 && lg[1][2] === 'SEM' && lg[1][4] === 'ORL' && lg[1][5] === 'AL'
+    && !W.trace.batch.length && !W.trace.publie.length, { r, lg });
+  V('… le suivi la rend (comité et secteurs), la copie rapide du comité suit', r.suivi.valides['ORL|' + lun] && r.suivi.valides['ORL|' + lun].ini === 'AL' && W.trace.miroir.some(m => m[0] === 'config_admin'));
+  V('… une validation n\'est jamais prise pour une pose (étiquettes du comité)', r.poses.length === 0);
+  const r2 = W.poser(CONS, { secteur: 'ORL', initiales: 'AL', lignes: [{ date: MAR_, per: 'am', salle: '2', propose: 'DELTA', remplace: { type: 'secteur' } }], valider: [lun] });
+  V('poser une semaine la valide aussi', r2.success && r2.faites === 2 && r2.valides === 1 && r2.poses.length === 2);
+  V('le comité lit le même suivi (onglet Consultations)', !!W.ctx._pilotageDonnees_().suivi.valides['ORL|' + lun]);
+}
+{
+  const W = monde(), base = { secteur: 'ORL', initiales: 'AL', date: JEU, per: 'am' };
+  V('demande d\'arbitrage : refusée au comité et à un MAR', W.demander({ role: 'admin', id: 'ADMIN' }, base).error === 'Accès refusé' && W.demander({ role: 'mar', id: 'ALPHA' }, base).error === 'Accès refusé');
+  V('… un mot est obligatoire, un jour passé refusé', /un mot/.test(W.demander(CONS, Object.assign({ message: '  ' }, base)).error)
+    && /passé/.test(W.demander(CONS, Object.assign({}, base, { date: iso(new Date(Date.now() - 2 * 86400000)), message: 'x' })).error));
+  const r = W.demander(CONS, Object.assign({ message: 'BR opère nos 2 patients, il faudrait le remplacer en viscéral.' }, base));
+  const a = r.suivi && r.suivi.arbitrages[0];
+  V('… envoyée : ouverte dans le suivi (secteur, jour, demi-journée, initiales, mot)', r.success && r.suivi.arbitrages.length === 1 && a.secteur === 'ORL' && a.date === JEU && a.per === 'am' && a.ini === 'AL' && /remplacer en viscéral/.test(a.msg), r);
+  V('… le comité la voit dans sa copie rapide (pas de notification « comité » : il n\'a pas de téléphone comité)', W.trace.miroir.some(m => m[0] === 'config_admin') && !W.trace.push.length);
+  V('… jamais prise pour une pose', JSON.parse(W.ctx._act_getConsultSecteur({ payload: {}, user: CONS }).getContent()).poses.length === 0);
+  V('fermer : refusé au code des secteurs (le comité seul)', W.fermer(CONS, base).error === 'Accès refusé');
+  const f = W.fermer({ role: 'admin', id: 'ADMIN' }, base);
+  V('le comité la règle : close, et celui qui l\'a faite (AL → ALPHA, par ses initiales) est prévenu par la cloche', f.success && !f.suivi.arbitrages.length
+    && W.trace.push.length === 1 && W.trace.push[0].cible.id === 'ALPHA' && /le comité a tranché/.test(W.trace.push[0].corps), W.trace.push);
+  V('… une demande déjà close ne se règle pas deux fois', /plus ouverte/.test(W.fermer({ role: 'admin', id: 'ADMIN' }, base).error));
+  W.demander(CONS, Object.assign({ message: 'encore' }, base));
+  const x = W.demander(CONS, Object.assign({ retirer: true }, base));
+  V('le secteur peut retirer sa demande', x.success && !x.suivi.arbitrages.length);
+}
+{
+  const W = monde();
+  const n = W.ctx._consultAnnoncerImport_();
+  const pour = id => W.trace.push.filter(p => p.cible && p.cible.id === id);
+  V('après l\'import : les MAR du secteur qui ont la page (DELTA, ORL) sont prévenus de la semaine à organiser', n === 1 && pour('DELTA').length === 1
+    && /ORL : semaine du/.test(pour('DELTA')[0].corps) && /3 patients lib/.test(pour('DELTA')[0].corps) && /à valider avant le ven\./.test(pour('DELTA')[0].corps), W.trace.push);
+  V('… pas ceux qui n\'ont pas encore la page (essai : clé consultsect), ni hors secteur', !pour('ALPHA').length && !pour('BRAVO').length && !pour('CHARLIE').length);
+  V('… un import refait ne renvoie pas le même message', W.ctx._consultAnnoncerImport_() === 0 && pour('DELTA').length === 1);
+  W.poser(CONS, { secteur: 'ORL', initiales: 'DE', lignes: [], valider: [LUN] });
+  const W2 = monde(); W2.poser(CONS, { secteur: 'ORL', initiales: 'DE', lignes: [], valider: [LUN] });
+  V('… une semaine déjà validée n\'est plus annoncée', W2.ctx._consultAnnoncerImport_() === 0 && !W2.trace.push.length);
+  V('serveur : demande sous verrou, réservée au code des secteurs ; règlement réservé au comité, tracé',
+    /'demanderArbitrage', 'fermerArbitrage',/.test(ind) && /"fermerArbitrage"\s*:\s*\{ role: 'admin'/.test(ind) && /fermerArbitrage: 'arbitrage de consultation réglé'/.test(lire('gas/gardes.gs'))
+    && /out\.suiviSecteurs = _csecSuiviLire_\(\)/.test(lire('gas/miroir.gs')) && /const annonces = _consultAnnoncerImport_\(\)/.test(metier));
+}
+
 /* ── 2. PAGE ────────────────────────────────────────────────────────────── */
 console.log('\n[2] Page : consultations.html');
 (async () => {
   const vc = new VirtualConsole(), erreurs = [], envois = [];
   vc.on('jsdomError', e => erreurs.push(e.message));
   let reponse = LECTURE;
+  const SUIVI = { valides: {}, arbitrages: [] };
   const dom = new JSDOM(lire('consultations.html'), { runScripts: 'dangerously', virtualConsole: vc, url: 'https://planningmedic.github.io/consultations.html', pretendToBeVisual: true,
     beforeParse(win) {
       win.eval(lire('partage/pilotage_consult.js'));
@@ -198,7 +279,14 @@ console.log('\n[2] Page : consultations.html');
         const p = JSON.parse((opt && opt.body) || '{}'); envois.push(p);
         if (p.code !== 'SECTEURS') return { ok: true, status: 200, json: async () => ({ success: false, error: 'Code invalide' }) };
         if (p.action === 'getConsultSecteur') return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(reponse)) };
-        if (p.action === 'poserConsultSecteur') return { ok: true, status: 200, json: async () => ({ success: true, faites: 2, refus: [], poses: [] }) };
+        if (p.action === 'poserConsultSecteur') {   // (13/12/2026) la réponse rend le suivi (semaines validées)
+          (p.valider || []).forEach(l => { SUIVI.valides[p.secteur + '|' + l] = { ini: p.initiales, h: '2026-12-15T21:40' }; });
+          return { ok: true, status: 200, json: async () => ({ success: true, faites: p.lignes.length ? 2 : 0, refus: [], poses: [], suivi: JSON.parse(JSON.stringify(SUIVI)) }) };
+        }
+        if (p.action === 'demanderArbitrage') {
+          SUIVI.arbitrages = p.retirer ? [] : [{ secteur: p.secteur, date: p.date, per: p.per, ini: p.initiales, h: '2026-12-17T19:02', msg: p.message }];
+          return { ok: true, status: 200, json: async () => ({ success: true, suivi: JSON.parse(JSON.stringify(SUIVI)) }) };
+        }
         return { ok: true, status: 200, json: async () => ({ success: false, error: 'non simulé' }) };
       };
     } });
@@ -229,11 +317,30 @@ console.log('\n[2] Page : consultations.html');
   V('la ligne qui retirerait un MAR d\'un autre secteur est verrouillée 🔒, avec l\'explication', cad.length === 1 && corps.querySelectorAll('.cm .cadenas').length === 1 && /seul le comité peut le retirer de son secteur/.test(txt()), txt());
   V('bouton : « Appliquer la sélection (1) » — la ligne verrouillée n\'en fait pas partie', d.getElementById('btnApp').textContent === 'Appliquer la sélection (1)', d.getElementById('btnApp').textContent);
   V('équité : affichée pour les seuls MAR concernés par l\'ORL', corps.querySelectorAll('.pc-eqr').length >= 2 && corps.querySelectorAll('.pc-eqr').length < 4, corps.querySelectorAll('.pc-eqr').length);
+  /* (13/12/2026) Chaque secteur s'organise, le comité arbitre : date limite, validation, demande au comité. */
+  V('bandeau : date limite de la semaine (vendredi 12 h) et « Valider la semaine »', /À valider avant le ven\. .* à 12 h/.test(txt()) && !!d.getElementById('btnValider'), txt().slice(0, 400));
+  d.getElementById('btnValider').click(); await attendre(120);
+  const ev = envois.filter(e => e.action === 'poserConsultSecteur').pop();
+  V('« Valider la semaine » : rien posé, seulement la semaine affichée envoyée, avec les initiales', ev && ev.lignes.length === 0 && ev.valider.length === 1 && ev.valider[0] === LUN && ev.initiales === 'AL', ev);
+  V('… le bandeau passe au vert : « Semaine validée par AL »', /Semaine validée par AL/.test(txt()) && !d.getElementById('btnValider'), txt().slice(0, 300));
+  const ba = corps.querySelector('.pc-t [data-arb]');
+  V('ligne verrouillée : un bouton « Demander au comité »', !!ba && corps.querySelectorAll('.pc-t [data-arb]').length === 1);
+  ba.click(); await attendre(20);
+  const ta = d.getElementById('arbTxt');
+  V('… une fenêtre avec un mot déjà rédigé, modifiable', !!ta && /en consultation/.test(ta.value));
+  ta.value = 'BR opère nos patients, il faudrait le remplacer en viscéral.';
+  d.getElementById('oui').click(); await attendre(150);
+  const ea = envois.filter(e => e.action === 'demanderArbitrage').pop();
+  V('… envoyée : secteur, initiales, jour, demi-journée et le mot', ea && ea.secteur === 'ORL' && ea.initiales === 'AL' && ea.date === JEU && ea.per === 'am' && /remplacer en viscéral/.test(ea.message), ea);
+  V('… la ligne dit « Demande envoyée au comité par AL », avec « Retirer »', /Demande envoyée au comité par AL/.test(txt()) && !!corps.querySelector('.pc-t [data-arbx]') && !corps.querySelector('.pc-t [data-arb]'), txt());
+  corps.querySelector('.pc-t [data-arbx]').click(); await attendre(150);
+  V('« Retirer » : la demande part, le bouton revient', envois.filter(e => e.action === 'demanderArbitrage').pop().retirer === true && !!corps.querySelector('.pc-t [data-arb]'));
   d.getElementById('btnApp').click(); await attendre(30);
   V('confirmation : « Poser 1 consultation d\'ORL dans le planning ? », signée des initiales',
     /Poser 1 consultation d'ORL dans le planning/.test(d.body.textContent) && /au nom de AL/.test(d.body.textContent));
   d.getElementById('oui').click(); await attendre(250);
   const env = envois.filter(e => e.action === 'poserConsultSecteur').pop();
+  V('… poser valide aussi la semaine (« notée comme organisée »)', env && JSON.stringify(env.valider) === JSON.stringify([LUN]), env);
   V('envoi : le secteur, les initiales, la seule ligne cochée (DELTA, consultation sans nom)', env && env.secteur === 'ORL' && env.initiales === 'AL' && env.lignes.length === 1
     && env.lignes[0].propose === 'DELTA' && env.lignes[0].remplace.type === 'secteur' && env.lignes[0].date === MAR_, env);
   V('après la pose : bilan affiché, planning relu', /2 changements/.test(d.getElementById('bilan').textContent) && envois.filter(e => e.code === 'SECTEURS' && e.action === 'getConsultSecteur').length === 2);

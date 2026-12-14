@@ -246,10 +246,11 @@ console.log('\n[2] Serveur : getPilotageConsult');
   ctx.globalThis = ctx;
   vm.runInContext('const COL_MED = Object.freeze({ ID:0, NOM:1, INITIALES:2, ACTIF:3 });', ctx);
   const src = lire('gas/indisponibilites.gs');
-  for (const c of ['CPA_ONGLET', 'CPA_SALLES_ONGLET', 'CPA_SALLES_ENTETE']) vm.runInContext(src.match(new RegExp('const ' + c + ' = [^;]+;'))[0], ctx);
+  for (const c of ['CPA_ONGLET', 'CPA_SALLES_ONGLET', 'CPA_SALLES_ENTETE', 'CSEC_ONGLET']) vm.runInContext(src.match(new RegExp('const ' + c + ' = [^;]+;'))[0], ctx);
   for (const [f, n] of [['../gas/code.gs', '_medecinsRows_'], ['../gas/Indispos.gs', '_deny'], ['../gas/Indispos.gs', '_error'],
     ['../gas/indisponibilites.gs', '_patlibJour_'], ['../gas/indisponibilites.gs', '_rangsMarge_'], ['../gas/indisponibilites.gs', '_act_getPilotageConsult'], ['../gas/indisponibilites.gs', '_pilotageDonnees_'],
-    ['../gas/indisponibilites.gs', '_cpaSallesLire_'], ['../gas/indisponibilites.gs', '_cpaSalleEcrire_'], ['../gas/indisponibilites.gs', '_act_poserSallesCpa']])
+    ['../gas/indisponibilites.gs', '_cpaSallesLire_'], ['../gas/indisponibilites.gs', '_cpaSalleEcrire_'], ['../gas/indisponibilites.gs', '_act_poserSallesCpa'],
+    ['../gas/indisponibilites.gs', '_csecSuiviLire_'], ['../gas/indisponibilites.gs', '_csecHeure_']])
     vm.runInContext(extraireFonction(f, n), ctx);
   const rep = u => JSON.parse(ctx._act_getPilotageConsult({ payload: {}, user: u }).getContent());
   V('refusé à un MAR (réservé au comité)', rep({ id: 'ALPHA', role: 'mar' }).error === 'Accès refusé');
@@ -309,6 +310,7 @@ console.log('\n[3] Page : admin.html, onglet Consultations');
         const p = JSON.parse((opt && opt.body) || '{}'); envois.push(p);
         if (p.action === 'getPilotageConsult') return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(reponse)) };
         if (p.action === 'savePlanningNotes') return { ok: true, status: 200, json: async () => ({ success: true }) };
+        if (p.action === 'fermerArbitrage') return { ok: true, status: 200, json: async () => ({ success: true, suivi: { valides: (w.eval('_pc.donnees.suivi') || {}).valides || {}, arbitrages: [] } }) };   // (13/12/2026)
         if (p.action === 'poserSallesCpa') return { ok: true, status: 200, json: async () => ({ success: true, faites: (p.items || []).length, choisies: {} }) };
         return { ok: true, status: 200, json: async () => ({ success: false, error: 'non simulé' }) };
       };
@@ -374,6 +376,31 @@ console.log('\n[3] Page : admin.html, onglet Consultations');
   V('… AL gardé à la main : ligne « choix manuel », plus rien à poser pour elle', /choix manuel/.test(txt()) && /le calcul proposait BR/.test(txt()) && w.document.getElementById('pcRaz').style.display === '', txt());
   w.document.getElementById('pcRaz').click();
   V('… « Revenir aux propositions » : BR revient', !/choix manuel/.test(txt()) && w.document.getElementById('pcRaz').style.display === 'none');
+  /* (13/12/2026, responsable) Chaque secteur s'organise, le comité arbitre : état des secteurs en tête de l'onglet. */
+  w.eval(`_localOverrides = {}; _batchPending = {}; _pc.forces = {}; _pc.filtre = ''; _pc.ouvert = false; _pc.donnees.lignes = ${JSON.stringify([
+    { consult: lun, per: 'am', salle: '3', secteur: 'VIS', bloc: plus(lun, 8), nb: 2 }, { consult: plus(lun, 1), per: 'am', salle: '2', secteur: 'ORL', bloc: plus(lun, 9), nb: 1 }])};
+    _pc.donnees.suivi = ${JSON.stringify({ valides: { ['ORL|' + lun]: { ini: 'DE', h: '2026-12-15T21:40' } }, arbitrages: [{ secteur: 'VIS', date: lun, per: 'am', ini: 'BR', h: '2026-12-17T19:02', msg: 'Il faudrait BR en consultation' }] })};
+    _pc.res = null; _pcCalculer();`);
+  const et = () => (corps.querySelector('.es-t') || { textContent: '' }).textContent.replace(/\s+/g, ' ');
+  V('état des secteurs en tête : date limite, une ligne par secteur', /État des secteurs/.test(txt()) && /12 h/.test(txt()) && corps.querySelectorAll('.es-t tbody tr').length === 2, txt().slice(0, 400));
+  V('… viscéral bloqué : le mot du secteur, qui et quand, « Arbitrer » et « Réglé »', /Viscéral\s*⛔ Bloqué/.test(et()) && /Il faudrait BR en consultation/.test(et()) && /BR/.test(et()) && /Arbitrer/.test(et()) && /Réglé/.test(et()), et());
+  V('… ORL validé par DE, patients couverts', /ORL\s*✓ Validé/.test(et()) && /validé par DE le mar\. 15\/12 à 21 h 40/.test(et()) && /1\/1/.test(et()), et());
+  V('… la proposition complète est repliée sous l\'état', !w.document.getElementById('pcProp').open);
+  V('… une semaine validée par son secteur n\'est pas cochée : seul le viscéral partirait', w.document.getElementById('pcApp').textContent === 'Appliquer la sélection (1)', w.document.getElementById('pcApp').textContent);
+  V('… la pastille de la semaine compte le secteur à arbitrer', /1/.test((corps.querySelector('.pc-sem.on i') || {}).textContent || ''));
+  [...corps.querySelectorAll('.es-acts button')].find(b => /Arbitrer/.test(b.textContent)).click();
+  V('« Arbitrer » : la proposition s\'ouvre sur le seul viscéral', w.document.getElementById('pcProp').open && /Secteur : Viscéral/.test(txt())
+    && w.document.querySelectorAll('#pcCorps .pc-t tbody tr:not(.pc-jour)').length === 1, txt().slice(0, 500));
+  w.eval('_pc.res.lignes.forEach(l => { if (l.aAppliquer && l.modifiable) l.coche = true; }); _pcBouton();');
+  V('… même si l\'ORL est cochée, seules les lignes du viscéral sont appliquées', w.document.getElementById('pcApp').textContent === 'Appliquer la sélection (1)', w.document.getElementById('pcApp').textContent);
+  w._arbAfficher(w.eval('_pc.donnees.suivi'));
+  V('bandeau du planning et pastille de l\'onglet : 1 demande', w.document.getElementById('arbPastille').textContent === '1' && /Un secteur demande un arbitrage/.test(w.document.getElementById('arbBandeau').textContent)
+    && /Viscéral/.test(w.document.getElementById('arbBandeau').textContent), w.document.getElementById('arbBandeau').textContent);
+  [...corps.querySelectorAll('.es-msg button')].find(b => /Réglé/.test(b.textContent)).click();
+  await new Promise(r => setTimeout(r, 150));
+  const fa = envois.filter(e => e.action === 'fermerArbitrage').pop();
+  V('« Réglé » : la demande est close (secteur, jour, demi-journée), bandeau et pastille s\'éteignent', fa && fa.secteur === 'VIS' && fa.date === lun && fa.per === 'am'
+    && w.document.getElementById('arbPastille').style.display === 'none' && w.document.getElementById('arbBandeau').style.display === 'none' && !/Bloqué/.test(et()), { fa, et: et() });
   V('aucune erreur de script', !erreurs.length, erreurs.slice(0, 3));
   console.log(`\n${ok} ✓   ${ko} ✗`);
   if (ko) process.exit(1);

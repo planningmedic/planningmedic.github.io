@@ -321,7 +321,7 @@
       <tr><th>Onglet</th><th>Ce qu'on y fait</th><th>À quel rythme</th></tr>
       <tr><td>📅 Planning</td><td>Placer les MAR dans les secteurs, publier, échanger une garde</td><td>Chaque semaine</td></tr>
       <tr><td>🔍 Contrôles</td><td>Voir tout ce qui cloche dans le planning, noter les MAR prévenus, valider ou refuser les jours de temps partiel en attente (tuile Temps partiel)</td><td>Chaque semaine</td></tr>
-      <tr><td>🗂️ Consultations</td><td>Choisir qui tient chaque consultation qui a des patients libéraux, d'après le fichier des consultations de la semaine</td><td>Chaque jeudi</td></tr>
+      <tr><td>🗂️ Consultations</td><td>Voir où en sont les secteurs pour leurs consultations libérales, arbitrer un secteur bloqué, reprendre un secteur resté muet</td><td>Le vendredi, avant de publier</td></tr>
       <tr><td>👥 Équipe</td><td>Fiches des MAR (arrivée, départ, code), absences longues, périodes et groupes de vacances</td><td>Ponctuel</td></tr>
       <tr><td>📋 Secteurs</td><td>Quel MAR dans quel secteur, mois par mois</td><td>Quelques fois par an</td></tr>
       <tr><td>📊 Équité</td><td>Vérifier l'équilibre des gardes, répondre à un collègue</td><td>À la demande</td></tr>
@@ -552,14 +552,29 @@
     <h2><span class="n">06</span>Onglet Consultations</h2>
     <p>Un patient libéral doit être vu en consultation par le médecin qui l'endormira. Quand ce médecin n'est pas là le jour du bloc, il faut aujourd'hui appeler un confrère. Cet onglet propose, pour chaque consultation, <b>le MAR du secteur</b>, de préférence celui qui sera là les jours de bloc de ses patients libéraux, sans que ce soient toujours les mêmes qui consultent. Pour chaque patient qu'il ne pourra pas endormir, il dit <b>quel confrère peut venir faire la consultation</b>.</p>
 
-    <h3>Je veux préparer les consultations des semaines à venir</h3>
+    <div class="callout tip">
+      <div class="ct">En 2 minutes : les secteurs s'organisent, vous arbitrez</div>
+      <p>Chaque secteur qui a du libéral (endoscopie, viscéral, orthopédie, ORL, interventionnelle) place lui-même ses MAR en consultation. Vous n'intervenez que si un secteur <b>est bloqué</b> ou <b>n'a rien validé à la date limite</b> : le <b>vendredi à 12 h</b> qui précède la semaine, avant que vous publiiez.</p>
+    </div>
+
+    <h3>Je veux savoir s'il y a quelque chose à faire</h3>
     <ol>
-      <li>Le jeudi, le responsable importe le fichier des consultations (page Maintenance).</li>
-      <li>Ouvrez l'onglet <span class="btn-ex">🗂️ Consultations</span>. En haut : combien de patients libéraux arrivent, combien la proposition en couvre, combien resteront à appeler.</li>
-      <li>Choisissez une semaine. Chaque ligne montre la consultation, ses patients libéraux avec leurs jours de bloc, le MAR prévu → le MAR proposé, et pourquoi en une phrase.</li>
-      <li>Décochez ce que vous refusez.</li>
+      <li>Le jeudi, le responsable importe le fichier des consultations (page Maintenance). Les MAR des secteurs sont prévenus : « Consultations à organiser ».</li>
+      <li>Ouvrez l'onglet <span class="btn-ex">🗂️ Consultations</span> et choisissez la semaine. En tête, <b>l'état des secteurs</b> : une ligne par secteur, avec ses patients libéraux couverts (« 9/11 »).</li>
+      <li><b>✓ Validé</b> : le secteur s'est organisé, rien à faire. En orange, « 2 à appeler » : personne du secteur ne pourra endormir ces patients ; le MAR concerné trouve le confrère à appeler dans « Mes consultations ».</li>
+      <li><b>⏳ Pas encore validé</b> : rien à faire avant vendredi 12 h.</li>
+      <li><b>⛔ Bloqué</b> : le secteur vous a écrit (son mot est sur la ligne). Cliquez <span class="btn-ex red">Arbitrer</span>, tranchez, puis <b>Réglé</b> à côté de son mot : il est prévenu.</li>
+      <li><b>⛔ Rien validé à 12 h</b> : cliquez <span class="btn-ex red">Reprendre</span> et posez la proposition pour ce secteur, puis publiez comme d'habitude.</li>
+    </ol>
+    <div class="geste"><b>Une demande d'arbitrage ouverte</b> se voit aussi sur l'onglet Planning (bandeau rouge) et sur l'onglet Consultations (pastille rouge), jusqu'à ce que vous cliquiez <b>Réglé</b>.</div>
+
+    <h3>Je veux arbitrer ou reprendre un secteur</h3>
+    <ol>
+      <li><span class="btn-ex red">Arbitrer</span> ou <span class="btn-ex red">Reprendre</span> ouvre la proposition sur <b>ce seul secteur</b> : seules ses lignes partiront.</li>
+      <li>Chaque ligne montre la consultation, ses patients libéraux avec leurs jours de bloc, le MAR prévu → le MAR proposé, et pourquoi en une phrase. Décochez ce que vous refusez.</li>
       <li>Cliquez <span class="btn-ex red">Appliquer la sélection</span>, puis <b>Poser et publier</b>. Les MAR proposés sont placés en consultation, ceux qu'ils remplacent retournent dans leur secteur, et le planning est publié.</li>
     </ol>
+    <p>La proposition de tous les secteurs reste disponible sous l'état, repliée. Une semaine qu'un secteur a validée y est <b>décochée</b> : son choix est respecté, sauf si vous cochez vous-même.</p>
     <div class="callout tip">
       <div class="ct">Plusieurs salles du même secteur ? L'onglet choisit aussi la salle</div>
       <p>Quand deux salles d'un secteur ont des patients libéraux la même demi-journée, l'onglet décide <b>qui va dans quelle salle</b>, d'après les jours de bloc de leurs patients, et l'enregistre. Le MAR n'a plus rien à choisir dans « Mes consultations ». La ligne le dit : « Salle 2 enregistrée pour … ».</p>
@@ -584,11 +599,12 @@
       <p>Les jours d'une autre année que celle choisie en haut de l'écran sont montrés, mais ne se posent qu'après avoir choisi cette année-là.</p>
     </details>
 
-    <h3>Les secteurs posent aussi leurs consultations</h3>
-    <p>Les MAR des secteurs qui ont du libéral (endoscopie, viscéral, orthopédie, ORL, interventionnelle) ont la même proposition, limitée à leur secteur, sur la page <b>consultations.html</b>. Ils s'y connectent avec un <b>code commun</b> et leurs initiales, et posent eux-mêmes : c'est publié tout de suite.</p>
+    <h3>Ce que font les secteurs</h3>
+    <p>Les MAR des secteurs qui ont du libéral ont la même proposition, limitée à leur secteur, sur la page <b>consultations.html</b>. Ils s'y connectent avec un <b>code commun</b> et leurs initiales, posent eux-mêmes (c'est publié tout de suite) et <b>valident leur semaine</b> : c'est ce « Validé » que vous lisez dans l'état des secteurs.</p>
     <ul>
       <li>Dans l'onglet Planning, une consultation posée par un secteur porte une petite étiquette verte, par exemple <b>ORL·AL</b> : survolez-la pour savoir qui l'a posée, et quand.</li>
-      <li>Un secteur ne peut pas retirer du bloc un MAR placé dans un <b>autre</b> secteur ce jour-là : la ligne est verrouillée chez lui. Il vous appellera.</li>
+      <li>Un secteur ne peut pas retirer du bloc un MAR placé dans un <b>autre</b> secteur ce jour-là : la ligne est verrouillée chez lui. Il vous écrit avec <b>Demander au comité</b> : la ligne passe en « Bloqué » chez vous.</li>
+      <li>La date limite ne ferme rien : un secteur peut encore poser après le vendredi midi. Elle dit seulement à partir de quand vous pouvez reprendre un secteur resté muet.</li>
       <li>Un secteur peut choisir lui-même le MAR d'une consultation, mais seulement parmi les MAR de son secteur ce jour-là : vous n'avez rien à placer à l'avance, l'affectation du mois suffit.</li>
       <li>Si vous aviez modifié la même case sans publier, c'est la pose du secteur qui reste. Un bandeau bleu, en haut de l'onglet Planning, le dit à l'ouverture.</li>
     </ul>

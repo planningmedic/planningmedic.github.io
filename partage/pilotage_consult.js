@@ -448,7 +448,46 @@
     return { poses, cssOff, salles };
   }
 
-  const api = { calculerPilotage, operationsPilotage, trimestre };
+  /* ── (13/12/2026, responsable) CHAQUE SECTEUR S'ORGANISE, LE COMITÉ ARBITRE ─────────
+     Les secteurs avec du libéral posent eux-mêmes leurs consultations (consultations.html) ;
+     le comité n'intervient que si un secteur est bloqué ou n'a rien validé à la date limite.
+     Date limite d'une semaine : le VENDREDI qui la précède, à 12 h (le comité publie l'après-midi).
+     Un secteur « valide » sa semaine (bouton, ou en posant) : c'est le seul signal « c'est fait ».
+     `suivi` (serveur, onglet CONSULT_SECTEURS) : { valides: { 'SEC|lundi': { ini, h } },
+       arbitrages: [{ secteur, date, per, ini, h, msg }] } (demandes encore ouvertes).
+     État d'un secteur pour une semaine, dans l'ordre :
+       bloque  — une demande d'arbitrage est ouverte ;
+       pose    — semaine validée (« aAppeler » : patients que personne ne pourra endormir) ;
+       attente — pas encore validée, avant la date limite ;
+       retard  — pas validée, date limite passée : le comité reprend la proposition. */
+  const SECTEURS_LIB = ['END', 'VIS', 'ORT', 'ORL', 'INTER'];
+  function limiteSemaine(lun) {
+    const d = new Date(lun + 'T12:00:00'); d.setDate(d.getDate() - 3);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T12:00';
+  }
+  function etatSecteurs(lignes, suivi, maintenant) {
+    suivi = suivi || {}; const val = suivi.valides || {}, arb = suivi.arbitrages || [];
+    const g = {};
+    (lignes || []).forEach(l => {
+      if (SECTEURS_LIB.indexOf(l.secteur) < 0) return;
+      const k = l.secteur + '|' + l.semaine;
+      const o = g[k] = g[k] || { secteur: l.secteur, semaine: l.semaine, consultations: 0, patients: 0, couvActuel: 0, changements: 0 };
+      o.consultations++; o.patients += l.nb; o.couvActuel += l.couvActuel || 0;
+      if (l.aAppliquer) o.changements++;
+    });
+    return Object.keys(g).sort((a, b) => { const x = g[a], y = g[b]; return x.semaine < y.semaine ? -1 : x.semaine > y.semaine ? 1 : SECTEURS_LIB.indexOf(x.secteur) - SECTEURS_LIB.indexOf(y.secteur); })
+      .map(k => {
+        const o = g[k];
+        o.limite = limiteSemaine(o.semaine);
+        o.aAppeler = o.patients - o.couvActuel;
+        o.valide = val[o.secteur + '|' + o.semaine] || null;
+        o.arbitrages = arb.filter(a => a.secteur === o.secteur && lundi(a.date) === o.semaine);
+        o.etat = o.arbitrages.length ? 'bloque' : o.valide ? 'pose' : (String(maintenant) < o.limite ? 'attente' : 'retard');
+        return o;
+      });
+  }
+
+  const api = { calculerPilotage, operationsPilotage, trimestre, limiteSemaine, etatSecteurs, SECTEURS_LIB };
   racine.PilotageConsult = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

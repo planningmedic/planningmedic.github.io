@@ -241,6 +241,7 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
   for (const n of ['_cpaSecteur_', '_cpaLire_', '_cpaSallesLire_', '_cpaSalleEcrire_', '_cpaPrise_', '_cpaASalle_', '_cpaAjSalle_', '_cpaConsultsJours_', '_cpaResoudre_', '_cpaLignes_', '_cpaFeuille_', '_cpaFaux_', '_act_importCpa'])
     vm.runInContext(extraireFonction('../gas/indisponibilites.gs', n), ctx);
   vm.runInContext(extraireFonction('../gas/equipe.gs', '_droitMaintenance_'), ctx);
+  ctx._consultAnnoncerImport_ = () => 0;   // (13/12/2026) annonce aux secteurs : prouvée dans banc_consult_secteurs
   cl.getSheetByName('CONFIG').lignes[1][1] = 'ALPHA: consult, patlib, maintenance; CHARLIE: patlib';
   const imp = p => JSON.parse(ctx._act_importCpa({ payload: p, user: { id: 'ALPHA', role: 'mar' } }).getContent());
   V('import : refusé à un MAR sans la clé maintenance', JSON.parse(ctx._act_importCpa({ payload: { lignes: lu.lignes }, user: { id: 'CHARLIE', role: 'mar' } }).getContent()).error === 'Accès refusé');

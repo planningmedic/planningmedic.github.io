@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_INDISPOS_METIER = '2026-12-13.1';   // (13/12/2026) .1 : import CPA — date opératoire impossible corrigée à la main (action corrigerCpa, colonne DATE_SAISIE de CPA_EXPORT) et reprise toute seule au réimport (payload.faux → corrigees / ecartes) · (12/12/2026) .1 : formation la journée, 18 h ou garde gardés — absent de « qui appeler » et des consultations des secteurs · (11/12/2026) .1 : consultations des secteurs — getConsultSecteur (lecture du calcul du comité pour un secteur), poserConsultSecteur (un secteur pose ses consultations : revérifiées une à une, tracées « secteur X · initiales », onglet CONSULT_SECTEURS, republication), étiquettes du comité servies par config_admin (miroir.gs) ; données du pilotage sorties dans _pilotageDonnees_ (même résultat pour le comité) · (10/12/2026) .1 : import CPA — une date opératoire le jour de la consultation est refusée (impossible) · (09/12/2026) .6 : getPilotageConsult sert `propre` (colonne LIBERAL = « P » : libéral sur son propre compte, consultation jamais remplacée par l'onglet) · (09/12/2026) .5 : temps partiels de campagne ouverts seulement après le staff vacances (action staffTermine, ligne STAFF_VACANCES_FAIT) et sur un jour qui reste vert · (09/12/2026) .4 : pilotage des consultations — action getPilotageConsult (admin, lecture : patients lib à venir de l'export CPA, groupement, rang de la règle des 30 %, salles déjà choisies) et poserSallesCpa (admin : salle de CPA choisie par l'onglet, écrite dans CPA_SALLES) ; calcul du rang sorti dans _rangsMarge_ (même résultat pour getConsultAbsences) · (09/12/2026) .3 : saveIndisposBatch n'applique que les cases changées sur l'écran qui valide (photo `connus`) — deux membres du comité ne s'écrasent plus · .2 : le staff vacances se ferme quand les gardes de l'année sont générées (saveIndisposBatch refusé) ; getVacancesConfig sert seuilsPresence, anneeIndispos, staffFerme · (09/12/2026) .1 : import CPA salle par salle — `couvert` (jour|salle du fichier) : seules ces salles sont remplacées, les autres salles du jour restent ; bilan compté sur toutes les salles du jour · (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
+const GAS_VERSION_INDISPOS_METIER = '2026-12-13.2';   // (13/12/2026) .2 : chaque secteur s'organise, le comité arbitre — validation de la semaine (poserConsultSecteur `valider`, ligne SEM de CONSULT_SECTEURS), demandes d'arbitrage (demanderArbitrage, fermerArbitrage : lignes ARB / ARB-FIN), suivi servi au comité et aux secteurs (_csecSuiviLire_), annonce aux MAR des secteurs après l'import CPA · .1 : import CPA — date opératoire impossible corrigée à la main (action corrigerCpa, colonne DATE_SAISIE de CPA_EXPORT) et reprise toute seule au réimport (payload.faux → corrigees / ecartes) · (12/12/2026) .1 : formation la journée, 18 h ou garde gardés — absent de « qui appeler » et des consultations des secteurs · (11/12/2026) .1 : consultations des secteurs — getConsultSecteur (lecture du calcul du comité pour un secteur), poserConsultSecteur (un secteur pose ses consultations : revérifiées une à une, tracées « secteur X · initiales », onglet CONSULT_SECTEURS, republication), étiquettes du comité servies par config_admin (miroir.gs) ; données du pilotage sorties dans _pilotageDonnees_ (même résultat pour le comité) · (10/12/2026) .1 : import CPA — une date opératoire le jour de la consultation est refusée (impossible) · (09/12/2026) .6 : getPilotageConsult sert `propre` (colonne LIBERAL = « P » : libéral sur son propre compte, consultation jamais remplacée par l'onglet) · (09/12/2026) .5 : temps partiels de campagne ouverts seulement après le staff vacances (action staffTermine, ligne STAFF_VACANCES_FAIT) et sur un jour qui reste vert · (09/12/2026) .4 : pilotage des consultations — action getPilotageConsult (admin, lecture : patients lib à venir de l'export CPA, groupement, rang de la règle des 30 %, salles déjà choisies) et poserSallesCpa (admin : salle de CPA choisie par l'onglet, écrite dans CPA_SALLES) ; calcul du rang sorti dans _rangsMarge_ (même résultat pour getConsultAbsences) · (09/12/2026) .3 : saveIndisposBatch n'applique que les cases changées sur l'écran qui valide (photo `connus`) — deux membres du comité ne s'écrasent plus · .2 : le staff vacances se ferme quand les gardes de l'année sont générées (saveIndisposBatch refusé) ; getVacancesConfig sert seuilsPresence, anneeIndispos, staffFerme · (09/12/2026) .1 : import CPA salle par salle — `couvert` (jour|salle du fichier) : seules ces salles sont remplacées, les autres salles du jour restent ; bilan compté sur toutes les salles du jour · (08/12/2026) .1 : campagne — `connus` : un jour inconnu de l'écran (copie rapide en retard) n'est plus retiré ; la réponse rend l'état réel, les jours conservés et les refus · (07/12/2026) .1 : la pose des TP et des vacances reçoit `connus` (jours affichés par l'écran à son ouverture) et le passe au serveur de pose · (30/11/2026) .1 : un enregistrement d'indispos réussi laisse une ligne au suivi des gestes (compté par le récap du lundi) · (29/11/2026) .1 : vocabulaire — légende du PDF « Garde Mater/Bloc » · (28/11/2026) .5 : getConsultAbsences renvoie les initiales du MAR connecté (pastille de l'en-tête commun) · .4 : Mes consultations — une ligne de l'export retirée est servie grisée (retire), pour pouvoir la remettre · .3 : PDF du récapitulatif aux couleurs uniques du portail (Réa bleu, Mater-Bloc rouge, 18 h orange, formation jaune) · .2 : Mes consultations — les confrères placés dans le secteur de la consultation passent en tête de « Qui appeler » (placements servis à la page) · (28/11/2026) .1 : Mes consultations — un patient « réglé » (avec ou sans confrère nommé) n'est plus montré qu'à celui qui l'a noté ; numéros de DECT du groupement servis à la page · (27/11/2026) .7 : congé long — les offres de bourse et propositions devenues sans objet sont fermées aussitôt · .6 : saveIndisposBatch enregistre janvier N+1 (JANVIER_SUIVANT), getVacancesConfig l'envoie · .5 : plus aucun montant de marge envoyé, seulement le rang · .4 : getVacancesConfig envoie les reliquats (onglet Récap du comité) · .3 : patients lib ouverts à tout le groupement libéral · .2 : getVacConfig envoie le reliquat de l'année précédente (staff vacances : janvier pris d'abord dessus) · .1 : marge NGAP renvoyée avec la marge CCAM (classement des confrères) · (26/11) .4 : consultation du secteur sans patient lib : plus montrée · .3 : consultations tenues par le secteur — les MAR du secteur du bloc la voient, celui qui la fait la prend (op secteur), choix « aucune salle » · .2 : export CPA — importCpa (droit maintenance, onglet CPA_EXPORT), rattachement des consultations aux salles (CPA_SALLES), lignes CPA servies dans getConsultAbsences, op salle et lignes cpa| dans patientsLib · .1 : patients lib d'une consultation — action patientsLib (droit patlib, onglet PATIENTS_LIB) et patients servis dans getConsultAbsences · (25/11/2026) .2 : action getRecapPdf (PDF du récapitulatif pour le MAR connecté) ; getOrdreVacances répond aussi pour y+2 · .1 : saveIndispos accepte la pose libre des vacances (payload.vac, voir _poserVac_ dans temps_partiel.gs) · (20/11/2026) .1 : setIndisposYear et envoyerRecapIndispos réservés au responsable · (15/11/2026) clearIndisposYear réservé au droit Maintenance (clôture d'année) · (10/11/2026) PDF récapitulatif par document Google (les couleurs passent) + renvoyerRecapPdf2027 · (09/11/2026) mail « Vos gardes » : 18 h, souhaits honorés, gardes qui allongent les vacances · (27/10/2026) VM/VA posés à la main : jamais écrasés par un enregistrement (MAR ou staff)
 // précédente : '2026-10-22.2'
 
 // La campagne de saisie des indispos est-elle EN COURS ?
@@ -2598,7 +2598,8 @@ function _pilotageDonnees_() {
       else if (v === 'P') propre[id] = true;   // (09/12/2026) libéral sur son propre compte : consultation jamais remplacée
     }
     return { success: true, lignes: lignes, importe: importe,
-      groupement: groupement, propre: propre, rangs: _rangsMarge_().rangs, choisies: _cpaSallesLire_() };
+      groupement: groupement, propre: propre, rangs: _rangsMarge_().rangs, choisies: _cpaSallesLire_(),
+      suivi: _csecSuiviLire_() };   // (13/12/2026) semaines validées par les secteurs, demandes d'arbitrage ouvertes
 }
 /* (09/12/2026, décision du responsable) Le comité enregistre la SALLE de CPA de chaque MAR
    choisie par l'onglet Consultations (d'après les jours de bloc de ses patients lib) : même
@@ -2698,11 +2699,164 @@ function _csecPosesLire_() {
   const borne = _csecIso_(new Date(Date.now() - 30 * 86400000)), out = [];
   sh.getDataRange().getValues().slice(1).forEach(function (l) {
     const d = _patlibJour_(l[1]); if (!d || d < borne) return;
+    if (['am', 'pm'].indexOf(String(l[2]).trim()) < 0) return;   // (13/12/2026) validations et arbitrages : lus par _csecSuiviLire_
     const h = l[0] instanceof Date ? Utilities.formatDate(l[0], 'Europe/Paris', "yyyy-MM-dd'T'HH:mm") : String(l[0]).slice(0, 16);
     out.push({ h: h, date: d, per: String(l[2]).trim(), mar: String(l[3]).trim(), secteur: String(l[4]).trim(),
                ini: String(l[5]).trim(), avant: String(l[6]).trim(), apres: String(l[7]).trim() });
   });
   return out.sort(function (a, b) { return a.h < b.h ? 1 : a.h > b.h ? -1 : 0; }).slice(0, 300);
+}
+
+/* ══ (13/12/2026, responsable) CHAQUE SECTEUR S'ORGANISE, LE COMITÉ ARBITRE ══════════════
+   Les secteurs posent eux-mêmes leurs consultations ; le comité n'intervient que si un
+   secteur est bloqué (MAR voulu placé dans un autre secteur) ou n'a rien validé à la date
+   limite (vendredi 12 h avant la semaine — calculée par partage/pilotage_consult.js).
+   Tout est écrit dans CONSULT_SECTEURS, colonne PER :
+     SEM     — un secteur valide sa semaine (DATE = lundi) : « c'est fait » ;
+     ARB     — demande d'arbitrage (DATE, AVANT = am|pm, APRES = le mot du secteur) ;
+     ARB-FIN — demande close (APRES = « réglé » par le comité ou « retirée » par le secteur).
+   La dernière ligne d'une demande décide de son état. Le comité n'a pas de téléphone « comité »
+   (aucune notification ne cible le rôle admin) : il voit les demandes dans l'admin (bandeau,
+   onglet Consultations). Les MAR des secteurs sont prévenus par la cloche. */
+const CSEC_NOM_LONG = { END: 'Endoscopie', VIS: 'Viscéral', ORT: 'Orthopédie', ORL: 'ORL', INTER: 'Interventionnelle' };
+function _csecEcrire_(lignes) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(CSEC_ONGLET);
+  if (!sh) { sh = ss.insertSheet(CSEC_ONGLET); sh.appendRow(CSEC_ENTETE); sh.setFrozenRows(1); }
+  sh.getRange(sh.getLastRow() + 1, 1, lignes.length, CSEC_ENTETE.length).setValues(lignes);
+}
+function _csecHeure_(v) { return v instanceof Date ? Utilities.formatDate(v, 'Europe/Paris', "yyyy-MM-dd'T'HH:mm") : String(v).slice(0, 16); }
+/* Validations des semaines et demandes d'arbitrage encore ouvertes (jours à venir seulement). */
+function _csecSuiviLire_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CSEC_ONGLET), valides = {}, arb = {};
+  if (sh && sh.getLastRow() > 1) {
+    const auj = _patlibJour_(new Date());
+    sh.getDataRange().getValues().slice(1).forEach(function (l) {
+      const type = String(l[2]).trim(), d = _patlibJour_(l[1]), sec = String(l[4]).trim();
+      if (!d || !sec) return;
+      if (type === 'SEM') valides[sec + '|' + d] = { ini: String(l[5]).trim(), h: _csecHeure_(l[0]) };
+      else if (type === 'ARB' || type === 'ARB-FIN') {
+        const per = String(l[6]).trim(), k = sec + '|' + d + '|' + per;
+        if (type === 'ARB') arb[k] = { secteur: sec, date: d, per: per, ini: String(l[5]).trim(), h: _csecHeure_(l[0]), msg: String(l[7]) };
+        else delete arb[k];
+      }
+    });
+    Object.keys(arb).forEach(function (k) { if (arb[k].date < auj) delete arb[k]; });
+  }
+  return { valides: valides, arbitrages: Object.keys(arb).sort().map(function (k) { return arb[k]; }) };
+}
+function _csecJourTxt_(d) {
+  const x = new Date(d + 'T12:00:00');
+  return ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][x.getDay()] + ' ' + x.getDate() + '/' + ('0' + (x.getMonth() + 1)).slice(-2);
+}
+/* La copie rapide du comité suit (bandeau des demandes, étiquettes). */
+function _csecPousser_(dates) {
+  try {
+    const ans = {}; (dates || []).forEach(function (d) { ans[anneePlanning(d)] = true; });
+    if (!Object.keys(ans).length) ans[getActiveYear()] = true;
+    Object.keys(ans).forEach(function (y) { if (typeof _miroirNoterPoussee_ === 'function') _miroirNoterPoussee_(['config_admin'], Number(y)); });
+  } catch (e) {}
+}
+/* Les MAR d'un secteur qu'on prévient pour ses consultations : membres du groupement libéral,
+   affectés à ce secteur le mois du lundi. Ouverture progressive : seuls ceux qui ont la page
+   (CONFIG / TUILES_PRIVEES, clé consultsect) tant qu'elle est en essai. */
+function _csecMarsDuSecteur_(sec, lundi) {
+  const B = CSEC_BLOC[sec], grp = _csecGroupement_(), y = anneePlanning(lundi), m = Number(lundi.slice(5, 7));
+  let aff = {};
+  try { const ra = readPlanningFromDrive('affectations_' + y + '.json'), a = ra ? JSON.parse(ra) : null; aff = (a && (a.affectations || a)) || {}; } catch (e) { aff = {}; }
+  return Object.keys(grp).filter(function (id) {
+    const a = aff[id] || {}, v = String(a[m] || a[String(m)] || '').toUpperCase();
+    return v === B && _csecOuvertA_(id);
+  });
+}
+function _csecOuvertA_(id) { try { return _aDroitTuile_(id, 'consultsect'); } catch (e) { return false; } }
+
+/* Après l'import du jeudi : chaque MAR d'un secteur qui a des semaines à organiser (patients
+   lib, pas encore validées, date limite à venir) reçoit UNE notification. Jamais bloquant. */
+function _consultAnnoncerImport_() {
+  try {
+    const P = _csecLimites_(), suivi = _csecSuiviLire_(), maintenant = Utilities.formatDate(new Date(), 'Europe/Paris', "yyyy-MM-dd'T'HH:mm");
+    const parSec = {};
+    _cpaLire_().forEach(function (l) {
+      if (!CSEC_CODES[l.secteur] || l.bloc < l.consult) return;
+      const lun = P.lundi(l.consult), lim = P.limite(lun);
+      if (lim <= maintenant || suivi.valides[l.secteur + '|' + lun]) return;
+      const o = parSec[l.secteur] = parSec[l.secteur] || {};
+      o[lun] = (o[lun] || 0) + (Number(l.nb) || 1);
+    });
+    const parMar = {};
+    Object.keys(parSec).forEach(function (sec) {
+      Object.keys(parSec[sec]).sort().forEach(function (lun) {
+        _csecMarsDuSecteur_(sec, lun).forEach(function (id) {
+          (parMar[id] = parMar[id] || []).push(CSEC_NOM_LONG[sec] + ' : semaine du ' + _csecJourTxt_(lun).slice(5) + ' (' + parSec[sec][lun] + ' patient' + (parSec[sec][lun] > 1 ? 's' : '') + ' lib), à valider avant le ' + _csecJourTxt_(P.limite(lun).slice(0, 10)) + ' à 12 h');
+        });
+      });
+    });
+    // Un import refait (salle par salle, ou corrigé) ne renvoie pas le même message au même MAR.
+    const props = PropertiesService.getScriptProperties();
+    let n = 0;
+    Object.keys(parMar).forEach(function (id) {
+      const corps = parMar[id].join(' · '), cle = 'CSEC_ANNONCE_' + id;
+      if (props.getProperty(cle) === corps) return;
+      notifierPush_('Consultations à organiser', corps, './consultations.html', { id: id });
+      props.setProperty(cle, corps); n++;
+    });
+    return n;
+  } catch (e) { try { logAction('consultations des secteurs : annonce après import impossible — ' + e.message); } catch (e2) {} return 0; }
+}
+/* Lundi d'une date et date limite d'une semaine — mêmes règles que partage/pilotage_consult.js. */
+function _csecLimites_() {
+  const iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  return {
+    lundi: function (date) { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); },
+    limite: function (lun) { const d = new Date(lun + 'T12:00:00'); d.setDate(d.getDate() - 3); return iso(d) + 'T12:00'; },
+  };
+}
+
+/* ── Un secteur demande un arbitrage au comité (ou retire sa demande). ──
+   payload : { secteur, initiales, date, per, message, retirer } */
+function _act_demanderArbitrage(R) {
+  const { payload, user } = R;
+  if (user.role !== 'consult') return _deny();
+  try {
+    const p = payload || {}, sec = String(p.secteur || '').trim().toUpperCase();
+    if (!CSEC_CODES[sec]) return _error('Secteur inconnu.');
+    const ini = String(p.initiales || '').trim().toUpperCase();
+    if (!/^[A-Z]{2,4}$/.test(ini)) return _error('Indiquez vos initiales (2 à 4 lettres).');
+    const d = String(p.date || ''), per = p.per === 'am' || p.per === 'pm' ? p.per : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !per) return _error('Consultation illisible.');
+    if (d < _patlibJour_(new Date())) return _error('Ce jour est passé.');
+    const ouverte = _csecSuiviLire_().arbitrages.some(function (a) { return a.secteur === sec && a.date === d && a.per === per; });
+    if (p.retirer === true) {
+      if (ouverte) _csecEcrire_([[new Date(), d, 'ARB-FIN', '', sec, ini, per, 'retirée']]);
+    } else {
+      const msg = String(p.message == null ? '' : p.message).replace(/\s+/g, ' ').trim().slice(0, 300);
+      if (!msg) return _error('Dites en un mot ce qu\'il faudrait au comité.');
+      _csecEcrire_([[new Date(), d, 'ARB', '', sec, ini, per, msg]]);
+    }
+    _csecPousser_([d]);
+    return ContentService.createTextOutput(JSON.stringify({ success: true, suivi: _csecSuiviLire_() })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) { return _error(err.message); }
+}
+/* ── Le comité clôt une demande (onglet Consultations) ; celui qui l'a faite est prévenu. ── */
+function _act_fermerArbitrage(R) {
+  const { payload, user } = R;
+  if (user.role !== 'admin') return _deny();
+  try {
+    const p = payload || {}, sec = String(p.secteur || '').trim().toUpperCase(), d = String(p.date || ''), per = p.per;
+    const a = _csecSuiviLire_().arbitrages.find(function (x) { return x.secteur === sec && x.date === d && x.per === per; });
+    if (!a) return _error('Cette demande n\'est plus ouverte.');
+    _csecEcrire_([[new Date(), d, 'ARB-FIN', '', sec, 'COMITE', per, 'réglé']]);
+    // Celui qui a demandé : retrouvé par ses initiales (MEDECINS), prévenu par la cloche.
+    const medD = _medecinsRows_();
+    for (let r = 1; r < medD.length; r++) {
+      if (String(medD[r][COL_MED.INITIALES]).trim().toUpperCase() !== a.ini) continue;
+      try { notifierPush_('Arbitrage du comité', CSEC_NOM_LONG[sec] + ', ' + _csecJourTxt_(d) + ' ' + (per === 'am' ? 'matin' : 'après-midi') + ' : le comité a tranché.', './consultations.html', { id: String(medD[r][COL_MED.ID]).trim() }); } catch (eN) {}
+      break;
+    }
+    _csecPousser_([d]);
+    return ContentService.createTextOutput(JSON.stringify({ success: true, suivi: _csecSuiviLire_() })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) { return _error(err.message); }
 }
 
 /* ── LECTURE : tout ce que la page doit avoir pour faire le MÊME calcul que l'onglet du comité. ── */
@@ -2744,6 +2898,18 @@ function _act_poserConsultSecteur(R) {
     const ini = String((payload && payload.initiales) || '').trim().toUpperCase();
     if (!/^[A-Z]{2,4}$/.test(ini)) return _error('Indiquez vos initiales (2 à 4 lettres).');
     const lignes = Array.isArray(payload.lignes) ? payload.lignes.slice(0, 60) : [];
+    /* (13/12/2026) `valider` : les lundis des semaines que le secteur déclare organisées (« c'est fait »). */
+    const valider = (Array.isArray(payload.valider) ? payload.valider : []).map(String).filter(function (d, i, t) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(d + 'T12:00:00').getDay() === 1 && t.indexOf(d) === i;
+    }).slice(0, 8);
+    const ecrireValidations = function () {
+      if (valider.length) { _csecEcrire_(valider.map(function (d) { return [new Date(), d, 'SEM', '', sec, ini, '', 'validée']; })); _csecPousser_(valider); }
+    };
+    if (!lignes.length && valider.length) {
+      ecrireValidations();
+      return ContentService.createTextOutput(JSON.stringify({ success: true, faites: 0, refus: [], valides: valider.length, poses: _csecPosesLire_(), suivi: _csecSuiviLire_() }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     if (!lignes.length) return _error('Rien à poser.');
     // Les placements du comité encore en file chez le relais passent d'abord : la vérification lit l'état à jour.
     try { if (typeof journalAppliquer === 'function') journalAppliquer({ direct: true }); } catch (eJ) {}
@@ -2837,7 +3003,8 @@ function _act_poserConsultSecteur(R) {
       // La copie rapide suit : planning de l'année (MAR) et config_admin (étiquettes du comité).
       try { if (typeof _miroirNoterPoussee_ === 'function') _miroirNoterPoussee_(['planning', 'config_admin'], Number(y)); } catch (eM) {}
     });
-    return ContentService.createTextOutput(JSON.stringify({ success: true, faites: journal.length, refus: refus, poses: _csecPosesLire_() }))
+    ecrireValidations();
+    return ContentService.createTextOutput(JSON.stringify({ success: true, faites: journal.length, refus: refus, valides: valider.length, poses: _csecPosesLire_(), suivi: _csecSuiviLire_() }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) { return _error(err.message); }
 }
@@ -3137,7 +3304,8 @@ function _act_importCpa(R) {
       else if (m === 1 && nbSalles === 1) { bilan.auto.consultations++; bilan.auto.patients += grp[k]; }
       else { bilan.aConfirmer.consultations++; bilan.aConfirmer.patients += grp[k]; }
     });
-    return ContentService.createTextOutput(JSON.stringify({ success: true, jours: dates, lignes: lignes.length, rejetees: rejetees,
+    const annonces = _consultAnnoncerImport_();   // (13/12/2026) les MAR des secteurs : semaines à organiser
+    return ContentService.createTextOutput(JSON.stringify({ success: true, jours: dates, lignes: lignes.length, rejetees: rejetees, annonces: annonces,
       patients: lignes.reduce(function (t, l) { return t + l[5]; }, 0), bilan: bilan, corrigees: corrigees, ecartes: ecartes })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) { return _error(err.message); }
 }
