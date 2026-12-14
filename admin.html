@@ -946,6 +946,8 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 .slot-name.slot-clickable { cursor: pointer; transition: outline .1s; }
 .slot-name.slot-clickable:hover { outline: 2px solid var(--red); outline-offset: 0; }
 .slot-name.mar-dup { box-shadow: 0 0 0 2px #F59E0B; background:#FFFBEB; color:#92400E; }
+.slot-name.chip-r1 { max-width: none; gap: 3px; }   /* (14/12/2026) Réa 1 de la semaine : pastille R1 */
+.r1-tag { font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 800; padding: 0 3px; border-radius: 4px; background: #0F172A; color: #fff; line-height: 1.4; }
 .slot {
   padding: 4px 3px; display: grid; grid-template-columns: 1fr 1fr;
   gap: 2px; align-content: start; border-right: 1px solid var(--line-light);
@@ -4925,9 +4927,12 @@ function renderWeek() {
       let cls = p.isNew ? 'slot-name slot-new slot-clickable' : 'slot-name slot-clickable';
       if (dup) cls += ' mar-dup';
       if (p.absent) cls += ' mar-absent';
+      /* (14/12/2026) Réa 1 de la semaine (publié avec le planning) : pastille « R1 » dans la case Réanimation. */
+      const r1 = sector === 'REA' && !!p.id && !!(DATA && DATA.rea1 && DATA.rea1[date] === p.id);
+      if (r1) cls += ' chip-r1';
       const tt = p.absent ? `${p.id||''} — ABSENT ce jour (${p.absent}) : ne sera pas publié ici — cliquer pour le retirer`
-               : dup ? `${p.id||''} — aussi placé dans un autre secteur ce demi-jour` : (p.id||'');
-      html += `<span class="${cls}" title="${tt}" onclick="openMarMenu('${p.id}','${p.init}','${sector}','${date}','${slotKey}')">${p.init}</span>`;
+               : dup ? `${p.id||''} — aussi placé dans un autre secteur ce demi-jour` : ((p.id||'') + (r1 ? ' — Réa 1 de la semaine' : ''));
+      html += `<span class="${cls}" title="${tt}" onclick="openMarMenu('${p.id}','${p.init}','${sector}','${date}','${slotKey}')">${p.init}${r1 ? '<span class="r1-tag">R1</span>' : ''}</span>`;
     });
     /* (20/11/2026) Aide d'un autre secteur, sans nom : étiquette en pointillés (× pour retirer). */
     const _aides = _aidesCase(NOTES, date, slotKey, sector);

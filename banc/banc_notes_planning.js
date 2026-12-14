@@ -175,7 +175,7 @@ const action = (W, role, items) => JSON.parse(vm.runInContext(`_act_savePlanning
     V('écriture sous verrou', /WRITE_ACTIONS_LOCK = new Set\(\[[\s\S]*'savePlanningNotes'[\s\S]*\]\)/.test(ind));
     V('le comité relit les notes (config_admin poussé après écriture)', /savePlanningNotes:\s*\['config_admin'\]/.test(mir) && /out\.notes = loadPlanningNotes\(\)/.test(mir));
     V('une correction manuelle de l\'onglet est suivie', /PLANNING_NOTES: \['config_admin'\]/.test(mir));
-    V('les MAR les reçoivent avec le planning publié', /JSON\.stringify\(\{months: monthsMin, equiteInitiale, notes\}\)/.test(code));
+    V('les MAR les reçoivent avec le planning publié', /JSON\.stringify\(\{months: monthsMin, equiteInitiale, notes(, rea1)?\}\)/.test(code));
   }
 
   console.log('\n═══ 4. Colonne OPTIONNEL (SECTEURS, CS_TEMPLATE), lue par son en-tête ═══');
