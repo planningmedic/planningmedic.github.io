@@ -153,6 +153,14 @@ V('la page annonce des données fictives', /fictifs/.test(PAGE));
 V('la page explique le délai de 48 heures à 1 mois', /au moins 48 heures/.test(PAGE) && /au plus 1 mois/.test(PAGE));
 V('aucune mention de la règle des 30 % ni d\'un montant', !/30\s*%|marge|€|euro/i.test(PAGE.replace(/<!--[\s\S]*?-->/g, '')));
 V('aucun appel serveur dans la page', !/fetch\(|XMLHttpRequest|script\.google|workers\.dev/.test(PAGE));
+/* (14/12/2026) Téléphone : le rappel « À noter » reste collé en bas de l'écran,
+   le bouton Choisir est assez grand pour le doigt, et le bloc ne vaut que sur petit écran. */
+const blocMobile = (PAGE.match(/@media\(max-width:640px\)\{([\s\S]*?)\n\}/) || [])[1] || '';
+V('téléphone : le rappel « À noter » est collé en bas de l\'écran',
+  /\.choix\{[^}]*position:sticky[^}]*bottom:0/.test(blocMobile), blocMobile.slice(0, 80));
+V('téléphone : bouton Choisir d\'au moins 40 px de haut', /\.ln \.slot\{[^}]*min-height:(4\d|[5-9]\d)px/.test(blocMobile));
+V('contre-épreuve : hors du bloc téléphone, le rappel n\'est pas collé (vue PC inchangée)',
+  !/\.choix\{[^}]*position:sticky/.test(PAGE.replace(blocMobile, '')));
 
 const T0 = new Date(2026, 9, 7, 15, 0, 0).getTime();   // mercredi 7 octobre 2026
 const vc = new VirtualConsole(); const erreurs = []; const reseau = [];
