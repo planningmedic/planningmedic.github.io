@@ -785,6 +785,10 @@ $('cpaFichier').addEventListener('change', async e => {
     if (dev.length) h += '<div class="info">Secteur deviné d\'après le type d\'intervention : ' + dev.map(k => esc(_SEC_CPA[k] || k) + ' (' + lu.devines[k] + ')').join(', ') + '</div>';
     const ded = Object.keys(lu.deduits || {});
     if (ded.length) h += '<div class="info">Secteur repris de la salle : ' + ded.map(a => esc(a) + ' (' + lu.deduits[a] + ')').join(', ') + '</div>';
+    // (14/12/2026) Date opératoire écrite mais impossible (ex. « 2026-21-12 ») : à vérifier dans Hôpital Manager.
+    if ((lu.blocIllisible || []).length) h += '<div class="cpa-warn"><b>⚠ ' + lu.blocIllisible.length + ' patient' + (lu.blocIllisible.length > 1 ? 's' : '') + ' lib écarté' + (lu.blocIllisible.length > 1 ? 's' : '') + ' : date opératoire illisible</b><br>'
+      + lu.blocIllisible.map(x => esc(_jCpa(x.consult) + ' ' + (x.per === 'am' ? 'matin' : 'après-midi') + ' · salle ' + x.salle + ' · « ' + x.brut + ' »')).join('<br>')
+      + '<br><span style="font-size:12px;color:#92400E">Vérifiez la date opératoire dans Hôpital Manager, puis réimportez.</span></div>';
     if (inc.length || lu.sansDate) {
       h += '<div class="info">Non gardés : ' + [inc.length ? inc.map(a => esc(a) + ' (' + lu.inconnus[a] + ')').join(', ') + (lu.parType ? ' — type d\'intervention non reconnu, salle mixte' : ' — agenda sans secteur, salle mixte') : '',
         lu.sansDate ? lu.sansDate + ' sans date ou salle' : ''].filter(Boolean).join(' · ') + '</div>';

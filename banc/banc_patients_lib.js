@@ -186,6 +186,17 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
     rdv(1, CONSULT, '12h29', 'CPA ORL/Ophtalmo Adulte Libérale', BLOC_OK, 'Libéral'),
     rdv(1, CONSULT, '12:30', 'CPA ORL/Ophtalmo Adulte Libérale', BLOC_OK, 'Libéral'),
     rdv(1, CONSULT, '9:05:00', 'CPA ORL/Ophtalmo Adulte Libérale', BLOC_OK, 'Libéral')]).lignes;
+  /* (14/12/2026) Défaut vu en production : « 12/21/2026 » (mois en premier) lu « 2026-21-12 », un 21e mois,
+     gardé sans rattacher le patient à un jour de bloc. */
+  const dts = lireExportCpa([TETE,
+    rdv(1, '2026-12-15', '14:00', 'CPA ORL/Ophtalmo Adulte Libérale', '12/21/2026', 'Libéral'),
+    rdv(1, '2026-12-15', '14:10', 'CPA ORL/Ophtalmo Adulte Libérale', '2026-21-12', 'Libéral'),
+    rdv(1, '2026-12-15', '14:20', 'CPA ORL/Ophtalmo Adulte Libérale', '31/02/2027', 'Libéral'),
+    rdv(1, '2026-12-15', '14:30', 'CPA ORL/Ophtalmo Adulte Libérale', '05/01/2027', 'Libéral')]);
+  V('dates : mois en premier (« 12/21/2026 », « 2026-21-12 ») remis dans l\'ordre, 05/01/2027 reste le 5 janvier',
+    dts.lignes.length === 3 && dts.lignes[0].bloc === '2026-12-21' && dts.lignes[1].bloc === '2026-12-21' && dts.lignes[2].bloc === '2027-01-05', dts.lignes);
+  V('… une date impossible (31/02) n\'est pas gardée : patient montré au bilan, avec ce qui était écrit',
+    dts.blocIllisible.length === 1 && dts.blocIllisible[0].brut === '31/02/2027' && dts.blocIllisible[0].consult === '2026-12-15' && dts.blocIllisible[0].salle === '1', dts.blocIllisible);
   V('demi-journée : 12 h 00 et 12 h 29 = matin ; 12 h 30 = après-midi ; « 9:05:00 » = matin',
     bascule.length === 4 && bascule[0].per === 'am' && bascule[1].per === 'am' && bascule[2].per === 'pm' && bascule[3].per === 'am', bascule);
   /* (10/12/2026) Défaut vu en production (lundi 14/12) : deux patients lib « opérés » le jour même

@@ -42,11 +42,19 @@
   const perDe = v => { const m = net(v).match(/^(\d{1,2})(?:\s*[:hH.]\s*(\d{2}))?/);
     return m ? (Number(m[1]) * 60 + Number(m[2] || 0) < BASCULE ? 'am' : 'pm') : ''; };
   const net = v => String(v == null ? '' : v).replace(/ /g, ' ').trim();
+  /* (14/12/2026, responsable) Une date doit exister : « 12/21/2026 » (mois en premier) donnait
+     « 2026-21-12 », gardée sans rattacher le patient à aucun jour de bloc. Mois > 12 avec un jour
+     ≤ 12 : les deux sont inversés ; une date encore impossible est illisible (''). */
+  const valide = (a, m, j) => {
+    if (Number(m) > 12 && Number(j) <= 12) { const t = m; m = j; j = t; }
+    const d = new Date(Number(a), Number(m) - 1, Number(j));
+    return d.getFullYear() === Number(a) && d.getMonth() === Number(m) - 1 && d.getDate() === Number(j) ? a + '-' + m + '-' + j : '';
+  };
   const jour = v => {
     if (v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0');
-    const m = net(v).match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + '-' + m[2] + '-' + m[3];
-    const f = net(v).match(/^(\d{2})\/(\d{2})\/(\d{4})/); if (f) return f[3] + '-' + f[2] + '-' + f[1];
-    const g = net(v).match(/^(\d{2})\/(\d{2})\/(\d{2})(?!\d)/); return g ? '20' + g[3] + '-' + g[2] + '-' + g[1] : '';   // (09/12/2026) « 21/12/26 »
+    const m = net(v).match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return valide(m[1], m[2], m[3]);
+    const f = net(v).match(/^(\d{2})\/(\d{2})\/(\d{4})/); if (f) return valide(f[3], f[2], f[1]);
+    const g = net(v).match(/^(\d{2})\/(\d{2})\/(\d{2})(?!\d)/); return g ? valide('20' + g[3], g[2], g[1]) : '';   // (09/12/2026) « 21/12/26 »
   };
   function lireExportCpa(lignes) {
     const tete = (lignes[0] || []).map(t => net(t).toUpperCase());
@@ -59,6 +67,7 @@
     if (manque.length) return { erreur: 'Colonnes introuvables : ' + manque.join(', ') + '. Est-ce bien l\'export du CPA ?' };
     const out = [], inconnus = {}, deduits = {}, devines = {}, parSalle = {}, couvert = {};
     let rdv = 0, lib = 0, sansDate = 0;
+    const blocIllisible = [];               // (14/12/2026) date opératoire écrite mais impossible à lire
     const blocFaux = [];                    // (10/12/2026) opéré le jour de la consultation (ou avant) : impossible
     const cle = l => net(l[c.salle]) + '|' + jour(l[c.date]) + '|' + (perDe(l[c.heure]) || 'pm');
     const secteurDe = l => {
@@ -89,6 +98,7 @@
       const salle = (net(l[c.salle]).match(/(\d+)\s*$/) || [])[1] || '';
       const h = perDe(l[c.heure]);
       if (!s) { inconnus[agenda || '(sans agenda)'] = (inconnus[agenda || '(sans agenda)'] || 0) + 1; return; }
+      if (consult && !bloc && salle && h && net(l[c.bloc])) { blocIllisible.push({ consult, per: h, salle, secteur: s[1], brut: net(l[c.bloc]).split(/\s+/)[0].slice(0, 12) }); return; }
       if (!consult || !bloc || !salle || !h) { sansDate++; return; }
       /* (10/12/2026, responsable) Un patient ne peut pas être opéré le jour de sa consultation
          (la consultation précède toujours le bloc) : date opératoire fausse dans l'export, ligne
@@ -97,7 +107,7 @@
       if (bloc <= consult) { blocFaux.push({ consult, per: h, salle, secteur: s[1], bloc }); return; }
       out.push({ consult, per: h, salle, secteur: s[1], bloc, nb: 1 });
     });
-    return { lignes: out, rdv, lib, sansDate, blocFaux, inconnus, deduits, devines, parType, couvert: Object.keys(couvert).sort() };
+    return { lignes: out, rdv, lib, sansDate, blocFaux, blocIllisible, inconnus, deduits, devines, parType, couvert: Object.keys(couvert).sort() };
   }
   racine.lireExportCpa = lireExportCpa;
   if (typeof module !== 'undefined') module.exports = { lireExportCpa };
