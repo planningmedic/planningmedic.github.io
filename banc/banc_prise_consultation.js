@@ -76,7 +76,7 @@ function monde(opts) {
   opts = opts || {};
   const cl = new Classeur();
   const ent = ['ID', 'NOM', 'INITIALES', 'ACTIF'].concat(Array(13).fill('')).concat(['LIBERAL']);
-  const med = (id, lib) => [id, id === 'DELTA' ? "D'ARC-LEROY" : id, id.slice(0, 2), 'O'].concat(Array(13).fill('')).concat([lib]);
+  const med = (id, lib) => [id, id === 'DELTA' ? "D'ARC-LEROY" : id === 'ALPHA' ? 'DR ALPHA' : id === 'BRAVO' ? 'Dr. BRAVO' : id === 'CHARLIE' ? 'PR CHARLIE' : id, id.slice(0, 2), 'O'].concat(Array(13).fill('')).concat([lib]);
   cl.ajouter('MEDECINS', [ent, med('ALPHA', 'O'), med('BRAVO', 'O'), med('CHARLIE', 'O'), med('DELTA', 'O'), med('ZULU', 'N')]);
   const doc = planningPublie();
   const ov = opts.ov || {};
@@ -123,7 +123,9 @@ let REPONSE = null;
   V('… la consultation ne compte pas comme un secteur ; le matin aux endos, oui', JSON.stringify(r.secteurLe.CHARLIE[JEU]) === '["END"]' && JSON.stringify(r.secteurLe.ALPHA[LUN]) === '["END"]');
   V('… un placement du comité enregistré compte (CHARLIE aux endos le JEU2)', JSON.stringify(r.secteurLe.CHARLIE[JEU2]) === '["END"]', r.secteurLe.CHARLIE[JEU2]);
   V('… un volant (case vide, volant du mois) n\'a aucun secteur', !r.secteurLe.DELTA || !r.secteurLe.DELTA[LUN], r.secteurLe.DELTA);
-  V('noms : « Dr Nom » pour la secrétaire, majuscules d\'un nom composé respectées', r.noms.ALPHA === 'Dr Alpha' && r.noms.DELTA === "Dr D'Arc-Leroy", r.noms);
+  V('noms : « Dr Nom » pour la secrétaire, majuscules d\'un nom composé respectées', r.noms.DELTA === "Dr D'Arc-Leroy", r.noms);
+  V('… le « DR » déjà écrit dans le fichier maître n\'est pas doublé (défaut vu en production : « Dr Dr »)', r.noms.ALPHA === 'Dr Alpha' && r.noms.BRAVO === 'Dr Bravo' && !/Dr Dr/i.test(JSON.stringify(r.noms)), r.noms);
+  V('… un « PR » donne « Pr », comme ailleurs dans le portail', r.noms.CHARLIE === 'Pr Charlie', r.noms);
   V('rang de la règle des 30 % : un rang, jamais un montant ; hors groupement retiré', JSON.stringify(r.rang) === '{"BRAVO":1,"ALPHA":2}', r.rang);
   V('rien de sensible dans la réponse (ni motif, ni montant, ni code, ni mois du relevé)', !/"(V|VA|RG|CL|TP)"|tCcam|pct|CODE|2026-11/.test(JSON.stringify(r)), JSON.stringify(r).slice(0, 200));
   const W2 = monde({ dateFin: { ALPHA: MAR_ } });
@@ -143,9 +145,9 @@ const ctxL = src => ({ aujourdhui: REPONSE.aujourdhui, jours: REPONSE.jours, con
     r.parDate.absents.map(c => c.mar).join() === 'BRAVO' && !r.recommandes.some(c => c.mar === 'BRAVO'), r.parDate.absents);
   const r2 = C.proposer(MER2, 'END', ctxL(REPONSE));
   V('examen MER2 : ALPHA (VA ce jour-là) passe dans les absents', r2.parDate.absents.some(c => c.mar === 'ALPHA') && !r2.enSecteur.some(x => x.mar === 'ALPHA'), r2);
-  // Contre-preuve : la version d'avant (sommet distant) ne gardait pas les absents.
+  // Contre-preuve : la version d'avant (e2ed56d, avant le 15/12/2026) ne gardait pas les absents.
   let avant = null;
-  try { avant = cp.execSync('git show origin/main:partage/creneaux_secretariat.js', { cwd: path.join(__dirname, '..'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { avant = null; }
+  try { avant = cp.execSync('git show e2ed56d:partage/creneaux_secretariat.js', { cwd: path.join(__dirname, '..'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { avant = null; }
   if (avant && !/parAbs/.test(avant)) {
     const m = { exports: {} }; new Function('module', avant)(m);
     const ra = m.exports.proposer(JEU2, 'END', ctxL(REPONSE));
@@ -160,6 +162,8 @@ console.log('\n[3] Page : prise-consultation.html');
   vc.on('jsdomError', e => erreurs.push(e.message));
   let reponse = JSON.parse(JSON.stringify(REPONSE));
   const html = lire('prise-consultation.html');
+  V('accueil : tuile réservée « Prise de consultation endo » (clé priseconsult, bloc Réservé) vers la page',
+    /\{ key:'priseconsult',[^\n]*href:'prise-consultation\.html'[^\n]*prive:true, bloc:'reserve' \}/.test(lire('index.html')));
   V('la page charge la logique partagée, la session commune et la version (aucune copie de la logique)',
     /<script src="partage\/creneaux_secretariat\.js"><\/script>/.test(html) && /<script src="partage\/session\.js"><\/script>/.test(html) && /<script src="version\.js"><\/script>/.test(html) && !/function proposer/.test(html));
   const dom = new JSDOM(html.replace(/<script src="[^"]+"><\/script>/g, ''), { runScripts: 'dangerously', virtualConsole: vc, url: 'https://planningmedic.github.io/prise-consultation.html', pretendToBeVisual: true,
@@ -186,8 +190,8 @@ console.log('\n[3] Page : prise-consultation.html');
   const res = () => d.getElementById('res').textContent.replace(/\s+/g, ' ');
   const choisir = async v => { const i = d.getElementById('dt'); i.value = v; i.dispatchEvent(new w.Event('change')); await attendre(30); };
   await choisir(JEU2);
-  V('examen JEU2 : les consultations idéales (Dr Alpha, Dr Charlie) en tête, aux endos le jour de l\'examen',
-    /À proposer en premier/i.test(res()) && d.querySelectorAll('.rc').length === 2 && [...d.querySelectorAll('.rc')].every(b => /Dr (Alpha|Charlie)/.test(b.textContent) && /En Endoscopie le/.test(b.textContent)), res().slice(0, 300));
+  V('examen JEU2 : les consultations idéales (Dr Alpha, Pr Charlie) en tête, aux endos le jour de l\'examen',
+    /À proposer en premier/i.test(res()) && d.querySelectorAll('.rc').length === 2 && [...d.querySelectorAll('.rc')].every(b => /(Dr Alpha|Pr Charlie)/.test(b.textContent) && /En Endoscopie le/.test(b.textContent)), res().slice(0, 300));
   V('… les autres consultations derrière un lien, avec leur nombre de médecins', /Voir les autres consultations \(\d médecins?\)/.test(res()), res());
   d.getElementById('btnAutres').click(); await attendre(30);
   V('… dépliées : Dr Bravo, absent ce jour-là → « patient à confier »', /Médecins absents le \d+ : le patient sera confié à un collègue/.test(res()) && /Dr Bravo.*Absent le \d+ : patient à confier/.test(res()), res());
@@ -202,7 +206,7 @@ console.log('\n[3] Page : prise-consultation.html');
   d.getElementById('inCode').value = 'SECR'; d.getElementById('btnCode').click(); await attendre(150);
   await choisir(JEU2);
   V('personne aux endos le jour de l\'examen : « Pas de consultation idéale », puis les autres quand même',
-    /Pas de consultation idéale/.test(res()) && /Médecins présents le \d+ mais pas aux endoscopies/.test(res()) && /Dr Charlie/.test(res()), res().slice(0, 400));
+    /Pas de consultation idéale/.test(res()) && /Médecins présents le \d+ mais pas aux endoscopies/.test(res()) && /Pr Charlie/.test(res()), res().slice(0, 400));
   await choisir(VEN);
   V('jour férié : « pas un jour d\'examen »', /n'est pas un jour d'examen/.test(res()));
   await choisir(plus(REPONSE.jours[REPONSE.jours.length - 1], 7));
