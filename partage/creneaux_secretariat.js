@@ -57,7 +57,10 @@
          enSecteur:[{mar, secteurBloc:[…], creneaux:[{date, per, cs, secteurConsult}]}],
          autresSecteurs:[…],
          recommandes:[{mar, date, per, cs, secteurConsult}]   (≤ 3)
-         parDate:{enSecteur:[{mar, date, per, cs, secteurConsult}], autresSecteurs:[…]}}
+         parDate:{enSecteur:[{mar, date, per, cs, secteurConsult}], autresSecteurs:[…],
+                  absents:[…]}}   (15/12/2026) médecin absent le jour de l'intervention :
+                  conditions 1 à 4 remplies, la 5 non — jamais recommandé, montré à part
+                  (« patient à confier à un collègue »)
    ═══════════════════════════════════════════════════════════════════════ */
 var CRENEAUX_SECRETARIAT = (function () {
   var SECTEURS = {
@@ -106,14 +109,17 @@ var CRENEAUX_SECRETARIAT = (function () {
       if (!abs[mar]) abs[mar] = _absSet((ctx.absences || {})[mar]);
       return !!abs[mar][d];
     };
-    var parMar = {};
+    var parMar = {}, parAbs = {};
     (ctx.consultations || []).forEach(function (c) {
       if (!c || !csAdmis[c.cs]) return;                                   // 1
       if (c.date > b.auPlusTard || c.date < b.auPlusTot) return;          // 2
       if (c.date < ctx.aujourdhui) return;
       if (!(ctx.groupement || {})[c.mar]) return;                         // 3
       if (absentLe(c.mar, c.date)) return;                                // 4
-      if (absentLe(c.mar, dateIntervention)) return;                      // 5
+      if (absentLe(c.mar, dateIntervention)) {                            // 5
+        (parAbs[c.mar] = parAbs[c.mar] || []).push({ date: c.date, per: c.per, cs: c.cs });   // à part : patient à confier
+        return;
+      }
       (parMar[c.mar] = parMar[c.mar] || []).push({ date: c.date, per: c.per, cs: c.cs });
     });
     var rang = ctx.rang || {};
@@ -160,11 +166,20 @@ var CRENEAUX_SECRETARIAT = (function () {
       vusM[c.mar] = vusD[c.date] = true; reco.push(c);
     });
     reco.sort(function (a, b) { return a.date < b.date ? -1 : 1; });   // affichés dans l'ordre des dates
+    // (15/12/2026) Médecin ABSENT le jour de l'intervention : jamais recommandé, gardé à part
+    // (« patient à confier à un collègue ») pour que la secrétaire voie toutes les consultations.
+    var absents = [];
+    Object.keys(parAbs).forEach(function (m) { parAbs[m].forEach(function (c) {
+      absents.push({ mar: m, date: c.date, per: c.per, cs: c.cs, secteurConsult: dans(m, c.date) });
+    }); });
+    absents.sort(function (a, b) {
+      return a.date < b.date ? -1 : a.date > b.date ? 1 : a.per !== b.per ? (a.per === 'am' ? -1 : 1) : (r(a.mar) - r(b.mar));
+    });
     return {
       auPlusTot: b.auPlusTot, auPlusTard: b.auPlusTard,
       enSecteur: enSecteur, autresSecteurs: autres,
       recommandes: reco,
-      parDate: { enSecteur: parDate(enSecteur), autresSecteurs: parDate(autres) }
+      parDate: { enSecteur: parDate(enSecteur), autresSecteurs: parDate(autres), absents: absents }
     };
   }
 

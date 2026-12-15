@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Prendre une consultation d'endoscopie — Planning-Med</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/fonts/polices.css">
+<link rel="stylesheet" href="partage/theme.css?r=2">
+<!-- (15/12/2026) PRISE DE CONSULTATION D'ENDOSCOPIE — la vraie page du secrétariat.
+     La secrétaire saisit la date de l'examen ; la page propose les consultations d'endo
+     (CS-END) dont le médecin sera aux endoscopies ce jour-là : c'est lui qui endormira le
+     patient. Sinon elle le dit (« pas de consultation idéale ») et montre quand même les
+     autres : médecin présent ailleurs, ou absent le jour de l'examen (patient à confier).
+     Même écran et même logique que demo-secretariat.html (partage/creneaux_secretariat.js),
+     sur les vraies données servies par getCreneauxEndo (indisponibilites.gs) : absences en
+     DATES SEULES, jamais un motif ni un montant. Code du secrétariat, d'un MAR ou du comité.
+     Rien n'est enregistré : l'heure se prend dans l'agenda habituel. -->
+<style>
+:root{
+  --surface-2:#EEF1F5;
+  --ok:#166534; --ok-soft:#F0FDF4; --ok-line:#BBF7D0;
+  --rose:#BE123C; --rose-soft:#FFF1F3; --rose-line:#FBD5DC;
+  --me:#1D6FB8; --me-soft:#E8F4FD; --me-border:#B9DCF5;
+  --warn:#92400E; --warn-soft:#FFFBEB; --warn-line:#FDE68A;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.header{background:var(--white);border-bottom:1px solid var(--line);padding:0 26px;display:flex;align-items:center;
+        justify-content:space-between;min-height:58px;position:sticky;top:0;z-index:300}
+.header-brand{display:flex;align-items:center;gap:13px;min-width:0}
+.header-flag{width:26px;height:26px;border-radius:6px;overflow:hidden;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.header-flag img{width:100%;height:100%;object-fit:cover;display:block}
+.header-title{font-size:14.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.header-sub{font-size:11px;color:var(--ink-4);margin-top:1px;white-space:nowrap}
+.me-pill{display:inline-flex;align-items:center;background:var(--me-soft);color:var(--me);border:1px solid var(--me-border);
+         border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.demo{background:var(--warn-soft);border-bottom:1px solid var(--warn-line);color:var(--warn);font-size:13px;
+      padding:9px 26px;text-align:center;line-height:1.45}
+.wrap{max-width:860px;margin:0 auto;padding:28px 26px 60px}
+h1{font-size:23px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px}
+.sub{font-size:13.5px;color:var(--ink-3);margin-bottom:20px;max-width:64ch;line-height:1.5}
+.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:16px}
+.field{margin-bottom:14px}
+.field>label,.field>.lab{display:block;font-size:12px;font-weight:700;color:var(--ink-3);margin-bottom:7px;
+       text-transform:uppercase;letter-spacing:.05em}
+input[type=date]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+       background:var(--white);color:var(--ink);min-width:220px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+      background:var(--bg);color:var(--ink-2);cursor:pointer}
+.chip[aria-checked="true"]{background:var(--me);color:#fff;border-color:var(--me)}
+.exemples{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.ex{font:inherit;font-size:12.5px;color:var(--me);background:none;border:1px dashed var(--me-border);border-radius:8px;
+    padding:6px 10px;cursor:pointer}
+.recap{font-size:15px;font-weight:700;margin-bottom:12px}
+.recap span{color:var(--ink-3);font-weight:500}
+.grp-t{font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-4);
+       margin:6px 0 9px}
+.reco{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.rc{font:inherit;text-align:left;border:2px solid var(--ok-line);background:var(--ok-soft);border-radius:14px;padding:12px 14px;cursor:pointer;color:var(--ink)}
+.rc[aria-pressed="true"]{border-color:var(--ok);background:#DCFCE7}
+.rc .d{display:block;font-size:16px;font-weight:700;color:var(--ok)}
+.rc .p{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ok);opacity:.85;margin-bottom:8px}
+.rc .m{display:block;font-size:14.5px;font-weight:700}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 7px;margin-top:5px;background:var(--me-soft);color:var(--me)}
+.tag.abs{background:var(--rose-soft);color:var(--rose)}
+.tag.ailleurs{background:var(--surface-2);color:var(--ink-3)}
+.jour{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.jour.autre{border-style:dashed}
+.jh{background:var(--surface-2);padding:8px 14px;font-size:13.5px;font-weight:700;border-bottom:1px solid var(--line)}
+.ln{display:grid;grid-template-columns:100px 150px 1fr 96px;align-items:center;gap:8px;padding:9px 14px;font-size:13.5px;border-bottom:1px solid var(--line)}
+.ln:last-child{border-bottom:0}
+.ln .per{font-family:var(--mono);font-weight:600;color:var(--ok)}
+.ln .doc{font-weight:700}
+.ln .tag{margin-top:0}
+.slot{font:inherit;font-size:12.5px;font-weight:700;color:var(--ok);border:1px solid var(--ok-line);background:var(--ok-soft);border-radius:8px;padding:6px 10px;cursor:pointer}
+.slot[aria-pressed="true"]{background:var(--ok);color:#fff;border-color:var(--ok)}
+.choix{margin-top:14px;background:var(--me-soft);border:1px solid var(--me-border);border-radius:12px;padding:14px 16px;
+       font-size:14px;line-height:1.55;color:var(--ink)}
+.choix b{color:var(--me)}
+.msg{border-radius:12px;padding:13px 15px;font-size:13.5px;line-height:1.5;margin-bottom:12px}
+.msg.warn{background:var(--warn-soft);border:1px solid var(--warn-line);color:var(--warn)}
+.msg.ko{background:var(--rose-soft);border:1px solid var(--rose-line);color:var(--rose)}
+.voir{font:inherit;font-size:13px;font-weight:600;color:var(--me);background:none;border:none;cursor:pointer;
+      padding:6px 0;text-decoration:underline}
+.entree{max-width:380px;margin:40px auto 0;background:var(--white);border:1px solid var(--line);border-radius:16px;padding:28px 24px;text-align:center}
+.entree h2{font-size:18px;margin-bottom:6px}
+.entree p{font-size:13px;color:var(--ink-3);margin-bottom:16px;line-height:1.5}
+.entree input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;text-align:center;letter-spacing:.08em}
+.entree button{font:inherit;font-size:14px;font-weight:700;width:100%;margin-top:12px;padding:11px;border:none;border-radius:10px;background:var(--me);color:#fff;cursor:pointer}
+.entree .err{display:none;margin-top:12px;font-size:13px;color:var(--rose);font-weight:600}
+.charge{color:var(--ink-3);font-size:13.5px;text-align:center;padding:30px 0}
+.lien{font:inherit;font-size:11px;color:var(--ink-4);background:none;border:none;text-decoration:underline;cursor:pointer}
+.vide{color:var(--ink-3);font-size:13.5px;text-align:center;padding:16px 0}
+details{font-size:13px;color:var(--ink-3);line-height:1.55}
+details summary{cursor:pointer;font-weight:600;color:var(--ink-2)}
+details ul{margin:8px 0 0 18px}
+details li{margin-bottom:4px}
+.foot{font-size:11px;color:var(--ink-4);text-align:center;margin-top:24px}
+/* (14/12/2026) TÉLÉPHONE — pour la montrer aux collègues : recommandés compacts,
+   boutons plus grands au doigt, rappel « À noter » collé en bas de l'écran
+   (sinon il s'affiche hors de vue, sous la liste). La vue PC ne change pas. */
+html{-webkit-text-size-adjust:100%}
+@media(max-width:640px){
+  .header{padding:0 12px;min-height:52px}.header-sub{display:none}.me-pill{padding:4px 10px;font-size:12px}
+  .demo{padding:8px 14px;font-size:12.5px}
+  .wrap{padding:16px 12px 40px}
+  h1{font-size:20px}.sub{font-size:13px;margin-bottom:14px}
+  .card{padding:14px;border-radius:14px;margin-bottom:12px}
+  input[type=date]{width:100%;min-width:0;min-height:46px}
+  .chips{gap:6px}.chip{padding:9px 13px;font-size:14px}
+  .ex{padding:8px 10px}
+  .recap{font-size:14.5px;margin-bottom:8px}
+  .reco{grid-template-columns:1fr;gap:7px;margin-bottom:16px}
+  .rc{display:grid;grid-template-columns:96px 1fr;column-gap:10px;align-items:center;padding:9px 12px}
+  .rc .d{grid-column:1;grid-row:1;font-size:15px}
+  .rc .p{grid-column:1;grid-row:2;margin-bottom:0}
+  .rc .m{grid-column:2;grid-row:1}
+  .rc .tag{grid-column:2;grid-row:2;margin-top:2px;justify-self:start}
+  .jh{padding:7px 12px;font-size:13px}
+  .ln{grid-template-columns:1fr auto;column-gap:10px;row-gap:2px;padding:8px 12px}
+  .ln .per{grid-column:1;grid-row:1;font-size:12px}
+  .ln .doc{grid-column:1;grid-row:2;font-size:14px}
+  .ln .eti{grid-column:1;grid-row:3}
+  .ln .slot{grid-column:2;grid-row:1/4;min-height:40px;padding:8px 14px;font-size:13px}
+  .voir{text-align:left;padding:10px 0;line-height:1.4}
+  .choix{position:sticky;bottom:0;z-index:50;margin:14px -14px -14px;border-radius:0 0 14px 14px;
+         border-width:2px 0 0;box-shadow:0 -6px 18px rgba(15,23,42,.12);
+         padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+}
+</style>
+<script src="partage/session.js"></script>
+<script>/* FALLBACK_SESSION — filet (17/08/2026). Si partage/session.js ne se charge pas
+(réseau, cache), les pages l'appelleraient dans le vide et NE S'OUVRIRAIENT PLUS : le MAR ne
+pourrait même plus taper son code. On retombe alors sur le comportement d'avant — le code vit
+le temps de l'onglet — au lieu de planter. Jamais de mémoire longue ici : mieux vaut retaper
+son code que le voir retenu par un filet dont personne ne vérifie l'échéance. */
+window.SessionPortail = window.SessionPortail || { lire:function(){try{return sessionStorage.getItem('pmViewCode')||'';}catch(e){return '';}}, memoriser:function(c){try{sessionStorage.setItem('pmViewCode',c);}catch(e){}}, oublier:function(){try{sessionStorage.removeItem('pmViewCode');}catch(e){}}, estInstallee:function(){return false;}, joursRestants:function(){return null;}, DUREE_JOURS:0 };</script>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-brand">
+    <div class="header-flag"><img src="assets/logo.png" alt=""></div>
+    <div>
+      <div class="header-title">Planning-Med</div>
+      <div class="header-sub">Service d'Anesthésie-Réanimation</div>
+    </div>
+  </div>
+  <span class="me-pill">Secrétariat</span>
+</div>
+
+<div class="wrap">
+  <div class="entree" id="entree" style="display:none">
+    <h2>Prendre une consultation d'endoscopie</h2>
+    <p>Entrez le code du secrétariat.</p>
+    <input id="inCode" type="password" autocomplete="off" autocapitalize="characters" aria-label="Code">
+    <button type="button" id="btnCode">Ouvrir</button>
+    <div class="err" id="err"></div>
+  </div>
+  <div class="charge" id="charge">Chargement du planning…</div>
+  <div id="main" style="display:none">
+  <h1>Prendre une consultation d'endoscopie</h1>
+  <p class="sub">Le patient vous donne la date de son examen.
+    L'outil propose d'abord les consultations des médecins qui seront <b>aux endoscopies le jour de l'examen</b> :
+    c'est ce médecin qui l'endormira.</p>
+
+  <div class="card">
+    <div class="field" style="margin-bottom:0">
+      <label for="dt">Date de l'examen</label>
+      <input type="date" id="dt">
+    </div>
+    <div id="chips" hidden></div>
+  </div>
+
+  <div class="card" id="res"><div class="vide">Choisissez la date de l'examen.</div></div>
+
+  <div class="card">
+    <details>
+      <summary>Comment l'outil choisit-il ?</summary>
+      <ul>
+        <li>La consultation doit avoir lieu <b>au moins 48 heures</b> et <b>au plus 1 mois</b> avant l'examen.</li>
+        <li><b>Consultation idéale</b> : le médecin sera aux endoscopies le jour de l'examen. Encore mieux s'il y est aussi le jour de la consultation.</li>
+        <li>En tête, <b>3 créneaux à proposer en premier</b> : trois médecins différents, trois jours différents.</li>
+        <li><b>Pas de consultation idéale ?</b> L'outil le dit et montre quand même les autres consultations : médecin présent ailleurs, ou absent le jour de l'examen. Le patient sera alors confié à un collègue.</li>
+        <li>Un médecin absent une demi-journée le jour de l'examen est compté absent.</li>
+        <li>Au-delà de 8 semaines, le planning n'est pas encore connu : l'outil ne propose rien.</li>
+      </ul>
+    </details>
+  </div>
+  <div class="foot">Planning-Med <span data-version></span> · <button type="button" class="lien" id="btnSortir">Changer de code</button></div>
+  </div>
+</div>
+
+<script src="version.js"></script>
+<script src="partage/creneaux_secretariat.js"></script>
+<script>
+(function(){
+const S = CRENEAUX_SECRETARIAT.SECTEURS;
+const JOURS_FR=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MOIS_FR=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const J3=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const M3=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dt = s => new Date(s+'T12:00:00');
+const libLong = s => { const d=dt(s); return JOURS_FR[d.getDay()]+' '+d.getDate()+' '+MOIS_FR[d.getMonth()]; };
+const libCourt = s => { const d=dt(s); return J3[d.getDay()]+' '+d.getDate()+' '+M3[d.getMonth()]; };
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbxDbTnhgdjCNBqkeAblZWgS3CK-IptjJoRDQd1AtGF7WQoQkXriWGvISIo7LJG8zUtjTQ/exec';
+/* ── DONNÉES : servies par getCreneauxEndo, une fois à l'ouverture ─────────── */
+let CTX = null, JOURS = [], nom = {};
+async function api(payload, code){
+  const envoi = async () => {
+    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(Object.assign({}, payload, { code: code })), redirect:'follow' });
+    return await res.json();
+  };
+  let r;
+  try { r = await envoi(); } catch (e) { r = await envoi(); }   // un renvoi sur échec de transport
+  return r;
+}
+function entree(msg){
+  $('charge').style.display = 'none'; $('main').style.display = 'none'; $('entree').style.display = '';
+  $('err').textContent = msg || ''; $('err').style.display = msg ? 'block' : 'none';
+  try { $('inCode').focus(); } catch (e) {}
+}
+async function ouvrir(code){
+  $('entree').style.display = 'none'; $('charge').style.display = '';
+  let r = null;
+  try { r = await api({ action:'getCreneauxEndo', ouverture:1 }, code); } catch (e) { r = null; }
+  if (!r || r.success !== true) {
+    const refus = !!(r && /Code invalide|Code absent|non autorisée|Accès refusé/.test(r.error || ''));
+    if (refus) SessionPortail.oublier();
+    return entree(refus ? 'Ce code n\'ouvre pas la prise de consultation.' : 'Le planning n\'a pas pu être lu. Réessayez dans un instant.');
+  }
+  SessionPortail.memoriser(code);
+  nom = r.noms || {};
+  const groupement = {}; Object.keys(nom).forEach(id => { groupement[id] = true; });
+  JOURS = r.jours || [];
+  const SL = r.secteurLe || {};
+  CTX = { aujourdhui: r.aujourdhui, jours: JOURS, consultations: r.consultations || [], absences: r.absences || {},
+          groupement, secteurDe: {}, secteurLe: (id, d) => (SL[id] || {})[d] || [], rang: r.rang || {} };
+  $('dt').min = r.aujourdhui; if (JOURS.length) $('dt').max = JOURS[JOURS.length-1];
+  $('charge').style.display = 'none'; $('main').style.display = '';
+  chercher();
+}
+$('btnCode').addEventListener('click', () => { const c = $('inCode').value.trim().toUpperCase(); if (!c) return entree('Entrez le code.'); ouvrir(c); });
+$('inCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnCode').click(); });
+$('btnSortir').addEventListener('click', () => { SessionPortail.oublier(); CTX = null; $('inCode').value = ''; entree(''); });
+
+/* ── ÉCRAN ──────────────────────────────────────────────────────────────── */
+let SECT = 'END', choisi = null, voirAutres = false;
+$('dt').addEventListener('change', chercher);
+$('dt').addEventListener('input', chercher);
+
+const NOMS_SECT = {REA:'Réa', PED:'Pédiatrie', VIS:'Viscéral', ORT:'Orthopédie', ORL:'ORL', MAT:'Maternité', CI:'Cardio interv.', INTER:'Interventionnelle'};
+const libSect = k => (S[k] ? S[k].libelle : (NOMS_SECT[k] || k));
+const jourNum = d => dt(d).getDate();
+let OP = null, BLOC = {};
+function etiquette(c){
+  if (BLOC[c.mar][0] === 'ABS') return '<span class="tag abs">Absent le '+jourNum(OP)+' : patient à confier</span>';
+  if (BLOC[c.mar].indexOf(SECT) > -1) return '<span class="tag">En '+esc(S[SECT].libelle)+' le '+
+    (c.secteurConsult ? jourNum(c.date)+' et le ' : '')+jourNum(OP)+'</span>';
+  const ail = BLOC[c.mar].map(libSect).join(' / ');
+  return '<span class="tag ailleurs">'+(ail ? 'En '+esc(ail)+' le '+jourNum(OP) : 'Pas en '+esc(S[SECT].libelle)+' le '+jourNum(OP))+'</span>';
+}
+const estChoisi = c => !!choisi && choisi.m===c.mar && choisi.d===c.date && choisi.p===c.per;
+const perLib = c => (c.per==='am'?'matin':'après-midi')+(c.cs==='CS-POLY'?' · polyvalent':'');
+function blocReco(l){
+  return '<div class="grp-t">À proposer en premier</div><div class="reco">'+l.map(c =>
+    '<button type="button" class="rc slot-r" data-m="'+c.mar+'" data-d="'+c.date+'" data-p="'+c.per+'" aria-pressed="'+estChoisi(c)+'">'+
+    '<span class="d">'+libCourt(c.date)+'</span><span class="p">'+perLib(c)+'</span>'+
+    '<span class="m">'+esc(nom[c.mar])+'</span>'+etiquette(c)+'</button>').join('')+'</div>';
+}
+function blocDates(l, autre){
+  let h = '', jour = null;
+  l.forEach(c => {
+    if (c.date !== jour) { if (jour) h += '</div>'; jour = c.date;
+      h += '<div class="jour'+(autre?' autre':'')+'"><div class="jh">'+libLong(c.date)+'</div>'; }
+    h += '<div class="ln"><span class="per">'+perLib(c)+'</span><span class="doc">'+esc(nom[c.mar])+'</span>'+
+      '<span class="eti">'+etiquette(c)+'</span>'+
+      '<button type="button" class="slot" data-m="'+c.mar+'" data-d="'+c.date+'" data-p="'+c.per+'" aria-pressed="'+estChoisi(c)+'">'+
+      (estChoisi(c) ? 'Choisi ✓' : 'Choisir')+'</button></div>';
+  });
+  return jour ? h + '</div>' : h;
+}
+function chercher(){
+  const d = $('dt').value, res = $('res');
+  choisi = null; voirAutres = false;
+  if (!d || !CTX) { res.innerHTML = '<div class="vide">Choisissez la date de l\'examen.</div>'; return; }
+  rendre(d);
+}
+
+function rendre(d){
+  const res = $('res');
+  const w = dt(d).getDay();
+  const recap = '<div class="recap">Examen le '+libLong(d)+'</div>';
+  if (d < CTX.aujourdhui) { res.innerHTML = recap+'<div class="msg warn">Cette date est passée.</div>'; return; }
+  if (w===0 || w===6 || (JOURS.length && d >= JOURS[0] && d <= JOURS[JOURS.length-1] && JOURS.indexOf(d) < 0)) {
+    res.innerHTML = recap+'<div class="msg warn">Ce jour n\'est pas un jour d\'examen (week-end ou jour férié). Vérifiez la date avec le patient.</div>'; return;
+  }
+  const r = CRENEAUX_SECRETARIAT.proposer(d, SECT, CTX);
+  if (r.erreur === 'hors_horizon') {
+    res.innerHTML = recap+'<div class="msg warn">Le planning n\'est pas encore connu pour cette date (il va jusqu\'au <b>'+
+      libLong(r.dernier)+'</b>). Proposez au patient de rappeler plus tard.</div>'; return;
+  }
+  if (r.erreur === 'delai_court') {
+    res.innerHTML = recap+'<div class="msg ko"><b>Délai trop court.</b> La consultation doit avoir lieu au moins 48 heures avant l\'examen. Prévenez le médecin.</div>'; return;
+  }
+  OP = d; BLOC = {};
+  r.enSecteur.concat(r.autresSecteurs).forEach(x => { BLOC[x.mar] = x.secteurBloc; });
+  r.parDate.absents.forEach(c => { BLOC[c.mar] = ['ABS']; });
+  const ABS = r.parDate.absents, nAutres = r.autresSecteurs.length + new Set(ABS.map(c => c.mar)).size;
+  const blocAutres = () => (r.autresSecteurs.length ? '<div class="grp-t" style="margin-top:14px">'+titreAutres+'</div>' + blocDates(r.parDate.autresSecteurs, true) : '')
+    + (ABS.length ? '<div class="grp-t" style="margin-top:14px">Médecins absents le '+jourNum(d)+' : le patient sera confié à un collègue</div>' + blocDates(ABS, true) : '');
+  let h = recap + '<div class="sub" style="margin:-6px 0 12px">Consultation possible du '+libCourt(r.auPlusTot)+' au '+libCourt(r.auPlusTard)+' (entre 1 mois et 48 heures avant).</div>';
+  const titreAutres = 'Médecins présents le '+jourNum(d)+' mais pas aux endoscopies';
+  if (r.enSecteur.length) {
+    h += blocReco(r.recommandes) + '<div class="grp-t">Toutes les consultations idéales, par date</div>' + blocDates(r.parDate.enSecteur, false);
+    if (nAutres) {
+      h += voirAutres ? blocAutres()
+        : '<button type="button" class="voir" id="btnAutres">Aucune ne convient au patient ? Voir les autres consultations ('+nAutres+' médecin'+(nAutres>1?'s':'')+')</button>';
+    }
+  } else if (nAutres) {
+    h += '<div class="msg warn"><b>Pas de consultation idéale.</b> Aucun médecin des consultations ne sera aux endoscopies le '+jourNum(d)+'. Voici quand même les autres consultations : le patient sera ensuite confié à un collègue.</div>' +
+         (r.recommandes.length ? blocReco(r.recommandes) : '') + blocAutres();
+  } else {
+    h += '<div class="msg ko"><b>Aucune consultation possible.</b> Prévenez le comité de planning.</div>';
+  }
+  if (choisi) {
+    const dansSect = BLOC[choisi.m].indexOf(SECT) > -1;
+    const absCh = BLOC[choisi.m][0] === 'ABS';
+    h += '<div class="choix">À noter dans l\'agenda : consultation avec <b>'+esc(nom[choisi.m])+'</b>, '+
+      libLong(choisi.d)+' '+(choisi.p==='am'?'matin':'après-midi')+'.<br>'+
+      (absCh ? esc(nom[choisi.m])+' sera absent le jour de l\'examen : le patient sera confié à un collègue.'
+             : esc(nom[choisi.m])+' est présent ce jour-là et le jour de l\'examen'+
+               (dansSect ? ', où il sera aux endoscopies.' : ', mais pas aux endoscopies : le patient sera confié à un collègue.'))+'</div>';
+  }
+  res.innerHTML = h;
+  const b = $('btnAutres'); if (b) b.addEventListener('click', () => { voirAutres = true; rendre(d); });
+  res.querySelectorAll('.slot, .slot-r').forEach(el => el.addEventListener('click', () => {
+    const memeChoix = choisi && choisi.m===el.dataset.m && choisi.d===el.dataset.d && choisi.p===el.dataset.p;
+    choisi = memeChoix ? null : { m: el.dataset.m, d: el.dataset.d, p: el.dataset.p };
+    rendre(d);
+  }));
+}
+const _c0 = SessionPortail.lire();
+if (_c0) ouvrir(_c0); else entree('');
+})();
+</script>
+</body>
+</html>
