@@ -52,6 +52,9 @@ function planningPublie() {
       if (md.id === 'ALPHA' && d === MER2) c = { morning: 'END', afternoon: 'V', status: 'VA' };
       if (md.id === 'BRAVO' && d === JEU2) c = { morning: '', afternoon: '', status: 'V' };
       if (md.id === 'DELTA' && d === MAR_) c = { morning: '', afternoon: '', status: 'RG' };
+      // (15/12/2026) BRAVO : consultation de pédiatrie le matin, endos l'après-midi (MER2) ; volant le matin, endos l'après-midi (LUN2)
+      if (md.id === 'BRAVO' && d === MER2) c = { morning: 'CS-PED', afternoon: 'END', status: '' };
+      if (md.id === 'BRAVO' && d === LUN2) c = { morning: 'VOLANT', afternoon: 'END', status: '' };
       md.days.push(c);
     });
   }
@@ -123,6 +126,9 @@ let REPONSE = null;
   V('… la consultation ne compte pas comme un secteur ; le matin aux endos, oui', JSON.stringify(r.secteurLe.CHARLIE[JEU]) === '["END"]' && JSON.stringify(r.secteurLe.ALPHA[LUN]) === '["END"]');
   V('… un placement du comité enregistré compte (CHARLIE aux endos le JEU2)', JSON.stringify(r.secteurLe.CHARLIE[JEU2]) === '["END"]', r.secteurLe.CHARLIE[JEU2]);
   V('… un volant (case vide, volant du mois) n\'a aucun secteur', !r.secteurLe.DELTA || !r.secteurLe.DELTA[LUN], r.secteurLe.DELTA);
+  V('… le MATIN seulement : consultation de pédiatrie le matin puis endos l\'après-midi = pas aux endos (MER2)', !(r.secteurLe.BRAVO || {})[MER2], (r.secteurLe.BRAVO || {})[MER2]);
+  V('… volant le matin puis endos l\'après-midi = pas aux endos (LUN2)', !(r.secteurLe.BRAVO || {})[LUN2], (r.secteurLe.BRAVO || {})[LUN2]);
+  V('… aux endos le matin et en consultation l\'après-midi = aux endos (ALPHA, LUN)', JSON.stringify(r.secteurLe.ALPHA[LUN]) === '["END"]');
   V('noms : « Dr Nom » pour la secrétaire, majuscules d\'un nom composé respectées', r.noms.DELTA === "Dr D'Arc-Leroy", r.noms);
   V('… le « DR » déjà écrit dans le fichier maître n\'est pas doublé (défaut vu en production : « Dr Dr »)', r.noms.ALPHA === 'Dr Alpha' && r.noms.BRAVO === 'Dr Bravo' && !/Dr Dr/i.test(JSON.stringify(r.noms)), r.noms);
   V('… un « PR » donne « Pr », comme ailleurs dans le portail', r.noms.CHARLIE === 'Pr Charlie', r.noms);

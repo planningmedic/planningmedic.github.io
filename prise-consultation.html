@@ -164,7 +164,7 @@ window.SessionPortail = window.SessionPortail || { lire:function(){try{return se
   <div id="main" style="display:none">
   <h1>Prendre une consultation d'endoscopie</h1>
   <p class="sub">Le patient vous donne la date de son examen.
-    L'outil propose d'abord les consultations des médecins qui seront <b>aux endoscopies le jour de l'examen</b> :
+    L'outil propose d'abord les consultations des médecins qui seront <b>aux endoscopies le matin de l'examen</b> :
     c'est ce médecin qui l'endormira.</p>
 
   <div class="card">
@@ -182,7 +182,7 @@ window.SessionPortail = window.SessionPortail || { lire:function(){try{return se
       <summary>Comment l'outil choisit-il ?</summary>
       <ul>
         <li>La consultation doit avoir lieu <b>au moins 48 heures</b> et <b>au plus 1 mois</b> avant l'examen.</li>
-        <li><b>Consultation idéale</b> : le médecin sera aux endoscopies le jour de l'examen. Encore mieux s'il y est aussi le jour de la consultation.</li>
+        <li><b>Consultation idéale</b> : le médecin sera aux endoscopies le matin de l'examen (s'il n'y est que l'après-midi, il n'endormira pas le patient). Encore mieux s'il y est aussi le jour de la consultation.</li>
         <li>En tête, <b>3 créneaux à proposer en premier</b> : trois médecins différents, trois jours différents.</li>
         <li><b>Pas de consultation idéale ?</b> L'outil le dit et montre quand même les autres consultations : médecin présent ailleurs, ou absent le jour de l'examen. Le patient sera alors confié à un collègue.</li>
         <li>Un médecin absent une demi-journée le jour de l'examen est compté absent.</li>
