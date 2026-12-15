@@ -340,6 +340,16 @@ console.log('\n═══ 1 bis. Export CPA : lecture du fichier, import, salles 
   corr(Object.assign({}, ec, { vrai: VRAI }));
   rc = corr(Object.assign({}, ec, { annuler: true }));
   V('« Annuler » retire la ligne corrigée', rc.success && !corrigee().length);
+  /* (15/12/2026) Défaut vu en production (endo du 17/12, opérés le 21/12) : une ligne corrigée tombant sur le même
+     jour de bloc qu'une ligne de l'import, même salle → deux encarts au lieu d'un. Additionnées à la lecture. */
+  corr(Object.assign({}, ec, { vrai: BLOC_OK }));
+  const brutes = lignesCpa().filter(l => l[0] && ctx._patlibJour_(l[0]) === CONSULT && String(l[1]) === 'pm' && String(l[2]) === '2' && ctx._patlibJour_(l[4]) === BLOC_OK);
+  V('contre-preuve : l\'onglet porte bien deux lignes (import + corrigée) pour la même salle et le même jour de bloc', brutes.length === 2, brutes.length);
+  const lus = ctx._cpaLire_().filter(x => x.consult === CONSULT && x.per === 'pm' && x.salle === '2' && x.bloc === BLOC_OK);
+  V('… lues comme UNE ligne, nombres additionnés (1 + 1 = 2)', lus.length === 1 && lus[0].nb === 2, lus);
+  const mes = ctx._cpaLignes_('ALPHA', rs.salles, ctx._cpaLire_()).filter(l => l.bloc === BLOC_OK);
+  V('… Mes consultations : une seule ligne pour ce jour de bloc, 2 patients (un seul encart)', mes.length === 1 && mes[0].nb === 2, mes);
+  corr(Object.assign({}, ec, { annuler: true }));
   V('… sous verrou, réservée au droit maintenance, tracée', /'corrigerCpa',/.test(ind) && /"corrigerCpa"\s*:\s*\{ role: 'maintenance'/.test(ind) && /corrigerCpa: 'date opératoire corrigée/.test(lire('gas/gardes.gs')));
 }
 
