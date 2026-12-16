@@ -851,7 +851,7 @@ details.jb-info p { margin:6px 0 0; color:#344054; white-space:pre-wrap; }
   </div>
   <div class="nav-divider"></div>
   <button class="btn-today" onclick="goToToday()">Aujourd'hui</button>
-  <span id="provisoireBanner" class="provisoire-banner" style="display:none">🚧 Semaine provisoire — le comité peut encore l'ajuster</span>
+  <span id="provisoireBanner" class="provisoire-banner" style="display:none"></span>
 
 </div>
 
@@ -985,12 +985,8 @@ function renderTonightCard(){
   el.style.display=chips.length?'flex':'none';
 }
 
-// Une semaine est « provisoire » si son lundi est au-delà de aujourd'hui + 28 jours :
-// le comité peut encore y faire des ajustements. Aucune action manuelle requise.
-function isWeekProvisoire(mondayDateStr){
-  const horizon = new Date(); horizon.setHours(12,0,0,0); horizon.setDate(horizon.getDate() + 28);
-  return new Date(mondayDateStr + 'T12:00:00') > horizon;
-}
+/* (16/12/2026) Le badge « semaine provisoire » (lundi au-delà de J+28) est retiré : les postes
+   lointains ne s'affichent plus du tout (horizon des postes, ci-dessous). */
 
 /* (16/12/2026) POSTES À UN MOIS, PAR SEMAINE ENTIÈRE — au-delà, le placement (secteur de bloc,
    réa, volant, aide, interne) est encore théorique et induisait les MAR en erreur : il n'est pas
@@ -1402,7 +1398,7 @@ function getWeeksInMonth(month){
     weeks.push({weekNum:wn, days});
   });
   // (Horizon glissant) Toutes les semaines sont affichées — la validation
-  // manuelle a été remplacée par le badge « provisoire » (> aujourd'hui + 4 sem.)
+  // manuelle a été remplacée par l'horizon des postes (semaine en cours + 4, cadenas au-delà)
   return weeks.sort((a,b)=>a.weekNum-b.weekNum);
 }
 
@@ -1894,8 +1890,8 @@ function buildWeekNav(){
   const lbl=document.getElementById('weekBarLabel');
   if(lbl && w){
     const fmt=dt=>new Date(dt+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
-    const prov=isWeekProvisoire(w.days[0].date);
-    lbl.innerHTML=`<b>S${w.weekNum}</b> · ${fmt(w.days[0].date)} – ${fmt(w.days[w.days.length-1].date)}`+(prov?' <span class="prov-dot" title="Semaine provisoire">🚧</span>':'');
+    const loin=_datePosteMasquee(w.days[w.days.length-1].date);
+    lbl.innerHTML=`<b>S${w.weekNum}</b> · ${fmt(w.days[0].date)} – ${fmt(w.days[w.days.length-1].date)}`+(loin?' <span class="prov-dot" title="Postes pas encore affichés">🔒</span>':'');
   }
 }
 
@@ -1930,13 +1926,12 @@ function render(){
   const weeks=getWeeksInMonth(month);
   const week=weeks[Math.min(currentWeekIdx, weeks.length-1)];
   if(!week){ document.getElementById('planningTable').innerHTML=''; return; }
-  // Bandeau « provisoire » au-delà de l'horizon de 4 semaines
+  // Bandeau au-delà de l'horizon des postes (semaine en cours + 4)
   const _banner = document.getElementById('provisoireBanner');
   if(_banner){
     const _masq = week.days.some(d => d && _datePosteMasquee(d.date));
-    _banner.textContent = _masq ? '🔒 Postes affichés le lundi '+(function(v){return v[2]+'/'+v[1];})(_datePosteVisible(week.days.find(d=>d&&d.date).date).split('-'))+' : ici, gardes, absences et consultations seulement'
-                                : '🚧 Semaine provisoire — le comité peut encore l’ajuster';
-    _banner.style.display = (_masq || isWeekProvisoire(week.days[0].date)) ? 'flex' : 'none';
+    if (_masq) _banner.textContent = '🔒 Postes affichés le lundi '+(function(v){return v[2]+'/'+v[1];})(_datePosteVisible(week.days.find(d=>d&&d.date).date).split('-'))+' : ici, gardes, absences et consultations seulement';
+    _banner.style.display = _masq ? 'flex' : 'none';
   }
   renderTonightCard();
   const daySlots=weekDaysFull(week);
@@ -3171,8 +3166,7 @@ function renderMobileDay() {
   dateEl.className = 'mobile-day-date' + (isToday ? ' today' : '');
   const jfEl=document.getElementById('mobileDayJF');
   const loinJ = _datePosteMasquee(dayData.date);
-  const prov = !loinJ && isWeekProvisoire(dayData.date);
-  jfEl.innerHTML = (dayData.isFerie ? 'Jour férié' : '') + (prov ? (dayData.isFerie?' · ':'')+'🚧 provisoire' : '');
+  jfEl.innerHTML = (dayData.isFerie ? 'Jour férié' : '');
   const fab=document.getElementById('mobileTodayFab');
   if(fab) fab.style.display = (isToday || mobilePlanningView !== 'planning') ? 'none' : 'flex';   // (14/11/2026) seulement sur le planning du jour
 

@@ -80,6 +80,9 @@ V('l\'interne en réa est caché au-delà de l\'horizon (semaine et jour)', (src
 V('la journée dit le lundi où les postes apparaîtront et la case affiche « À venir »',
   /Les postes de cette semaine s’afficheront le lundi/.test(src) && /loinJ\?'À venir':'—'/.test(src));
 
+V('le badge « provisoire » a disparu (bandeau, semaine, journée)', !/isWeekProvisoire|Semaine provisoire|🚧 provisoire|🚧/.test(src));
+V('une semaine lointaine porte un cadenas dans la navigation', /title="Postes pas encore affichés">🔒</.test(src));
+
 console.log('\n═══ Contre-épreuve : la page d\'avant ═══');
 {
   const tmp = path.join(require('os').tmpdir(), 'planning_avant.html');
