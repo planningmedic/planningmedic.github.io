@@ -43,6 +43,11 @@ body{background:var(--bg);font-family:'DM Sans',system-ui,sans-serif;color:var(-
 .barre{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .barre .n{font-size:12.5px;color:var(--ink-3)}
 .barre .btn{width:auto;min-height:34px;font-size:12.5px}
+/* (16/12/2026) Choix de l'année : boutons côte à côte (le menu déroulant natif d'iPhone débordait). */
+.ans{display:flex;gap:4px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:11px}
+.ans button{font:inherit;font-size:13.5px;font-weight:600;min-width:64px;min-height:34px;padding:0 12px;border:0;
+     border-radius:8px;background:transparent;color:var(--ink-3);cursor:pointer;font-variant-numeric:tabular-nums}
+.ans button[aria-pressed="true"]{background:var(--white);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
 .liste{border:1px solid var(--line);border-radius:12px;max-height:340px;overflow-y:auto;margin-bottom:10px}
 .liste label{display:flex;align-items:center;gap:10px;padding:10px 11px;border-bottom:1px solid var(--line-light);font-size:13.5px;cursor:pointer}
 .liste label:last-child{border-bottom:none}
@@ -920,6 +925,20 @@ deuxAppuis($('btnRepub'), () => 'Confirmer : republier ' + $('repubAn').value, a
   const sel = $('solvAn'), an0 = new Date().getFullYear() + 1;
   for (let a = Math.max(2028, an0); a <= Math.max(2028, an0) + 1; a++) sel.insertAdjacentHTML('beforeend', '<option value="' + a + '">' + a + '</option>');
 })();
+
+/* (16/12/2026) Les deux choix d'année s'affichent en boutons côte à côte. Le menu caché reste la
+   référence : un appui change sa valeur et déclenche « change », le reste de la page ne voit rien. */
+function boutonsAnnee(sel){
+  const box = document.createElement('div'); box.className = 'ans'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Année');
+  const maj = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === sel.value ? 'true' : 'false'));
+  Array.from(sel.options).forEach(o => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.v = o.value; b.textContent = o.textContent;
+    b.addEventListener('click', () => { if (sel.value === o.value) return; sel.value = o.value; maj(); sel.dispatchEvent(new Event('change')); });
+    box.appendChild(b);
+  });
+  sel.hidden = true; sel.after(box); maj();
+}
+boutonsAnnee($('repubAn')); boutonsAnnee($('solvAn'));
 const SOLV_ETAPES = { aucun: 'Aucun calcul lancé pour cette année.', en_cours: 'Calcul en cours' };
 function solvBilan(r){
   const et = r.etapes || [];
