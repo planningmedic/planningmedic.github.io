@@ -621,8 +621,10 @@ const dodo = ms => new Promise(r => setTimeout(r, ms));
       /apiPost\(\{action: 'getAffectationsJson', year\}\)/.test(bloc));
     V('le cache mémoire reste prioritaire sur les deux',
       bloc.indexOf('AFF_CACHE[year]') < bloc.indexOf('miroirRead'));
+    /* (16/12/2026) Le planning affiché (DATA) est masqué au-delà de 30 jours : la mémoire de
+       session reçoit le planning entier du cache, jamais la copie masquée. */
     V('le résultat est réécrit dans la mémoire de session, affectations comprises',
-      /_ssPlanWrite\(year, DATA, AFFECTATIONS_DATA\)/.test(bloc));
+      /_ssPlanWrite\(year, PLANNING_CACHE\[year\], AFFECTATIONS_DATA\)/.test(bloc));
     V('une panne du miroir ne laisse pas la page sans affectations',
       /catch\(e\) \{ AFFECTATIONS_DATA = \{\}; \}/.test(bloc));
   }
