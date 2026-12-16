@@ -992,17 +992,21 @@ function isWeekProvisoire(mondayDateStr){
   return new Date(mondayDateStr + 'T12:00:00') > horizon;
 }
 
-/* (16/12/2026) POSTES À 30 JOURS — au-delà, le placement (secteur de bloc, réa, volant, aide,
-   interne) est encore théorique et induisait les MAR en erreur : il n'est pas affiché. Gardes,
-   18 h, absences et consultations restent visibles toute l'année. Seule la copie affichée (DATA)
-   est masquée : le cache et la copie de session gardent les données entières. */
-const HORIZON_POSTES_JOURS = 30;
-function _datePosteMasquee(ds){ return !!ds && ds > _plusDays(todayStr(), HORIZON_POSTES_JOURS); }
-function _datePosteVisible(ds){ return _plusDays(ds, -HORIZON_POSTES_JOURS); }
+/* (16/12/2026) POSTES À UN MOIS, PAR SEMAINE ENTIÈRE — au-delà, le placement (secteur de bloc,
+   réa, volant, aide, interne) est encore théorique et induisait les MAR en erreur : il n'est pas
+   affiché. Le MAR voit la semaine en cours et les 4 suivantes ; chaque lundi, une semaine entière
+   apparaît d'un coup (de 28 à 34 jours à l'avance). Gardes, 18 h, absences et consultations
+   restent visibles toute l'année. Seule la copie affichée (DATA) est masquée : le cache et la
+   copie de session gardent les données entières. */
+const HORIZON_POSTES_SEMAINES = 4;
+function _lundiDe(ds){ const d=new Date(ds+'T12:00:00'); return _plusDays(ds, -((d.getDay()+6)%7)); }
+function _limitePostes(){ return _plusDays(_lundiDe(todayStr()), 7*HORIZON_POSTES_SEMAINES + 6); }   // dimanche de la 4e semaine suivante
+function _datePosteMasquee(ds){ return !!ds && ds > _limitePostes(); }
+function _datePosteVisible(ds){ return _plusDays(_lundiDe(ds), -7*HORIZON_POSTES_SEMAINES); }   // le lundi où sa semaine apparaît
 function _sansPostes(v){ return String(v||'').split('+').map(x=>x.trim()).filter(x=>x.startsWith('CS-')).join('+'); }
 function _masquerPostesLointains(plan){
   if (!plan || !Array.isArray(plan.months)) return plan;
-  const limite = _plusDays(todayStr(), HORIZON_POSTES_JOURS);
+  const limite = _limitePostes();
   return Object.assign({}, plan, { months: plan.months.map(m => {
     const loin = (m.days||[]).map(d => !!(d && d.date > limite));
     if (!loin.some(Boolean)) return m;
@@ -1930,7 +1934,7 @@ function render(){
   const _banner = document.getElementById('provisoireBanner');
   if(_banner){
     const _masq = week.days.some(d => d && _datePosteMasquee(d.date));
-    _banner.textContent = _masq ? '🔒 Postes affichés 30 jours à l’avance : ici, gardes, absences et consultations seulement'
+    _banner.textContent = _masq ? '🔒 Postes affichés le lundi '+(function(v){return v[2]+'/'+v[1];})(_datePosteVisible(week.days.find(d=>d&&d.date).date).split('-'))+' : ici, gardes, absences et consultations seulement'
                                 : '🚧 Semaine provisoire — le comité peut encore l’ajuster';
     _banner.style.display = (_masq || isWeekProvisoire(week.days[0].date)) ? 'flex' : 'none';
   }
@@ -3229,7 +3233,7 @@ function renderMobileDay() {
   let html = '';
   if (_infoJour(dayData.date)) html += '<details class="jb-info"><summary>ℹ Infos du jour</summary><p>'+esc(_infoJour(dayData.date))+'</p></details>';
   if (loinJ && !dayData.isWeekend && !dayData.isFerie) { const _v = _datePosteVisible(dayData.date).split('-');
-    html += '<div class="jb-we jb-loin">🔒 Les postes de ce jour s’afficheront à partir du '+_v[2]+'/'+_v[1]+'. Gardes, absences et consultations sont déjà à jour.</div>'; }
+    html += '<div class="jb-we jb-loin">🔒 Les postes de cette semaine s’afficheront le lundi '+_v[2]+'/'+_v[1]+'. Gardes, absences et consultations sont déjà à jour.</div>'; }
 
   // Garde de la nuit — Réa (G) toujours en premier, Maternité (G2) ensuite
   const gardesDu = date => { for (const m of DATA.months) { const di=m.days.findIndex(d=>d.date===date); if(di<0) continue;

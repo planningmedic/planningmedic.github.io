@@ -148,9 +148,9 @@ const action = (W, role, items) => JSON.parse(vm.runInContext(`_act_savePlanning
     const pl = require('fs').readFileSync('../planning.html', 'utf8');
     V('mêmes abrégés côté MAR que côté comité', (pl.match(/const AIDE_ABREGES = \{[^}]*\};/) || [])[0] === adm.match(/const AIDE_ABREGES = \{[^}]*\};/)[0]);
     const cp = vm.createContext({ DATA: { notes: N } });
-    /* (16/12/2026) _aidesDuJour regarde d'abord l'horizon des postes (30 jours) : ses aides suivent. */
-    ['_notesDuJour', 'todayStr', '_plusDays', '_datePosteMasquee'].forEach(f => { const i = pl.indexOf('function ' + f + '('); vm.runInContext(pl.slice(i, pl.indexOf('\n', i)), cp); });
-    vm.runInContext(pl.match(/const HORIZON_POSTES_JOURS = \d+;/)[0].replace('const ', 'var '), cp);
+    /* (16/12/2026) _aidesDuJour regarde d'abord l'horizon des postes (4 semaines) : ses aides suivent. */
+    ['_notesDuJour', 'todayStr', '_plusDays', '_lundiDe', '_limitePostes', '_datePosteMasquee'].forEach(f => { const i = pl.indexOf('function ' + f + '('); vm.runInContext(pl.slice(i, pl.indexOf('\n', i)), cp); });
+    vm.runInContext(pl.match(/const HORIZON_POSTES_SEMAINES = \d+;/)[0].replace('const ', 'var '), cp);
     vm.runInContext(pl.match(/const AIDE_ABREGES = \{[^}]*\};/)[0].replace('const ', 'var '), cp);
     { const i = pl.indexOf('function _aidesDuJour('); vm.runInContext(pl.slice(i, pl.indexOf('\n', pl.indexOf('\n', i) + 1)), cp); }
     V('MAR : le lundi après-midi, « ORL » en viscéral et « ORTH » en endoscopie', vm.runInContext('JSON.stringify(_aidesDuJour("2026-11-23","pm"))', cp) === JSON.stringify([{ sect: 'VIS', abr: 'ORL' }, { sect: 'END', abr: 'ORTH' }]));
