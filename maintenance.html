@@ -414,6 +414,7 @@ async function doLogin(code){
   rendreNotif();
   majCharger();
   clotEtat();
+  chargerAnnees();
   return r;
 }
 $('authBtn').addEventListener('click', async function(){
@@ -929,6 +930,7 @@ deuxAppuis($('btnRepub'), () => 'Confirmer : republier ' + $('repubAn').value, a
 /* (16/12/2026) Les deux choix d'année s'affichent en boutons côte à côte. Le menu caché reste la
    référence : un appui change sa valeur et déclenche « change », le reste de la page ne voit rien. */
 function boutonsAnnee(sel){
+  const vieux = sel.nextElementSibling; if (vieux && vieux.classList.contains('ans')) vieux.remove();
   const box = document.createElement('div'); box.className = 'ans'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Année');
   const maj = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === sel.value ? 'true' : 'false'));
   Array.from(sel.options).forEach(o => {
@@ -939,6 +941,31 @@ function boutonsAnnee(sel){
   sel.hidden = true; sel.after(box); maj();
 }
 boutonsAnnee($('repubAn')); boutonsAnnee($('solvAn'));
+
+/* (16/12/2026) Ne proposer que les années utiles, d'après les gardes qui existent vraiment
+   (getAnneesDisponibles, lecture sans code) :
+   · Republier : l'année en cours et la suivante, seulement si leurs gardes sont créées ;
+   · Calcul exact : la première année sans gardes (2028 au plus tôt), et la dernière créée par
+     le calcul pour ses récapitulatifs — 2029 n'apparaît qu'une fois les gardes 2028 créées.
+   Réponse illisible ou hors ligne : les choix d'avant restent affichés, le serveur refuse
+   de toute façon une année sans gardes. */
+function annees(sel, liste, defaut){
+  if (!liste.length) return;
+  sel.innerHTML = liste.map(a => '<option value="' + a + '">' + a + '</option>').join('');
+  sel.value = liste.indexOf(defaut) >= 0 ? defaut : liste[0];
+  boutonsAnnee(sel);
+}
+async function chargerAnnees(){   // appelée à l'ouverture de la page, une fois le code accepté
+  let r; try { r = await api({ action:'getAnneesDisponibles' }, true); } catch (e) { return; }
+  if (!r || !r.success || !Array.isArray(r.annees)) return;
+  const an0 = new Date().getFullYear();
+  const actives = r.annees.filter(x => !x.archivee).map(x => Number(x.annee));
+  const toutes = r.annees.map(x => Number(x.annee));
+  annees($('repubAn'), [an0, an0 + 1].filter(a => actives.indexOf(a) >= 0), an0);
+  const der = toutes.length ? Math.max.apply(null, toutes) : 0;
+  const solv = der >= 2028 ? [der, der + 1] : [2028];
+  annees($('solvAn'), solv, solv[0]);
+}
 const SOLV_ETAPES = { aucun: 'Aucun calcul lancé pour cette année.', en_cours: 'Calcul en cours' };
 function solvBilan(r){
   const et = r.etapes || [];

@@ -46,4 +46,4 @@ banc_lissage_mois.js afb8a4a6beba4b9d 15
 banc_stats_axes.js 429a5662d4fd728a 18
 banc_rotation.js 0a2a9f4ea1f00f07 28
 banc_jeudi_ferie.js b75c091f413031cf 7
-banc_solveur.js 3250fc17d293a23e 55
+banc_solveur.js b8854fc3c88b07f7 55

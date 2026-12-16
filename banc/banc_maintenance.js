@@ -188,7 +188,7 @@ console.log('\n═══ M2. Les cinq actions ═══');
     V('avec la clé, la page s\'ouvre d\'elle-même (code du portail repris)', !d.getElementById('main').hidden && d.getElementById('authOverlay').style.display === 'none');
     /* (15/11/2026) La carte de clôture lit l'année active (lecture seule, sans code requis). */
     V('la connexion appelle getMedecins, puis seulement l\'année active (aucune écriture)', appels[0].action === 'getMedecins' && appels[0].code === 'MOI'
-      && appels.every(a => a.action === 'getMedecins' || a.action === 'getActiveYear') && appels.length <= 2, appels.map(a => a.action));
+      && appels.every(a => a.action === 'getMedecins' || a.action === 'getActiveYear' || a.action === 'getAnneesDisponibles') && appels.length <= 3, appels.map(a => a.action));
     const lignes = [...d.querySelectorAll('#codesListe label')];
     V('seuls les MARs actifs sont listés (3 sur 4)', lignes.length === 3, lignes.length);
     const m2 = lignes.find(l => l.textContent.includes('M2'));
@@ -291,6 +291,32 @@ console.log('\n═══ M2. Les cinq actions ═══');
     V('changer d\'année efface le résultat précédent', d.getElementById('repubRes').textContent === '');
     br.click(); await dodo(30); br.click(); await dodo(100);
     V('republier : le refus du serveur s\'affiche tel quel', /❌ Les gardes 2099 ne sont pas encore générées/.test(d.getElementById('repubRes').textContent), d.getElementById('repubRes').textContent);
+
+    /* (16/12/2026) Choix de l'année en boutons, limité aux années dont les gardes existent. */
+    {
+      const btns = id => [...d.getElementById(id).nextElementSibling.querySelectorAll('button')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''));
+      V('années : sans réponse du serveur, les choix d\'avant restent (en cours + suivante), en boutons', d.getElementById('repubAn').hidden && btns('repubAn').length === 2, btns('repubAn'));
+      const servAns = liste => c => c.action === 'getAnneesDisponibles' ? { success: true, annees: liste } : serveurMoi(c);
+      const A = [{ annee: anC - 1, archivee: true }, { annee: anC, archivee: false }];
+      if (anC < 2027) A.push({ annee: 2027, archivee: false });
+      const a1 = await monter(servAns(A.filter(x => x.annee !== anC + 1)), 'MOI');
+      const b1 = id => [...a1.d.getElementById(id).nextElementSibling.querySelectorAll('button')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''));
+      V('republier : l\'année suivante sans gardes n\'est PAS proposée', JSON.stringify(b1('repubAn')) === JSON.stringify([anC + '*']), b1('repubAn'));
+      const der1 = Math.max.apply(null, A.filter(x => x.annee !== anC + 1).map(x => x.annee));
+      const att1 = der1 >= 2028 ? [der1 + '*', String(der1 + 1)] : ['2028*'];
+      V('calcul exact : gardes 2028 pas encore créées → 2028 seul (pas de 2029)', JSON.stringify(b1('solvAn')) === JSON.stringify(att1), b1('solvAn'));
+      const B = A.concat([{ annee: anC + 1, archivee: false }, { annee: 2028, archivee: false }]).filter((x, i, t) => t.findIndex(y => y.annee === x.annee) === i);
+      const a2 = await monter(servAns(B), 'MOI');
+      const b2 = id => [...a2.d.getElementById(id).nextElementSibling.querySelectorAll('button')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''));
+      V('republier : gardes de l\'année suivante créées → les deux années, l\'année en cours choisie', JSON.stringify(b2('repubAn')) === JSON.stringify([anC + '*', String(anC + 1)]), b2('repubAn'));
+      const der2 = Math.max(anC + 1, 2028);
+      V('calcul exact : gardes ' + der2 + ' créées → ' + der2 + ' (récapitulatifs) et ' + (der2 + 1), JSON.stringify(b2('solvAn')) === JSON.stringify([der2 + '*', String(der2 + 1)]), b2('solvAn'));
+      const rr = a2.d.getElementById('repubRes'); rr.textContent = 'ancien résultat';
+      a2.d.getElementById('repubAn').nextElementSibling.querySelectorAll('button')[1].click();
+      V('un appui sur l\'autre année la choisit et efface le résultat précédent', a2.d.getElementById('repubAn').value === String(anC + 1) && rr.textContent === '' && JSON.stringify(b2('repubAn')) === JSON.stringify([String(anC), (anC + 1) + '*']), b2('repubAn'));
+      const a3 = await monter(servAns([{ annee: anC, archivee: true }, { annee: anC + 1, archivee: false }]), 'MOI');
+      V('republier : une année archivée n\'est pas proposée', a3.d.getElementById('repubAn').value === String(anC + 1) && a3.d.getElementById('repubAn').options.length === 1);
+    }
 
     d.getElementById('btnDiag').click(); await dodo(150);
     const out = d.getElementById('diagRes');
