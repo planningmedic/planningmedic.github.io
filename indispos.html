@@ -796,7 +796,7 @@ html[data-theme="dark"] .rcx-alerte b{color:#FDE68A}
   <div class="vcx-leg">
     <span><i style="background:var(--tpx-fg)"></i>Vos jours de TP</span>
     <span><i style="background:var(--tpx);border:1px dashed var(--tpx-fg)"></i>Demandé au comité</span>
-    <span><i style="background:var(--tpx-libre);border:1px solid var(--tpx-libre-border)"></i>Libre (présents)</span>
+    <span><i style="background:var(--tpx-libre);border:1px solid var(--tpx-libre-border)"></i>Libre (chiffre : présents si vous posez)</span>
     <span><i style="background:var(--tpx-plein);border:1px dashed var(--tpx-plein-border)"></i>Tendu : <span class="tpx-s-plein">13 ou 14</span>, sur demande</span>
     <span><i style="background:var(--tpx-ferme)"></i>Fermé : <span class="tpx-s-ferme">12 ou moins</span></span>
     <span><i style="background:var(--tpx-garde)"></i>Garde · 18 h · repos</span>
@@ -840,7 +840,7 @@ html[data-theme="dark"] .rcx-alerte b{color:#FDE68A}
   <div class="vcx-leg">
     <span><i style="background:var(--vcx)"></i>Vos vacances</span>
     <span><i style="background:linear-gradient(var(--vcx) 50%,var(--tpx-libre) 50%)"></i>½ journée (haut = matin)</span>
-    <span><i style="background:var(--tpx-libre);border:1px solid var(--tpx-libre-border)"></i>Libre (présents)</span>
+    <span><i style="background:var(--tpx-libre);border:1px solid var(--tpx-libre-border)"></i>Libre (chiffre : présents si vous posez)</span>
     <span><i style="background:var(--tpx-ferme)"></i>Moins de <span class="vcx-seuil">15</span> : demandez au comité</span>
     <span><i style="background:var(--tpx-garde)"></i>Garde · 18 h · repos</span>
     <span><i style="background:var(--white);border:1px solid var(--line);opacity:.4"></i>Moins de <span class="vcx-preavis">7</span> jours</span>
@@ -2533,7 +2533,8 @@ function tpxRendre() {
     let h = '<span class="tpx-num">' + d + '</span>';
     if (e.s === 'bloque' && e.badge) h += '<span class="tpx-badge ' + e.badge.k + '">' + e.badge.b + '</span>';
     else if (!e.passe && TPX.rea1.has(ds) && e.s !== 'weekend') { cls += ' rea1'; el.className = cls; h += '<span class="tpx-badge b-tpx-rea1">RÉA 1</span>'; }
-    if (e.p !== undefined) h += '<span class="tpx-eff">' + e.p + '</span>';
+    /* (17/12/2026) Le petit chiffre = présents s'il pose (comme la récup) : il dit ce qui fait la couleur. */
+    if (e.p !== undefined) h += '<span class="tpx-eff">' + (e.p - 1) + '</span>';
     el.innerHTML = h;
     el.onclick = (function (dsx) { return function () { tpxClic(dsx); }; })(ds);
     g.appendChild(el);
@@ -2897,7 +2898,8 @@ function vcxRendre() {
     let cls = 'vcx-d ' + e.s + (e.fige && e.s !== 'we' && e.s !== 'bloque' ? ' fige' : '') + (VCX.pend[ds] && VCX.pend[ds] !== 'X' ? ' pend' : '') + (ds === auj ? ' auj' : '');
     let inner = '<span class="vcx-n">' + d + '</span>';
     if (e.b) inner += '<span class="vcx-b ' + e.b[1] + '">' + e.b[0] + '</span>';
-    if (e.p !== undefined) inner += '<span class="vcx-e">' + e.p + '</span>';
+    /* (17/12/2026) Le petit chiffre = présents s'il pose (comme la récup) : il dit ce qui fait la couleur. */
+    if (e.p !== undefined) inner += '<span class="vcx-e">' + (e.p - 1) + '</span>';
     h += '<div class="' + cls + '" data-ds="' + ds + '">' + inner + '</div>';
   }
   g.innerHTML = h;

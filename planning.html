@@ -901,6 +901,20 @@ details.jb-info p { margin:6px 0 0; color:#344054; white-space:pre-wrap; }
 .ann-cell.today{box-shadow:inset 1px 0 0 var(--rose),inset -1px 0 0 var(--rose)}
 .ann-cell.inactive{background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 3px,var(--surface-2) 3px,var(--surface-2) 6px)}
 @media(max-width:768px){.ann-wrap{padding:12px 16px}}
+/* (17/12/2026) La ligne « Postables » : MAR postables du jour (repos de garde et hors effectif
+   non comptés), collée sous les numéros de jours. Couleurs = seuils de l'onglet SEUILS. */
+.ann-post{position:sticky;top:43px;z-index:3;height:20px;font-weight:800;font-size:10px;background:var(--white);border-bottom:2px solid var(--line) !important;cursor:pointer}
+.ann-post.ok{background:#DCFCE7;color:#166534}
+.ann-post.mi{background:#FEF3C7;color:#92400E}
+.ann-post.ba{background:#FEE2E2;color:#B91C1C}
+.ann-post.we{background:var(--line-light);cursor:default}
+.ann-post.today{box-shadow:inset 1px 0 0 var(--rose),inset -1px 0 0 var(--rose)}
+html[data-theme="dark"] .ann-post.ok{background:#122A1D;color:#5BD08B}
+html[data-theme="dark"] .ann-post.mi{background:#38290F;color:#F0A64A}
+html[data-theme="dark"] .ann-post.ba{background:#3B1418;color:#F4586B}
+th.ann-name.ann-post-lbl{position:sticky;top:43px;left:0;z-index:5;font-size:9.5px;color:var(--ink-2);border-bottom:2px solid var(--line) !important}
+.ann-post-info{margin-top:8px;font-size:12px;color:var(--ink-2);min-height:16px}
+.ann-post-info b.ba{color:#B91C1C}
 </style>
 <div id="anneeView" style="display:none">
   <div class="ann-wrap" id="annWrap"></div>
@@ -1775,9 +1789,41 @@ function _goToTodayInCurrentData(){
 }
 
 // ── VIEW TOGGLE ────────────────────────────────────────────────────────
+/* (17/12/2026) LES POSTABLES DU JOUR, vus par tous les MAR (décision du responsable) :
+   le compte des écrans de pose (clé pose_tp_{Y} de la copie rapide, _tpMondePresence_),
+   moins les récups que l'écran compte « cédables » (cedes) — l'effectif RÉEL, celui
+   de la heatmap des Contrôles et du PDF des statuts. Chargé seulement à l'ouverture
+   de la vue Année (rien de plus au démarrage). Clé absente ou fermée : pas de ligne. */
+let ANN_POST = null, ANN_POST_ETAT = '', ANN_POST_Y = null;   // état de l'année ANN_POST_Y : '' | 'charge' | 'ok' | 'echec'
+async function annPostCharger(y){
+  if(ANN_POST_ETAT==='charge') return;
+  ANN_POST_Y=y; ANN_POST_ETAT='charge';
+  try{
+    const m = (typeof miroirRead==='function') ? await miroirRead(['pose_tp_'+y,'pose_tp_'+(y+1)]) : null;
+    const p={}; let seuils=null;
+    [y+1,y].forEach(yy=>{   // l'année y en dernier : elle fait foi sur les jours communs
+      const k=m&&m.data&&m.data['pose_tp_'+yy];
+      if(!k||!k.success||k.ferme||!k.presents) return;
+      Object.keys(k.presents).forEach(ds=>{ p[ds]=Number(k.presents[ds])-Number((k.cedes||{})[ds]||0); });
+      if(k.seuils&&k.seuils.confort) seuils=k.seuils;
+    });
+    ANN_POST = Object.keys(p).length ? { y:y, p:p, seuils:seuils||{alerte:13,confort:15} } : null;
+    ANN_POST_ETAT = ANN_POST ? 'ok' : 'echec';
+  }catch(e){ ANN_POST=null; ANN_POST_ETAT='echec'; }
+  if(currentMainView==='annee'||mobilePlanningView==='annee') renderAnnee();
+}
+function annPostInfo(ds){
+  const el=document.getElementById('annPostInfo'); if(!el||!ANN_POST) return;
+  const n=ANN_POST.p[ds]; if(n===undefined) return;
+  const S=ANN_POST.seuils, d=new Date(ds+'T12:00:00');
+  const j=d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+  el.innerHTML='<b'+(n<S.alerte?' class="ba"':'')+'>'+j+' — '+n+' MAR postable'+(n>1?'s':'')+(n<S.alerte?', jour tendu':'')+'</b> (repos de garde non comptés)';
+}
 function renderAnnee(){
   const wrap=document.getElementById('annWrap');
   if(!DATA||!DATA.months){ wrap.innerHTML=''; return; }
+  const _anY=DATA.months[0].year;
+  if(ANN_POST_Y!==_anY && ANN_POST_ETAT!=='charge'){ ANN_POST=null; ANN_POST_ETAT=''; annPostCharger(_anY); }
   /* (28/11/2026) un seul code couleur : les statuts lisent partage/theme.css (clair et sombre). */
   const _st=(k,plein)=>plein?{bg:'var(--st-'+k+')',fg:'var(--st-plein)'}:{bg:'var(--st-'+k+'-bg)',fg:'var(--st-'+k+'-fg)'};
   const META=Object.assign(_themeMap({'':{bg:'#fff',fg:'#94A3B8'},'A':{bg:'#F8FAFC',fg:'#94A3B8'}}),
@@ -1803,6 +1849,18 @@ function renderAnnee(){
   band+='</tr>';
   allDays.forEach(x=>{ const we=x.d.isWeekend||x.d.isFerie; const td=x.d.date===todayStr?' today':''; drow+=`<th class="ann-day${we?' we':''}${td}">${x.d.day}</th>`; });
   drow+='</tr>';
+  let prow='';
+  if(ANN_POST&&ANN_POST.y===_anY){
+    const S=ANN_POST.seuils;
+    prow='<tr><th class="ann-name ann-post-lbl">Postables</th>';
+    allDays.forEach(x=>{
+      const we=x.d.isWeekend||x.d.isFerie, td=x.d.date===todayStr?' today':'', n=ANN_POST.p[x.d.date];
+      if(we||n===undefined){ prow+=`<td class="ann-post we${td}"></td>`; return; }
+      const cl=n>=S.confort?'ok':(n>=S.alerte?'mi':'ba');
+      prow+=`<td class="ann-post ${cl}${td}" onclick="annPostInfo('${x.d.date}')">${n}</td>`;
+    });
+    prow+='</tr>';
+  }
   const body=order.map(id=>{
     let row=`<tr${id===MY_ID?' class="me-row"':''}><td class="ann-name">${init[id]}</td>`;
     allDays.forEach(x=>{
@@ -1818,7 +1876,10 @@ function renderAnnee(){
     });
     return row+'</tr>';
   }).join('');
-  wrap.innerHTML=`<div class="ann-tablewrap"><table class="ann-table"><thead>${band}${drow}</thead><tbody>${body}</tbody></table></div>`;
+  wrap.innerHTML=`<div class="ann-tablewrap"><table class="ann-table"><thead>${band}${drow}${prow}</thead><tbody>${body}</tbody></table></div>`
+    +(prow?'<div class="ann-post-info" id="annPostInfo">Touchez un chiffre de la ligne « Postables » pour le lire en clair.</div>':'');
+  /* La ligne des postables se colle juste sous les numéros de jours, quelle que soit leur hauteur. */
+  if(prow){ const thd=wrap.querySelector('.ann-day'); if(thd){ const t=23+thd.offsetHeight; wrap.querySelectorAll('.ann-post,th.ann-post-lbl').forEach(e=>{ e.style.top=t+'px'; }); } }
   // Centrer la colonne du jour à l'ouverture (si l'année affichée contient aujourd'hui)
   requestAnimationFrame(()=>{
     const tw=wrap.querySelector('.ann-tablewrap'), thc=wrap.querySelector('.ann-day.today');

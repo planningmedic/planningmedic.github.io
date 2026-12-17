@@ -210,6 +210,7 @@
   .pt-dem{background:#F3E8FF; border:1.5px dashed #6D28D9}
   .pt-jaune{background:#FEF9C3; border:1.5px dashed #CA8A04}
   .pt-noir{background:#334155; border-color:#1E293B}
+  .pt-rouge{background:#FEE2E2; border-color:#B91C1C}
   .pt-gris{background:#FFFFFF; border-color:#E2E8F0}
 
   /* Ordre des groupes de vacances */
@@ -477,6 +478,15 @@
       <div><b><span class="pc pc-A">A</span>Absence</b></div>
     </div>
 
+    <h3>La ligne « Postables »</h3>
+    <p>Tout en haut de la vue <b>Année</b>, sous les numéros des jours, une ligne donne pour chaque jour ouvré le <b>nombre de MAR postables</b> : les présents, sans les repos de garde. Elle reste visible quand vous faites défiler l'équipe.</p>
+    <div class="liste">
+      <div><b><span class="pt pt-libre"></span>Vert</b><span>15 ou plus.</span></div>
+      <div><b><span class="pt pt-jaune"></span>Orange</b><span>13 ou 14.</span></div>
+      <div><b><span class="pt pt-rouge"></span>Rouge</b><span>Moins de 13 : jour tendu.</span></div>
+    </div>
+    <p>Touchez un chiffre : la date et le nombre s'affichent en clair sous le tableau. C'est le même compte que celui des écrans de vacances, de temps partiel et de récups — eux montrent ce qu'il resterait <b>si vous posez</b>, la ligne montre le jour tel qu'il est.</p>
+
     <h3>Sur ordinateur</h3>
     <p>L'écran est assez large pour tout montrer d'un coup : une ligne par secteur, une colonne par demi-journée, la semaine entière. Les mêmes vues sont en haut au lieu d'être en bas.</p>
 
@@ -702,7 +712,7 @@
       <li>Appuyez sur <b>Enregistrer</b>. Un récapitulatif dit ce qui est posé, retiré, ou refusé et pourquoi.</li>
     </ol>
     <div class="liste">
-      <div><b><span class="pt pt-libre"></span>Vert</b><span>Posable : il resterait 15 présents ou plus. Le petit chiffre est le nombre de présents si vous travaillez.</span></div>
+      <div><b><span class="pt pt-libre"></span>Vert</b><span>Posable : il resterait 15 présents ou plus. Le petit chiffre est le nombre de présents qu'il resterait <b>si vous posez</b> ce jour.</span></div>
       <div><b><span class="pt pt-noir"></span>Noir</b><span>Il resterait moins de 15 présents : ce jour ne se pose pas ici, demandez au comité.</span></div>
       <div><b><span class="pt pt-gris"></span>Blanc avec étiquette</b><span>Déjà pris : garde, repos de garde, 18 h, formation, temps partiel, récupération, férié. L'étiquette dit pourquoi. Pour une garde, passez d'abord par la bourse aux gardes (section 09).</span></div>
       <div><b><span class="pt pt-gris" style="opacity:.4"></span>Pâli</b><span>À moins de 7 jours, ou passé : ne se modifie plus ici.</span></div>
@@ -764,7 +774,7 @@
       <div><b><span class="pt pt-pale"></span>Violet pâle</b><span>Un jour déjà écoulé : figé, mais toujours compté dans votre quota.</span></div>
       <div><b><span class="pt pt-gris"></span>Blanc avec étiquette</b><span>Impossible : garde, repos de garde, 18 h, récupération, vacances, formation ou férié. L'étiquette dit pourquoi. Les week-ends sont grisés.</span></div>
     </div>
-    <p>Le petit chiffre en bas de chaque case est le nombre de personnes présentes ce jour-là.</p>
+    <p>Le petit chiffre en bas de chaque case est le nombre de présents qu'il resterait <b>si vous posez</b> ce jour : c'est lui qui donne la couleur.</p>
 
     <h3>Le compteur en haut</h3>
     <p>Il se lit comme celui des vacances : <b>Jours accordés</b> sur votre quota, puis une phrase.</p>

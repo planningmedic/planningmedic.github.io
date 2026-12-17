@@ -218,6 +218,16 @@ async function ouvrirAdmin(M, codeAdmin) {
   V('l\'écran de pose est AFFICHÉ', r.tpApp === 'block', { tpApp: r.tpApp, ferme: r.tpxFerme });
   V('le calendrier porte ses cases (7 en-têtes + les jours du mois)', r.cases > 30, r.cases);
   V('le quota du MAR à 90 % est affiché', /26/.test(r.quota), r.quota);
+  {
+    /* (17/12/2026) Le petit chiffre = présents s'il pose (comme la récup), et il colle à la couleur. */
+    const cases = [...r.w.document.querySelectorAll('#tpxGrid .tpx-day')].filter(c => c.querySelector('.tpx-eff'));
+    const mois = r.w.eval('TPX.annee') + '-' + String(r.w.eval('TPX.mois') + 1).padStart(2, '0');
+    const okCases = cases.filter(c => { const n = c.querySelector('.tpx-num').textContent.padStart(2, '0');
+      return c.querySelector('.tpx-eff').textContent === String(r.w.eval('TPX.presents["' + mois + '-' + n + '"]') - 1); });
+    V('(17/12/2026) le petit chiffre de chaque jour = présents APRÈS la pose', cases.length > 5 && okCases.length === cases.length, [cases.length, okCases.length]);
+    const S = r.w.eval('TPX.seuils');
+    V('(17/12/2026) un jour vert affiche au moins le seuil de confort', cases.filter(c => c.classList.contains('libre')).every(c => Number(c.querySelector('.tpx-eff').textContent) >= S.confort));
+  }
   console.log('    [chrono] appels réseau avant affichage :', r.appels.map(function (a) { return a.url; }).join(' + '));
   V('un seul aller-retour réseau bloque l\'affichage (la copie rapide)',
     r.appels.filter(function (a) { return a.url === 'RELAIS'; }).length === 1, r.appels.map(function (a) { return a.url; }));

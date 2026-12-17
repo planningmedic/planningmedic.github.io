@@ -653,6 +653,11 @@ async function ouvrir(cle, repondre) {
   V('le jour de vacances existant est bleu', caseDu('2027-01-13').classList.contains('v'));
   V('le jour tendu est noir (« demandez au comité »)', caseDu('2027-01-14').classList.contains('ferme'));
   V('un jour ordinaire est vert, avec l\'effectif', caseDu('2027-01-15').classList.contains('libre') && /\d+/.test(caseDu('2027-01-15').textContent));
+  /* (17/12/2026) Le petit chiffre = présents s'il pose (comme la récup). Contre-épreuve : l'ancien affichage (avant la pose) fait tomber ces deux lignes. */
+  V('(17/12/2026) le petit chiffre d\'un jour vert = présents APRÈS la pose', caseDu('2027-01-15').querySelector('.vcx-e').textContent === String(w.eval('vcxPresents("2027-01-15")') - 1),
+    [caseDu('2027-01-15').querySelector('.vcx-e').textContent, w.eval('vcxPresents("2027-01-15")')]);
+  V('(17/12/2026) …et le jour noir affiche ce qu\'il resterait, sous le seuil (moins de 15)', Number(caseDu('2027-01-14').querySelector('.vcx-e').textContent) < 15
+    && caseDu('2027-01-14').querySelector('.vcx-e').textContent === String(w.eval('vcxPresents("2027-01-14")') - 1));
   caseDu('2027-01-14').click();
   V('toucher un jour noir : message, rien de posé', /demandez au comité/i.test(d.getElementById('vcxHint').textContent) && !Object.keys(w.eval('VCX.pend')).length);
   caseDu('2027-01-15').click();
