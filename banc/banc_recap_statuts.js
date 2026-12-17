@@ -1,4 +1,7 @@
-/* ═══ BANC — LE RÉCAP PDF DES STATUTS DES MAR, CHAQUE VENDREDI (01/12/2026) ═══
+/* ═══ BANC — LE RÉCAP PDF DES STATUTS DES MAR (01/12/2026 ; chaque jour ouvré depuis le 17/12) ═══
+   (17/12/2026) J. les jours : rien le week-end ni un férié, envoi un jour ouvré ;
+      nom du fichier et objet portent la date de mise à jour ; D. déclencheur
+      quotidien à 7 h, l'ancien du vendredi retiré.
    Demande du responsable : le PDF « Statuts des MAR » (janvier N → janvier N+1,
    un mois par page) part par mail le vendredi vers 10 h, et rien ne part si le
    planning n'a pas bougé depuis le dernier envoi. On charge le VRAI code
@@ -85,9 +88,12 @@ function monde(o) {
     UrlFetchApp: { fetch: (url, opt) => { fetchs.push({ url: String(url), method: (opt || {}).method || 'get' });
       if (/\/export\?/.test(url)) { const c = o.exportCode || 200; return { getResponseCode: () => c, getBlob: () => ({ nom: '', setName(n) { this.nom = n; return this; } }) }; }
       return { getResponseCode: () => 204 }; } },
-    ScriptApp: { getOAuthToken: () => 'jeton', getProjectTriggers: () => declencheurs.map(d => ({ getHandlerFunction: () => d.fn })),
+    ScriptApp: { getOAuthToken: () => 'jeton', getProjectTriggers: () => declencheurs.map(d => ({ getHandlerFunction: () => d.fn, _d: d })),
+      deleteTrigger: t => { const i = declencheurs.indexOf(t._d); if (i >= 0) declencheurs.splice(i, 1); },
       WeekDay: { FRIDAY: 'FRIDAY' },
-      newTrigger: fn => ({ timeBased: () => ({ onWeekDay: j => ({ atHour: h => ({ nearMinute: () => ({ create: () => declencheurs.push({ fn, j, h }) }) }) }) }) }) },
+      newTrigger: fn => ({ timeBased: () => ({
+        onWeekDay: j => ({ atHour: h => ({ nearMinute: () => ({ create: () => declencheurs.push({ fn, j, h }) }) }) }),
+        everyDays: n => ({ atHour: h => ({ nearMinute: () => ({ create: () => declencheurs.push({ fn, j: 'TOUS', n, h }) }) }) }) }) }) },
     Utilities: { formatDate: d => iso(d), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 },
       computeDigest: (a, s) => Array.from(crypto.createHash('sha256').update(String(s), 'utf8').digest()).map(b => b > 127 ? b - 256 : b) },
     Logger: { log() {} }, Session: { getScriptTimeZone: () => 'Europe/Paris' } });
@@ -101,6 +107,9 @@ function monde(o) {
   const a = src.indexOf('/* ══ RÉCAP PDF DES STATUTS DES MAR'), b = src.indexOf('/* ══ FIN DU RÉCAP PDF DES STATUTS ══ */');
   if (a < 0 || b < a) throw new Error('bloc du récap des statuts introuvable dans diagnostic.gs');
   vm.runInContext(src.slice(a, b), ctx);
+  /* « Aujourd'hui » fixé : un jour ouvré (vendredi 18/12/2026), réglable par o.aujourdhui. */
+  ctx.__aujourdhui = o.aujourdhui || '2026-12-18';
+  vm.runInContext('_recapStatutsAujourdhui_ = function () { return new Date(__aujourdhui + "T08:00:00"); };', ctx);
   return { cl, ctx, mails, props, fetchs, declencheurs, crees, log: () => ctx.__log };
 }
 const J = (m, ds) => m.jours.findIndex(j => j.ds === ds);
@@ -149,7 +158,7 @@ console.log('\n═══ F · les fériés nommés ═══');
   V('F4 lundi de Pâques, Ascension, Pentecôte, Fête-Dieu 2027', f['2027-03-29'] === 'Lundi de Pâques' && f['2027-05-06'] === 'Ascension' && f['2027-05-17'] === 'Lundi de Pentecôte' && f['2027-05-27'] === 'Fête-Dieu');
 }
 
-console.log('\n═══ A · quelles années partent le vendredi (04/12/2026) ═══');
+console.log('\n═══ A · quelles années partent (04/12/2026) ═══');
 /* Défaut vu en production le 04/12/2026 : année active 2026 → le PDF est parti
    pour 2026. Décision du responsable : 2026 hors jeu ; ensuite l'année active +
    l'année suivante quand elle existe, chacune seulement si elle a changé.
@@ -158,45 +167,45 @@ console.log('\n═══ A · quelles années partent le vendredi (04/12/2026) �
 {
   const annees = w => JSON.parse(JSON.stringify(vm.runInContext('_recapStatutsAnnees_()', w.ctx)));
   const w = monde({ active: '2026' });
-  const r = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w.ctx)));
+  const r = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', w.ctx)));
   V('A1 année active 2026, gardes 2027 générées : un seul PDF, 2027 → 2028 (2026 hors jeu)',
     r.envoye && w.mails.length === 1 && w.mails[0].attachments.length === 1
-      && /janvier 2027 → janvier 2028/.test(w.mails[0].subject) && w.mails[0].attachments[0].nom === 'Statuts_MAR_janvier2027-janvier2028.pdf',
+      && /janvier 2027 → janvier 2028/.test(w.mails[0].subject) && w.mails[0].attachments[0].nom === 'Statuts MAR 2027 - MAJ du 18-12-2026.pdf',
     w.mails[0] && w.mails[0].subject);
   V('A2 année active 2027, pas de GARDES_2028 : [2027]', JSON.stringify(annees(monde())) === '[2027]');
   const w3 = monde();
   w3.cl.ajouter('GARDES_2028', ongletGardes('2028-01-03', 364, IDS, [['AAA', '2028-03-01', 'V']]));
   V('A3 gardes 2028 générées : [2027, 2028]', JSON.stringify(annees(w3)) === '[2027,2028]', annees(w3));
-  const r3 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w3.ctx)));
+  const r3 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', w3.ctx)));
   V('A4 premier vendredi : un mail, deux PDF (2027 et 2028)',
-    r3.envoye && w3.mails.length === 1 && w3.mails[0].attachments.map(a => a.nom).join('|') === 'Statuts_MAR_janvier2027-janvier2028.pdf|Statuts_MAR_janvier2028-janvier2029.pdf'
+    r3.envoye && w3.mails.length === 1 && w3.mails[0].attachments.map(a => a.nom).join('|') === 'Statuts MAR 2027 - MAJ du 18-12-2026.pdf|Statuts MAR 2028 - MAJ du 18-12-2026.pdf'
       && /2027 et 2028/.test(w3.mails[0].subject), w3.mails[0] && w3.mails[0].subject);
   w3.cl.getSheetByName('GARDES_2028').getRange(5, 70).setValue('V');   // BBB, mi-mars 2028
   vm.runInContext('_medecinsInvalider_()', w3.ctx);
-  const r4 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w3.ctx)));
+  const r4 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', w3.ctx)));
   V('A5 seule 2028 a changé : un mail avec le seul PDF 2028',
     r4.envoye && w3.mails.length === 2 && w3.mails[1].attachments.length === 1
-      && w3.mails[1].attachments[0].nom === 'Statuts_MAR_janvier2028-janvier2029.pdf' && /janvier 2028 → janvier 2029/.test(w3.mails[1].subject), r4);
-  const r5 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w3.ctx)));
+      && w3.mails[1].attachments[0].nom === 'Statuts MAR 2028 - MAJ du 18-12-2026.pdf' && /janvier 2028 → janvier 2029/.test(w3.mails[1].subject), r4);
+  const r5 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', w3.ctx)));
   V('A6 rien n\'a bougé dans aucune des deux : pas de mail', !r5.envoye && r5.raison === 'inchangé' && w3.mails.length === 2);
   const w6 = monde({ active: '2026' });
   w6.cl.supprimer ? w6.cl.supprimer('GARDES_2027') : w6.cl.deleteSheet(w6.cl.getSheetByName('GARDES_2027'));
-  const r6 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w6.ctx)));
+  const r6 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', w6.ctx)));
   V('A7 2026 seule disponible : rien n\'est envoyé (hors jeu)', !r6.envoye && r6.raison === 'aucune année' && !w6.mails.length && !w6.crees.length, r6);
 }
 
-console.log('\n═══ E · l\'envoi du vendredi ═══');
+console.log('\n═══ E · l\'envoi ═══');
 {
   const w = monde();
-  const r1 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w.ctx)));
+  const r1 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', w.ctx)));
   V('E1 premier vendredi : un mail, le PDF joint, à l\'adresse de CONFIG', r1.envoye && w.mails.length === 1 && w.mails[0].to === 'responsable@exemple.test' && w.mails[0].attachments.length === 1);
-  V('E2 objet et nom du PDF portent la période', /janvier 2027 → janvier 2028/.test(w.mails[0].subject) && w.mails[0].attachments[0].nom === 'Statuts_MAR_janvier2027-janvier2028.pdf');
+  V('E2 objet et nom du PDF portent la période', /janvier 2027 → janvier 2028/.test(w.mails[0].subject) && w.mails[0].attachments[0].nom === 'Statuts MAR 2027 - MAJ du 18-12-2026.pdf');
   V('E3 empreinte posée après l\'envoi', /^[0-9a-f]{64}$/.test(w.props.get('RECAP_STATUTS_EMPREINTE_2027') || ''));
-  const r2 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w.ctx)));
+  const r2 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', w.ctx)));
   V('E4 planning inchangé : pas de mail, pas de PDF fabriqué', !r2.envoye && r2.raison === 'inchangé' && w.mails.length === 1 && w.crees.length === 1);
   w.cl.getSheetByName('GARDES_2027').getRange(4, 40).setValue('V');   // une case de la semaine
   vm.runInContext('_medecinsInvalider_()', w.ctx);
-  const r3 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w.ctx)));
+  const r3 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', w.ctx)));
   V('E5 une case change : le mail repart', r3.envoye && w.mails.length === 2);
   const r4 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsEnvoyerMaintenant()', w.ctx)));
   V('E6 envoi forcé : part même sans changement', r4.envoye && w.mails.length === 3);
@@ -204,26 +213,45 @@ console.log('\n═══ E · l\'envoi du vendredi ═══');
 }
 {
   const w = monde({ dest: null });
-  const r = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', w.ctx)));
+  const r = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', w.ctx)));
   V('E8 pas d\'adresse dans CONFIG : rien n\'est fabriqué ni envoyé, pas d\'empreinte', !r.envoye && !w.mails.length && !w.crees.length && !w.props.has('RECAP_STATUTS_EMPREINTE_2027'));
   V('E9 …et la raison est dans les logs', w.log().some(l => /RECAP_STATUTS_EMAILS absent/.test(l)));
 }
 {
   const w = monde({ mailEnPanne: true });
   let err = '';
-  try { vm.runInContext('recapStatutsHebdo()', w.ctx); } catch (e) { err = e.message; }
+  try { vm.runInContext('recapStatutsQuotidien()', w.ctx); } catch (e) { err = e.message; }
   V('E10 mail en échec : l\'erreur remonte et l\'empreinte n\'est PAS posée (le vendredi suivant réessaie)', err === 'quota' && !w.props.has('RECAP_STATUTS_EMPREINTE_2027'));
 }
 {
   const w = monde({ dest: 'un@exemple.test; deux@exemple.test' });
-  vm.runInContext('recapStatutsHebdo()', w.ctx);
+  vm.runInContext('recapStatutsQuotidien()', w.ctx);
   V('E11 plusieurs adresses séparées par point-virgule', w.mails[0].to === 'un@exemple.test,deux@exemple.test');
+}
+
+console.log('\n═══ J · chaque jour ouvré (17/12/2026) ═══');
+/* Contre-épreuve : sans le filtre des jours ouvrés, J1–J3 tombent ; avec l'ancien
+   nom de fichier, J5 tombe. */
+{
+  const essai = ds => { const w = monde({ aujourdhui: ds }); const r = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', w.ctx))); return { w, r }; };
+  const sam = essai('2026-12-19'), dim = essai('2026-12-20'), fer = essai('2027-01-27'), lun = essai('2026-12-21'), mer = essai('2027-01-28');
+  V('J1 samedi : rien (ni PDF, ni mail, ni empreinte)', !sam.r.envoye && sam.r.raison === 'jour non ouvré' && !sam.w.mails.length && !sam.w.crees.length && !sam.w.props.has('RECAP_STATUTS_EMPREINTE_2027'), sam.r);
+  V('J2 dimanche : rien', !dim.r.envoye && dim.r.raison === 'jour non ouvré' && !dim.w.mails.length, dim.r);
+  V('J3 férié en semaine (Sainte-Dévote, mercredi 27/01/2027) : rien', !fer.r.envoye && fer.r.raison === 'jour non ouvré' && !fer.w.mails.length, fer.r);
+  V('J4 lundi et jeudi ordinaires : le mail part', lun.r.envoye && lun.w.mails.length === 1 && mer.r.envoye && mer.w.mails.length === 1);
+  V('J5 nom du PDF = année + date de mise à jour', lun.w.mails[0].attachments[0].nom === 'Statuts MAR 2027 - MAJ du 21-12-2026.pdf', lun.w.mails[0].attachments[0].nom);
+  V('J6 objet du mail = période + date de mise à jour', /janvier 2027 → janvier 2028 — MAJ du 21\/12\/2026$/.test(lun.w.mails[0].subject), lun.w.mails[0].subject);
+  V('J7 le texte du mail ne parle plus du vendredi', !/vendredi/i.test(lun.w.mails[0].body + lun.w.mails[0].htmlBody));
+  const r2 = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsQuotidien()', lun.w.ctx)));
+  V('J8 le lendemain sans changement : pas de mail', !r2.envoye && r2.raison === 'inchangé' && lun.w.mails.length === 1);
+  const h = JSON.parse(JSON.stringify(vm.runInContext('recapStatutsHebdo()', sam.w.ctx)));
+  V('J9 l\'ancien nom (déclencheur du vendredi pas encore retiré) obéit aux mêmes jours', !h.envoye && h.raison === 'jour non ouvré');
 }
 
 console.log('\n═══ P · le PDF ═══');
 {
   const w = monde();
-  vm.runInContext('recapStatutsHebdo()', w.ctx);
+  vm.runInContext('recapStatutsQuotidien()', w.ctx);
   const c = w.crees[0];
   V('P1 15 pages : l\'année, 13 mois, le récapitulatif', c.feuilles.length === 15 && c.feuilles[0].nom === 'Année' && c.feuilles[1].nom === 'Janvier 2027' && c.feuilles[13].nom === 'Janvier 2028' && c.feuilles[14].nom === 'Récapitulatif 2027', c.feuilles.map(f => f.nom));
   const erreurs = [].concat(...c.feuilles.map(f => f.erreurs.map(e => f.nom + ' : ' + e)));
@@ -241,7 +269,7 @@ console.log('\n═══ P · le PDF ═══');
 {
   const w = monde({ exportCode: 500 });
   let err = '';
-  try { vm.runInContext('recapStatutsHebdo()', w.ctx); } catch (e) { err = e.message; }
+  try { vm.runInContext('recapStatutsQuotidien()', w.ctx); } catch (e) { err = e.message; }
   V('P9 export en échec : erreur claire, classeur temporaire supprimé quand même, pas de mail ni d\'empreinte',
     /export PDF : HTTP 500/.test(err) && w.fetchs.some(f => f.method === 'delete') && !w.mails.length && !w.props.has('RECAP_STATUTS_EMPREINTE_2027'));
 }
@@ -250,7 +278,12 @@ console.log('\n═══ D · le déclencheur ═══');
 {
   const w = monde();
   const a = vm.runInContext('_recapStatutsAssurerDeclencheur_()', w.ctx), b = vm.runInContext('_recapStatutsAssurerDeclencheur_()', w.ctx);
-  V('D1 posé une fois : vendredi, 10 h, sur recapStatutsHebdo', a === true && b === false && w.declencheurs.length === 1 && w.declencheurs[0].j === 'FRIDAY' && w.declencheurs[0].h === 10 && w.declencheurs[0].fn === 'recapStatutsHebdo');
+  V('D1 posé une fois : tous les jours, 7 h, sur recapStatutsQuotidien', a === true && b === false && w.declencheurs.length === 1 && w.declencheurs[0].j === 'TOUS' && w.declencheurs[0].n === 1 && w.declencheurs[0].h === 7 && w.declencheurs[0].fn === 'recapStatutsQuotidien', w.declencheurs);
+  const w2 = monde();
+  w2.declencheurs.push({ fn: 'recapStatutsHebdo', j: 'FRIDAY', h: 10 }, { fn: 'diagSentinelle', j: 'TOUS', h: 6 });
+  vm.runInContext('_recapStatutsAssurerDeclencheur_()', w2.ctx);
+  V('D1b l\'ancien déclencheur du vendredi est retiré, le quotidien posé, les autres intacts',
+    !w2.declencheurs.some(d => d.fn === 'recapStatutsHebdo') && w2.declencheurs.filter(d => d.fn === 'recapStatutsQuotidien').length === 1 && w2.declencheurs.some(d => d.fn === 'diagSentinelle'), w2.declencheurs);
   const srcD = fs.readFileSync('../gas/diagnostic.gs', 'utf8');
   const sent = S.extraireFonction('../gas/diagnostic.gs', 'diagSentinelle');
   V('D2 la sentinelle du matin le repose s\'il manque, sans pouvoir planter', /try \{ _recapStatutsAssurerDeclencheur_\(\); \} catch/.test(sent));

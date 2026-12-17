@@ -2140,8 +2140,10 @@ diagnostic résumé par question (<code>recapSemaine</code>, diagnostic.gs). L'a
 dons et bourse (onglet ECHANGES), vacances, TP, récupérations, indispos et gestes du comité (onglet
 TRACES), connexions (CONNEXIONS, MEDECINS). Aucun nom n'y figure. Une source illisible donne sa ligne
 « illisible » et le mail part quand même.</p>
-<p>④ Le récap PDF des statuts des MAR (01/12/2026) : <code>recapStatutsHebdo</code> (diagnostic.gs), vendredi
-vers 10 h, à l'adresse CONFIG ▸ RECAP_STATUTS_EMAILS (lue directement dans l'onglet). Un mois par page, de
+<p>④ Le récap PDF des statuts des MAR (01/12/2026) : <code>recapStatutsQuotidien</code> (diagnostic.gs), chaque
+jour ouvré (lundi → vendredi, hors fériés) vers 7 h depuis le 17/12/2026 — avant, le vendredi seulement. Le nom
+du fichier (« Statuts MAR 2027 - MAJ du 18-12-2026.pdf ») et l'objet du mail portent la date de mise à jour.
+À l'adresse CONFIG ▸ RECAP_STATUTS_EMAILS (lue directement dans l'onglet). Un mois par page, de
 janvier N à janvier N+1, avec une page année et un récapitulatif ; même affichage que le planning publié
 (jour fixe de temps partiel en TP) et mêmes postables que la heatmap des Contrôles
 (<code>_tpMondePresence_</code>, seuils de l'onglet SEUILS). Années envoyées (04/12/2026) : l'année active,
@@ -2149,7 +2151,8 @@ plus l'année suivante dès que GARDES_N+1 existe ; rien avant 2027 (RECAP_STATU
 année, et seulement pour l'année dont le PDF a changé depuis le dernier envoi : empreinte par année dans la
 propriété RECAP_STATUTS_EMPREINTE_&lt;année&gt;, posée après un
 envoi réussi. Le PDF est un classeur Google temporaire exporté en A4 paysage puis supprimé. Le
-déclencheur est reposé par la sentinelle du matin s'il manque ; <code>recapStatutsEnvoyerMaintenant()</code>
+déclencheur quotidien est reposé par la sentinelle du matin s'il manque, et elle retire l'ancien du vendredi
+(<code>recapStatutsHebdo</code>, gardé comme alias) ; <code>recapStatutsEnvoyerMaintenant()</code>
 force un envoi depuis l'éditeur.</p>
 </div></details>
 
