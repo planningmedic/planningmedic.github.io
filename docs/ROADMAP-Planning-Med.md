@@ -37,10 +37,18 @@ dans « À faire ». Quand le journal récent dépasse une page, ses entrées pa
   contrôles, bilan 2026 par MAR, lignes qui partiront). La clôture fait elle-même une copie complète du
   classeur (« Avant clôture 2026 », bloquante si elle échoue). Avant : planning 2026 juste jusqu'au
   dimanche 3 janvier inclus. Fiche pratique dans les documents du projet Claude (« bascule d'année »).
-  Défauts de la jonction relevés le 11-12/11 (paie des 1er–3 janvier, garde du dimanche 3 janvier,
-  planning du jour ouvert sur la mauvaise année si la clôture tarde, échange décembre ↔ janvier,
-  absence longue à cheval, R d'un samedi de l'onglet 2026) : **état à revérifier dans le code**,
-  plusieurs lots ont touché la clôture du 12 au 15/11.
+  Avant le jour J : appliquer la mise à jour du serveur (deux onglets ajoutés à la clôture les 11 et
+  12/12), relancer la répétition à blanc, faire confirmer les reliquats 2026 par le secrétariat (saisis
+  à la main : la clôture ne calcule rien pour 2026). Jamais éprouvé : la durée réelle face à la limite de
+  6 minutes de Google (relancer reprend à l'étape interrompue).
+  Jonction, **revue le 18/12** (code et classeur) : gardes des 1er–3 janvier et repos du lundi 4 en
+  place ; la seule absence longue à cheval est inscrite sans trou dans les deux onglets ; paie des
+  1er–3 janvier corrigée le 12/11, à confirmer à l'écran en janvier ; planning du jour corrigé en
+  v2.12.3 ; samedi 2 janvier : il relève de 2026, aucune récupération à reporter (décision du
+  responsable) ; garde du dimanche 3 janvier : correction à la main si besoin (décision du 12/11) ;
+  échange décembre ↔ janvier : 2026 exclu (décision du 29/11). Reste dans le code : une absence longue
+  qui **commencerait** un 1er, 2 ou 3 janvier ne couvre pas ces jours (calcul en années civiles) — sans
+  objet cette année.
 - **Seconde ligne de 18 h à l'ouverture du nouvel hôpital — possibilité, pas arrêtée** (envisagée le
   10/09 : deux MAR de 18 h par jour à partir d'une date de bascule). Pas dans le code (vérifié le 15/11),
   et 2027 a été générée avec une seule ligne. À trancher en temps voulu par le responsable ; si oui, il
@@ -688,6 +696,13 @@ les cases valant exactement `CL`.
 
 ## Journal récent
 
+- **18/12/2026** — Clôture 2026 : revue avant le jour J, aucun changement de code. Les 55 onglets du
+  classeur sont tous connus du code ; aucun n'est à ajouter à la clôture (les journaux se purgent seuls,
+  les compteurs d'usage ne sont pas datés, `JANVIER_SUIVANT` se vide à la préparation de l'année
+  suivante, le libéral part avec un an de décalage). Jonction revue dans le code et le classeur (voir
+  « À faire »). Rappel : les jours de janvier N+1 en attente dans `JANVIER_SUIVANT` ne sont recopiés que
+  par « Démarrer l'année » de l'admin (`initYear`), pas par `setupAnnee` lancé depuis l'éditeur. Fiche
+  « bascule d'année » du projet Claude réécrite.
 - **09/12/2026** — **Staff vacances et campagne sécurisés pour 2028** (v2.28.0, v2.29.0, v2.29.1,
   v2.31.0), à la demande du responsable après le constat de janvier 2027. Banc : 9 611 ✓, 172 scénarios.
   **Constat** (chiffres du portail, recoupés jour par jour avec la grille) : 21 jours sous le vert hors
