@@ -4,7 +4,8 @@
      (indispos.html?recup=1) ;
    · nouveau jour VERT : au moins 15 présents APRÈS la récup (repos de garde et
      hors effectif non comptés, récups des collègues comptées absentes) ;
-   · aucun délai ; jamais week-end, férié, jour pris, Réa 1 ;
+   · (19/12/2026) au moins 7 jours à l'avance, comme les vacances et le temps partiel
+     (avant : aucun délai) ; jamais week-end, férié, jour pris, Réa 1 ;
    · le lien samedi → R suit ; republication différée (mails de changement) ;
    · la priorité du TP et des vacances reste (protection ramenée de 30 à 7 jours),
      et une récup décalée ainsi s'affiche « décalée » dans l'écran du MAR ;
@@ -267,10 +268,44 @@ console.log('\n═══ RM2 · les refus du serveur (l\'écran peut être en re
   V('la récup d\'un collègue ne se déplace pas (PLEIN06 n\'a rien le 15)', b.deplacer('PLEIN06', '2027-03-15', '2027-03-19').success === false && b.lireGarde('PLEIN05', '2027-03-15') === 'R');
   b = mondeR(Object.assign({ auj: '2027-03-17' }, R5));
   V('une récup passée ne se déplace plus', /passée/.test(b.deplacer('PLEIN05', '2027-03-15', '2027-03-19').error || ''));
-  b = mondeR(Object.assign({ auj: '2027-03-10' }, R5));
-  V('aucun délai : la veille d\'une date, c\'est encore possible (aujourd\'hui le 10, vers le 11)', b.deplacer('PLEIN05', '2027-03-15', '2027-03-11').success === true);
-  b = mondeR(Object.assign({ auj: '2027-03-10' }, R5));
-  V('…mais pas aujourd\'hui même', /jour passé/.test(b.deplacer('PLEIN05', '2027-03-15', '2027-03-10').error || ''));
+  /* (19/12/2026 — décision du responsable) Même préavis de 7 jours que les vacances et le temps partiel,
+     pour le jour quitté comme pour le jour choisi. Récup le lundi 15/03, déplacée vers le vendredi 19/03. */
+  b = mondeR(Object.assign({ auj: '2027-03-01' }, R5));
+  V('14 jours avant : la récup se déplace', b.deplacer('PLEIN05', '2027-03-15', '2027-03-19').success === true);
+  b = mondeR(Object.assign({ auj: '2027-03-08' }, R5));
+  V('exactement 7 jours avant (aujourd\'hui le 8, récup le 15) : encore possible', b.deplacer('PLEIN05', '2027-03-15', '2027-03-19').success === true);
+  b = mondeR(Object.assign({ auj: '2027-03-09' }, R5));
+  { const r = b.deplacer('PLEIN05', '2027-03-15', '2027-03-19');
+    V('6 jours avant (aujourd\'hui le 9) : refusé, « demandez au comité », rien ne bouge', r.success === false && r.refus === true
+      && /Votre récupération du 15\/03\/2027 est dans moins de 7 jours : elle ne se déplace plus ici\. Demandez au comité\./.test(r.error || '')
+      && b.lireGarde('PLEIN05', '2027-03-15') === 'R' && b.lireGarde('PLEIN05', '2027-03-19') === '' && b.declencheurs.length === 0, r); }
+  b = mondeR(Object.assign({ auj: '2027-03-05' }, R5));
+  { const r = b.deplacer('PLEIN05', '2027-03-15', '2027-03-11');
+    V('vers un jour à moins de 7 jours (aujourd\'hui le 5, vers le 11) : refusé, « demandez au comité »', r.success === false
+      && /Le 11\/03\/2027 n'est pas possible : c'est dans moins de 7 jours, demandez au comité\./.test(r.error || '') && b.lireGarde('PLEIN05', '2027-03-15') === 'R', r); }
+  b = mondeR(Object.assign({ auj: '2027-03-05' }, R5));
+  V('vers le jour même du délai (aujourd\'hui le 5, vers le 12) : accepté', b.deplacer('PLEIN05', '2027-03-15', '2027-03-12').success === true);
+  b = mondeR(Object.assign({ auj: '2027-03-05' }, R5));
+  V('aujourd\'hui même : « jour passé »', /jour passé/.test(b.deplacer('PLEIN05', '2027-03-15', '2027-03-05').error || ''));
+  V('contre-preuve : la version d\'avant n\'avait aucun délai pour la récup', (() => { let av = null;
+    try { av = require('child_process').execSync('git show c82de9c:gas/echanges.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+    return !!av && !/limitePreavis/.test(av) && /limitePreavis/.test(SRC_ECH); })());
+  /* L'écran : les vraies fonctions de la page, avec une date du jour réglée. */
+  { const cx = vm.createContext({ console });
+    const PG = '../indispos.html';
+    vm.runInContext("var dits = []; function tpxAujourdhui(){ return '2027-03-09'; } function rcxDire(t, e){ dits.push(t); } function rcxRendre(){}"
+      + " var RCX_ETIQ = {}; var RCX_MOIS_C = ['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'];"
+      + " var RCX = { annee: 2027, raw: { '2027-03-12': 17, '2027-03-16': 17 }, seuils: { alerte: 13, confort: 15 }, feries: new Set(), jours: { '2027-03-15': 'R', '2027-03-29': 'R' },"
+      + " recups: {}, rea1: new Set(), fixes: [], cur: '2027-03-29', choisi: null, preavis: 7, limite: '2027-03-16' };", cx);
+    ['rcxJoli', 'rcxCap', 'rcxEtat', 'rcxCarte', 'rcxClic'].forEach(n => vm.runInContext(extraireFonction(PG, n), cx));
+    const e = ds => vm.runInContext('JSON.parse(JSON.stringify(rcxEtat(' + JSON.stringify(ds) + ')))', cx);
+    V('écran : un jour à moins de 7 jours porte l\'étiquette « - 7 J », il n\'est pas vert', e('2027-03-12').s === 'bloque' && e('2027-03-12').b[0] === '- 7 J' && e('2027-03-12').proche === true, e('2027-03-12'));
+    V('écran : le premier jour hors délai (le 16) est vert', e('2027-03-16').s === 'libre', e('2027-03-16'));
+    vm.runInContext("rcxClic('2027-03-12')", cx);
+    V('écran : le toucher dit « demandez au comité »', /est dans moins de 7 jours : une récup ne s'y pose plus ici\. Demandez au comité\./.test(vm.runInContext('dits.join("|")', cx)), vm.runInContext('dits', cx));
+    const c15 = vm.runInContext("rcxCarte('2027-03-15')", cx), c29 = vm.runInContext("rcxCarte('2027-03-29')", cx);
+    V('écran : la récup du 15 (dans 6 jours) n\'a plus de bouton Déplacer, elle dit « demandez au comité »', !/rcx-btn/.test(c15) && /Moins de 7 jours :<br>demandez au comité/.test(c15), c15);
+    V('écran : la récup du 29 garde son bouton Déplacer', /rcx-btn/.test(c29) && !/demandez au comité/.test(c29)); }
   b = mondeR({ gardes: R5.gardes, liens: R5.liens, rea1: [['12', '22/03/2027', '26/03/2027', 'PLEIN05', 'ZORRO']] });
   V('sa semaine Réa 1 : refusé', /semaine Réa 1/.test(b.deplacer('PLEIN05', '2027-03-15', '2027-03-23').error || ''), b.deplacer('PLEIN05', '2027-03-15', '2027-03-23'));
   V('hors de l\'année : refusé', /hors de l'année 2027/.test(b.deplacer('PLEIN05', '2027-03-15', '2028-01-10').error || ''));

@@ -175,13 +175,14 @@ function monde(opts) {
   vm.runInContext(extraireConst('QUOTA_INDISPO_WE'), ctx);
   vm.runInContext("const TP_CLE_REPUBLIER = 'TP_ANNEES_A_REPUBLIER';", ctx);
   vm.runInContext(extraireConst('CAMPAGNE_SORTIES_DE_GARDE'), ctx);
+  vm.runInContext(extraireConst('VAC_PREAVIS_JOURS'), ctx);   // (19/12/2026) le temps partiel a le préavis des vacances
   if (opts.campagne && !opts.gardes && !opts.seuilsReels) vm.runInContext('function getSeuils(){ return { SEUIL_PRESENCE_ALERTE: 8, SEUIL_PRESENCE_CONFORT: 10 }; }', ctx);
   ['_indisposOuverte_', '_finSaisieIndispos_', '_saisieClose_', '_libelleFinSaisie_', 'getIndisposYear', '_phaseTp_', 'getIndisposForDoctor', 'saveIndisposForDoctor',
    '_fusionIndispos_', '_loadQuotasConges', 'getQuotasConges', '_tpFixeDe_', '_quotiteDe_',
    '_tpFermesEntete_', '_tpFermesSheet_', '_tpFermes_', '_tpFermerJour_', '_tpRouvrirJour_', '_tpRouvrirSiLibere_', '_tpJourLisible_', '_tpNotifier_',
   '_tpGrilleEcrire_', '_tpGrilleLire_', '_tpRetirerDIndispos_', '_tpRepublier_', 'tpRepublicationDifferee',
    '_tpDemandesSheet_', '_tpDemandes_', '_tpDemandeAjouter_', '_tpDemandeRetirer_',
-   '_tpMondePresence_', '_poseInconnu_', '_poserTp_', '_error', '_vacJoursFixes_', '_staffVacancesFait_', '_presenceCampagne_'].forEach(n =>
+   '_tpMondePresence_', '_poseInconnu_', '_poserTp_', '_error', '_vacJoursFixes_', '_vacPlusJours_', '_staffVacancesFait_', '_presenceCampagne_'].forEach(n =>
     vm.runInContext(extraireFonction('../gas/Indispos.gs', n), ctx));
   /* (10/11/2026) Onglet HISTORIQUE : la vraie fonction, extraite du fichier livré. */
   vm.runInContext(extraireConst('HISTORIQUE_ONGLET'), ctx);
@@ -1728,6 +1729,61 @@ console.log('\n═══ PT43 · copie rapide en retard : un TP inconnu de l\'é
   const pg = fs.readFileSync('../indispos.html', 'utf8');
   V('l\'écran des TP envoie `connus` avec sa photo', /apiCall\('saveIndispos', \{ tp: true, year: TPX\.annee, indispos: map, connus: connus \}\)/.test(pg));
   V('…et le routeur le passe aux deux poses', /_poserTp_\(user, targetId, payload\.indispos, anneeTp, payload\.connus\)/.test(SRC_IND) && /_poserVac_\(user, targetId, payload\.vacances, anneeV, payload\.connus\)/.test(SRC_IND));
+}
+
+console.log('\n═══ PT44 · même préavis de 7 jours que les vacances, pour poser comme pour retirer (19/12/2026) ═══');
+{
+  /* Décision du responsable (19/12/2026) : le placement de la semaine publiée doit pouvoir suivre.
+     Aujourd'hui : lundi 01/03/2027. Premier jour encore modifiable : lundi 08/03. POSEUR : 3 jours de TP. */
+  const decor = (ind) => { const b = monde({ indispos: ind || [] }); b.ctx.Utilities = { formatDate: () => '2027-03-01' }; return b; };
+  let b = decor();
+  let r = b.appel({ tp: true, year: 2027, indispos: { '2027-03-05': 'TP', '2027-03-08': 'TP' }, connus: [] }, MAR);
+  V('poser à 4 jours (vendredi 05/03) : refusé, « moins de 7 jours : demandez au comité », rien au planning',
+    r.resultat['2027-03-05'] === 'moins de 7 jours : demandez au comité' && b.lireGarde('POSEUR', '2027-03-05') === '', r.resultat);
+  V('poser à 7 jours tout juste (lundi 08/03) : accepté', r.resultat['2027-03-08'] === 'TP' && b.lireGarde('POSEUR', '2027-03-08') === 'TP', r.resultat);
+  V('le jour refusé ne compte pas dans le quota (1 sur 3)', r.quota.valides === 1 && r.quota.total === 3, r.quota);
+  b = decor([['POSEUR', '2027-03-04', 'TP'], ['POSEUR', '2027-03-10', 'TP']]);
+  r = b.appel({ tp: true, year: 2027, indispos: {}, connus: ['2027-03-04', '2027-03-10'] }, MAR);
+  V('retirer un TP à 3 jours (jeudi 04/03) : refusé, le jour reste au planning', b.lireGarde('POSEUR', '2027-03-04') === 'TP' && r.resultat['2027-03-04'] === 'TP', r.resultat);
+  V('…il est rendu dans `figes`, avec le délai, pour que l\'écran le dise', JSON.stringify(r.figes) === '["2027-03-04"]' && r.preavis === 7, [r.figes, r.preavis]);
+  V('…et il reste compté dans le quota', r.quota.valides === 1, r.quota);
+  V('retirer un TP à 9 jours (mercredi 10/03) : accepté', r.resultat['2027-03-10'] === 'retiré' && b.lireGarde('POSEUR', '2027-03-10') === '', r.resultat);
+  b = decor([['POSEUR', '2027-03-04', 'TPA']]);
+  r = b.appel({ tp: true, year: 2027, indispos: {}, connus: ['2027-03-04'] }, MAR);
+  V('une demande encore en attente (rien au planning) se retire toujours, même à 3 jours', r.resultat['2027-03-04'] === 'retiré' && !b.demandes().some(x => x.date === '2027-03-04'), [r.resultat, b.demandes()]);
+  const bA = decor([['ZORRO', '2027-03-04', 'TP']]);
+  const rA = bA.appel({ tp: true, doctorId: 'ZORRO', year: 2027, indispos: { '2027-03-05': 'TP' }, connus: ['2027-03-04'] }, ADMIN);
+  V('le comité n\'a pas ce délai : il pose à 4 jours et retire à 3 jours', bA.lireGarde('ZORRO', '2027-03-05') === 'TP' && bA.lireGarde('ZORRO', '2027-03-04') === '' && !(rA.figes || []).length, rA);
+  b = decor([['POSEUR', '2027-02-22', 'TP']]);
+  r = b.appel({ tp: true, year: 2027, indispos: {}, connus: ['2027-02-22'] }, MAR);
+  V('un TP passé reste figé comme avant, sans être rangé dans `figes`', r.resultat['2027-02-22'] === 'TP' && !(r.figes || []).length, r);
+  V('contre-preuve : la version d\'avant n\'avait aucun délai pour le temps partiel', (() => { let av = null;
+    try { av = require('child_process').execSync('git show c82de9c:gas/temps_partiel.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+    return !!av && !/tropProche/.test(av) && /tropProche/.test(fs.readFileSync('../gas/temps_partiel.gs', 'utf8')); })());
+
+  /* L'écran : les vraies fonctions de la page, avec une date du jour réglée. */
+  const cx = vm.createContext({ console });
+  vm.runInContext("var dits = [], rendus = 0; function tpxAujourdhui(){ return '2027-03-01'; } function showToast(t){ dits.push(t); } function tpxRefus(t){} function tpxRendre(){ rendus++; }"
+    + " function tpxCompte(){ return { poses: 1, reserves: 0 }; } function tpxConfirmerRea1(){}"
+    + " var MONTHS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];"
+    + " var TPX = { annee: 2027, presents: { '2027-03-03': 17, '2027-03-05': 17, '2027-03-08': 17 }, seuils: { alerte: 13, confort: 15 }, feries: new Set(), fermes: new Set(),"
+    + " jours: { '2027-03-04': 'TP', '2027-03-10': 'TP' }, quota: 3, pend: {}, rea1: new Set(), okRea1: new Set(), retire: new Set(), outil: 'TP', preavis: 7, limite: '2027-03-08' };", cx);
+  ['tpxBadge', 'tpxEtat', 'tpxFige', 'tpxClic'].forEach(n => vm.runInContext(extraireFonction('../indispos.html', n), cx));
+  const fige = ds => vm.runInContext('tpxFige(' + JSON.stringify(ds) + ', tpxEtat(' + JSON.stringify(ds) + '))', cx);
+  V('écran : un jour libre à 4 jours et un TP posé à 3 jours sont pâlis ; à 7 jours et plus, non', fige('2027-03-05') && fige('2027-03-04') && !fige('2027-03-08') && !fige('2027-03-10'));
+  vm.runInContext("tpxClic('2027-03-05')", cx);
+  V('écran : toucher un jour à 4 jours dit « demandez au comité » et ne pose rien',
+    /Le vendredi 5 mars est à moins de 7 jours : il ne se modifie plus ici\. Demandez au comité\./.test(vm.runInContext('dits[dits.length - 1]', cx)) && vm.runInContext('Object.keys(TPX.pend).length', cx) === 0, vm.runInContext('dits', cx));
+  vm.runInContext("TPX.outil = 'ERASE'; tpxClic('2027-03-04')", cx);
+  V('écran : retirer un TP à 3 jours dit « demandez au comité » et ne retire rien',
+    /Le jeudi 4 mars est à moins de 7 jours/.test(vm.runInContext('dits[dits.length - 1]', cx)) && vm.runInContext('TPX.retire.size', cx) === 0);
+  vm.runInContext("tpxClic('2027-03-10')", cx);
+  V('écran : retirer un TP à 9 jours marche comme avant', vm.runInContext("TPX.retire.has('2027-03-10')", cx) === true);
+  vm.runInContext("TPX.outil = 'TP'; tpxClic('2027-03-08')", cx);
+  V('écran : poser à 7 jours tout juste marche comme avant', vm.runInContext("TPX.pend['2027-03-08']", cx) === 'TP');
+  const pg = fs.readFileSync('../indispos.html', 'utf8');
+  V('écran : la légende et la consigne annoncent le délai et le renvoi au comité', /Moins de <span class="tpx-preavis">7<\/span> jours : demandez au comité/.test(pg) && /Pour un jour plus proche : demandez au comité\./.test(pg));
+  V('écran : un retrait refusé par le serveur est dit dans le récapitulatif', /\(res\.figes \|\| \[\]\)\.forEach\(function \(ds\) \{ refus\.push/.test(pg));
 }
 
 Promise.all(__attentes).then(() => {

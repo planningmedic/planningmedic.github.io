@@ -474,6 +474,7 @@ body.save-en-cours .legend { pointer-events:none; opacity:.55 }
    quota — mais s'atténue et ne réagit plus. Sans ça il se confondait avec les
    jours impossibles, alors qu'il ne dit pas du tout la même chose. */
 .tpx-day.passe{opacity:.45;cursor:default}
+.tpx-day.fige{opacity:.4;cursor:not-allowed}   /* (19/12/2026) à moins de 7 jours : plus modifiable ici */
 .tpx-day.passe:active{transform:none}
 /* Aujourd'hui : un repère, pour qui revient six mois plus tard. */
 .tpx-day.auj{box-shadow:0 0 0 2px var(--ink)}
@@ -799,6 +800,7 @@ html[data-theme="dark"] .rcx-alerte b{color:#FDE68A}
     <span><i style="background:var(--tpx-libre);border:1px solid var(--tpx-libre-border)"></i>Libre (chiffre : présents si vous posez)</span>
     <span><i style="background:var(--tpx-plein);border:1px dashed var(--tpx-plein-border)"></i>Tendu : <span class="tpx-s-plein">13 ou 14</span>, sur demande</span>
     <span><i style="background:var(--tpx-ferme)"></i>Fermé : <span class="tpx-s-ferme">12 ou moins</span></span>
+    <span><i style="background:var(--white);border:1px solid var(--line);opacity:.4"></i>Moins de <span class="tpx-preavis">7</span> jours : demandez au comité</span>
     <span><i style="background:var(--tpx-garde)"></i>Garde · 18 h · repos</span>
     <span><i style="background:var(--tpx-fg);opacity:.45"></i>Pâle : jour passé, compté</span>
   </div>
@@ -2408,6 +2410,8 @@ function tpxInit(cle, identite) {
     okRea1: new Set(),                            // jours Réa 1 confirmés dans cette session
     retire: new Set(),                            // TP/TPA serveur retirés localement
     outil: 'TP',
+    /* (19/12/2026) Même préavis que les vacances : à moins de 7 jours, rien ne se pose ni ne se retire ici. */
+    preavis: 7, limite: vcxPlusJours(tpxAujourdhui(), 7),
     /* (LOT 5) L'année EN COURS s'ouvre sur le mois d'aujourd'hui — les mois
        passés restent consultables (jours figés), mais on n'y atterrit pas. */
     mois: (Number(cle.year) === new Date().getFullYear()) ? new Date().getMonth() : 0,
@@ -2419,8 +2423,8 @@ function tpxInit(cle, identite) {
   /* (25/11/2026) Lot 3 : même en-tête que la pose des vacances. */
   document.getElementById('tpxTitre').textContent = 'Pose ouverte · ' + TPX.annee;
   document.getElementById('tpxPhaseSub').textContent =
-    'Posez vos jours de temps partiel sur un jour vert. Un jour jaune se demande : le comité tranche. '
-    + 'Pas de date limite, vous les posez au fil de l\'année.';
+    'Posez vos jours de temps partiel sur un jour vert, au moins ' + TPX.preavis + ' jours à l\'avance. Un jour jaune se demande : le comité tranche. '
+    + 'Pour un jour plus proche : demandez au comité.';
   document.getElementById('tpxJn').textContent = 'Jours accordés · ' + TPX.annee;   // « accordés », jamais « posés » (leçon du 23/08)
   document.getElementById('tpApp').style.display = 'block';
   tpxRendre();
@@ -2528,6 +2532,7 @@ function tpxRendre() {
     let cls = 'tpx-day ' + (e.s === 'weekend' ? 'weekend' : e.s);
     if (e.passe) cls += ' passe';
     if (ds === tpxAujourdhui()) cls += ' auj';
+    if (tpxFige(ds, e)) cls += ' fige';   // (19/12/2026)
     if (TPX.outil === 'TP' && !e.passe && (e.s === 'weekend' || e.s === 'ferme' || e.s === 'bloque')) cls += ' hors-portee';
     el.className = cls;
     let h = '<span class="tpx-num">' + d + '</span>';
@@ -2605,8 +2610,19 @@ function tpxConfirmerRea1(ds) {
   document.getElementById('tpxOuiRea1').onclick = function () { TPX.okRea1.add(ds); tpxOutil(TPX.outil); tpxClic(ds); };
   document.getElementById('tpxNonRea1').onclick = function () { tpxOutil(TPX.outil); };
 }
+/* (19/12/2026) À moins de 7 jours, un jour ne se pose plus et ne se retire plus ici : le placement de la
+   semaine doit pouvoir suivre. Un jour que je viens de toucher sans l'avoir enregistré reste libre. */
+function tpxFige(ds, e) {
+  return !e.passe && ds < TPX.limite && !TPX.pend[ds] && (e.s === 'pose' || e.s === 'reserve' || e.s === 'libre' || e.s === 'plein');
+}
 function tpxClic(ds) {
   const e = tpxEtat(ds);
+  if (tpxFige(ds, e)) {
+    const dt = new Date(ds + 'T12:00:00');
+    const m = 'Le ' + ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][dt.getDay()] + ' ' + dt.getDate() + ' ' + MONTHS_FR[dt.getMonth()].toLowerCase()
+      + ' est à moins de ' + TPX.preavis + ' jours : il ne se modifie plus ici. Demandez au comité.';
+    showToast(m); tpxRefus(m); return;
+  }
   if (e.passe) {
     const m = 'Ce jour est passé — il est figé' + (e.s === 'pose' ? ' et compté dans votre quota.' : '.');
     showToast(m); tpxRefus(m); return;
@@ -2688,6 +2704,8 @@ async function tpxEnregistrer() {
       if (v === 'TP' || v === 'TPA') { avant[ds] = v; delete TPX.jours[ds]; }
     });
     const nvValides = [], nvReserves = [], refus = [];
+    /* (19/12/2026) Un retrait refusé parce qu'à moins de 7 jours : le jour reste, et le récapitulatif le dit. */
+    (res.figes || []).forEach(function (ds) { refus.push({ ds: ds, motif: 'moins de ' + (res.preavis || 7) + ' jours : demandez au comité' }); });
     Object.keys(r).forEach(function (ds) {
       if (r[ds] === 'TP' || r[ds] === 'TPA') {
         TPX.jours[ds] = r[ds];
@@ -3122,7 +3140,8 @@ document.getElementById('vcxGrid').addEventListener('click', function (ev) {
      présents APRÈS la récup ; les récups des collègues comptent ABSENTES ici
      (la clé de pose les ajoute pour l'écran des TP et des vacances : `cedes`
      dit combien, on les retire) ;
-   · aucun délai : tout jour à venir de l'année ;
+   · (19/12/2026) même préavis que les vacances : à moins de 7 jours, la récup ne se déplace
+     plus ici, ni depuis ce jour ni vers ce jour — « demandez au comité » ;
    · jamais un week-end, un férié, un jour déjà pris, la semaine Réa 1.
    Données : la clé pose_tp_{Y} de la copie rapide (effectif, seuils, fériés,
    mes codes, mes récups et leur samedi), repli GAS getPoseTp. */
@@ -3152,6 +3171,7 @@ function rcxInit(cle, identite) {
     rea1: new Set((mien && mien.rea1) || []),
     fixes: (mien && Array.isArray(mien.joursFixes)) ? mien.joursFixes.map(Number) : [],
     vue: 'liste', cur: null, choisi: null, mois: 0, hint: '', err: false,
+    preavis: 7, limite: vcxPlusJours(tpxAujourdhui(), 7),   // (19/12/2026)
   };
   document.getElementById('recApp').style.display = 'block';
   rcxRendre();
@@ -3166,6 +3186,7 @@ function rcxEtat(ds) {
   if (RCX_ETIQ[c]) return { s: 'bloque', b: RCX_ETIQ[c] };
   if (c) return { s: 'bloque', b: [c, ''] };
   if (ds <= tpxAujourdhui()) return { s: 'bloque', b: ['PASSÉ', ''] };
+  if (ds < RCX.limite) return { s: 'bloque', b: ['- ' + RCX.preavis + ' J', ''], proche: true };   // (19/12/2026)
   if (RCX.rea1.has(ds)) return { s: 'bloque', b: ['RÉA 1', ''] };
   if (RCX.fixes.indexOf(w) !== -1) return { s: 'bloque', b: ['TP', 'tp'] };
   const p = RCX.raw[ds];
@@ -3178,12 +3199,12 @@ function rcxCarte(ds) {
   return '<div class="rcx-c"><div class="rcx-d"><b>' + d.getDate() + '</b><span>' + RCX_MOIS_C[d.getMonth()] + '</span></div><div><div class="rcx-t">' + rcxCap(rcxJoli(ds)) + '</div>'
     + '<div class="rcx-s">' + (l.samedi ? 'Pour le samedi ' + rcxJoli(l.samedi, true) + ' travaillé' : 'Récupération de samedi') + '</div>'
     + (l.decaleLe ? '<span class="rcx-chip">Décalée le ' + l.decaleLe.slice(8, 10) + '/' + l.decaleLe.slice(5, 7) + '</span>' : '') + '</div>'
-    + (passe ? '<span class="rcx-s">Passée</span>' : '<button class="rcx-btn" onclick="rcxOuvrir(\'' + ds + '\')">Déplacer</button>') + '</div>';
+    + (passe ? '<span class="rcx-s">Passée</span>' : ds < RCX.limite ? '<span class="rcx-s rcx-proche">Moins de ' + RCX.preavis + ' jours :<br>demandez au comité</span>' : '<button class="rcx-btn" onclick="rcxOuvrir(\'' + ds + '\')">Déplacer</button>') + '</div>';
 }
 function rcxListe() {
   const auj = tpxAujourdhui(), tous = rcxMesR(), avenir = tous.filter(function (ds) { return ds > auj; }), passees = tous.length - avenir.length;
   const C = RCX.seuils.confort;
-  let h = '<div class="vcx-phase"><b>Vos récups de samedi · ' + RCX.annee + '</b><p>Une récupération par samedi travaillé. Déplacez-la vous-même, quand vous voulez, sur un jour vert : il doit rester <b>au moins ' + C + ' présents</b> après votre récup.</p></div>'
+  let h = '<div class="vcx-phase"><b>Vos récups de samedi · ' + RCX.annee + '</b><p>Une récupération par samedi travaillé. Déplacez-la vous-même, au moins ' + RCX.preavis + ' jours à l\'avance, sur un jour vert : il doit rester <b>au moins ' + C + ' présents</b> après votre récup.</p></div>'
     + '<div class="vcx-jauge"><div class="vcx-jt"><span>Récups ' + RCX.annee + '</span><b>' + avenir.length + ' <i>à venir</i></b></div><div class="vcx-js">'
     + passees + ' passée' + (passees > 1 ? 's' : '') + ' · ' + avenir.length + ' à venir' + (avenir.length ? ' · la prochaine le ' + rcxJoli(avenir[0]) : '') + '</div></div>';
   const dec = avenir.filter(function (ds) { return (RCX.recups[ds] || {}).decaleLe; });
@@ -3195,7 +3216,7 @@ function rcxListe() {
   h += tous.length ? '<div class="rcx-liste">' + avenir.concat(tous.filter(function (ds) { return ds <= auj; }).reverse()).map(rcxCarte).join('') + '</div>'
                    : '<div class="rcx-vide">Aucune récupération de samedi en ' + RCX.annee + ' pour le moment.</div>';
   h += '<div class="rcx-info"><b>Bon à savoir</b><ul><li>Les vacances et le temps partiel de vos collègues passent avant une récup. À plus de 14 jours, votre récup peut être décalée sur un autre jour vert : vous êtes prévenu, et vous pouvez la redéplacer ici.</li>'
-    + '<li>À moins de 7 jours, elle ne bouge plus toute seule.</li><li>Le secrétariat est prévenu à chaque déplacement.</li></ul></div>';
+    + '<li>À moins de 7 jours, elle ne bouge plus : ni toute seule, ni par vous. Pour la déplacer, demandez au comité.</li><li>Le secrétariat est prévenu à chaque déplacement.</li></ul></div>';
   return h;
 }
 function rcxCalendrier() {
@@ -3247,6 +3268,7 @@ function rcxClic(ds) {
     if (ds === RCX.choisi) { RCX.choisi = null; RCX.hint = 'Choix annulé.'; RCX.err = false; rcxRendre(); return; }
     return rcxDire('Vous avez déjà une récup le ' + rcxJoli(ds) + '.', true);
   }
+  if (e.proche) return rcxDire('Le ' + rcxJoli(ds) + ' est dans moins de ' + RCX.preavis + ' jours : une récup ne s\'y pose plus ici. Demandez au comité.', true);
   rcxDire('Le ' + rcxJoli(ds) + ' : ' + e.b[0].toLowerCase() + '. Pas de récup ce jour-là.', true);
 }
 async function rcxEnregistrer() {
