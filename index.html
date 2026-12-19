@@ -571,6 +571,7 @@ html[data-theme="dark"] .mg-tag.h18 { color:#1A0E03; }
 .reco-src svg { color:var(--ok); flex-shrink:0; }
 .reco-src .spec-name { flex:1; }
 .reco-src .count, #recommandationsView .proto-spec .count { background:var(--ok-soft); color:var(--ok); border-radius:999px; padding:1px 9px; font-size:12px; font-weight:700; }
+.fiches-memo-cadre { display:block; width:100%; height:calc(100dvh - 150px); min-height:420px; border:1px solid var(--line); border-radius:var(--radius); background:#fff; }
 #recommandationsView .proto-spec { color:var(--ok); }
 #recommandationsView .proto-spec:hover { border-color:var(--ok); }
 #recommandationsView .proto-docs .doc-row svg { color:var(--ok); }
@@ -1185,6 +1186,13 @@ html[data-theme="dark"] #tilesView .racc.rouge { background:#CE1126; border-colo
     <input class="vsearch protos-search" id="recoSearch" type="search" placeholder="Filtrer une fiche…" oninput="onRecoSearch(this.value)" style="display:none">
     <div id="recoList"></div>
   </div>
+  <div id="fichesMemoView" style="display:none">
+    <div class="topos-head">
+      <button class="btn-back" onclick="backToHome()"><i data-lucide="arrow-left" style="width:16px;height:16px"></i> Retour</button>
+      <h2>Fiches mémo réa</h2>
+    </div>
+    <div id="fichesMemoBox"></div>
+  </div>
   <div id="annuaireView" style="display:none">
     <div class="topos-head">
       <button class="btn-back" onclick="backToHome()"><i data-lucide="arrow-left" style="width:16px;height:16px"></i> Retour</button>
@@ -1645,6 +1653,10 @@ const TILES = [
   // sortis de l'écran du comité. RÉSERVÉE (CONFIG / TUILES_PRIVEES, clé
   // `maintenance`) ; le serveur contrôle la même clé — masquer la tuile ne ferme
   // rien, il ferme aussi. Icône `lock` : déjà dans le paquet local d'icônes.
+  // (19/12/2026) Fiches mémo de réanimation, à l'essai. RÉSERVÉE (CONFIG /
+  // TUILES_PRIVEES, clé `fichesmemo`) ; le serveur contrôle la même clé. Le contenu
+  // n'est pas dans le dépôt : il est lu sur le Drive par le serveur.
+  { key:'fichesmemo', title:'Fiches mémo réa', sub:'Situations cliniques de réanimation, avec sommaire et recherche.', icon:'book-open', view:'fichesmemo', tint:'vert', ready:true, prive:true, bloc:'reserve' },
   { key:'maintenance', title:'Maintenance', sub:'Diagnostic du système, cache, renvoi des codes d\'accès.', icon:'lock', href:'maintenance.html', tint:'gris', ready:true, prive:true, bloc:'reserve' },
 ];
 /* (11/10/2026) Saisie close : passé minuit le soir de la date limite (CONFIG /
@@ -2987,9 +2999,9 @@ async function recapPdf(){
 
 // ── VUE TOPOS ──
 // ── ROUTING PAR HASH (retour natif, liens partageables, réouverture PWA) ──
-const NAV = { 'topos':openTopos, 'staffs':openStaffs, 'veille':openVeille, 'protocoles':openProtocoles, 'recommandations':openRecommandations, 'annuaire':openAnnuaire, 'mes-gardes':openMesGardes, 'conges':openMesConges, 'echanges':openEchanges };
+const NAV = { 'topos':openTopos, 'staffs':openStaffs, 'veille':openVeille, 'protocoles':openProtocoles, 'recommandations':openRecommandations, 'fichesmemo':openFichesMemo, 'annuaire':openAnnuaire, 'mes-gardes':openMesGardes, 'conges':openMesConges, 'echanges':openEchanges };
 function _hideAllViews(){
-  ['tilesView','toposView','staffsView','veilleView','protocolesView','recommandationsView','annuaireView','mesGardesView','mesCongesView','echangesView']
+  ['tilesView','toposView','staffsView','veilleView','protocolesView','recommandationsView','fichesMemoView','annuaireView','mesGardesView','mesCongesView','echangesView']
     .forEach(function(id){ const el=document.getElementById(id); if(el) el.style.display='none'; });
 }
 function route(){
@@ -5155,6 +5167,28 @@ function renderProtocoles(data, q){
 // `recommandations`), chaque PDF de `doc_<id>` — repli Apps Script sinon.
 let _recoData=null, _recoGrp=-1, _recoSrc=-1;
 const RECO_TITRE='Fiches pratiques';
+/* (19/12/2026) FICHES MÉMO DE RÉANIMATION — tuile réservée. Le serveur rend un
+   seul fichier (sommaire, recherche, fiches) ; il s'affiche dans un cadre
+   isolé (`sandbox` sans `allow-same-origin`) : son script ne voit ni le code
+   d'accès ni le reste du portail. Chargé une fois par visite. */
+let _fichesMemoUrl = null;
+async function openFichesMemo(){
+  document.getElementById('tilesView').style.display='none';
+  document.getElementById('fichesMemoView').style.display='block';
+  const box=document.getElementById('fichesMemoBox');
+  if(_fichesMemoUrl && box.querySelector('iframe')) return;
+  box.innerHTML='<div class="topos-loading">Chargement…</div>';
+  try{
+    const r=await apiPost({ action:'getFichesMemo' });
+    if(r && r.success && r.html){
+      if(_fichesMemoUrl) URL.revokeObjectURL(_fichesMemoUrl);
+      _fichesMemoUrl=URL.createObjectURL(new Blob([r.html], { type:'text/html;charset=utf-8' }));
+      box.innerHTML='<iframe class="fiches-memo-cadre" title="Fiches mémo de réanimation" sandbox="allow-scripts"></iframe>';
+      box.querySelector('iframe').src=_fichesMemoUrl;
+    }
+    else { box.innerHTML='<div class="topos-empty">'+esc((r&&r.error)||'Erreur de chargement')+'</div>'; }
+  }catch(e){ box.innerHTML='<div class="topos-empty">Erreur réseau — réessayez.</div>'; }
+}
 async function openRecommandations(){
   document.getElementById('tilesView').style.display='none';
   document.getElementById('recommandationsView').style.display='block';

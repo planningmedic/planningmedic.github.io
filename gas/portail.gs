@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_PORTAIL = '2026-12-01.1';   // (01/12/2026) .1 statistiques d'usage : ligne « Secrétaires » (jours d'ouverture du planning des absences, 28 jours) · (25/11/2026) .1 statistiques d'usage : ligne « Admin » (jours d'utilisation du code d'administration, 28 jours) · (19/11/2026) .1 : colonne OPTIONNEL lue dans SECTEURS et CS_TEMPLATE (secteurs et consultations optionnels, ex. pédiatrie) · (18/11/2026) .1 topos rangés par année : un sous-dossier « 2026 », « 2027 »… du dossier Topos est une étagère d'année · (17/11/2026) .2 statistiques d'usage : jours de connexion des 28 derniers jours par médecin (frise) · (17/11/2026) onglet SEUILS : source unique des seuils d'effectif (pose des TP, contrôles, récupérations, bande de présence) ; graine du confort à 15 comme le classeur · (15/11/2026) .1 libéral : une année close est lue dans l'archive (relevé, déclarations, vue du jour) · (20/10/2026) .1 recherche dans les archives de la veille · .2 onglet ETABLISSEMENT (nom et adresse du devis) · .3 + service et téléphone · .4 + totaux de consultation du groupement · (21/10) .1 abonnement au mail de la veille
+const GAS_VERSION_PORTAIL = '2026-12-19.1';   // (19/12/2026) .1 fiches mémo de réanimation : getFichesMemo, tuile réservée (clé `fichesmemo`), fichier lu dans un dossier Drive à part
 
 /**
  * portail.gs — actions du PORTAIL équipe (index.html).
@@ -27,6 +27,9 @@ function portailRoute(action, payload, user) {
     case 'getProtocole':   return _portailJson(getProtocole(payload && payload.id));
     case 'listRecommandations': return _portailJson(listRecommandations());   // (26/09/2026)
     case 'getRecommandation':   return _portailJson(getRecommandation(payload && payload.id));
+    // (19/12/2026) Fiches mémo de réanimation : RÉSERVÉES (CONFIG / TUILES_PRIVEES, clé
+    // `fichesmemo`). Masquer la tuile ne ferme rien : le serveur contrôle la même clé.
+    case 'getFichesMemo':       return _portailJson(getFichesMemo(user));
     case 'listAnnuaire':   return _portailJson(listAnnuaire());
     case 'getSecteurs':    return _portailJson(getSecteurs());
     case 'getSpecialites': return _portailJson(getSpecialites());   // lecture : pas de verrou
@@ -494,6 +497,32 @@ function getRecommandation(id) {
     mimeType: blob.getContentType() || 'application/pdf',
     dataB64: Utilities.base64Encode(blob.getBytes()),
   };
+}
+
+
+
+// ══════════════════════════════════════════════════════════════════
+//  FICHES MÉMO DE RÉANIMATION  (19/12/2026)
+//  Un seul fichier, `fiches-memo.html`, rangé dans le dossier Drive
+//  Planning-Med-Fiches-Memo : il porte son sommaire et sa recherche. Le
+//  contenu ne vit PAS dans le dépôt (public) : il est lu ici, à la demande,
+//  et rendu au seul ayant droit de la tuile (CONFIG / TUILES_PRIVEES, clé
+//  `fichesmemo`). Dossier absent ou vide : réponse claire, rien n'est créé.
+// ══════════════════════════════════════════════════════════════════
+
+const FICHES_MEMO_FOLDER = 'Planning-Med-Fiches-Memo';
+const FICHES_MEMO_FILE   = 'fiches-memo.html';
+
+function getFichesMemo(user) {
+  if (!user || !_aDroitTuile_(user.id, 'fichesmemo')) {
+    return { success: false, error: 'Accès réservé.' };
+  }
+  const dossiers = DriveApp.getFoldersByName(FICHES_MEMO_FOLDER);
+  if (!dossiers.hasNext()) return { success: false, error: 'Dossier des fiches introuvable.' };
+  const fichiers = dossiers.next().getFilesByName(FICHES_MEMO_FILE);
+  if (!fichiers.hasNext()) return { success: false, error: 'Fichier des fiches introuvable.' };
+  const f = fichiers.next();
+  return { success: true, html: f.getBlob().getDataAsString('UTF-8') };
 }
 
 
