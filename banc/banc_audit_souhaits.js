@@ -75,7 +75,7 @@ const gMar = lire('docs/guide-mar.html');
 V('le guide annonce que tous les jours sont demandables',
   /Vous demandez tous les samedis de l'année/.test(gMar) || /n'importe quel jour/.test(gMar));
 V('le guide décrit la demande annuelle sur les jours rares',
-  /une seule demande par an/.test(gMar));
+  /une seule demande accordée par an/.test(gMar));   // (19/12/2026) guide reformulé, même règle
 V('le guide explique les jours couplés', gMar.includes('vont par paire'));
 /* (11/10/2026) Choix du responsable : une veille de férié qui tombe un lundi, un
    mardi ou un mercredi se demande comme un jour ordinaire (pas de limite annuelle) ;
@@ -85,7 +85,7 @@ V('le guide explique les jours couplés', gMar.includes('vont par paire'));
    (isVjf). Le guide annonçait « du jeudi au dimanche » : la moitié vendredi-dimanche
    n'était pas vérifiée contre le code. Désormais le guide dit ce que fait le code. */
 V('le guide : seule la veille de férié du JEUDI suit la règle des fériés, vendredi-dimanche = week-end ordinaire',
-  /veille de férié qui tombe un jeudi\. Un vendredi, un samedi ou un dimanche, elle compte comme un week-end ordinaire/.test(gMar)
+  /Une veille de férié<\/b> suit le jour où elle tombe\. Un jeudi : même règle que le férié, une seule par an\. Un vendredi, un samedi ou un dimanche : elle compte comme un week-end ordinaire/.test(gMar)   // (19/12/2026) guide reformulé, même règle
   && !/veille de férié qui tombe un jeudi, un vendredi ou un week-end/.test(gMar));
 V('…et le générateur fait bien cela (veille de férié = lundi à jeudi seulement)',
   /const isVjf=!isFerie&&ferieLend&&dow>=1&&dow<=4;/.test(lire("gas/generateur_gardes.gs")));
@@ -124,7 +124,7 @@ V('le chemin des jours libres (lun/mar/mer) est explicitement préservé',
   V('…générateur : INDISPO bloque toujours la garde',
     /if\(s==='INDISPO'\|\|s==='VAC'\|\|s==='VM'\|\|s==='VA'\|\|s==='FORM'\|\|s==='TP'\|\|s==='CL'\|\|s==='CTP'\) return true;/.test(gen));   // (27/10/2026) + demi-journées VM/VA
   V('guide : chaque férié, quel que soit son jour, compte dans le compteur des fériés (fêtes à part)',
-    /Chaque jour férié, quel que soit son jour, compte dans votre compteur des fériés/.test(txt) && /Noël et le Jour de l'an[^.]*restent dans votre total/.test(txt) && !/Un férié isolé un mardi ou un mercredi est compté à part/.test(txt));
+    /Chaque jour férié, quel que soit son jour, compte dans votre compteur des fériés/.test(txt) && /Noël et le Jour de l'an[\s\S]{0,400}ni comme férié\. Ils ont leur propre tour, décrit plus haut, et restent comptés dans votre total/.test(txt) && !/Un férié isolé un mardi ou un mercredi est compté à part/.test(txt));
   V('…générateur : le compteur des fériés compte tout jour férié',
     /if\(!_fete&&dayByDate\[date\]\?\.isFerie\)cnt\[id\]\.jf\+\+;/.test(gen));   // (15/11/2026) sauf les fêtes, à partir de 2028 (banc_rotation.js)
   V('guide : 18h — garde, repos, absence jamais ; indispo, veille, « un par semaine » cèdent dans cet ordre',
