@@ -1,7 +1,7 @@
 /* ═══ BANC — ONGLET CONTRÔLES DU COMITÉ ET HORS EFFECTIF (17/11/2026) ═══
    Décision du responsable : l'admin est un tableau de bord de tout ce qui cloche
-   dans le planning (onglet Contrôles) — six familles : Réa 1, temps partiel,
-   congés, 18 h, récupérations, gardes — et le comité coche « Prévenu ». Le chef
+   dans le planning (onglet Contrôles) — sept familles : Réa 1, temps partiel,
+   congés, placements (18/12/2026), 18 h, récupérations, gardes — et le comité coche « Prévenu ». Le chef
    de service n'est jamais compté parmi les postables (colonne HORS_EFFECTIF).
    Jour tendu = moins que le seuil d'alerte de l'onglet SEUILS (13 par défaut),
    le même partout : pose des TP, contrôles, placement des récupérations.
@@ -68,6 +68,10 @@ function monde(opts) {
   cl.ajouter('LIENS_R_2027', [['SAMEDI','MEDECIN','DATE R']]);
   if (opts.rea1) cl.ajouter('REA1_2027', [['Semaine n°','Du','Au','REA 1','REA 2']].concat(opts.rea1));
   if (opts.demandes) cl.ajouter('TP_DEMANDES', [['ANNEE','DATE','MAR','QUAND']].concat(opts.demandes));
+  /* (18/12/2026) Placements à revoir : les placements enregistrés et les secteurs du mois. */
+  if (opts.placements) cl.ajouter('PLANNING_OVERRIDES', [['DATE','MAR','MATIN','APRES-MIDI','TAG']].concat(opts.placements));
+  if (opts.volants) { const MA = ['JAN','FEV','MARS','AVRIL','MAI','JUIN','JUILLET','AOUT','SEPT','OCT','NOV','DEC'];
+    cl.ajouter('AFFECTATIONS_2027', [[''].concat(MA.map(m => m + ' 2027'))].concat(ids.map(id => [id].concat(MA.map(() => opts.volants.indexOf(id) >= 0 ? 'VOLANT' : 'VIS'))))); }
 
   const ctx = vm.createContext({ console, JSON, Date, Number, String, Object, Array, Math, Set, RegExp, parseInt, isNaN,
     SpreadsheetApp: { getActiveSpreadsheet: () => cl, flush() {} }, Logger: { log() {} },
@@ -95,7 +99,13 @@ function monde(opts) {
    '_verifPrevenusSheet_', '_verifPrevenus_', '_verifJjMm_', '_verifDecale_', '_pl_', 'computePointsVerif', '_verifPourquoi_',
    '_act_getPointsVerif', '_act_marquerPrevenu', '_deny', '_error'].forEach(n =>
     vm.runInContext(extraireFonction('../gas/Indispos.gs', n), ctx));
-  ['VERIF_ONGLET', 'VERIF_ENTETE', 'VERIF_EQUIPE', 'VERIF_LIB_REA1', 'VERIF_INDISPOS_GARDES', 'VERIF_MOTIFS'].forEach(n => vm.runInContext(constante(n), ctx));
+  ['VERIF_ONGLET', 'VERIF_ENTETE', 'VERIF_EQUIPE', 'VERIF_LIB_REA1', 'VERIF_INDISPOS_GARDES', 'VERIF_MOTIFS', 'VERIF_PLA_MOTIFS'].forEach(n => vm.runInContext(constante(n), ctx));
+  /* (18/12/2026) Placements à revoir : le vrai code des placements et des secteurs du mois ; seule la liste des secteurs est fournie. */
+  vm.runInContext("var _AFF_CODES_CACHE = null; var _AFF_INCONNUS_VUS = {}; function logAction(){}"
+    + " function getSecteurs(){ return [{code:'VIS',label:'Viscéral',cs:'CS-VIS',aff:'VIS',actif:true},{code:'END',label:'Endoscopies',cs:'CS-END',aff:'END',actif:true},{code:'ORL',label:'ORL',cs:'CS-ORL',aff:'ORL',actif:true}]; }", ctx);
+  vm.runInContext((require('fs').readFileSync(require('path').join(__dirname, '..', 'gas', 'code.gs'), 'utf8').match(/const _AFF_ALIAS = \{[\s\S]*?\n\};/) || [''])[0], ctx);
+  ['getDoctorsFromMedecins', 'loadPlanningOverrides', 'loadAffectations', '_affCodesValides_', 'normalizeAffectation'].forEach(n => vm.runInContext(extraireFonction('../gas/code.gs', n), ctx));
+  ['_verifPlaJetons_', '_verifPlaLibelles_', '_verifPlacements_'].forEach(n => vm.runInContext(extraireFonction('../gas/gardes.gs', n), ctx));
   const frais = () => vm.runInContext('_medFlagsCache = null; _quotasCache = null; _medecinsInvalider_();', ctx);
   return {
     cl, ctx,
@@ -412,6 +422,50 @@ console.log('\n═══ GF · une fois l\'année générée, GARDES fait foi (2
   V('contre-épreuve : année pas encore générée (sans GARDES), INDISPOS est lu (01/06 : 14)', b.presents('2027-06-01') === 14, b.presents('2027-06-01'));
 }
 
+console.log('\n═══ PL · placements à revoir : ce qui a changé après le placement du comité (18/12/2026) ═══');
+{
+  /* Mardi 09/03/2027 et jeudi 13/05/2027 (dix semaines plus loin). Volants du mois : P08 à P11. */
+  const J = '2027-03-09', LOIN = '2027-05-13', VOL = ['P08', 'P09', 'P10', 'P11'];
+  const plac = [[J, 'P01', 'VIS', 'VIS', ''], [J, 'P02', 'END', 'CS-END', ''], [J, 'P03', 'ORL', 'ORL', ''], [J, 'P04', 'VIS', 'VIS', ''], [J, 'P05', 'VIS', 'VIS', ''],
+    [J, 'P06', 'END', 'END', ''], [J, 'P07', 'ORL', 'VIS', ''], [J, 'P08', 'VIS', 'VIS', ''], [J, 'P09', 'END', 'END', ''], [J, 'P10', 'ORL', 'ORL', ''],
+    [LOIN, 'P02', 'END', 'CS-END', ''], ['2027-01-05', 'P01', 'VIS', 'VIS', '']];
+  const b = monde({ aujourdhui: '2027-03-01', placements: plac, volants: VOL,
+    cases: [['P01', J, 'V'], ['P02', J, 'V'], ['P03', J, 'RG'], ['P04', J, 'TP'], ['P05', J, 'R'], ['P06', J, 'VM'], ['P07', J, 'VA'],
+            ['P02', LOIN, 'V'], ['P01', '2027-01-05', 'V'], ['P08', '2027-03-10', 'V']] });
+  const r = b.points(), pl = (r.points || []).filter(x => x.fam === 'placements'), de = (id, ds) => pl.filter(x => x.id === id && x.date === (ds || J));
+  V('placé au viscéral, puis en vacances : signalé', de('P01').length === 1 && de('P01')[0].code === 'plabs' && /Placé « Viscéral », mais en vacances\./.test(de('P01')[0].texte), de('P01'));
+  V('il tenait une consultation : c\'est elle qui est signalée, « sans médecin »', de('P02').length === 1 && de('P02')[0].code === 'plcs'
+    && /Consultation « Endoscopies » de l'après-midi sans médecin : il la tient, mais il est en vacances\./.test(de('P02')[0].texte), de('P02'));
+  V('repos de garde (garde prise à la bourse) : signalé', de('P03').length === 1 && /mais en repos de garde\./.test(de('P03')[0].texte), de('P03'));
+  V('temps partiel posé après le placement : signalé comme une absence (choix A)', de('P04').length === 1 && /mais en temps partiel\./.test(de('P04')[0].texte), de('P04'));
+  V('récupération déplacée sur un jour placé : signalée comme une absence (choix A)', de('P05').length === 1 && /mais en récupération\./.test(de('P05')[0].texte), de('P05'));
+  V('vacances du matin : seule la case du matin compte', de('P06').length === 1 && /Placé « Endoscopies » le matin, mais en vacances le matin\./.test(de('P06')[0].texte), de('P06'));
+  V('vacances de l\'après-midi : seule la case de l\'après-midi compte', de('P07').length === 1 && /Placé « Viscéral » l'après-midi, mais en vacances l'après-midi\./.test(de('P07')[0].texte), de('P07'));
+  V('horizon maximal : la consultation du 13 mai, dix semaines plus loin, est déjà signalée', de('P02', LOIN).length === 1 && de('P02', LOIN)[0].code === 'plcs', de('P02', LOIN));
+  V('un jour passé n\'est pas signalé', !de('P01', '2027-01-05').length);
+  V('un MAR présent et placé n\'est pas signalé', !de('P08').length && !de('P09').length && !de('P10').length, pl.filter(x => /P08|P09|P10/.test(x.id)));
+  V('volant présent sans poste alors que les trois autres volants sont placés : signalé', de('P11').length === 1 && de('P11')[0].code === 'plsans'
+    && /Présent sans poste : les autres volants du jour sont placés\./.test(de('P11')[0].texte), de('P11'));
+  V('un jour que le comité n\'a pas encore placé : aucun volant réclamé', !pl.some(x => x.code === 'plsans' && x.date !== J), pl.filter(x => x.code === 'plsans'));
+  V('aucun point n\'est bloquant : tout est « à signaler », au même rang', pl.length === 9 && pl.every(x => x.niv === 'orange'), pl.map(x => x.niv + ' ' + x.cle));
+  V('la clé d\'un point se coche « Prévenu » comme les autres', b.cocher('plcs|P02|' + LOIN, true).success === true && !!b.points().prevenus['plcs|P02|' + LOIN]);
+  /* le point disparaît dès que la cause disparaît */
+  b.poser('P01', J, '');
+  V('vacances retirées : le point disparaît tout seul', !(b.points().points || []).some(x => x.cle === 'plabs|P01|' + J));
+  const sh = b.cl.getSheetByName('PLANNING_OVERRIDES'), d = sh.getDataRange().getValues();
+  sh.getRange(d.findIndex(l => l[0] === LOIN && l[1] === 'P02') + 1, 4).setValue('');
+  V('consultation retirée au MAR absent : il reste « placé mais absent », plus « sans médecin »', (() => { const q = (b.points().points || []).filter(x => x.id === 'P02' && x.date === LOIN);
+    return q.length === 1 && q[0].code === 'plabs'; })());
+  /* rien à dire sans placement */
+  const vide = monde({ aujourdhui: '2027-03-01', volants: VOL, cases: [['P01', J, 'V']] }).points();
+  V('aucun placement enregistré : aucun point, trois lignes « en ordre »', !(vide.points || []).some(x => x.fam === 'placements') && ((vide.oks || {}).placements || []).length === 3, (vide.oks || {}).placements);
+  const sansAff = monde({ aujourdhui: '2027-03-01', placements: plac, cases: [['P01', J, 'V']] }).points();
+  V('sans onglet des secteurs du mois : les placés-absents restent signalés, aucun volant inventé', (sansAff.points || []).some(x => x.cle === 'plabs|P01|' + J) && !(sansAff.points || []).some(x => x.code === 'plsans'));
+  V('contre-preuve : la version d\'avant ne signalait aucun placement', (() => { let av = null;
+    try { av = require('child_process').execSync('git show bd77ad7:gas/gardes.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+    return !!av && !/_verifPlacements_|'placements'/.test(av); })());
+}
+
 console.log('\n═══ RT · le routeur et l\'écran ═══');
 {
   const ind = require('fs').readFileSync(require('path').join(__dirname, '..', 'gas', 'Indispos.gs'), 'utf8');
@@ -519,6 +573,36 @@ console.log('\n═══ RT · le routeur et l\'écran ═══');
   w.eval("chargerControles(true)");
   await new Promise(r => setTimeout(r, 80));
   V('« Relancer » recharge ; plus aucun point : « Tout est en ordre », pastille masquée', /Tout est en ordre/.test(D.getElementById('ctlContenu').textContent) && D.getElementById('pastilleCtl').style.display === 'none');
+  /* (18/12/2026) Placements à revoir, dessinés */
+  w.__reponse = Object.assign({}, w.__reponse, { oks: { placements: ['Aucun volant oublié un jour déjà placé'] }, points: [
+    { cle:'plabs|P01|2027-03-09', fam:'placements', code:'plabs', niv:'orange', id:'P01', init:'Q1', date:'2027-03-09', texte:'Placé « Viscéral », mais en vacances.' },
+    { cle:'plsans|P11|2027-03-09', fam:'placements', code:'plsans', niv:'orange', id:'P11', init:'QB', date:'2027-03-09', texte:'Présent sans poste : les autres volants du jour sont placés.' },
+    { cle:'plcs|P02|2027-05-13', fam:'placements', code:'plcs', niv:'orange', id:'P02', init:'Q2', date:'2027-05-13', texte:"Consultation « Endoscopies » de l'après-midi sans médecin : il la tient, mais il est en vacances." } ] });
+  w.eval("chargerControles(true)");
+  await new Promise(r => setTimeout(r, 80));
+  { const t = D.querySelector('#ctlContenu .bx-pla'), txt = t ? t.textContent.replace(/\s+/g, ' ') : '';
+    V('tuile « Placements à revoir » : le total et les trois chiffres', !!t && t.querySelector('.bx-nb').textContent === '3'
+      && /1 MAR placé devenu absent/.test(txt) && /1 consultation sans médecin/.test(txt) && /1 MAR présent sans poste/.test(txt), txt);
+    const barres = t ? [...t.querySelectorAll('.bx-plf span.c b')].map(x => x.textContent) : [];
+    V('frise de l\'année : une barre par semaine touchée (2 points en mars, 1 en mai), 52 semaines', barres.join() === '2,1' && t.querySelectorAll('.bx-plf span').length === 52, barres);
+    V('pastille de l\'onglet : 3, orange — aucun point bloquant', D.getElementById('pastilleCtl').textContent === '3' && !/217, 45, 32|#D92D20/i.test(D.getElementById('pastilleCtl').style.background), D.getElementById('pastilleCtl').style.background);
+    V('« Tout est en ordre » n\'est pas annoncé, et aucun « bloquant »', /3\s*points à traiter pour 3 MAR\./.test(D.getElementById('ctlContenu').textContent.replace(/\s+/g, ' ')));
+    w.eval("ctlFam('placements')");
+    const lignes = [...D.querySelectorAll('#ctlContenu .bx-l')];
+    V('cliquer la tuile filtre la liste sur ses trois points', lignes.length === 3 && /Placements/.test(D.querySelector('#ctlListe h3').textContent));
+    V('chaque ligne a « Prévenu » et « Ouvrir la semaine »', lignes.every(l => /Prévenu/.test(l.textContent) && /Ouvrir la semaine/.test(l.textContent)));
+    w.eval("getAllWeeks = function(){ return [{ lundi:'2027-03-01' }, { lundi:'2027-03-08' }, { lundi:'2027-05-10' }]; }; renderWeek = function(){ window.__rendu = currentWeekIdx; };");
+    lignes[2].querySelector('.a button').click();
+    V('« Ouvrir la semaine » mène à l\'onglet Planning, sur la semaine du 10 mai', D.getElementById('panel-planning').classList.contains('active') && w.__rendu === 2, w.__rendu);
+    w.eval("showTab('controles'); ctlFam(null)");
+    V('Gardes et Prévenus sur deux colonnes : la dernière rangée reste pleine', !!D.querySelector('#ctlContenu .bx-prev.bx-large') && !!D.querySelector('#ctlContenu .bx-ok.bx-large'));
+    w.__reponse = Object.assign({}, w.__reponse, { points: [], oks: {} });
+    w.eval("chargerControles(true)"); await new Promise(r => setTimeout(r, 80));
+    V('serveur pas encore mis à jour (aucune ligne « placements ») : la tuile le dit au lieu d\'afficher un ✓', /Mise à jour du serveur/.test((D.querySelector('#ctlContenu .bx-pla-att') || {}).textContent || ''));
+    w.__reponse = Object.assign({}, w.__reponse, { oks: { placements: ['Aucun MAR placé un jour où il est absent'] } });
+    w.eval("chargerControles(true)"); await new Promise(r => setTimeout(r, 80));
+    V('rien à revoir : tuile verte « Placements à revoir »', [...D.querySelectorAll('#ctlContenu .bx-ok')].some(x => /Placements à revoir/.test(x.textContent) && /Aucun MAR placé un jour où il est absent/.test(x.textContent)));
+    V('aucune erreur de script (placements)', !erreurs.length, erreurs); }
   w.eval("ctlOuvrir('REA', '2027-04-06')");
   V('« Ouvrir » mène à l\'onglet Statuts, sur le MAR et le mois', w.eval("STAT.marId==='REA' && STAT.monthKey==='2027-04' && STAT.view==='mar'") && D.getElementById('panel-statuts').classList.contains('active'));
 

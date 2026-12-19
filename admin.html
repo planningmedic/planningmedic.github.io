@@ -1146,6 +1146,17 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 @media (max-width: 1100px) { .bx-grille { grid-template-columns:repeat(2, minmax(0,1fr)); } .bx-col2 { columns:1; } }
 @media (max-width: 640px) { .bx-grille { grid-template-columns:1fr; } .bx-hero, .bx-rea { grid-column:auto; grid-row:auto; } .bx-hero .bx-big { font-size:88px; } }
 .bx-large { grid-column:span 2; }
+/* (18/12/2026) Placements à revoir : la frise des 52 semaines (comme Réa 1), le nombre de points au-dessus de chaque semaine touchée */
+.bx { --pla:#C11574; --pla-s:#FDF2FA; }
+.bx-pla { background:var(--pla-s); border-color:#FCCEEE; } .bx-pla .bx-nb { background:var(--pla); color:#fff; }
+.bx-plf { position:relative; margin-top:42px; display:grid; grid-template-columns:repeat(52, 1fr); gap:3px; height:64px; align-items:end; }
+.bx-plf span { height:18px; border-radius:3px; background:#F9A8D4; opacity:.35; }
+.bx-plf span.c { height:64px; opacity:1; background:var(--pla); position:relative; }
+.bx-plf span.c b { position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); font-size:12px; color:var(--pla); font-weight:700; }
+.bx-plf-m { display:grid; grid-template-columns:repeat(12, 1fr); margin-top:8px; font-size:11px; color:#9E165F; opacity:.7; }
+.bx-pl-bas { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:22px; margin-top:14px; align-items:center; }
+.bx-pl-bas .bx-rec2 { margin:0; }
+@media (max-width: 640px) { .bx-pl-bas { grid-template-columns:1fr; } .bx-large { grid-column:auto; } }
 .bx-sur { font-size:24px; letter-spacing:-.5px; color:var(--ink3); }
 .bx-nom-an { color:#98A2B3; }
 .bx-frise span.c b.haut { bottom:calc(100% + 22px); }
@@ -7115,8 +7126,9 @@ function recupsEcarts(){
    Mêmes couleurs que le planning : Réa rouge, TP violet, congés bleu, 18 h orange,
    récups vert d'eau, gardes vert. */
 const CTL_FAM = { rea1:['Semaines Réa 1','var(--rea)'], tp:['Temps partiel','var(--tp)'], conges:['Vacances','var(--vac)'],
+  placements:['Placements','var(--pla)'],   // (18/12/2026) placements à revoir
   h18:['18 h','var(--h18)'], recups:['Récupérations','var(--rec)'], gardes:['Gardes','var(--ok)'] };
-const CTL_ORDRE = ['rea1','tp','conges','h18','recups','gardes'];
+const CTL_ORDRE = ['rea1','tp','conges','placements','h18','recups','gardes'];
 const CTL_MC = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const CTL_MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 const CTL_J = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
@@ -7226,11 +7238,32 @@ function renderControles(){
   /* (18/11/2026) Présence : la heatmap de l'année, en pleine largeur ; un clic ouvre le panneau */
   h += _ctlPresTuile();
 
-  /* 18 h, récupérations, gardes : la liste courte, ou la tuile verte */
+  /* (18/12/2026) Placements à revoir : ce qui a changé APRÈS le placement du comité, sur tout
+     placement enregistré quelle que soit sa date. Une barre par semaine touchée, trois chiffres. */
+  const pla = par('placements');
+  /* Tant que le serveur n'a pas reçu ce contrôle (Maintenance → Mise à jour du serveur), il n'envoie
+     ni point ni ligne « en ordre » pour cette famille : un ✓ vert serait un mensonge. */
+  if (!pla.length && !CTL.oks.placements) h += '<section class="bx-t bx-large bx-pla-att" style="cursor:default"><div class="bx-hd"><span class="bx-nom">Placements à revoir</span></div>'
+    + '<p class="bx-txt" style="margin-top:14px">Contrôle pas encore actif. Mise à jour du serveur à appliquer : Maintenance → Mise à jour du serveur → Appliquer.</p></section>';
+  else if (!pla.length) h += _ctlTuileVerte('placements').replace('bx-t bx-ok', 'bx-t bx-ok bx-large').replace('>Placements<', '>Placements à revoir<');
+  else {
+    const semP = {}; pla.forEach(x => { if (!x.date) return; const s = _ctlSem(x.date); if (s >= 0 && s < 52) semP[s] = (semP[s] || 0) + 1; });
+    const nPl = c => pla.filter(x => x.code === c).length, nA = nPl('plabs'), nC = nPl('plcs'), nS = nPl('plsans');
+    h += '<section class="bx-t bx-pla bx-large" tabindex="0" onclick="ctlFam(\'placements\')"><div class="bx-hd"><span class="bx-nom">Placements à revoir</span><span class="bx-nb">' + pla.length + '</span></div>'
+      + '<div class="bx-plf">' + Array.from({ length: 52 }, (_, s) => semP[s] ? '<span class="c"><b>' + semP[s] + '</b></span>' : '<span></span>').join('') + '</div>'
+      + '<div class="bx-plf-m">' + CTL_MC.map(m => '<span>' + m + '</span>').join('') + '</div>'
+      + '<div class="bx-pl-bas"><div class="bx-rec2"><span><b>' + nA + '</b> MAR ' + (nA > 1 ? 'placés devenus absents' : 'placé devenu absent') + '</span>'
+      + '<span><b>' + nC + '</b> consultation' + (nC > 1 ? 's' : '') + ' sans médecin</span>'
+      + '<span><b>' + nS + '</b> MAR ' + (nS > 1 ? 'présents' : 'présent') + ' sans poste</span></div>'
+      + '<p class="bx-txt">Ce qui a changé <b>après</b> votre placement, sur tout ce qui est déjà placé, quelle que soit la date : vacances, temps partiel, récupération, garde prise ou donnée.</p></div></section>';
+  }
+
+  /* 18 h, récupérations, gardes : la liste courte, ou la tuile verte.
+     (18/12/2026) Gardes et Prévenus passent sur deux colonnes : la rangée garde quatre colonnes pleines. */
   ['h18', 'recups', 'gardes'].forEach(k => {
     const ls = it.filter(x => x.fam === k && !CTL.prevenus[x.cle]).sort((a, b) => (a.niv === 'info') - (b.niv === 'info') || String(a.date || '').localeCompare(String(b.date || '')));
-    if (!par(k).length) { h += _ctlTuileVerte(k); return; }
-    const cls = { h18: 'bx-h18', recups: 'bx-rec', gardes: 'bx-gar' }[k];
+    if (!par(k).length) { h += k === 'gardes' ? _ctlTuileVerte(k).replace('bx-t bx-ok', 'bx-t bx-ok bx-large') : _ctlTuileVerte(k); return; }
+    const cls = { h18: 'bx-h18', recups: 'bx-rec', gardes: 'bx-gar bx-large' }[k];
     /* (29/11/2026) Récupérations : le total mêlait deux choses sous un seul mot — les MAR dont le
        compte de récups ne suit plus les samedis tenus (ce que Statuts appelle « à régler »), et
        les récups posées un jour non vert. Deux lignes nommées : le chiffre se recoupe avec Statuts. */
@@ -7243,7 +7276,7 @@ function renderControles(){
 
   /* Prévenus */
   const nP = it.filter(x => x.niv !== 'info' && CTL.prevenus[x.cle]).length, tot = nP + todo.length;
-  h += '<section class="bx-t bx-prev"><div class="bx-hd"><span class="bx-nom">Prévenus</span></div>'
+  h += '<section class="bx-t bx-prev bx-large"><div class="bx-hd"><span class="bx-nom">Prévenus</span></div>'
     + '<div class="bx-big">' + nP + '<span class="bx-sur"> / ' + tot + '</span></div>'
     + '<div class="rail"><i style="width:' + (tot ? nP / tot * 100 : 0) + '%"></i></div>'
     + '<p class="bx-txt" style="margin-top:12px">Cochez « Prévenu » dans la liste après avoir contacté le MAR.</p></section>';
@@ -7267,7 +7300,8 @@ function renderControles(){
       + '<div class="q"><b>' + _escHtml(x.init) + '</b><span>' + (d ? CTL_J[d.getDay()] + ' ' + d.getDate() : CTL.an) + '</span></div>'
       + '<p>' + _escHtml(x.texte) + '</p>'
       + '<div class="a"><label><input type="checkbox" ' + (pv ? 'checked' : '') + ' onchange="ctlPrevenu(\'' + _escHtml(x.cle) + '\',this.checked)">' + (pv ? 'Prévenu le ' + _ctlJjMm(pv.le) : 'Prévenu') + '</label>'
-      + (x.id !== 'EQUIPE' ? '<button onclick="ctlOuvrir(\'' + _escHtml(x.id) + '\',' + (x.date ? '\'' + x.date + '\'' : 'null') + ')">Ouvrir</button>' : '') + '</div></div>';
+      + (x.fam === 'placements' && x.date ? '<button onclick="ctlOuvrirSemaine(\'' + x.date + '\')">Ouvrir la semaine</button>'
+        : x.id !== 'EQUIPE' ? '<button onclick="ctlOuvrir(\'' + _escHtml(x.id) + '\',' + (x.date ? '\'' + x.date + '\'' : 'null') + ')">Ouvrir</button>' : '') + '</div></div>';
   }).join('') + '</div>').join('');
   h += '</div></div></div>';
   el.innerHTML = h;
@@ -7395,6 +7429,13 @@ async function ctlPrevenu(cle, coche){
 }
 /* « Ouvrir » : l'onglet Statuts, placé sur ce MAR et ce mois (même ordre que
    recupsVersStatuts : STAT d'abord, puis l'onglet). */
+/* (18/12/2026) Un placement à revoir se corrige dans l'onglet Planning, sur la semaine du jour concerné. */
+function ctlOuvrirSemaine(iso){
+  showTab('planning');
+  const i = getAllWeeks().findIndex(w => w.lundi === _lundiDe(iso));
+  if (i >= 0) { currentWeekIdx = i; renderWeek(); }
+  toast('Semaine du ' + _ctlJour(_lundiDe(iso)));
+}
 function ctlOuvrir(id, iso){
   try { STAT.view = 'mar'; STAT.marId = id; STAT.selected.clear(); if (iso) STAT.monthKey = iso.slice(0, 7); } catch (e) {}
   showTab('statuts');
