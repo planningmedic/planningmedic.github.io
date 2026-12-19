@@ -43,7 +43,7 @@ function monde(opts) {
   (opts.fins || []).forEach(([id, df]) => { med.find(l => l[0] === id)[10] = df; });   // date_fin
   const ids = med.slice(1).map(l => l[0]);
   cl.ajouter('MEDECINS', med);
-  cl.ajouter('CONFIG', [['CLE','VALEUR'], ['ANNEE_ACTIVE', '2027']]);
+  cl.ajouter('CONFIG', [['CLE','VALEUR'], ['ANNEE_ACTIVE', '2027']].concat(opts.dvi ? [['DVI_HABILITES', opts.dvi]] : []));   // (19/12/2026) habilités à la pose de DVI
   cl.ajouter('CONFIG_CONGES', [['QUOTITE','VAC','FORM','CTP'], [100,33,10,0], [90,30,9,2], [80,26,8,3], [60,20,6,4], [50,17,5,4]]);
   /* INDISPOS_2027 : l'effectif présent y lit les absences (comme en production). */
   const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -105,7 +105,10 @@ function monde(opts) {
     + " function getSecteurs(){ return [{code:'VIS',label:'Viscéral',cs:'CS-VIS',aff:'VIS',actif:true},{code:'END',label:'Endoscopies',cs:'CS-END',aff:'END',actif:true},{code:'ORL',label:'ORL',cs:'CS-ORL',aff:'ORL',actif:true}]; }", ctx);
   vm.runInContext((require('fs').readFileSync(require('path').join(__dirname, '..', 'gas', 'code.gs'), 'utf8').match(/const _AFF_ALIAS = \{[\s\S]*?\n\};/) || [''])[0], ctx);
   ['getDoctorsFromMedecins', 'loadPlanningOverrides', 'loadAffectations', '_affCodesValides_', 'normalizeAffectation'].forEach(n => vm.runInContext(extraireFonction('../gas/code.gs', n), ctx));
-  ['_verifPlaJetons_', '_verifPlaLibelles_', '_verifPlacements_'].forEach(n => vm.runInContext(extraireFonction('../gas/gardes.gs', n), ctx));
+  /* (19/12/2026) La pose de DVI du mardi matin : la vraie liste d'habilités et les vrais codes d'absence du planning. */
+  vm.runInContext((require('fs').readFileSync(require('path').join(__dirname, '..', 'gas', 'code.gs'), 'utf8').match(/const ABSENT_CODES = new Set\(\[[^\]]*\]\);/) || [''])[0], ctx);
+  vm.runInContext(extraireFonction('../gas/code.gs', '_dviHabilites_'), ctx);
+  ['_verifPlaJetons_', '_verifPlaLibelles_', '_verifPlacements_', '_verifPlaDviAuto_'].forEach(n => vm.runInContext(extraireFonction('../gas/gardes.gs', n), ctx));
   const frais = () => vm.runInContext('_medFlagsCache = null; _quotasCache = null; _medecinsInvalider_();', ctx);
   return {
     cl, ctx,
@@ -461,6 +464,30 @@ console.log('\n═══ PL · placements à revoir : ce qui a changé après le
   V('aucun placement enregistré : aucun point, trois lignes « en ordre »', !(vide.points || []).some(x => x.fam === 'placements') && ((vide.oks || {}).placements || []).length === 3, (vide.oks || {}).placements);
   const sansAff = monde({ aujourdhui: '2027-03-01', placements: plac, cases: [['P01', J, 'V']] }).points();
   V('sans onglet des secteurs du mois : les placés-absents restent signalés, aucun volant inventé', (sansAff.points || []).some(x => x.cle === 'plabs|P01|' + J) && !(sansAff.points || []).some(x => x.code === 'plsans'));
+  /* (19/12/2026) DÉFAUT DE PRODUCTION — un volant habilité à la DVI, posté matin (par le planning, sans placement) et après-midi
+     (par le comité), était signalé « présent sans poste le matin ». J est un mardi. */
+  { const base = [[J, 'P08', 'VIS', 'VIS', ''], [J, 'P09', 'END', 'END', ''], [J, 'P10', 'ORL', 'ORL', '']];
+    const sansPoste = (o) => (monde(Object.assign({ aujourdhui: '2027-03-01', volants: VOL }, o)).points().points || []).filter(x => x.code === 'plsans');
+    let q = sansPoste({ placements: base.concat([[J, 'P11', '', 'DVI', '']]), dvi: 'P11' });
+    V('DVI : le volant habilité, DVI l\'après-midi par le comité et le matin par le planning, n\'est plus signalé', q.length === 0, q);
+    q = sansPoste({ placements: base.concat([[J, 'P11', '', 'DVI', '']]) });
+    V('DVI contre-épreuve — le même, sans habilitation : « sans poste le matin » reste signalé', q.length === 1 && q[0].id === 'P11' && /Présent sans poste le matin/.test(q[0].texte), q);
+    q = sansPoste({ placements: base, dvi: 'P11' });
+    V('DVI : le matin seul est couvert — rien l\'après-midi, il est signalé « l\'après-midi »', q.length === 1 && /Présent sans poste l'après-midi/.test(q[0].texte), q);
+    q = sansPoste({ placements: base, dvi: 'P02, P11' });
+    V('DVI : la pose va au premier habilité présent dans l\'ordre de l\'équipe — le second reste signalé toute la journée', q.length === 1 && q[0].id === 'P11' && /Présent sans poste : /.test(q[0].texte), q);
+    q = sansPoste({ placements: base, dvi: 'P02, P11', cases: [['P02', J, 'V']] });
+    V('DVI : le premier habilité est en vacances — la pose revient au second, couvert le matin', q.length === 1 && /Présent sans poste l'après-midi/.test(q[0].texte), q);
+    q = sansPoste({ placements: base, dvi: 'P02, P11', cases: [['P02', J, 'G']] });
+    V('DVI : un habilité de garde ce jour-là reste présent pour le planning — il garde la pose', q.length === 1 && /Présent sans poste : /.test(q[0].texte), q);
+    const MER = '2027-03-10';
+    q = sansPoste({ placements: [[MER, 'P08', 'VIS', 'VIS', ''], [MER, 'P09', 'END', 'END', ''], [MER, 'P10', 'ORL', 'ORL', '']], dvi: 'P11' });
+    V('DVI : un mercredi, aucune pose — l\'habilité sans poste est signalé toute la journée', q.length === 1 && q[0].date === MER && /Présent sans poste : /.test(q[0].texte), q);
+    V('DVI : la règle est celle du planning (même liste, mêmes codes d\'absence)', (() => { const g = require('fs').readFileSync(require('path').join(__dirname, '..', 'gas', 'gardes.gs'), 'utf8'), f = g.slice(g.indexOf('function _verifPlaDviAuto_'));
+      return /_dviHabilites_\(\)/.test(f.slice(0, 1200)) && /ABSENT_CODES\.has/.test(f.slice(0, 1200)) && /getDoctorsFromMedecins\(\)/.test(f.slice(0, 1200)); })());
+    V('DVI contre-preuve : la version d\'avant ne connaissait pas la pose du mardi matin', (() => { let av = null;
+      try { av = require('child_process').execSync('git show 4c9a7dd:gas/gardes.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+      return !!av && !/_verifPlaDviAuto_/.test(av); })()); }
   V('contre-preuve : la version d\'avant ne signalait aucun placement', (() => { let av = null;
     try { av = require('child_process').execSync('git show bd77ad7:gas/gardes.gs', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
     return !!av && !/_verifPlacements_|'placements'/.test(av); })());
