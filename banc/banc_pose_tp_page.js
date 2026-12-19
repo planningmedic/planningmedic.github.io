@@ -349,10 +349,11 @@ async function ouvrirAdmin(M, codeAdmin) {
     /* Tuiles affichées : la bande vit DANS la tuile Temps partiel, pas à côté. */
     A.w.eval(`TPC.presents['2027-02-19'] = 14; TPC.demandes = [{ id: 'POSEUR', jour: '2027-02-19', etat: null }];
       CTL = Object.assign(CTL, { an: 2026, items: [], oks: {}, prevenus: {}, presence: {}, charge: true }); renderControles();`);
-    const tuileTp = doc4.querySelector('#ctlContenu .bx-tp');
-    V('tuiles affichées : la tuile Temps partiel porte la demande (2 en 1)', tuileTp && /1 jour<\/b> à valider/.test(tuileTp.innerHTML)
-      && !/bx-tp/.test(doc4.getElementById('ctlTpSecours').innerHTML), tuileTp && tuileTp.textContent.slice(0, 160));
-    V('contre-épreuve — sans demande ni point, la tuile redevient verte', (A.w.eval('TPC.demandes = []; renderControles();'), !doc4.querySelector('#ctlContenu .bx-tp')));
+    /* (19/12/2026) Onglet réorganisé : la demande n'est plus dans une tuile, elle est dans « À décider ». */
+    const aDecider = doc4.querySelector('#ctlContenu #ctlDecider');
+    V('contrôles affichés : la demande est dans « À décider », avec ses boutons, et plus à côté', aDecider && /19 février 2027/.test(aDecider.textContent) && !!aDecider.querySelector('.tpc-b-ok')
+      && !/bx-tp/.test(doc4.getElementById('ctlTpSecours').innerHTML), aDecider && aDecider.textContent.slice(0, 160));
+    V('contre-épreuve — sans demande, le bloc « À décider » disparaît', (A.w.eval('TPC.demandes = []; renderControles();'), !doc4.querySelector('#ctlContenu #ctlDecider')));
     V('…il porte l\'année, le code du comité et la décision',
       envoi && envoi.year === 2027 && !!envoi.code
       && envoi.decisions[0].decision === 'valider' && envoi.decisions[0].doctorId === 'POSEUR'

@@ -506,24 +506,45 @@ console.log('\n═══ RT · le routeur et l\'écran ═══');
     { cle:'rtendu|P08|2027-03-02', fam:'recups', code:'rtendu', niv:'orange', id:'P08', init:'Q8', date:'2027-03-02', texte:'Récupération un jour tendu : 11 MAR postables (hors CH).' } ] };
   w.eval(`ADMIN_YEAR = 2027; api = async function(p){ window.__appels.push(p); return p.action==='marquerPrevenu' ? {success:true, prevenu:{le:'2027-01-02', par:'ADMIN'}} : window.__reponse; };`);
   V('rien n\'est demandé au serveur à l\'ouverture de la page', !appels.some(a => a.action === 'getPointsVerif'));
-  w.eval("showTab('controles')");
+  /* (19/12/2026) « D'ici 14 jours » se compte depuis aujourd'hui : le banc fixe le jour (20 février 2027 → jusqu'au 6 mars). */
+  w.eval("_ctlAuj = function(){ return '2027-02-20'; }; showTab('controles')");
   await new Promise(r => setTimeout(r, 80));
   const el = D.getElementById('ctlContenu'), past = D.getElementById('pastilleCtl');
   V('ouvrir l\'onglet charge les contrôles de l\'année', appels.filter(a => a.action === 'getPointsVerif' && a.year === 2027).length === 1, appels);
-  V('le total : 4 points à traiter (l\'information n\'est pas comptée), 4 MAR, 1 bloquant', /4\s*points à traiter pour 4 MAR, dont 1 bloquant/.test(el.textContent.replace(/\s+/g, ' ')), el.textContent.slice(0, 200));
+  const plat = () => D.getElementById('ctlContenu').textContent.replace(/\s+/g, ' ');
+  /* (19/12/2026) ÉCRAN RÉORGANISÉ — présence, ligne de chiffres, cartes de famille, deux listes */
+  V('le total : 4 points à traiter (l\'information n\'est pas comptée)', /4\s*points à traiter/.test(plat()), plat().slice(0, 200));
+  V('la ligne de chiffres : 2 d\'ici 14 jours, 2 ensuite, 0 prévenu sur 4', /2 d'ici 14 jours/.test(plat()) && /2 ensuite/.test(plat()) && /0 prévenu sur 4/.test(plat()), plat().slice(0, 300));
+  V('la présence des MAR est en première ligne, avant la ligne de chiffres', el.querySelector('.nx').firstElementChild.classList.contains('bx-pres')
+    && el.querySelector('.nx').children[1].classList.contains('nx-bandeau'));
+  V('l\'ancien bandeau noir et les tuiles dessinées ont disparu', !el.querySelector('.bx-hero, .bx-rea, .bx-vac, .bx-rec, .bx-h18, .bx-gar, .bx-prev, .bx-grille'));
   V('pastille de l\'onglet : 4, rouge car un point bloquant', past.style.display !== 'none' && past.textContent === '4' && /217, 45, 32|#D92D20/i.test(past.style.background), past.style.background);
-  V('la frise Réa 1 porte les initiales', el.querySelector('.bx-rea .bx-frise b') && el.querySelector('.bx-rea .bx-frise b').textContent === 'RE');
-  V('la jauge des congés montre le dépassement', el.querySelector('.bx-vac .bx-j em') && el.querySelector('.bx-vac .bx-j em').textContent === '+1');
-  V('une famille sans point devient une tuile verte avec ce qui est en ordre', el.querySelector('.bx-ok') && /Chaque nuit à venir a un G et un G2/.test(el.textContent));
-  V('la liste : un point par ligne, rangée par mois', el.querySelectorAll('.bx-l').length === 4 && /Mars/.test(el.textContent) && /Sur l'année/.test(el.textContent));
+  { const cartes = [...el.querySelectorAll('.nx-fam .nx-c')];
+    V('une carte par famille qui a des points, dans l\'ordre (Réa 1, Temps partiel, Vacances, Récupérations)', cartes.map(c => c.querySelector('.nx-c-hd span').textContent).join() === 'Semaines Réa 1,Temps partiel,Vacances,Récupérations', cartes.length);
+    V('toutes les cartes ont le même dessin : douze barres, une par mois', cartes.length === 4 && cartes.every(c => c.querySelectorAll('.nx-c-bars i').length === 12));
+    const hautes = c => [...c.querySelectorAll('.nx-c-bars i')].map((b, m) => b.classList.contains('p') ? m : -1).filter(m => m >= 0).join();
+    V('la barre levée est celle du mois du point (Réa 1 en avril, temps partiel en mars, vacances sans date : aucune)', hautes(cartes[0]) === '3' && hautes(cartes[1]) === '2' && hautes(cartes[2]) === '', cartes.map(hautes));
+    V('le chiffre de la carte : les points à traiter de la famille', cartes.map(c => c.querySelector('.nx-c-hd b').textContent).join() === '1,1,1,1'); }
+  { const pastilles = [...el.querySelectorAll('.nx-ok .nx-okb')].map(b => b.textContent);
+    V('une famille sans point n\'a plus de tuile : une pastille « En ordre » (18 h, Gardes)', pastilles.join() === '✓ 18 h,✓ Gardes' && /En ordre/.test(el.querySelector('.nx-ok').textContent), pastilles);
+    V('…et ce qui est en ordre n\'est montré qu\'à la demande', !/Chaque nuit à venir a un G et un G2/.test(plat()));
+    [...el.querySelectorAll('.nx-ok .nx-okb')][1].click();
+    V('toucher la pastille Gardes dit ce qui est en ordre', /Chaque nuit à venir a un G et un G2/.test(plat()) && !!D.querySelector('#ctlContenu .nx-okd'));
+    w.eval("ctlOkVoir('gardes')");
+    V('la toucher de nouveau le replie', !D.querySelector('#ctlContenu .nx-okd')); }
+  V('les listes : un point par ligne, aucune ligne en double', D.querySelectorAll('#ctlContenu .bx-l').length === 4
+    && new Set([...D.querySelectorAll('#ctlContenu .bx-l input')].map(x => x.getAttribute('onchange'))).size === 4);
+  V('« D\'ici 14 jours » : les 2 points du 2 mars, et la date limite (samedi 6 mars)', D.querySelectorAll('#ctlProche .bx-l').length === 2 && /jusqu'au samedi 6 mars/.test(D.getElementById('ctlProche').textContent)
+    && D.querySelector('#ctlProche .nx-cpt').textContent === '2', D.getElementById('ctlProche').textContent.slice(0, 120));
+  V('« Ensuite » : le reste, rangé par mois (Avril, Sur l\'année)', D.querySelectorAll('#ctlSuite .bx-l').length === 2 && /Avril/.test(D.getElementById('ctlSuite').textContent) && /Sur l'année/.test(D.getElementById('ctlSuite').textContent)
+    && !/Mars/.test(D.getElementById('ctlSuite').textContent));
+  V('aucune demande de temps partiel : pas de bloc « À décider », la liste prend toute la largeur', !D.getElementById('ctlDecider') && D.getElementById('ctlListe').classList.contains('seul'));
   /* (29/11/2026) redondances retirées de l'onglet Contrôles */
-  V('la demande de temps partiel en attente n\'est plus répétée dans la liste (elle est dans la tuile)', ![...el.querySelectorAll('.bx-l')].some(l => /Demande de temps partiel en attente/.test(l.textContent)));
+  V('la demande de temps partiel en attente n\'est pas répétée dans les listes (elle est dans « À décider »)', ![...el.querySelectorAll('.bx-l')].some(l => /Demande de temps partiel en attente/.test(l.textContent)));
   V('…mais le point du serveur sert toujours à la frise de présence', /x\.code === 'tpdem'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'admin.html'), 'utf8').split('function _presModele')[1].slice(0, 2500)));
-  { const r2 = el.querySelector('.bx-rec .bx-rec2');
-    V('tuile Récupérations : deux lignes nommées, qui ne mélangent plus « à régler » et « jour non vert »', !!r2 && /0\s*MAR avec une récup à régler/.test(r2.textContent) && /1\s*récup posée un jour non vert/.test(r2.textContent), r2 && r2.textContent); }
   V('aucune erreur de script', !erreurs.length, erreurs);
   /* (18/11/2026) la tuile Présence et son panneau */
-  const tuile = el.querySelector('.bx-pres');
+  const tuile = D.querySelector('#ctlContenu .bx-pres');
   V('tuile Présence : le nombre de jours tendus (11 et 12 → 2) et le plus bas', tuile && tuile.querySelector('.bx-big').textContent === '2' && /Plus bas : 11 le mar\. 2 mars/.test(tuile.textContent), tuile && tuile.textContent.slice(0, 160));
   V('tuile Présence : la frise de 52 semaines × 5 jours', tuile && tuile.querySelectorAll('.pres-mini i').length === 260);
   w.eval('presOuvrir()');
@@ -558,17 +579,49 @@ console.log('\n═══ RT · le routeur et l\'écran ═══');
       && /if \(x\[0\] > fin\) break; sem\.push\(x\)/.test(src) && /setProperty\('--nsem', sem\.length\)/.test(src));
     V('icône de l\'onglet Contrôles lisible sur les PC du service (🔍, pas 🩺 absent de leurs polices)', /id="tab-controles">🔍 Contrôles/.test(src) && !/🩺/.test(src)); }
   V('aucune erreur de script (tuile et panneau)', !erreurs.length, erreurs);
-  w.eval("ctlFam('tp')");
-  V('filtrer une famille : la liste ne garde qu\'elle (sans la demande en attente)', D.querySelectorAll('#ctlContenu .bx-l').length === 1);
-  w.eval("ctlFam(null)");
+  D.querySelector('#ctlContenu .nx-c.nx-tp').click();
+  V('toucher une carte : les listes ne gardent que sa famille (sans la demande en attente)', D.querySelectorAll('#ctlContenu .bx-l').length === 1
+    && D.querySelector('#ctlContenu .nx-c.nx-tp').classList.contains('on') && D.querySelector('#ctlContenu .nx-fam').classList.contains('filtre'));
+  V('…« Tout afficher » apparaît', D.querySelectorAll('#ctlContenu .nx-tout').length === 2);
+  D.querySelector('#ctlContenu .nx-c.nx-tp').click();
+  V('la toucher une seconde fois rend toutes les familles', D.querySelectorAll('#ctlContenu .bx-l').length === 4 && !D.querySelector('#ctlContenu .nx-tout') && !D.querySelector('#ctlContenu .nx-c.on'));
+  w.eval("ctlFam('rea1')"); D.querySelector('#ctlContenu .nx-tout').click();
+  V('« Tout afficher » retire le filtre', D.querySelectorAll('#ctlContenu .bx-l').length === 4);
+  /* « À décider » : la demande de temps partiel se tranche sur place, sans fenêtre */
+  { w.eval("TPC = { annee: 2027, demandes: [{ id: 'ZORRO', jour: '2027-07-16', etat: null }], presents: { '2027-07-16': 15 }, fermes: new Set() }; renderControles();");
+    const dec = () => D.getElementById('ctlDecider');
+    V('une demande en attente : le bloc « À décider » à côté de « D\'ici 14 jours »', !!dec() && dec().parentNode.id === 'ctlListe' && !D.getElementById('ctlListe').classList.contains('seul')
+      && /vendredi 16 juillet 2027/.test(dec().textContent) && /14 présents si vous validez/.test(dec().textContent), dec() && dec().textContent.slice(0, 160));
+    V('la ligne de chiffres l\'annonce : 1 temps partiel à valider', /1 temps partiel à valider/.test(plat()));
+    V('rien à enregistrer tant que rien n\'est marqué', !dec().querySelector('.nx-enr'));
+    dec().querySelector('.tpc-b-ok').click();
+    V('« Valider » marque la ligne, sans rien envoyer', /✓ validé/.test(dec().textContent) && /Enregistrer 1 décision/.test(dec().querySelector('.nx-enr').textContent) && !appels.some(a => a.action === 'deciderJourTpLot'));
+    dec().querySelector('.tpc-annuler').click();
+    V('« annuler » la rend à décider', !dec().querySelector('.nx-enr') && !!dec().querySelector('.tpc-b-ko'));
+    dec().querySelector('.tpc-b-ko').click();
+    V('« Refuser » : jour fermé pour l\'équipe, à dire au MAR', /Refusé — jour fermé pour l'équipe/.test(dec().textContent));
+    dec().querySelector('.tpc-annuler').click(); dec().querySelector('.tpc-b-ok').click();
+    dec().querySelector('.nx-enr').click();
+    V('pendant l\'envoi : le bouton le dit et ne renvoie pas une seconde fois', dec().querySelector('.nx-enr').disabled && /Enregistrement/.test(dec().querySelector('.nx-enr').textContent)
+      && (w.eval('tpcEnvoyer()'), appels.filter(a => a.action === 'deciderJourTpLot').length === 1));
+    await new Promise(r => setTimeout(r, 80));
+    const env = appels.filter(a => a.action === 'deciderJourTpLot');
+    V('« Enregistrer » envoie la décision en un lot', env.length === 1 && env[0].year === 2027 && env[0].decisions.length === 1 && env[0].decisions[0].decision === 'valider'
+      && env[0].decisions[0].doctorId === 'ZORRO' && env[0].decisions[0].date === '2027-07-16', env);
+    w.eval("TPC = null; TPC_BILAN = ''; renderControles();");
+    V('aucune erreur de script (À décider)', !erreurs.length, erreurs); }
   const cb = [...D.querySelectorAll('#ctlContenu .bx-l input[type=checkbox]')].find(x => /tendu\|ZORRO/.test(x.getAttribute('onchange')));
   cb.checked = true; cb.dispatchEvent(new w.Event('change'));
   await new Promise(r => setTimeout(r, 50));
   V('cocher « Prévenu » envoie la clé au serveur', appels.some(a => a.action === 'marquerPrevenu' && a.cle === 'tendu|ZORRO|2027-03-02' && a.prevenu === true), appels.slice(-1));
   V('la ligne affiche la date de la coche et le total baisse', /Prévenu le 02\/01/.test(D.getElementById('ctlContenu').textContent) && D.getElementById('pastilleCtl').textContent === '3');
+  V('…la ligne de chiffres suit : 3 points, 1 prévenu sur 4, et la ligne cochée reste à sa place, pâlie', /3\s*points à traiter/.test(plat()) && /1 prévenu sur 4/.test(plat())
+    && D.querySelectorAll('#ctlProche .bx-l.vu').length === 1 && D.querySelector('#ctlProche .nx-cpt').textContent === '1');
+  /* (19/12/2026) Un temps partiel enregistré relance les contrôles (il peut créer un jour tendu) : on compte depuis ici. */
+  const nCharg = appels.filter(a => a.action === 'getPointsVerif').length;
   w.eval("showTab('statuts'); showTab('controles')");
   await new Promise(r => setTimeout(r, 50));
-  V('revenir sur l\'onglet ne recharge pas', appels.filter(a => a.action === 'getPointsVerif').length === 1);
+  V('revenir sur l\'onglet ne recharge pas', appels.filter(a => a.action === 'getPointsVerif').length === nCharg && nCharg === 2, nCharg);
   w.__reponse = Object.assign({}, w.__reponse, { points: [] });
   w.eval("chargerControles(true)");
   await new Promise(r => setTimeout(r, 80));
@@ -580,28 +633,30 @@ console.log('\n═══ RT · le routeur et l\'écran ═══');
     { cle:'plcs|P02|2027-05-13', fam:'placements', code:'plcs', niv:'orange', id:'P02', init:'Q2', date:'2027-05-13', texte:"Consultation « Endoscopies » de l'après-midi sans médecin : il la tient, mais il est en vacances." } ] });
   w.eval("chargerControles(true)");
   await new Promise(r => setTimeout(r, 80));
-  { const t = D.querySelector('#ctlContenu .bx-pla'), txt = t ? t.textContent.replace(/\s+/g, ' ') : '';
-    V('tuile « Placements à revoir » : le total et les trois chiffres', !!t && t.querySelector('.bx-nb').textContent === '3'
-      && /1 MAR placé devenu absent/.test(txt) && /1 consultation sans médecin/.test(txt) && /1 MAR présent sans poste/.test(txt), txt);
-    const barres = t ? [...t.querySelectorAll('.bx-plf span.c b')].map(x => x.textContent) : [];
-    V('frise de l\'année : une barre par semaine touchée (2 points en mars, 1 en mai), 52 semaines', barres.join() === '2,1' && t.querySelectorAll('.bx-plf span').length === 52, barres);
+  { const t = D.querySelector('#ctlContenu .nx-c.nx-placements');
+    V('carte « Placements » : le total (3)', !!t && t.querySelector('.nx-c-hd b').textContent === '3' && t.querySelector('.nx-c-hd span').textContent === 'Placements');
+    const b = t ? [...t.querySelectorAll('.nx-c-bars i')] : [];
+    V('ses barres : mars (2 points) plus haute que mai (1 point), les autres mois à plat', b.length === 12 && b.filter(x => x.classList.contains('p')).length === 2
+      && parseInt(b[2].style.height, 10) > parseInt(b[4].style.height, 10) && /Mars : 2/.test(b[2].getAttribute('title')), b.map(x => x.style.height));
     V('pastille de l\'onglet : 3, orange — aucun point bloquant', D.getElementById('pastilleCtl').textContent === '3' && !/217, 45, 32|#D92D20/i.test(D.getElementById('pastilleCtl').style.background), D.getElementById('pastilleCtl').style.background);
-    V('« Tout est en ordre » n\'est pas annoncé, et aucun « bloquant »', /3\s*points à traiter pour 3 MAR\./.test(D.getElementById('ctlContenu').textContent.replace(/\s+/g, ' ')));
+    V('« Tout est en ordre » n\'est pas annoncé, et aucun « bloquant »', /3\s*points à traiter/.test(plat()) && !/Tout est en ordre|bloquant/.test(plat()));
     w.eval("ctlFam('placements')");
     const lignes = [...D.querySelectorAll('#ctlContenu .bx-l')];
-    V('cliquer la tuile filtre la liste sur ses trois points', lignes.length === 3 && /Placements/.test(D.querySelector('#ctlListe h3').textContent));
+    V('toucher la carte filtre les listes sur ses trois points', lignes.length === 3 && /Placements/.test(D.querySelector('#ctlSuite .nx-aide').textContent));
     V('chaque ligne a « Prévenu » et « Ouvrir la semaine »', lignes.every(l => /Prévenu/.test(l.textContent) && /Ouvrir la semaine/.test(l.textContent)));
     w.eval("getAllWeeks = function(){ return [{ lundi:'2027-03-01' }, { lundi:'2027-03-08' }, { lundi:'2027-05-10' }]; }; renderWeek = function(){ window.__rendu = currentWeekIdx; };");
     lignes[2].querySelector('.a button').click();
     V('« Ouvrir la semaine » mène à l\'onglet Planning, sur la semaine du 10 mai', D.getElementById('panel-planning').classList.contains('active') && w.__rendu === 2, w.__rendu);
     w.eval("showTab('controles'); ctlFam(null)");
-    V('Gardes et Prévenus sur deux colonnes : la dernière rangée reste pleine', !!D.querySelector('#ctlContenu .bx-prev.bx-large') && !!D.querySelector('#ctlContenu .bx-ok.bx-large'));
+    V('les prévenus sont dans la ligne de chiffres (0 prévenu sur 3), plus dans une tuile', /0 prévenu sur 3/.test(plat()) && !D.querySelector('#ctlContenu .bx-prev'));
     w.__reponse = Object.assign({}, w.__reponse, { points: [], oks: {} });
     w.eval("chargerControles(true)"); await new Promise(r => setTimeout(r, 80));
-    V('serveur pas encore mis à jour (aucune ligne « placements ») : la tuile le dit au lieu d\'afficher un ✓', /Mise à jour du serveur/.test((D.querySelector('#ctlContenu .bx-pla-att') || {}).textContent || ''));
+    V('serveur pas encore mis à jour (aucune ligne « placements ») : l\'écran le dit au lieu d\'afficher un ✓', /mise à jour du serveur à appliquer/.test((D.querySelector('#ctlContenu .nx-ok .att') || {}).textContent || '')
+      && /Maintenance → Mise à jour du serveur → Appliquer/.test(plat()) && ![...D.querySelectorAll('#ctlContenu .nx-okb')].some(x => /Placements/.test(x.textContent)));
     w.__reponse = Object.assign({}, w.__reponse, { oks: { placements: ['Aucun MAR placé un jour où il est absent'] } });
     w.eval("chargerControles(true)"); await new Promise(r => setTimeout(r, 80));
-    V('rien à revoir : tuile verte « Placements à revoir »', [...D.querySelectorAll('#ctlContenu .bx-ok')].some(x => /Placements à revoir/.test(x.textContent) && /Aucun MAR placé un jour où il est absent/.test(x.textContent)));
+    V('rien à revoir : pastille verte « Placements », qui dit ce qui est en ordre', (function(){ const pp = [...D.querySelectorAll('#ctlContenu .nx-okb')].find(x => /Placements/.test(x.textContent));
+      if (!pp || D.querySelector('#ctlContenu .nx-ok .att')) return false; pp.click(); return /Aucun MAR placé un jour où il est absent/.test(plat()); })());
     V('aucune erreur de script (placements)', !erreurs.length, erreurs); }
   w.eval("ctlOuvrir('REA', '2027-04-06')");
   V('« Ouvrir » mène à l\'onglet Statuts, sur le MAR et le mois', w.eval("STAT.marId==='REA' && STAT.monthKey==='2027-04' && STAT.view==='mar'") && D.getElementById('panel-statuts').classList.contains('active'));

@@ -320,7 +320,7 @@
     <table>
       <tr><th>Onglet</th><th>Ce qu'on y fait</th><th>À quel rythme</th></tr>
       <tr><td>📅 Planning</td><td>Placer les MAR dans les secteurs, publier, échanger une garde</td><td>Chaque semaine</td></tr>
-      <tr><td>🔍 Contrôles</td><td>Voir tout ce qui cloche dans le planning, noter les MAR prévenus, valider ou refuser les jours de temps partiel en attente (tuile Temps partiel)</td><td>Chaque semaine</td></tr>
+      <tr><td>🔍 Contrôles</td><td>Voir tout ce qui cloche dans le planning, noter les MAR prévenus, valider ou refuser les jours de temps partiel en attente (bloc « À décider »)</td><td>Chaque semaine</td></tr>
       <tr><td>🗂️ Consultations</td><td>Voir où en sont les secteurs pour leurs consultations libérales, arbitrer un secteur bloqué, reprendre un secteur resté muet</td><td>Le vendredi, avant de publier</td></tr>
       <tr><td>👥 Équipe</td><td>Fiches des MAR (arrivée, départ, code), absences longues, périodes et groupes de vacances</td><td>Ponctuel</td></tr>
       <tr><td>📋 Secteurs</td><td>Quel MAR dans quel secteur, mois par mois</td><td>Quelques fois par an</td></tr>
@@ -645,7 +645,7 @@
       <p>Un MAR perd son téléphone ? <b>Régénérez son code.</b> L'appareil perdu est déconnecté dès qu'il tente de rouvrir le portail — vérifié en conditions réelles le 17 août 2026. C'est la seule manière de couper un accès, et elle prend un clic.</p>
     </div>
 
-    <p>Les jours de temps partiel à valider ne sont plus ici : ils sont dans la tuile Temps partiel de l'onglet <a href="#b5c">Contrôles</a>.</p>
+    <p>Les jours de temps partiel à valider ne sont plus ici : ils sont dans le bloc « À décider » de l'onglet <a href="#b5c">Contrôles</a>.</p>
 
     <h3>Retrouver qui a fait quoi, et quand</h3>
     <p>Pour arbitrer — deux MAR veulent le même jour de temps partiel, un échange contesté —
@@ -810,7 +810,7 @@
     </div>
 
     <h3>Et les récupérations de samedi ?</h3>
-    <p>Elles ne sont plus dans cet onglet. Les écarts (récupération manquante ou en trop) se lisent dans <b>🔍 Contrôles</b>, tuile Récupérations, et se règlent dans <b>Statuts</b>, où un bandeau jaune les liste. Un écart signale un geste à finir, pas une erreur.</p>
+    <p>Elles ne sont plus dans cet onglet. Les écarts (récupération manquante ou en trop) se lisent dans <b>🔍 Contrôles</b>, carte Récupérations, et se règlent dans <b>Statuts</b>, où un bandeau jaune les liste. Un écart signale un geste à finir, pas une erreur.</p>
 
     <div class="callout tip">
       <div class="ct">Ce qu'on peut répondre à un collègue</div>
@@ -913,15 +913,17 @@
 
   <section id="b5c">
     <h2><span class="n">11</span>Onglet Contrôles</h2>
-    <p><b>En 2 minutes :</b> cet onglet relit tout le planning de l'année et montre ce qui cloche, famille par famille. Vous prévenez le MAR concerné, puis vous cochez <b>Prévenu</b>. Un point corrigé disparaît tout seul.</p>
+    <p><b>En 2 minutes :</b> cet onglet relit tout le planning de l'année et montre ce qui cloche. En haut, la présence des MAR sur l'année. Dessous, ce qu'il faut traiter <b>d'ici 14 jours</b>, puis le reste. Vous prévenez le MAR concerné, puis vous cochez <b>Prévenu</b>. Un point corrigé disparaît tout seul.</p>
     <ol class="steps">
       <li>Ouvrez l'onglet <b>🔍 Contrôles</b>. Le calcul prend quelques secondes. La pastille de l'onglet donne le nombre de points à traiter ; elle est rouge s'il y a un point bloquant.</li>
-      <li>La grande tuile sombre donne le total, sa répartition par famille et les mois les plus chargés. Chaque autre tuile résume une famille : cliquez-la pour ne garder qu'elle dans la liste du bas.</li>
-      <li>Dans la liste, rangée par mois : contactez le MAR, puis cochez <b>Prévenu</b>. La ligne se grise et garde la date. Tout le comité voit la coche.</li>
-      <li>Pour corriger vous-même, <span class="btn-ex">Ouvrir</span> vous mène à l'onglet Statuts, sur ce MAR et ce mois.</li>
-      <li>Après une correction, cliquez <span class="btn-ex">Relancer les contrôles</span> pour mettre la liste à jour.</li>
+      <li>Sous la présence des MAR, <b>une ligne de chiffres</b> : le total, ce qui tombe d'ici 14 jours, ce qui vient ensuite, les temps partiels à valider et les MAR déjà prévenus.</li>
+      <li><b>Une carte par famille</b> qui a des points, avec ses douze barres : une par mois, plus haute quand le mois est chargé. Touchez une carte pour ne voir que ses points ; touchez-la de nouveau, ou <span class="btn-ex">Tout afficher</span>, pour tout revoir.</li>
+      <li><b>D'ici 14 jours</b> : à traiter d'abord. Contactez le MAR, puis cochez <b>Prévenu</b>. La ligne pâlit et garde la date. Tout le comité voit la coche.</li>
+      <li><b>Ensuite</b> : le reste de l'année, rangé par mois. Une ligne n'apparaît qu'une fois.</li>
+      <li>Pour corriger vous-même, <span class="btn-ex">Ouvrir</span> vous mène à l'onglet Statuts, sur ce MAR et ce mois. Pour un placement, <span class="btn-ex">Ouvrir la semaine</span> vous mène à l'onglet Planning.</li>
+      <li>Après une correction, cliquez <span class="btn-ex">Relancer les contrôles</span> pour mettre l'écran à jour.</li>
     </ol>
-    <p>Une tuile verte veut dire que la famille est en ordre : elle liste ce qui a été vérifié.</p>
+    <p>Une famille sans souci n'a pas de carte : elle devient une pastille verte, à droite de « Par famille ». Touchez la pastille pour lire ce qui a été vérifié.</p>
     <h3>Je veux savoir ce qu'il reste à poser, et qui a dépassé son quota</h3>
     <p>Après la génération, c'est vous qui placez les congés que les MAR n'ont pas posés pendant la campagne. Encore faut-il savoir ce qu'il reste, et à qui. Le bouton <span class="btn-ex">📋 Ce qu'il reste à poser</span>, en haut de l'onglet, ouvre le compte pour toute l'équipe.</p>
     <table>
@@ -944,7 +946,7 @@
     </div>
     <h3>Je veux voir d'un coup d'œil les périodes chaudes de l'année</h3>
     <ol class="steps">
-      <li>La tuile sombre <b>Présence des MAR</b>, en pleine largeur, donne le nombre de jours tendus de l'année et le jour le plus bas. Sa frise montre toute l'année : une case par jour de semaine, rouge quand il manque du monde, verte quand l'effectif est confortable.</li>
+      <li>La tuile sombre <b>Présence des MAR</b>, tout en haut de l'onglet, donne le nombre de jours tendus de l'année et le jour le plus bas. Sa frise montre toute l'année : une case par jour de semaine, rouge quand il manque du monde, verte quand l'effectif est confortable.</li>
       <li>Cliquez-la : la heatmap s'ouvre en grand, avec le nombre de MAR postables dans chaque case. Un trait bleu marque les vacances scolaires ; une case cerclée de pointillés porte une demande de temps partiel en attente.</li>
       <li>Cliquez une case : le détail du jour s'affiche, avec qui est absent et pourquoi. Pour un jour à demande, le nombre qui resterait si vous l'accordez.</li>
       <li>En bas à gauche, <b>Périodes chaudes</b> liste les jours d'affilée sous le seuil, de la plus longue à la plus courte. Cliquez-en une pour voir son jour le plus bas. Fermez avec ×, Échap ou un clic à côté.</li>
@@ -955,22 +957,20 @@
     <h3>Valider les jours de temps partiel</h3>
     <p>Une fois le planning de l'année suivante publié, les MAR à temps partiel choisissent leurs
       jours dans ce qui reste. Les jours où l'équipe serait un peu juste arrivent dans
-      <b>la tuile violette Temps partiel de l'onglet 🔍 Contrôles</b> : en bas de la tuile, les premières
-      demandes et le bouton <span class="btn-ex">N jours à valider · Valider →</span>. Ce bouton ouvre la liste
-      complète par-dessus l'onglet — un MAR, un jour, et le nombre de présents
-      <b>s'il ne restait que cette demande à valider</b>. La croix ou la touche Échap la referment.</p>
-    <p><b>On marque d'abord, on enregistre ensuite.</b> Cliquer ✓ ou ✕ ne fait rien partir : la décision
-      reste sur votre écran, entièrement réversible. Quand toute la liste est marquée, un seul bouton en
-      bas — <span class="btn-ex">Enregistrer les décisions</span> — envoie l'ensemble d'un coup.</p>
-    <p>Quand tout est tranché, la liste se referme d'elle-même et <b>le résultat reste écrit dans la tuile</b>
+      <b>le bloc « À décider » de l'onglet 🔍 Contrôles</b>, à côté de « D'ici 14 jours » : un MAR, un jour, et le nombre de présents
+      <b>s'il ne restait que cette demande à valider</b>. Tout se fait sur place, sans ouvrir de fenêtre.</p>
+    <p><b>On marque d'abord, on enregistre ensuite.</b> Cliquer <span class="btn-ex">Valider</span> ou <span class="btn-ex">Refuser</span> ne fait rien partir : la décision
+      reste sur votre écran, entièrement réversible. Un seul bouton, sous la liste —
+      <span class="btn-ex">Enregistrer N décisions</span> — envoie l'ensemble d'un coup.</p>
+    <p>Une fois enregistré, <b>le résultat reste écrit dans le bloc</b>
       (« ✓ 2 décisions enregistrées : AB 25/01, AB 26/01 ») jusqu'à ce que vous cliquiez sur
       <span class="btn-ex">Compris</span>. En cas de doute, renvoyer est sans risque : un jour déjà validé
       n'est pas compté deux fois.</p>
     <table>
       <tr><th>Bouton</th><th>Effet</th></tr>
-      <tr><td><span class="btn-ex">✓ Valider</span></td><td>Marque le jour comme accordé. À l'enregistrement, il s'inscrit dans le planning et le MAR reçoit une notification. Si le jour n'est pas vert à cause de récupérations de samedi, celles-ci sont déplacées sur un autre jour vert quand ça suffit, sauf si elles tombent dans moins de 14 jours. Les MAR concernés sont prévenus.</td></tr>
-      <tr><td><span class="btn-ex">✕ Refuser</span></td><td>Marque le jour comme <b>fermé pour toute l'équipe</b> : il deviendra noir chez tous, et les autres demandes de ce même jour tomberont avec. Leurs auteurs sont prévenus. Si des collègues libèrent ensuite ce jour et qu'il <b>redevient vert</b>, il se rouvre tout seul et les MAR refusés sont prévenus qu'ils peuvent le redemander.</td></tr>
-      <tr><td><span class="btn-ex">annuler</span></td><td>Défait une décision marquée. <span class="btn-ex">Tout défaire</span> remet la liste à zéro.</td></tr>
+      <tr><td><span class="btn-ex">Valider</span></td><td>Marque le jour comme accordé. À l'enregistrement, il s'inscrit dans le planning et le MAR reçoit une notification. Si le jour n'est pas vert à cause de récupérations de samedi, celles-ci sont déplacées sur un autre jour vert quand ça suffit, sauf si elles tombent dans moins de 14 jours. Les MAR concernés sont prévenus.</td></tr>
+      <tr><td><span class="btn-ex">Refuser</span></td><td>Marque le jour comme <b>fermé pour toute l'équipe</b> : il deviendra noir chez tous, et les autres demandes de ce même jour tomberont avec. Leurs auteurs sont prévenus. Si des collègues libèrent ensuite ce jour et qu'il <b>redevient vert</b>, il se rouvre tout seul et les MAR refusés sont prévenus qu'ils peuvent le redemander.</td></tr>
+      <tr><td><span class="btn-ex">annuler</span></td><td>Défait une décision marquée, tant qu'elle n'est pas enregistrée.</td></tr>
     </table>
     <p><b>Une demande a disparu de la liste ?</b> Si le MAR a pris une garde ce jour-là (ou la veille : son repos tombe dessus), ou si le jour a reçu un 18 h, des vacances ou une formation, sa demande est <b>retirée toute seule</b> : il n'y a plus rien à valider. Le MAR est prévenu, le jour reste ouvert pour les autres, et la trace figure dans l'historique.</p>
     <div class="callout rule">
@@ -1002,11 +1002,11 @@
     <table>
       <tr><th>Famille</th><th>Ce qui est signalé</th></tr>
       <tr><td><b>Semaines Réa 1</b></td><td><span style="color:#D92D20">Bloquant</span> : une absence (temps partiel, formation, vacances, congé, récupération) posée du lundi au vendredi de <b>sa</b> semaine Réa 1, une demande de temps partiel en attente cette semaine-là, ou une garde du dimanche au jeudi.</td></tr>
-      <tr><td><b>Temps partiel</b></td><td>Un temps partiel un <b>jour tendu</b> (voir l'encadré), ou posé un week-end ou un férié. Les demandes en attente de réponse sont dans la tuile Temps partiel, avec le bouton <b>Valider</b> ; elles ne sont pas répétées dans la liste.</td></tr>
+      <tr><td><b>Temps partiel</b></td><td>Un temps partiel un <b>jour tendu</b> (voir l'encadré), ou posé un week-end ou un férié. Les demandes en attente de réponse sont dans le bloc « À décider », avec le bouton <b>Valider</b> ; elles ne sont pas répétées dans les listes.</td></tr>
       <tr><td><b>Vacances</b></td><td>Plus de jours de vacances posés que le droit de l'année ; un statut posé hors de la période de contrat. Le planning n'est plus comparé aux indisponibilités : elles servent à répartir les gardes, puis ne bougent plus, alors que le planning vit toute l'année.</td></tr>
-      <tr><td><b>Placements à revoir</b></td><td>Ce qui a changé <b>après</b> votre placement, parce qu'un MAR a bougé de son côté : vacances ou temps partiel posés, récupération déplacée, garde prise ou donnée à la bourse. Trois cas : un MAR <b>placé un jour où il est désormais absent</b> ; une <b>consultation sans médecin</b> (celui qui la tenait est absent) ; un <b>volant présent sans poste</b> alors que les autres volants du jour sont placés. Tout placement enregistré est surveillé, même dans plusieurs mois : la frise de la tuile montre les semaines touchées. Le bouton <b>Ouvrir la semaine</b> de la liste mène à l'onglet Planning, sur la bonne semaine ; corrigez, publiez, le point s'en va. Aucun de ces points n'est bloquant. Si vous avez placé exprès un MAR un jour de temps partiel, cochez « Prévenu ».</td></tr>
+      <tr><td><b>Placements à revoir</b></td><td>Ce qui a changé <b>après</b> votre placement, parce qu'un MAR a bougé de son côté : vacances ou temps partiel posés, récupération déplacée, garde prise ou donnée à la bourse. Trois cas : un MAR <b>placé un jour où il est désormais absent</b> ; une <b>consultation sans médecin</b> (celui qui la tenait est absent) ; un <b>volant présent sans poste</b> alors que les autres volants du jour sont placés. Tout placement enregistré est surveillé, même dans plusieurs mois. Le bouton <b>Ouvrir la semaine</b> de la ligne mène à l'onglet Planning, sur la bonne semaine ; corrigez, publiez, le point s'en va. Aucun de ces points n'est bloquant. Si vous avez placé exprès un MAR un jour de temps partiel, cochez « Prévenu ».</td></tr>
       <tr><td><b>18 h</b></td><td><span style="color:#D92D20">Bloquant</span> : un jour de semaine sans 18 h. À vérifier : un 18 h la veille de vacances. Pour information : un 18 h du vendredi sans garde le samedi.</td></tr>
-      <tr><td><b>Récupérations</b></td><td>Deux chiffres en tête de la tuile : les <b>MAR avec une récup à régler</b> (leur nombre de récupérations ne correspond pas aux samedis tenus — les mêmes MAR que le bandeau jaune de Statuts) et les <b>récups posées un jour non vert</b> (moins de 15 postables). Une récupération pendant les vacances scolaires n'est <b>pas</b> un souci si l'effectif tient.</td></tr>
+      <tr><td><b>Récupérations</b></td><td>Deux sortes de points : un <b>MAR avec une récup à régler</b> (son nombre de récupérations ne correspond pas aux samedis tenus — les mêmes MAR que le bandeau jaune de Statuts) et une <b>récup posée un jour non vert</b> (moins de 15 postables). Une récupération pendant les vacances scolaires n'est <b>pas</b> un souci si l'effectif tient.</td></tr>
       <tr><td><b>Gardes</b></td><td><span style="color:#D92D20">Bloquant</span> : une nuit sans son G ou sans son G2. À vérifier : une garde sans repos le lendemain, quatre gardes en sept jours.</td></tr>
     </table>
     <div class="callout tip">
