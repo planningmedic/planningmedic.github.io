@@ -27,11 +27,11 @@ banc_plafond_vjf.js 35bf57db1c4292d2 18
 banc_souhaits_rares.js 7f8f13b8fdadaa52 20
 banc_souhaits_semaine.js e86c2cddfec88f87 8
 banc_souhaits_taux.js bad7168f961b38d0 16
-banc_souhaits_etales.js 30e3fefbbd344aa0 6
+banc_souhaits_etales.js 80dc482288a768eb 6
 banc_couples_weekend.js caa8e476f76a53fd 17
 banc_ratio18.js bf040de37062554e 8
 banc_demi_vacances.js ccb66f9255115311 37
-banc_mail_recap.js 316159f955d2fd10 38
+banc_mail_recap.js 4632f4e14a199136 38
 banc_harnais_tirage.js a24a6642d9a1a498 13
 banc_vd_rompu.js db6097f660843b35 28
 banc_echanges_neutres.js d97701fb41977d1a 14
