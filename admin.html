@@ -7243,6 +7243,8 @@ const _presCol = v => v < CTL.seuils.alerte - 1 ? 'var(--h0)' : v < CTL.seuils.a
 const _presCat = v => v < CTL.seuils.alerte - 1 ? 0 : v < CTL.seuils.alerte ? 1 : v < CTL.seuils.confort ? 2 : 3;
 const _presNb = v => String(v).replace('.', ',');
 const _presIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+/* (19/12/2026) En fin de phrase : sans le point de l'abréviation du mois (« le jeu. 22 avr.. » avait deux points). */
+const _presLibPh = iso => _presLib(iso).replace(/\.$/, '');
 const _presLib = iso => { const d = new Date(iso + 'T12:00:00'); return CTL_J[d.getDay()] + ' ' + d.getDate() + ' ' + CTL_MC[d.getMonth()]; };
 const _presVs = iso => (CTL.vacsc || []).some(v => iso >= v[0] && iso <= v[1]);
 function _presModele(){
@@ -7276,7 +7278,7 @@ function _ctlPresTuile(){
   const M = _presModele(), tendus = M.cnt[0] + M.cnt[1];
   return '<section class="bx-t bx-pres" tabindex="0" onclick="presOuvrir()"><div><div class="bx-hd"><span class="bx-nom">Présence des MAR</span></div>'
     + '<div class="bx-big">' + tendus + '</div><div class="sous"><b>' + (tendus > 1 ? 'jours tendus' : 'jour tendu') + '</b> (moins de ' + CTL.seuils.alerte + ' postables).'
-    + (M.mini ? '<br>Plus bas : <b>' + _presNb(M.J[M.mini].p) + '</b> le ' + _presLib(M.mini) + '.' : '') + '</div>'
+    + (M.mini ? '<br>Plus bas : <b>' + _presNb(M.J[M.mini].p) + '</b> le ' + _presLibPh(M.mini) + '.' : '') + '</div>'
     + '<span class="ouvrir">Ouvrir la heatmap →</span></div>'
     + '<div class="pres-d" style="--nsem:' + M.sem.length + '"><div class="pres-mois">' + M.mois + '</div><div class="pres-vs">' + M.vs + '</div>'
     + '<div class="pres-mini">' + M.sem.flat().map(ds => M.J[ds] ? '<i style="background:' + _presCol(M.J[ds].p) + '"></i>' : '<i></i>').join('') + '</div>'

@@ -431,7 +431,11 @@ async function ouvrir(cle, repondre, qui) {
   const env = envois.find(p => p.action === 'deplacerRecup');
   V('l\'envoi porte l\'année, l\'ancienne et la nouvelle date', env && env.year === 2027 && env.avant === '2027-03-15' && env.date === '2027-03-16', env);
   V('le classeur a bougé (serveur réel)', b.lireGarde('PLEIN05', '2027-03-15') === '' && b.lireGarde('PLEIN05', '2027-03-16') === 'R');
-  V('la confirmation s\'affiche, la liste montre la nouvelle date', d.getElementById('rcxSheet').classList.contains('show') && /16 mars/.test(d.querySelector('.rcx-c').textContent) && /secrétariat est prévenu/.test(d.getElementById('rcxRecap').textContent));
+  V('la confirmation s\'affiche, la liste montre la nouvelle date', d.getElementById('rcxSheet').classList.contains('show') && /16 mars/.test(d.querySelector('.rcx-c').textContent) && /Le planning est à jour\./.test(d.getElementById('rcxRecap').textContent));
+  /* (19/12/2026) Texte faux retiré : une récupération ne part pas vers les secrétaires (le serveur l'écarte du mail). */
+  V('ni la confirmation ni l\'écran ne disent que le secrétariat est prévenu', !/secrétariat/i.test(d.getElementById('rcxRecap').textContent) && !/secrétariat/i.test(d.getElementById('rcxCorps') ? d.getElementById('rcxCorps').textContent : d.body.textContent.replace(d.getElementById('vcxRecap') ? d.getElementById('vcxRecap').textContent : '', '')));
+  V('…et c\'est vrai côté serveur : le code « R » n\'est pas un statut envoyé aux secrétaires', (() => { const g = require('fs').readFileSync(require('path').join(__dirname, '..', 'gas', 'code.gs'), 'utf8');
+    const f = g.slice(g.indexOf('function _paieCode_'), g.indexOf('function _paieCodeJour_')); return f.length > 50 && !/'R'/.test(f) && /return '';/.test(f); })());
 
   console.log('\n═══ RM7 · la vraie page : un refus du serveur est dit, rien ne change à l\'écran ═══');
   {

@@ -572,6 +572,8 @@ console.log('\n═══ RT · le routeur et l\'écran ═══');
   V('aucune erreur de script', !erreurs.length, erreurs);
   /* (18/11/2026) la tuile Présence et son panneau */
   const tuile = D.querySelector('#ctlContenu .bx-pres');
+  V('tuile Présence : le jour le plus bas ne finit pas par deux points (« le jeu. 22 avr. », pas « avr.. »)', w.eval("_presLibPh('2027-04-22')") === 'jeu. 22 avr' && w.eval("_presLibPh('2027-03-02')") === 'mar. 2 mars'
+    && !/\.\./.test(tuile ? tuile.textContent : '..') && /_presLibPh\(M\.mini\) \+ '\.'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'admin.html'), 'utf8')));
   V('tuile Présence : le nombre de jours tendus (11 et 12 → 2) et le plus bas', tuile && tuile.querySelector('.bx-big').textContent === '2' && /Plus bas : 11 le mar\. 2 mars/.test(tuile.textContent), tuile && tuile.textContent.slice(0, 160));
   V('tuile Présence : la frise de 52 semaines × 5 jours', tuile && tuile.querySelectorAll('.pres-mini i').length === 260);
   w.eval('presOuvrir()');

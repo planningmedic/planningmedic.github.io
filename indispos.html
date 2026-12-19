@@ -3216,7 +3216,7 @@ function rcxListe() {
   h += tous.length ? '<div class="rcx-liste">' + avenir.concat(tous.filter(function (ds) { return ds <= auj; }).reverse()).map(rcxCarte).join('') + '</div>'
                    : '<div class="rcx-vide">Aucune récupération de samedi en ' + RCX.annee + ' pour le moment.</div>';
   h += '<div class="rcx-info"><b>Bon à savoir</b><ul><li>Les vacances et le temps partiel de vos collègues passent avant une récup. À plus de 14 jours, votre récup peut être décalée sur un autre jour vert : vous êtes prévenu, et vous pouvez la redéplacer ici.</li>'
-    + '<li>À moins de 7 jours, elle ne bouge plus : ni toute seule, ni par vous. Pour la déplacer, demandez au comité.</li><li>Le secrétariat est prévenu à chaque déplacement.</li></ul></div>';
+    + '<li>À moins de 7 jours, elle ne bouge plus : ni toute seule, ni par vous. Pour la déplacer, demandez au comité.</li></ul></div>';
   return h;
 }
 function rcxCalendrier() {
@@ -3303,7 +3303,7 @@ async function rcxEnregistrer() {
   RCX.vue = 'liste'; RCX.cur = null; RCX.choisi = null; RCX.hint = '';
   rcxRendre();
   document.getElementById('rcxRecap').innerHTML = (l.samedi ? 'Samedi ' + rcxJoli(l.samedi, true) + ' travaillé : récup' : 'Récup') + ' le <b>' + rcxJoli(res.date) + '</b> (au lieu du ' + rcxJoli(avant) + ').<br>'
-    + '<span style="color:var(--ink-3)">Le planning est à jour et le secrétariat est prévenu.</span>';
+    + '<span style="color:var(--ink-3)">Le planning est à jour.</span>';   // (19/12/2026) « et le secrétariat est prévenu » retiré : une récupération ne part pas vers les secrétaires
   document.getElementById('rcxSheetBg').classList.add('show');
   document.getElementById('rcxSheet').classList.add('show');
 }
