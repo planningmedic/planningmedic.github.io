@@ -1,13 +1,13 @@
-/* ═══ BANC — TUILE RÉSERVÉE « FICHES MÉMO RÉA » (19/12/2026) ═══
-   Des fiches mémo de réanimation, à l'essai chez un seul ayant droit. Le
-   contenu ne vit pas dans le dépôt (public) : un fichier unique, rangé dans un
-   dossier Drive à part, rendu par le serveur au seul détenteur de la clé
-   `fichesmemo` (CONFIG / TUILES_PRIVEES).
+/* ═══ BANC — FICHES MÉMO DE RÉANIMATION (19/12/2026, ouvertes à tous le 20/12) ═══
+   Des fiches mémo de réanimation : troisième choix de la tuile « Fiches
+   pratiques ». Le contenu ne vit pas dans le dépôt (public) : un fichier
+   unique, rangé dans un dossier Drive à part, rendu par le serveur à tout
+   utilisateur connecté (il était réservé à un seul ayant droit le 19/12).
    1. Serveur : le VRAI getFichesMemo de portail.gs sur un faux Drive — refus
-      sans droit, fichier rendu avec le droit, dossier ou fichier absent dit
+      sans identité, fichier rendu sinon, dossier ou fichier absent dit
       clairement, et RIEN n'est créé sur le Drive.
    2. Routeur : l'action passe par portailRoute avec l'identité.
-   3. Page : la tuile est réservée, la vue est branchée (route, masquage),
+   3. Page : plus de tuile à part, la vue est branchée (route, masquage),
       le cadre est isolé du portail, et aucune fiche n'est dans le dépôt. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { extraireFonction } = require('./stubs');
@@ -41,21 +41,16 @@ function serveur(dossiers, droits) {
   return c;
 }
 
-console.log('\n═══ FICHES MÉMO RÉA — 1. le serveur ferme la porte ═══');
+console.log('\n═══ FICHES MÉMO RÉA — 1. le serveur ═══');
 const DRIVE = { 'Planning-Med-Fiches-Memo': { 'fiches-memo.html': CONTENU } };
-const DROITS = { M01: ['fichesmemo'], M02: ['stats'], M03: [] };
+const DROITS = {};   // plus aucune clé réservée : le contrôle de droit ne doit plus être consulté
 let s = serveur(DRIVE, DROITS);
 let r = s.getFichesMemo({ id: 'M01', role: 'mar' });
-V('l\'ayant droit reçoit le fichier', r.success === true && r.html === CONTENU, r);
+V('un MAR connecté reçoit le fichier, sans clé réservée', r.success === true && r.html === CONTENU, r);
 V('les accents arrivent intacts', /é à ç/.test(r.html || ''));
-r = s.getFichesMemo({ id: 'M02', role: 'mar' });
-V('une autre clé réservée n\'ouvre pas les fiches', r.success === false && !r.html, r);
-r = s.getFichesMemo({ id: 'M03', role: 'mar' });
-V('un MAR sans clé est refusé, sans contenu', r.success === false && !r.html && /réservé/i.test(r.error), r);
-r = s.getFichesMemo({ id: 'ADMIN', role: 'admin' });
-V('le code du comité n\'ouvre pas les fiches (accès nominatif)', r.success === false && !r.html, r);
 r = s.getFichesMemo(null);
-V('sans identité : refus', r.success === false && !r.html, r);
+V('sans identité : refus, sans contenu', r.success === false && !r.html, r);
+V('le serveur ne lit plus la clé réservée `fichesmemo`', !/_aDroitTuile_/.test(extraireFonction(PORTAIL, 'getFichesMemo')));
 
 s = serveur({}, DROITS);
 r = s.getFichesMemo({ id: 'M01', role: 'mar' });
@@ -70,14 +65,11 @@ V('le dossier des fiches pratiques (ouvert à tous) n\'est pas lu', r.success ==
 
 console.log('\n═══ FICHES MÉMO RÉA — 2. le routeur ═══');
 V('l\'action est routée avec l\'identité', /case 'getFichesMemo':\s*return _portailJson\(getFichesMemo\(user\)\);/.test(gs));
-V('le contrôle porte sur la clé `fichesmemo`', /_aDroitTuile_\(user\.id, 'fichesmemo'\)/.test(extraireFonction(PORTAIL, 'getFichesMemo')));
 V('le dossier lu n\'est pas celui des fiches pratiques', !/Planning-Med-Recommandations/.test(gs.match(/const FICHES_MEMO_FOLDER *=[^;]+;/)[0]));
 
 console.log('\n═══ FICHES MÉMO RÉA — 3. la page ═══');
-const tuile = (page.match(/\{ key:'fichesmemo'[^\n]*\}/) || [''])[0];
-V('la tuile existe', !!tuile);
-V('la tuile est réservée (prive:true, bloc réservé)', /prive:true/.test(tuile) && /bloc:'reserve'/.test(tuile), tuile);
-V('la tuile ouvre la vue interne (pas de page à part)', /view:'fichesmemo'/.test(tuile) && !/href:/.test(tuile), tuile);
+V('plus de tuile à part : les fiches sont un choix de « Fiches pratiques »', !/\{ key:'fichesmemo'/.test(page));
+V('le choix « Situations cliniques de réa » ouvre la vue interne', /\{t:'Situations cliniques de réa',[^\n]*href:'#fichesmemo'\}/.test(page));
 V('la vue est branchée sur la route', /'fichesmemo':openFichesMemo/.test(page));
 V('la vue est masquée avec les autres au retour', /_hideAllViews[\s\S]{0,400}'fichesMemoView'/.test(page));
 V('la vue existe dans la page', /id="fichesMemoView"/.test(page) && /id="fichesMemoBox"/.test(page));

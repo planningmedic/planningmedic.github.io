@@ -1592,7 +1592,15 @@ const TILES = [
   // sous-dossier Drive de plus suffit.
   // (01/10/2026) Renommee « Fiches pratiques » : elle accueille aussi les fiches
   // memo de chirurgie lourde. La cle reste `recommandations` (miroir, routeur).
-  { key:'recommandations', title:'Fiches pratiques', sub:'Recommandations des sociétés savantes (SFAR, SPILF, SRLF) et fiches mémo de chirurgie lourde.', icon:'folder', view:'recommandations', tint:'vert', ready:true, bloc:'ressources' },
+  /* (20/12/2026) Trois choix au toucher (feuille du bas, comme « Mes vacances et TP ») : les deux
+     rayons du Drive, ouverts directement, et les fiches mémo de réanimation (un fichier à part,
+     lu sur le Drive par le serveur — le contenu n'est pas dans le dépôt). */
+  { key:'recommandations', title:'Fiches pratiques', sub:'Recommandations, fiches mémo de chirurgie lourde et situations cliniques de réanimation.', icon:'folder', tint:'vert', ready:true, bloc:'ressources',
+    split:[
+      {t:'Recommandations',             s:'Sociétés savantes : SFAR, SPILF, SRLF.',        icon:'folder',         tint:'vert', href:'#recommandations-reco'},
+      {t:'Chirurgie lourde',            s:'Fiches mémo par spécialité chirurgicale.',     icon:'clipboard-list', tint:'viol', href:'#recommandations-chir'},
+      {t:'Situations cliniques de réa', s:'125 fiches, avec sommaire et recherche.',      icon:'book-open',      tint:'bleu', href:'#fichesmemo'},
+    ] },
   { key:'protocoles', title:'Protocoles', sub:'Procédures du service, classées par spécialité.', icon:'clipboard-list', view:'protocoles', tint:'viol', ready:true, bloc:'ressources' },
   // (11/10/2026) « Topos / biblio » → « Topos » : « biblio » figurait aussi dans Veille biblio.
   { key:'topos',    title:'Topos', sub:'Documents et présentations du service.', icon:'book-open', view:'topos', tint:'bleu', ready:true, bloc:'ressources' },
@@ -1653,10 +1661,6 @@ const TILES = [
   // sortis de l'écran du comité. RÉSERVÉE (CONFIG / TUILES_PRIVEES, clé
   // `maintenance`) ; le serveur contrôle la même clé — masquer la tuile ne ferme
   // rien, il ferme aussi. Icône `lock` : déjà dans le paquet local d'icônes.
-  // (19/12/2026) Fiches mémo de réanimation, à l'essai. RÉSERVÉE (CONFIG /
-  // TUILES_PRIVEES, clé `fichesmemo`) ; le serveur contrôle la même clé. Le contenu
-  // n'est pas dans le dépôt : il est lu sur le Drive par le serveur.
-  { key:'fichesmemo', title:'Fiches mémo réa', sub:'Situations cliniques de réanimation, avec sommaire et recherche.', icon:'book-open', view:'fichesmemo', tint:'vert', ready:true, prive:true, bloc:'reserve' },
   { key:'maintenance', title:'Maintenance', sub:'Diagnostic du système, cache, renvoi des codes d\'accès.', icon:'lock', href:'maintenance.html', tint:'gris', ready:true, prive:true, bloc:'reserve' },
 ];
 /* (11/10/2026) Saisie close : passé minuit le soir de la date limite (CONFIG /
@@ -2999,7 +3003,7 @@ async function recapPdf(){
 
 // ── VUE TOPOS ──
 // ── ROUTING PAR HASH (retour natif, liens partageables, réouverture PWA) ──
-const NAV = { 'topos':openTopos, 'staffs':openStaffs, 'veille':openVeille, 'protocoles':openProtocoles, 'recommandations':openRecommandations, 'fichesmemo':openFichesMemo, 'annuaire':openAnnuaire, 'mes-gardes':openMesGardes, 'conges':openMesConges, 'echanges':openEchanges };
+const NAV = { 'topos':openTopos, 'staffs':openStaffs, 'veille':openVeille, 'protocoles':openProtocoles, 'recommandations':openRecommandations, 'recommandations-reco':function(){ openRecommandations('recommandations'); }, 'recommandations-chir':function(){ openRecommandations('chirurgie'); }, 'fichesmemo':openFichesMemo, 'annuaire':openAnnuaire, 'mes-gardes':openMesGardes, 'conges':openMesConges, 'echanges':openEchanges };
 function _hideAllViews(){
   ['tilesView','toposView','staffsView','veilleView','protocolesView','recommandationsView','fichesMemoView','annuaireView','mesGardesView','mesCongesView','echangesView']
     .forEach(function(id){ const el=document.getElementById(id); if(el) el.style.display='none'; });
@@ -3008,6 +3012,7 @@ function route(){
   const key=(location.hash||'').replace(/^#/,'').trim();
   const fn=NAV[key];
   const ok = fn && !(key==='mes-gardes' && !MY_ID);   // #mes-gardes réservé aux MAR
+  choixFermer();   // (20/12/2026) un choix de la feuille du bas qui ouvre une vue de cette page la laissait ouverte par-dessus
   _hideAllViews();
   if(ok){ fn(); }
   else { document.getElementById('tilesView').style.display='block'; }
@@ -5167,7 +5172,7 @@ function renderProtocoles(data, q){
 // `recommandations`), chaque PDF de `doc_<id>` — repli Apps Script sinon.
 let _recoData=null, _recoGrp=-1, _recoSrc=-1;
 const RECO_TITRE='Fiches pratiques';
-/* (19/12/2026) FICHES MÉMO DE RÉANIMATION — tuile réservée. Le serveur rend un
+/* (19/12/2026, ouvertes à tous le 20/12) FICHES MÉMO DE RÉANIMATION. Le serveur rend un
    seul fichier (sommaire, recherche, fiches) ; il s'affiche dans un cadre
    isolé (`sandbox` sans `allow-same-origin`) : son script ne voit ni le code
    d'accès ni le reste du portail. Chargé une fois par visite. */
@@ -5189,7 +5194,9 @@ async function openFichesMemo(){
     else { box.innerHTML='<div class="topos-empty">'+esc((r&&r.error)||'Erreur de chargement')+'</div>'; }
   }catch(e){ box.innerHTML='<div class="topos-empty">Erreur réseau — réessayez.</div>'; }
 }
-async function openRecommandations(){
+/* (20/12/2026) `vise` : mot du rayon à ouvrir directement (choix de la feuille du bas).
+   Rayon introuvable ou vide : la liste des rayons s'affiche, rien n'est perdu. */
+async function openRecommandations(vise){
   document.getElementById('tilesView').style.display='none';
   document.getElementById('recommandationsView').style.display='block';
   _recoGrp=-1; _recoSrc=-1;
@@ -5203,6 +5210,11 @@ async function openRecommandations(){
     if(r && r.success){
       _recoData=r;
       renderRecoSources();
+      /* Le rayon visé : celui qui porte exactement ce nom, sinon le SEUL qui le contient
+         (deux candidats = on ne devine pas, la liste reste affichée). */
+      const cands = (typeof vise==='string' && vise) ? _recoVisibles(r.sources).filter(function(x){ return _norm(_recoTheme(x.s.nom)).indexOf(_norm(vise))>=0; }) : [];
+      const cible = cands.filter(function(x){ return _norm(_recoTheme(x.s.nom))===_norm(vise); })[0] || (cands.length===1 ? cands[0] : null);
+      if(cible){ if(cible.s.groupe) recoOuvrirGroupe(cible.i); else recoOuvrirSource(cible.i); }
     }
     else { box.innerHTML='<div class="topos-empty">'+esc((r&&r.error)||'Erreur de chargement')+'</div>'; }
   }catch(e){ box.innerHTML='<div class="topos-empty">Erreur réseau — réessayez.</div>'; }

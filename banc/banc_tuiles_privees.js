@@ -48,7 +48,7 @@ console.log('\n═══ 1. Plus aucun nom de médecin en dur ═══');
   /* (01/11/2026) Huit : la tuile Maintenance rejoint les réservées. */
   /* (27/11/2026) Sept : « Mes consultations » est ouverte à tout le groupement libéral
      (marquée `liberal`, plus `prive`). */
-  V('les neuf tuiles réservées sont bien marquées (dont Comité, Planning paie, Maintenance, Prise de consultation endo — 15/12/2026 — et Fiches mémo réa — 19/12/2026)', n === 9 && /key:'fichesmemo'[^\n]*prive:true/.test(DASH) && /key:'priseconsult'[^\n]*prive:true/.test(DASH) && !/key:'consult'[^\n]*prive:true/.test(DASH) && /key:'comite'[^\n]*prive:true/.test(DASH) && /key:'paie'[^\n]*prive:true/.test(DASH) && /key:'maintenance'[^\n]*prive:true/.test(DASH), n);
+  V('les huit tuiles réservées sont bien marquées (dont Comité, Planning paie, Maintenance et Prise de consultation endo — 15/12/2026 ; les fiches mémo de réa, réservées le 19/12, sont ouvertes à tous depuis le 20/12)', n === 8 && !/key:'fichesmemo'/.test(DASH) && /key:'priseconsult'[^\n]*prive:true/.test(DASH) && !/key:'consult'[^\n]*prive:true/.test(DASH) && /key:'comite'[^\n]*prive:true/.test(DASH) && /key:'paie'[^\n]*prive:true/.test(DASH) && /key:'maintenance'[^\n]*prive:true/.test(DASH), n);
 }
 
 console.log('\n═══ 2. La page filtre sur le droit reçu, pas sur une identité ═══');

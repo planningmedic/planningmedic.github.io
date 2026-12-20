@@ -151,8 +151,12 @@ console.log('\n═══ 2. Serveur — ouverture d\'un PDF au 4e niveau ══�
 
   const tuile = vm.runInContext(doc.documentElement.outerHTML.match(/const TILES = \[[\s\S]*?\n\];/)[0] + ';TILES', vm.createContext({}))
     .find(t => t.key === 'recommandations');
-  V('tuile renommée « Fiches pratiques », clé interne inchangée', tuile && tuile.title === 'Fiches pratiques' && tuile.view === 'recommandations', tuile);
-  V('sous-titre de la tuile', tuile && tuile.sub === 'Recommandations des sociétés savantes (SFAR, SPILF, SRLF) et fiches mémo de chirurgie lourde.', tuile && tuile.sub);
+  V('tuile renommée « Fiches pratiques », clé interne inchangée', tuile && tuile.title === 'Fiches pratiques' && tuile.key === 'recommandations', tuile);
+  V('sous-titre de la tuile', tuile && tuile.sub === 'Recommandations, fiches mémo de chirurgie lourde et situations cliniques de réanimation.', tuile && tuile.sub);
+  /* (20/12/2026) La tuile ouvre trois choix (feuille du bas) au lieu de la liste. */
+  V('la tuile porte trois choix, dans l\'ordre', tuile && !tuile.view && Array.isArray(tuile.split)
+    && JSON.stringify(tuile.split.map(h => h.href)) === JSON.stringify(['#recommandations-reco', '#recommandations-chir', '#fichesmemo']), tuile && tuile.split);
+  V('aucun des trois choix n\'est réservé', tuile && tuile.split.every(h => !h.prive), tuile && tuile.split);
 
   // Ce que le serveur renvoie, plus une entrée vide glissée : la page doit l'écarter aussi.
   const donnees = JSON.parse(JSON.stringify(sortie));
@@ -207,6 +211,37 @@ console.log('\n═══ 2. Serveur — ouverture d\'un PDF au 4e niveau ══�
   await w.openRecommandations();
   V('rouvrir la tuile repart de la liste', titre() === 'Fiches pratiques' && libelles().length === 3, titre());
   retour();
+
+  /* (20/12/2026) Les choix de la feuille du bas ouvrent directement un rayon. */
+  await w.openRecommandations('recommandations');
+  V('choix « Recommandations » : le groupe s\'ouvre directement', titre() === 'Recommandations' && JSON.stringify(libelles()) === JSON.stringify(['Recommandations SPILF', 'RFE SFAR']), [titre(), libelles()]);
+  retour();
+  V('…et Retour remonte à la liste complète (un rayon sans choix reste accessible)', titre() === 'Fiches pratiques' && libelles().includes('Ancienne source'), libelles());
+  await w.openRecommandations('chirurgie');
+  V('choix « Chirurgie lourde » : la source s\'ouvre directement, sur ses spécialités', titre() === 'Fiches mémo chirurgie lourde' && !boutons().length && !!doc.querySelector('#recoList .proto-spec'), titre());
+  retour();
+  V('…et Retour remonte à la liste', titre() === 'Fiches pratiques' && libelles().length === 3, titre());
+  await w.openRecommandations('introuvable');
+  V('rayon introuvable : la liste s\'affiche, rien n\'est perdu', titre() === 'Fiches pratiques' && libelles().length === 3, titre());
+  {
+    const sauve = w.miroirTuile;   // Drive pas réorganisé : deux rayons contiennent « recommandations », aucun ne s'appelle ainsi
+    w.miroirTuile = async () => ({ success:true, count:2, sources:[
+      { nom:'Recommandations SPILF', count:1, themes:[{ nom:'01 A', docs:[{ id:'x', title:'SPILF 2024 - B', size:1 }] }] },
+      { nom:'Recommandations SRLF',  count:1, themes:[{ nom:'01 A', docs:[{ id:'y', title:'SRLF 2024 - C', size:1 }] }] } ] });
+    await w.openRecommandations('recommandations');
+    V('deux rayons candidats : on ne devine pas, la liste reste affichée', titre() === 'Fiches pratiques' && libelles().length === 2, [titre(), libelles()]);
+    w.miroirTuile = sauve;
+  }
+  /* La feuille du bas se referme quand un de ses choix ouvre une vue de cette page. */
+  doc.getElementById('tile-recommandations') || w.renderTiles();
+  w.choixOuvrir('recommandations');
+  V('toucher la tuile ouvre la feuille avec ses trois choix', doc.getElementById('choixFeuille').classList.contains('open') && doc.querySelectorAll('#choixListe .choix-item').length === 3,
+    doc.querySelectorAll('#choixListe .choix-item').length);
+  w.location.hash = '#recommandations-chir'; w.route();
+  await new Promise(r => setTimeout(r, 50));
+  V('un choix ouvre sa vue ET referme la feuille', !doc.getElementById('choixFeuille').classList.contains('open') && vue('recommandationsView') === 'block' && titre() === 'Fiches mémo chirurgie lourde',
+    [doc.getElementById('choixFeuille').classList.contains('open'), vue('recommandationsView'), titre()]);
+  w.location.hash = ''; w.route();
 
   // Un Drive sans aucun PDF
   w.miroirTuile = async () => ({ success:true, count:0, sources:[] });

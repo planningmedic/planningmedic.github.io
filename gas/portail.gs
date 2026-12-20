@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_PORTAIL = '2026-12-19.1';   // (19/12/2026) .1 fiches mémo de réanimation : getFichesMemo, tuile réservée (clé `fichesmemo`), fichier lu dans un dossier Drive à part
+const GAS_VERSION_PORTAIL = '2026-12-20.1';   // (20/12/2026) .1 fiches mémo de réanimation ouvertes à tout utilisateur connecté (choix « Situations cliniques de réa » de la tuile Fiches pratiques) · (19/12/2026) .1 getFichesMemo, fichier lu dans un dossier Drive à part
 
 /**
  * portail.gs — actions du PORTAIL équipe (index.html).
@@ -27,8 +27,8 @@ function portailRoute(action, payload, user) {
     case 'getProtocole':   return _portailJson(getProtocole(payload && payload.id));
     case 'listRecommandations': return _portailJson(listRecommandations());   // (26/09/2026)
     case 'getRecommandation':   return _portailJson(getRecommandation(payload && payload.id));
-    // (19/12/2026) Fiches mémo de réanimation : RÉSERVÉES (CONFIG / TUILES_PRIVEES, clé
-    // `fichesmemo`). Masquer la tuile ne ferme rien : le serveur contrôle la même clé.
+    // (20/12/2026) Fiches mémo de réanimation : ouvertes à tout utilisateur connecté, comme
+    // les fiches pratiques (elles étaient réservées le 19/12, clé `fichesmemo`).
     case 'getFichesMemo':       return _portailJson(getFichesMemo(user));
     case 'listAnnuaire':   return _portailJson(listAnnuaire());
     case 'getSecteurs':    return _portailJson(getSecteurs());
@@ -506,17 +506,15 @@ function getRecommandation(id) {
 //  Un seul fichier, `fiches-memo.html`, rangé dans le dossier Drive
 //  Planning-Med-Fiches-Memo : il porte son sommaire et sa recherche. Le
 //  contenu ne vit PAS dans le dépôt (public) : il est lu ici, à la demande,
-//  et rendu au seul ayant droit de la tuile (CONFIG / TUILES_PRIVEES, clé
-//  `fichesmemo`). Dossier absent ou vide : réponse claire, rien n'est créé.
+//  et rendu à tout utilisateur connecté (20/12/2026 — réservé à un seul
+//  ayant droit le 19/12). Dossier absent ou vide : réponse claire, rien n'est créé.
 // ══════════════════════════════════════════════════════════════════
 
 const FICHES_MEMO_FOLDER = 'Planning-Med-Fiches-Memo';
 const FICHES_MEMO_FILE   = 'fiches-memo.html';
 
 function getFichesMemo(user) {
-  if (!user || !_aDroitTuile_(user.id, 'fichesmemo')) {
-    return { success: false, error: 'Accès réservé.' };
-  }
+  if (!user) return { success: false, error: 'Connexion requise.' };
   const dossiers = DriveApp.getFoldersByName(FICHES_MEMO_FOLDER);
   if (!dossiers.hasNext()) return { success: false, error: 'Dossier des fiches introuvable.' };
   const fichiers = dossiers.next().getFilesByName(FICHES_MEMO_FILE);
