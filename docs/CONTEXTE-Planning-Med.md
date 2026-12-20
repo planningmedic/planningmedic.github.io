@@ -128,6 +128,13 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
     lit chez Cloudflare, pas au compteur du serveur.
   - **Non encore vus sur un vrai geste de MAR** au 09/12 : jours protégés, page qui se souvient, écran
     de campagne, échanges sans attente (liste : ROADMAP, À faire).
+- **19–20/12 (v2.44.0 → v2.47.2)** : onglet **Contrôles** refait (présence en première ligne, cartes
+  par famille, « D'ici 14 jours », « Ensuite », « À décider » pour les temps partiels) avec la famille
+  « Placements à revoir », jamais bloquante. Temps partiel et récup de samedi : **préavis de 7 jours**
+  pour les MAR, pas pour le comité. Une récup de samedi ne part pas chez les secrétaires. **« Publier »
+  n'est pas la seule porte** : un placement enregistré peut sortir avant le clic. `absences.html` est
+  **réservée aux MAR** ; le secrétariat n'a plus qu'une page, `prise-consultation.html`, qu'il
+  n'utilise pas encore au 20/12. Guides MAR et comité relus en entier. Site v2.47.2, 181 scénarios.
 - Lots du 13 au 18/11 et du 30/11 au 07/12 (cloche, notifications, récups déplacées par le MAR, PDF des
   statuts, suivi libéral…) non racontés ici : lire `git log` (un message de commit par lot).
 

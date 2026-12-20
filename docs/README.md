@@ -16,7 +16,7 @@ Système web de gestion pour le service d'anesthésie-réanimation du **un servi
 | `maintenance.html` | Outils de **maintenance** (téléphone d'abord) : diagnostic, cache, renvoi des codes — tuile réservée `maintenance`, le serveur contrôle la même clé |
 | `planning.html` | **Planning** de l'équipe (vue MAR) |
 | `indispos.html` | Saisie des **indisponibilités** et souhaits de garde |
-| `absences.html` | **Consultations à venir** — contrôle d'absence (deux portes : tuile MAR et session secrétariat) |
+| `absences.html` | **Mes consultations** — consultations du MAR et ses absences (réservée aux MAR ; le secrétariat passe par `prise-consultation.html`) |
 | `staff.html` | **Staff Vacances** : pose des vacances et formations en réunion (groupes A/B/C) |
 | `suivi-liberal.html` | **Suivi des 30 %** — position de chacun par axe, à partir du relevé mensuel |
 | `crh.html` | Générateur de **comptes rendus de réanimation** (accès nominatif restreint) |

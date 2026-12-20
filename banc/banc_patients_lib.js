@@ -702,14 +702,22 @@ async function page(patlib, modif) {
       /let placements = \{\};\s*if \(patlib\) \{/.test(src) && /if \(noms\[g\] && g !== user\.id\) garder\[g\] = true;/.test(src) && /catch \(e\) \{ placements = \{\}; \}/.test(src) && /placements: placements,/.test(src));
   }
   {
-    // La vue du secrétariat ne change pas : deux colonnes, panneau « qui peut prendre le patient » ouvrable
-    const sec = await page(true, d => { (d.consultations || []).forEach(c => { d.absences[c.mar] = [{ d: BLOC_ABS, c: 'V' }]; }); d.role = 'secretariat'; d.motifs = false; d.patlib = false; d.moi = null; d.dects = {}; });
-    const zs = sec.D.getElementById('pAnswer');
-    V('secrétariat : la page s\'ouvre sans erreur, sur l\'ancienne présentation', !sec.erreurs.length && sec.txt('#titre') === 'Consultations à venir' && sec.D.querySelectorAll('#file .slot').length === 6 && !sec.D.querySelector('.mc'), sec.erreurs);
-    V('secrétariat : le panneau reste ouvrable (orientation d\'emblée)', zs && !!zs.querySelector('button.d') && /Cliquez une période/.test(zs.textContent),
-      zs && zs.innerHTML.slice(0, 200));
-    zs.querySelector('button.d').click(); await dodo(40);
-    V('secrétariat : … et s\'ouvre sans erreur ; aucun DECT, aucun geste du MAR', !sec.erreurs.length && !sec.D.querySelector('.mc-dect') && !sec.D.querySelector('[data-g="ouvrir"]') && sec.pl().length === 0, sec.erreurs);
+    /* (20/12/2026) L'ANCIENNE VUE DU SECRÉTARIAT EST RETIRÉE (décision du responsable : elle ne sert plus).
+       Le code du secrétariat n'ouvre plus cette page : le message dit où aller. */
+    const sec = await page(true, d => { d.role = 'secretariat'; d.motifs = false; d.patlib = false; d.moi = null; d.dects = {}; });
+    const err = sec.D.getElementById('authErr');
+    V('secrétariat : la page ne s\'ouvre plus avec son code (aucune consultation affichée, écran de code revenu)', !sec.erreurs.length && !sec.D.querySelector('#file .slot') && !sec.D.querySelector('.mc')
+      && sec.D.getElementById('main').style.display === 'none' && sec.D.getElementById('authOverlay').style.display !== 'none', sec.erreurs);
+    V('secrétariat : le message dit que la page est réservée aux médecins et mène à la prise de consultation d\'endoscopie', /réservée aux médecins/.test(err.textContent)
+      && !!err.querySelector('a[href="prise-consultation.html"]') && err.style.display === 'block', err.innerHTML);
+    V('secrétariat : rien n\'est gardé en mémoire (le code n\'est pas retenu pour cette page)', !sec.D.defaultView.sessionStorage.getItem('pmViewCode') || sec.D.defaultView.sessionStorage.getItem('pmViewCode') === 'CODE-ALPHA');
+    const srcAbs = lire('absences.html');
+    V('l\'ancienne vue et ses fonctions ont quitté la page', !/function selectionner\(|function rendreAlt\(|function rendreGrille\(|Consultations posées/.test(srcAbs) && /function rendre\(\)\{ rendreMar\(\); \}/.test(srcAbs));
+    const mar = await page(true);
+    V('contre-épreuve — un MAR ouvre toujours « Mes consultations »', !mar.erreurs.length && mar.txt('#titre') === 'Mes consultations' && !!mar.D.querySelector('.mc'), mar.erreurs);
+    V('contre-preuve : la version d\'avant ouvrait l\'ancienne vue au code du secrétariat', (() => { let av = null;
+      try { av = require('child_process').execSync('git show 0d8d438:absences.html', { cwd: require('path').join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) {}
+      return !!av && /function selectionner\(/.test(av) && !/réservée aux médecins/.test(av); })());
   }
   {
     // Défaut vu en production (26/11/2026) : supprimer une ligne saisie à la main faisait disparaître les lignes CPA

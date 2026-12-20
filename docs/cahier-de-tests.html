@@ -215,7 +215,7 @@
 
   <div class="test" data-id="T003"><div class="test-head"><span class="tid">T003</span><div class="test-body">
     <div class="t-do">Ouvrir absences.html avec le code du secrétariat.</div>
-    <div class="t-exp">Attendu : la liste des MARs à consulter s'affiche. <b>Aucun code d'absence ne doit être visible</b> — seulement des dates. C'est la règle « dates seules ». <b style="color:#047857">✅ Déjà vérifié automatiquement</b> — banc : <code>banc_acces.mjs</code>.</div>
+    <div class="t-exp">Attendu (depuis le 20/12/2026) : la page ne s'ouvre pas. Un message dit qu'elle est réservée aux médecins et propose la prise de consultation d'endoscopie. <b style="color:#047857">✅ Déjà vérifié automatiquement</b> — banc : <code>banc_acces.mjs</code>.</div>
   
     <div class="verdicts"><label class="v-ok"><input type="radio" name="v-T003" value="ok"><span>Conforme</span></label><label class="v-ko"><input type="radio" name="v-T003" value="ko"><span>Anomalie</span></label><label class="v-na"><input type="radio" name="v-T003" value="na"><span>Non fait</span></label><input class="note" type="text" placeholder="Ce que tu as observé"></div>
   </div></div></div>
@@ -784,7 +784,7 @@
   </div></div></div>
 
   <div class="test" data-id="T082"><div class="test-head"><span class="tid">T082</span><div class="test-body">
-    <div class="t-do">Ouvrir absences.html sur le poste du secrétariat, tel qu'il est configuré (navigateur, taille d'écran).</div>
+    <div class="t-do">Ouvrir prise-consultation.html sur le poste du secrétariat, tel qu'il est configuré (navigateur, taille d'écran).</div>
     <div class="t-exp">Attendu : utilisable sans explication. C'est le seul écran destiné à quelqu'un que tu ne formeras pas longuement.</div>
   
     <div class="verdicts"><label class="v-ok"><input type="radio" name="v-T082" value="ok"><span>Conforme</span></label><label class="v-ko"><input type="radio" name="v-T082" value="ko"><span>Anomalie</span></label><label class="v-na"><input type="radio" name="v-T082" value="na"><span>Non fait</span></label><input class="note" type="text" placeholder="Ce que tu as observé"></div>
@@ -1131,8 +1131,8 @@
   </div></div></div>
 
   <div class="test" data-id="T158"><div class="test-head"><span class="tid">T158</span><div class="test-body">
-    <div class="t-do">Se connecter sur absences.html avec le code du secrétariat, puis vérifier chez Cloudflare (Metrics du Worker) qu'AUCUNE requête du secrétariat n'aboutit en lecture.</div>
-    <div class="t-exp">Attendu : la page absences fonctionne (~4-5 s, circuit GAS fusionné) ; le rôle secrétariat ne lit RIEN au miroir — c'est la règle, pas un oubli.</div>
+    <div class="t-do">Se connecter sur prise-consultation.html avec le code du secrétariat, puis vérifier chez Cloudflare (Metrics du Worker) qu'AUCUNE requête du secrétariat n'aboutit en lecture.</div>
+    <div class="t-exp">Attendu : la page fonctionne ; le rôle secrétariat ne lit RIEN au miroir — c'est la règle, pas un oubli.</div>
     <div class="verdicts"><label class="v-ok"><input type="radio" name="v-T158" value="ok"><span>Conforme</span></label><label class="v-ko"><input type="radio" name="v-T158" value="ko"><span>Anomalie</span></label><label class="v-na"><input type="radio" name="v-T158" value="na"><span>Non fait</span></label><input class="note" type="text" placeholder="Ce que tu as observé"></div>
   </div></div></div>
 

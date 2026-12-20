@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Consultations à venir — Planning-Med</title>
+<title>Mes consultations — Planning-Med</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/fonts/polices.css">   <!-- (14/09/2026) même police que l'accueil et le planning : DM Sans -->
 <link rel="stylesheet" href="partage/theme.css?r=2">   <!-- (14/09/2026) palette commune -->
@@ -276,7 +276,7 @@ window.SessionPortail = window.SessionPortail || { lire:function(){try{return se
   <div class="header-brand">
     <div class="header-flag"><img src="assets/logo.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>
     <div class="pm-titre">
-      <h1 class="header-title" id="titre">Consultations à venir</h1>
+      <h1 class="header-title" id="titre">Mes consultations</h1>
       <div class="header-sub">Planning-Med</div>
     </div>
   </div>
@@ -371,19 +371,24 @@ async function doLogin(code){
     VIEW_CODE = '';
     return { success: false, comite: true };
   }
+  /* (20/12/2026) L'ANCIENNE VUE DU SECRÉTARIAT EST RETIRÉE (décision du responsable : elle ne sert plus).
+     Cette page avait deux visages : « Mes consultations » pour un MAR, « Consultations à venir » pour
+     le code du secrétariat — le premier outil d'orientation, d'octobre 2026, auquel aucun lien ne menait
+     plus. Les secrétaires ont désormais leur page : prise-consultation.html. Le code du secrétariat
+     n'ouvre donc plus celle-ci ; le message dit où aller, comme pour le code du comité. */
+  if ((r.role || (r.motifs ? 'mar' : 'secretariat')) !== 'mar') {
+    VIEW_CODE = '';
+    const _e = document.getElementById('authErr');
+    _e.setAttribute('data-comite', '1');   // reste affiché, comme le refus du code du comité
+    _e.innerHTML = 'Cette page est réservée aux médecins. Pour orienter un patient : <a href="prise-consultation.html">Prendre une consultation d\'endoscopie</a>.';
+    _e.style.display = 'block';
+    return { success: false, comite: true };
+  }
   SessionPortail.memoriser(code);          // session commune du portail (30 j dans l'app installée)
-  ROLE = r.role || (r.motifs ? 'mar' : 'secretariat');
-  MOI  = (ROLE === 'mar') ? (r.moi || null) : null;
-  document.getElementById('mePill').textContent =
-    (ROLE === 'secretariat') ? 'Secrétariat'
-    : (r.initials || r.moi || r.name || '');   // (28/11/2026) les initiales, comme sur l'accueil : le nom entier ne tient pas dans l'en-tête d'un téléphone
-  // Le secrétariat n'a pas de portail : on lui masque le lien de retour.
-  document.getElementById('lnkBack').style.display = (ROLE === 'secretariat') ? 'none' : '';
-  document.getElementById('lnkAide').style.display = (ROLE === 'mar') ? '' : 'none';   // le guide du MAR ne concerne que lui
-  if(ROLE === 'mar') document.getElementById('titre').textContent = 'Mes consultations';   // (28/11/2026) vue du MAR
-  document.getElementById('pitch').textContent = (ROLE === 'mar')
-    ? (r.patlib ? "Vos consultations libérales des 4 prochaines semaines." : "Vos consultations des 4 prochaines semaines.")
-    : "Avant de placer un patient libéral, vérifiez que le médecin qui le verra en consultation sera présent le jour de son intervention.";
+  ROLE = 'mar';
+  MOI  = r.moi || null;
+  document.getElementById('mePill').textContent = r.initials || r.moi || r.name || '';   // (28/11/2026) les initiales, comme sur l'accueil : le nom entier ne tient pas dans l'en-tête d'un téléphone
+  document.getElementById('pitch').textContent = r.patlib ? "Vos consultations libérales des 4 prochaines semaines." : "Vos consultations des 4 prochaines semaines.";
   document.getElementById('authOverlay').style.display='none';
   document.getElementById('hdr').style.display='flex';
   document.getElementById('main').style.display='';
@@ -459,7 +464,6 @@ const FEN = 20;   // 4 semaines ouvrées — doit rester aligné sur JOURS_ABS c
 let JOURS_ALL = [], IDX = {};
 function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function dt(ds){ return new Date(ds+'T12:00:00'); }
-function libDate(ds){ const d=dt(ds); return JOURS_FR[d.getDay()]+' '+d.getDate()+' '+MOIS_FR[d.getMonth()]; }
 function nomDe(id){ return (DATA && DATA.noms && DATA.noms[id]) ? DATA.noms[id] : id; }
 function libSect(cs){ return LIB_CS[cs] || String(cs||'').replace('CS-',''); }
 
@@ -519,18 +523,6 @@ async function charger(){
 }
 
 /* ══ CALCULS ═══════════════════════════════════════════════════════════ */
-// Absences d'un MAR dans les 4 semaines qui SUIVENT la consultation.
-function absFenetre(mar, dateConsult){
-  const i0 = IDX[dateConsult]; if(i0 === undefined) return [];
-  const liste = (DATA.absences && DATA.absences[mar]) || [];
-  const out = [];
-  liste.forEach(a=>{
-    const i = IDX[a.d];
-    if(i !== undefined && i >= i0 && i < i0+FEN) out.push({date:a.d, idx:i, code:a.c || ''});
-  });
-  out.sort((x,y)=> x.idx - y.idx);
-  return out;
-}
 // Regroupe les jours ouvrés consécutifs. En session secrétariat le motif n'est
 // pas transmis : on fusionne sans le regarder (décision du 24/07).
 function grouper(liste){
@@ -551,7 +543,6 @@ function libPlage(p){
   if(a.getMonth() === b.getMonth()) return a.getDate()+' – '+b.getDate()+' '+MOIS_FR[a.getMonth()];
   return a.getDate()+' '+MOIS_FR[a.getMonth()]+' – '+b.getDate()+' '+MOIS_FR[b.getMonth()];
 }
-function nbJours(p){ return p.finIdx - p.debIdx + 1; }
 
 /* ══ MES CONSULTATIONS — VUE DU MAR (refonte du 28/11/2026) ════════════════
    Maquette validée par le responsable. Une colonne, pensée téléphone :
@@ -892,231 +883,9 @@ document.addEventListener('click', function(ev){
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && MC_OUVERTE) mcFermer(); });
 
 /* ══ RENDU ═════════════════════════════════════════════════════════════ */
-let curBtn=null, curSlot=null, pick=null;
-
-function rendre(){
-  if(ROLE === 'mar'){ rendreMar(); return; }   // (28/11/2026) le MAR a sa propre vue ; ce qui suit sert le secrétariat
-  const mien = (ROLE === 'mar');
-  const vis = (DATA.consultations||[]).filter(c => !mien || c.mar === MOI);
-  document.getElementById('zone').innerHTML =
-    '<div class="cols">'+
-      '<div class="card"><h2>'+(mien?'Mes consultations':'Consultations posées')+
-        ' · <b>4 prochaines semaines</b></h2><div class="scroller" id="file"></div></div>'+
-      '<div class="card" id="panel">'+
-        '<div class="who-head"><div class="k">Médecin de la consultation</div>'+
-        '<h3 id="pName">—</h3><div class="ctx" id="pCtx"></div></div>'+
-        '<div class="answer" id="pAnswer"></div><div id="pAlt"></div>'+
-        '<div class="cal"><div class="lbl2" id="calLbl">Vue d\'ensemble</div>'+
-        '<table class="grid"><thead><tr><th>Lun</th><th>Mar</th><th>Mer</th><th>Jeu</th><th>Ven</th></tr></thead>'+
-        '<tbody id="pGrid"></tbody></table></div>'+
-        '<div class="legend">'+
-          '<span><i style="background:var(--rose-soft);border:1px solid var(--rose-line)"></i>Absent</span>'+
-          '<span><i style="background:var(--bg);border:1px solid var(--line);box-shadow:inset 0 -3px 0 var(--me)"></i>Ses consultations</span>'+
-          '<span><i style="background:var(--bg);border:1px solid var(--line);opacity:.4"></i>Avant la consultation</span>'+
-        '</div><div class="foot" id="pFoot"></div>'+
-      '</div>'+
-    '</div>';
-
-  const file = document.getElementById('file');
-  if(!vis.length){
-    file.innerHTML = '<div class="empty">'+(mien
-      ? '<b>Aucune consultation à votre nom</b> sur les 4 prochaines semaines.'
-      : '<b>Aucune consultation posée</b> sur les 4 prochaines semaines.<br>Le comité ne les a pas encore nommées.')+'</div>';
-    document.getElementById('panel').style.display='none';
-    return;
-  }
-  const parJour = {};
-  vis.forEach(c=>{ (parJour[c.date] = parJour[c.date] || []).push(c); });
-  Object.keys(parJour).sort().forEach(ds=>{
-    const g = document.createElement('div');
-    g.innerHTML = '<div class="dayhead">'+libDate(ds)+'</div>';
-    parJour[ds].forEach(c=>{
-      const n = absFenetre(c.mar, c.date).length;
-      const b = document.createElement('button');
-      b.className='slot';
-      b.innerHTML = '<span class="dot'+(n?'':' none')+'"></span>'+
-        '<span class="sect">'+libSect(c.cs)+(c.secteur ? ' <span class="tagcpa">secteur</span>' : '')+'</span>'+
-        '<span class="who">'+nomDe(c.mar)+'</span>'+
-        '<span class="when">'+(c.per==='am'?'matin':'après-midi')+'</span>';
-      b.addEventListener('click', ()=> selectionner(b, c));
-      g.appendChild(b);
-    });
-    file.appendChild(g);
-  });
-  const p0 = file.querySelector('.slot'); if(p0) p0.click();
-}
-
-function selectionner(btn, c){
-  if(curBtn) curBtn.setAttribute('aria-current','false');
-  curBtn = btn; btn.setAttribute('aria-current','true');
-  curSlot = c; pick = null;
-
-  document.getElementById('pName').textContent = nomDe(c.mar);
-  document.getElementById('pCtx').textContent =
-    libSect(c.cs)+' · '+libDate(c.date)+' '+(c.per==='am'?'matin':'après-midi');
-  const i0 = IDX[c.date];
-  const fin = JOURS_ALL[Math.min(i0+FEN-1, JOURS_ALL.length-1)];
-  document.getElementById('calLbl').textContent =
-    '4 semaines — jusqu\'au '+dt(fin).getDate()+' '+MOIS_FR[dt(fin).getMonth()];
-
-  const plages = grouper(absFenetre(c.mar, c.date));
-  const a = document.getElementById('pAnswer');
-  if(!plages.length){
-    a.innerHTML = '<div class="clear"><b>Aucune absence dans les 4 semaines qui suivent.</b><br>'+
-      'Toutes les dates d\'intervention conviennent'+(ROLE==='mar'?'':' pour ce médecin')+'.</div>';
-  } else {
-    const tot = plages.reduce((t,p)=> t+nbJours(p), 0);
-    /* (27/11/2026, décision du responsable) Le panneau « qui peut prendre le patient »
-       d'une période sert l'orientation d'emblée (secrétariat, solution finale). Pour le
-       MAR, on reste sur le rattrapage (« Qui peut le voir ? » des patients lib) : ses
-       dates d'absence s'affichent mais ne s'ouvrent plus. */
-    const ouvrable = ROLE !== 'mar';
-    a.innerHTML = '<div class="lbl">Dates d\'intervention à éviter — <b>'+tot+'</b> jour'+
-      (tot>1?'s':'')+' sur '+plages.length+' période'+(plages.length>1?'s':'')+' :</div>'+
-      '<div class="dates">'+plages.map((p,k)=>
-        (ouvrable ? '<button class="d" data-k="'+k+'" aria-pressed="false">' : '<span class="d" style="cursor:default">')+libPlage(p)+
-        (MOTIFS && p.code ? '<small>'+(NOM_CODE[p.code]||p.code)+'</small>' : '')+
-        (ouvrable ? '</button>' : '</span>')).join('')+'</div>'+
-      (ouvrable ? '<div class="hintclick">Cliquez une période pour voir qui peut prendre le patient.</div>' : '');
-    if(ouvrable) a.querySelectorAll('.d').forEach(el=>{
-      el.addEventListener('click', ()=>{
-        const was = el.getAttribute('aria-pressed')==='true';
-        a.querySelectorAll('.d').forEach(x=> x.setAttribute('aria-pressed','false'));
-        pick = was ? null : plages[+el.dataset.k];
-        if(!was) el.setAttribute('aria-pressed','true');
-        rendreAlt(); rendreGrille();
-      });
-    });
-  }
-  rendreAlt(); rendreGrille();
-  document.getElementById('pFoot').innerHTML = (ROLE==='mar')
-    ? 'Ce sont vos absences après cette consultation. Un patient que vous y verriez et qui serait opéré sur l\'une de ces périodes devra être <b>repris par un confrère</b>.'
-    : 'Comparez ces périodes avec les <b>dates d\'intervention</b> de votre liste. Un patient dont le bloc y tombe doit être placé sur la consultation d\'un autre médecin.';
-}
-
-function rendreAlt(){
-  const box = document.getElementById('pAlt');
-  if(!pick || !curSlot){ box.innerHTML=''; return; }
-  const p = pick, secteur = curSlot.cs;
-  const total = p.finIdx - p.debIdx + 1;
-  // Absence d'un MAR un JOUR donné (index dans JOURS_ALL).
-  const absentLe = (id, i)=>{
-    const l = (DATA.absences && DATA.absences[id]) || [];
-    for(const a of l){ if(IDX[a.d] === i) return true; }
-    return false;
-  };
-  // Toutes ses consultations de la fenêtre, de la plus ancienne à la plus récente.
-  const csDe = (id)=> (DATA.consultations||[])
-    .filter(x=> x.mar===id && IDX[x.date] !== undefined)
-    .sort((a,b)=> IDX[a.date] - IDX[b.date]);
-  /* COUVERTURE JOUR PAR JOUR (28/07/2026) — remplace deux critères absolus qui
-     vidaient l'écran sur les longues absences :
-       • « présent sur TOUTE la période » écartait quiconque avait un seul jour
-         d'absence sur 19 jours ouvrés — en août, tout le monde ;
-       • « consultation avant le DÉBUT de la période » ne laissait éligibles que
-         les consultations déjà passées, soit une seule journée.
-     Le patient est opéré UN jour, pas pendant toute la période. Un confrère couvre
-     le jour i s'il est présent ce jour-là ET a une consultation strictement avant —
-     y compris une consultation qui tombe PENDANT la période : il voit le patient
-     ce jour-là et l'opère plus tard. Renvoie les plages de jours consécutifs. */
-  const couverture = (id)=>{
-    const cs = csDe(id); if(!cs.length) return null;
-    const c0 = IDX[cs[0].date];                   // sa première consultation
-    const plages = [];
-    for(let i=p.debIdx; i<=p.finIdx; i++){
-      if(i <= c0 || absentLe(id, i)) continue;
-      const L = plages[plages.length-1];
-      if(L && i === L.fin+1) L.fin = i; else plages.push({deb:i, fin:i});
-    }
-    if(!plages.length) return null;
-    return {plages: plages, nb: plages.reduce((n,x)=> n + (x.fin-x.deb+1), 0), cs: cs};
-  };
-  const COUV = {};
-  const tous = Object.keys(DATA.noms||{});
-  // GROUPEMENT SEULEMENT (28/07/2026). Un MAR hors groupement ne peut pas prendre en
-  // charge un patient libéral : le proposer n'aurait pas de sens. Source = colonne
-  // LIBERAL de MEDECINS transmise par le serveur, jamais le relevé mensuel.
-  // Repli : si le serveur ne transmet rien (ancienne version déployée), on n'exclut
-  // personne — l'écran dégrade vers son comportement précédent au lieu de se vider.
-  const GRP = (DATA && DATA.groupement) || null;
-  const dispo = tous.filter(id=>{
-    if(id === curSlot.mar) return false;
-    if(GRP && !GRP[id]) return false;
-    const cv = couverture(id);
-    if(!cv) return false;
-    COUV[id] = cv; return true;
-  });
-  const plageTxt = (x)=> libPlage({deb:JOURS_ALL[x.deb], fin:JOURS_ALL[x.fin]});
-  const ligne = (id)=>{
-    const cv = COUV[id];
-    // Marges CCAM et NGAP : affichées au MAR seulement (vides pour le secrétariat).
-    const quand = (cv.nb === total)
-      ? 'couvre toute la période'
-      : 'couvre ' + cv.plages.slice(0,2).map(plageTxt).join(' · ')
-        + (cv.plages.length > 2 ? ' +' + (cv.plages.length-2) : '');
-    return '<div class="person"><b>'+nomDe(id)+'</b>'+
-      '<span class="cs">'+quand+' · consulte '+libDate(cv.cs[0].date)+
-      ' '+(cv.cs[0].per==='am'?'matin':'ap.-midi')+'</span></div>';
-  };
-  // TRI PAR MARGE CCAM DÉCROISSANTE (27/07/2026). Une consultation libérale déclenche
-  // un bloc : c'est l'axe CCAM qui portera la charge, pas le NGAP. Reprendre le patient
-  // d'un confrère doit donc se faire vers celui qui a le plus de place au BLOC.
-  // Un membre dont le relevé du mois n'est pas encore saisi n'a pas de chiffre : il
-  // passe en fin de liste, sans pastille — il reste proposable.
-  // À marge égale (ou sans chiffre), la plus large couverture d'abord.
-  // (27/11/2026) Puis NGAP aussi : la plus serrée des deux marges décide (margeEff).
-  const parMarge = (a,b) => triMarge(a, b) || (COUV[b].nb - COUV[a].nb);
-  const meme  = dispo.filter(id=> COUV[id].cs.some(x=> x.cs === secteur)).sort(parMarge);
-  const autres= dispo.filter(id=> meme.indexOf(id) < 0).sort(parMarge);
-
-  let h = '<div class="alt"><h4>Patient opéré '+(nbJours(p)>1?'entre le ':'le ')+libPlage(p)+
-    ' — qui peut le voir ?</h4><div class="why">Membres du groupement ayant une consultation '+
-    'avant la date d\'intervention et présents ce jour-là. La plage indiquée est celle '+
-    'que chacun couvre.</div>';
-  if(MARGE_OK) h += '<div class="why" style="margin-top:-4px">Classés du plus disponible au moins disponible sous les 30 % de libéral.</div>';
-  if(!dispo.length){
-    h += '<div class="none-alt">Aucun membre du groupement ne remplit les conditions. À arbitrer avec le comité.</div>';
-  } else {
-    if(meme.length)   h += '<div class="altgrp"><div class="t">Même secteur — '+libSect(secteur)+
-                           '</div>'+meme.map(ligne).join('')+'</div>';
-    if(autres.length) h += '<div class="altgrp"><div class="t">Autres secteurs — '+autres.length+
-                           ' possible'+(autres.length>1?'s':'')+'</div>'+
-                           autres.map(ligne).join('')+'</div>';
-  }
-  box.innerHTML = h+'</div>';
-}
-
-function rendreGrille(){
-  if(!curSlot) return;
-  const g = document.getElementById('pGrid');
-  const i0 = IDX[curSlot.date];
-  const debut = i0 - (dt(curSlot.date).getDay() - 1);   // lundi de sa semaine
-  const absMap = {};
-  ((DATA.absences && DATA.absences[curSlot.mar]) || []).forEach(a=>{ absMap[a.d] = a.c || '·'; });
-  const mesCS = {};
-  (DATA.consultations||[]).forEach(x=>{ if(x.mar === curSlot.mar) mesCS[x.date] = true; });
-  g.innerHTML = '';
-  for(let w=0; w<4; w++){
-    const tr = document.createElement('tr'); let html='';
-    for(let k=0; k<5; k++){
-      const i = debut + w*5 + k;
-      if(i<0 || i>=JOURS_ALL.length){ html += '<td class="hors"></td>'; continue; }
-      const ds = JOURS_ALL[i], cls = [];
-      let motif = '';
-      if(i < i0) cls.push('hors');
-      else {
-        if(absMap[ds]){
-          cls.push('absent');
-          if(MOTIFS && absMap[ds] !== '·') motif = '<div class="c">'+absMap[ds]+'</div>';
-        }
-        if(pick && i >= pick.debIdx && i <= pick.finIdx) cls.push('pick');
-      }
-      if(mesCS[ds]) cls.push('consult');
-      html += '<td class="'+cls.join(' ')+'"><div class="n">'+dt(ds).getDate()+'</div>'+motif+'</td>';
-    }
-    tr.innerHTML = html; g.appendChild(tr);
-  }
-}
+/* (20/12/2026) Une seule vue : celle du MAR. L'ancienne vue du secrétariat (deux colonnes, panneau
+   « qui peut prendre le patient », grille de quatre semaines) et ses fonctions sont retirées. */
+function rendre(){ rendreMar(); }
 /* ═══════════════════════════════════════════════════════════════════════════
    CHRONO — INSTRUMENT DE MESURE (01/08/2026)
    ═══════════════════════════════════════════════════════════════════════════
@@ -1423,8 +1192,6 @@ try {
     'charger',
     'rendre',
     'rendreMar',
-    'rendreAlt',
-    'rendreGrille',
     'construireJours',
     'grouper',
     'doLogin'

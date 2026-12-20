@@ -293,7 +293,7 @@
     <li><span class="n">C1</span> <a href="#c1">La page d'administration : les six onglets</a></li>
     <li><span class="n">C2</span> <a href="#c2">Le « + » de case à pourvoir</a></li>
     <li><span class="n">C3</span> <a href="#c3">Créer ou retirer un secteur, une consultation</a></li>
-    <li><span class="n">C4</span> <a href="#c4">Consultations à venir &amp; accès du secrétariat</a></li>
+    <li><span class="n">C4</span> <a href="#c4">Mes consultations &amp; accès du secrétariat</a></li>
     <li><span class="n">C5</span> <a href="#c5">La boîte de réception (Messages)</a></li>
     <li><span class="n">C6</span> <a href="#c6">Les mails automatiques de changement de planning</a></li>
     <li><span class="n">C7</span> <a href="#c7">La veille bibliographique</a></li>
@@ -1722,14 +1722,16 @@ nommant les MARs concernés.</p>
 
 <p class="haut"><a href="#top">↑ Sommaire</a></p>
 
-<h2 id="c4"><span class="num">C4</span>Consultations à venir &amp; accès du secrétariat</h2>
+<h2 id="c4"><span class="num">C4</span>Mes consultations &amp; accès du secrétariat</h2>
 
 <div class="r2"><div class="titre">En 2 minutes</div>
-<p>La page « Consultations à venir » répond à une question : le médecin qui voit ce patient en
-consultation sera-t-il présent le jour de l'intervention ? Une seule page, deux portes : un MAR
-(code personnel) y voit ses propres consultations, motifs d'absence affichés ; le secrétariat (code
-partagé) les voit toutes, mais <b>les motifs ne lui sont jamais envoyés</b> — le tri est fait par le
-serveur, pas par la page. Lecture seule, aucune donnée de patient.</p></div>
+<p>La page « Mes consultations » répond à une question : le médecin qui voit ce patient en
+consultation sera-t-il présent le jour de l'intervention ? Un MAR (code personnel) y voit ses propres
+consultations, motifs d'absence affichés. <b>Depuis le 20/12/2026, la page est réservée aux MAR</b> :
+l'ancienne vue du secrétariat (toutes les consultations, sans les motifs) a été retirée, elle ne
+servait plus ; le code du secrétariat y reçoit un renvoi vers sa propre page, la prise de consultation
+d'endoscopie. Côté serveur, rien n'a changé : le rôle secrétariat reste limité à sa liste d'actions
+et <b>les motifs ne lui sont jamais envoyés</b>.</p></div>
 
 <details><summary>Pourquoi le secrétariat ne peut vraiment rien voir d'autre</summary><div class="corps">
 <p>Le rôle secrétariat fonctionne en « tout est interdit, sauf deux actions » : se connecter, et

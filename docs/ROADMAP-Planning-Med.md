@@ -539,12 +539,21 @@ comptent présents ; seuils dans l'onglet `SEUILS`.
 Téléphone (≤ 720 px, v1.103.0) : la vue Jour (`_mjConstruire`) ne calcule RIEN — elle reçoit de
 `renderWeek` `makeSlot`/`makeCsSlot`, `nonPlacesJour`, et passe par `openSidePanel`/`placeMAR`. Toute
 règle de case se change dans la grille, jamais dans la vue Jour. Au-dessus de 720 px elle n'existe pas.
+Onglet Contrôles (v2.46.0) : présence des MAR en première ligne (décision du responsable : c'est le
+visuel le plus important), une ligne de chiffres, une carte par famille (clic = filtre), listes
+« D'ici 14 jours » et « Ensuite », demandes de temps partiel tranchées dans « À décider ». Famille
+« Placements à revoir » (v2.44.0) : ce qui a changé APRÈS le placement du comité, sur tout placement
+enregistré quelle que soit la date, **jamais bloquant**. Elle doit suivre les règles du planning : la
+pose de DVI du mardi matin, donnée par le planning sans placement enregistré, compte comme un poste
+(`_verifPlaDviAuto_`, même règle que le §3b de `generatePlanning` — si l'une change, l'autre aussi).
 
 ### Notifications et mails
 Mails de changement : un par MAR, ses seules dates, après 10 min d'accalmie suivant la publication ;
 statut toujours signalé, secteur seulement dans la semaine du dernier Excel. `NOTIF_ACTIVE` est le vrai
 interrupteur. Mail paie indépendant (sa propre photo). Notifications push : Worker + `sw.js`, jamais
-bloquantes.
+bloquantes. **Une récup de samedi (`R`) ne part jamais dans le mail des secrétaires** (officieuse,
+décision du responsable) ; le temps partiel et la formation y partent. Les adresses des MAR restent
+vides : aucun mail de changement ne leur est envoyé, et les guides ne le promettent plus.
 
 ### Module libéral
 Détail : `docs/module-liberal/module_liberal_conception.md`.
@@ -561,9 +570,12 @@ Détail : `docs/module-liberal/module_liberal_conception.md`.
 - `SPECIALITES` : 12 codes. **Patient mineur ⇒ `PED`**, quelle que soit la chirurgie.
 
 ### Contrôle d'absence (`absences.html`)
-Deux portes : tuile MAR et session secrétariat. Les **motifs d'absence ne sont jamais transmis au
-secrétariat** (filtrage serveur) ; `G`/`G2` ne comptent pas comme absence ; rôle secrétariat = liste
-blanche de deux actions, jamais `getPlanningJson`.
+**Une seule porte depuis le 20/12/2026 (v2.47.2) : la tuile « Mes consultations » des MAR.** L'ancienne
+vue du secrétariat (« Consultations à venir ») est retirée de la page : elle ne servait plus, aucun
+lien n'y menait. Le code du secrétariat y reçoit un renvoi vers `prise-consultation.html`, sa seule
+page. Le serveur n'a pas changé : les **motifs d'absence ne sont jamais transmis au secrétariat**
+(filtrage serveur) ; `G`/`G2` ne comptent pas comme absence ; rôle secrétariat = liste blanche
+d'actions, jamais `getPlanningJson`.
 
 ### Patients lib de « Mes consultations » (v2.4.0 → v2.8.0, 26–27/11/2026)
 - **Ouvert à tout le groupement libéral** (colonne LIBERAL de MEDECINS, `_patlibDroit_`) ; tuile dans
@@ -696,6 +708,28 @@ les cases valant exactement `CL`.
 
 ## Journal récent
 
+- **19–20/12/2026** — **Revue du déroulé MAR / comité / secrétaire, puis sept lots** (v2.44.0 → v2.47.2).
+  Banc : 10 164 ✓, 181 scénarios avant la v2.47.2.
+  **Contrôles** — tuile « Placements à revoir » (v2.44.0) : MAR placé un jour d'absence, consultation
+  tenue par un absent, volant présent sans poste. Onglet réorganisé sur maquette validée (v2.46.0).
+  **Préavis** — temps partiel et récup de samedi : 7 jours comme les vacances, pour poser, retirer ou
+  déplacer ; le comité n'a pas ce délai, la bourse non plus (v2.45.0).
+  **Défaut vu en production le 19/12** : un volant habilité, posté à la DVI le mardi matin par le
+  planning, sortait « présent sans poste ». Le contrôle ne lisait que les placements enregistrés.
+  Corrigé côté serveur (`gardes.gs` 2026-12-19.1), avec son scénario au banc.
+  **Textes faux corrigés** (v2.46.1, v2.46.2) : une récup déplacée ne prévient pas les secrétaires ;
+  « Publier » n'est pas la seule porte — un placement est enregistré 3 s après le clic et sort à la
+  première republication, par exemple quand un MAR modifie son planning. Accepté par le responsable :
+  « pas grave si tout sort sans être complet d'emblée ».
+  **Guides MAR et comité relus en entier** (v2.47.1) : 70 passages réécrits plus simplement, sans
+  changer les règles. Consigne du responsable : ni alambiqué, ni enfantin.
+  **Ancienne vue du secrétariat retirée de `absences.html`** (v2.47.2) ; bourse : « en quelques
+  minutes » au lieu de « 5 minutes » dans le guide du comité (le délai exact n'a pas été mesuré).
+  **Laissé de côté, à reprendre** : avertir sur la page des secteurs quand un changement touche un
+  rendez-vous d'endoscopie déjà pris — sans objet tant que les secrétaires n'utilisent pas la page.
+  Deux erreurs du développeur, à ne pas refaire : avoir expliqué l'alerte de la DVI comme un vrai trou
+  avant d'avoir lu la règle du planning ; avoir présenté comme un constat une comparaison avec un
+  écran que plus personne n'ouvrait.
 - **18/12/2026** — Clôture 2026 : revue avant le jour J, aucun changement de code. Les 55 onglets du
   classeur sont tous connus du code ; aucun n'est à ajouter à la clôture (les journaux se purgent seuls,
   les compteurs d'usage ne sont pas datés, `JANVIER_SUIVANT` se vide à la préparation de l'année
