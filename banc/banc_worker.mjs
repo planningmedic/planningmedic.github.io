@@ -177,6 +177,153 @@ console.log('\n═══ Agenda d\'abonnement : gardes et 18h d\'un MAR, qui sui
   V('agenda : le dépôt du serveur ne touche pas aux liens', M.has('agu_BOISSY') && (r.j.refuses || []).length === 2, r.j);
 }
 
+console.log('\n═══ Flux du planning des MAR pour un portail voisin : secteurs, gardes, 18 h — initiales seulement ═══');
+{
+  /* (21/12/2026) Demande du portail des IADE. Dates calculées sur AUJOURD'HUI (heure de Monaco),
+     comme le fait le relais : la semaine en cours, la suivante, et une troisième qui ne doit pas sortir. */
+  const plus = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const auj = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Monaco', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const lundi = plus(auj, -((new Date(auj + 'T12:00:00Z').getUTCDay() + 6) % 7));
+  const J = n => plus(lundi, n);                       // J(0) = lundi de cette semaine, J(5) = samedi, J(7) = lundi suivant
+  const CLE = 'k'.repeat(40), get = chemin => W.fetch(new Request('https://x' + chemin, { method: 'GET' }), env).then(async r => ({ statut: r.status, txt: await r.text() }));
+  const avant = new Map(M), ecrits = [];
+  const putVrai = KV.put; KV.put = async (k, v) => { ecrits.push(k); return putVrai(k, v); };
+
+  M.set('secteurs', JSON.stringify([
+    { ordre: 1, code: 'VIS', label: 'Viscéral', actif: true },
+    { ordre: 2, code: 'REA', label: 'Réanimation', actif: true },
+    { ordre: 3, code: 'PED', label: 'Pédiatrie', actif: true, optionnel: true },
+    { ordre: 4, code: 'OPH', label: 'Ophtalmo', actif: true, optionnel: true },
+    { ordre: 5, code: 'CS', label: 'Consultations', actif: true },
+    { ordre: 6, code: 'VIEUX', label: 'Secteur fermé', actif: false },
+  ]));
+  // 15 jours publiés (J0 … J14) + la bascule d'année éventuelle : chaque jour est rangé dans le planning de SON année.
+  const jours = []; for (let i = 0; i <= 14; i++) jours.push(J(i));
+  const vide = () => jours.map(() => ({ status: '' }));
+  const poser = (lignes, n, e) => { lignes[n] = Object.assign({ status: '' }, e); return lignes; };
+  const boissy = vide(), leroy = vide(), chapuis = vide(), durand = vide(), sansInit = vide();
+  poser(boissy, 0, { morning: 'VIS', afternoon: 'VIS+REA' });                    // lundi : bloc le matin, bloc + réa l'après-midi
+  poser(boissy, 1, { status: 'G', morning: '', afternoon: '' });                  // mardi : garde réa
+  poser(boissy, 2, { morning: 'CS-VIS', afternoon: 'VIS', cs: 'CS-VIS' });        // mercredi : consultation le matin
+  poser(boissy, 7, { morning: 'REA', afternoon: 'REA' });                         // lundi suivant
+  poser(boissy, 14, { morning: 'VIS', afternoon: 'VIS' });                        // 3e semaine : ne sort pas
+  poser(leroy, 0, { status: 'V', morning: 'VIS', afternoon: 'VIS' });             // en vacances, secteur resté écrit
+  poser(leroy, 1, { status: 'G2' });                                              // garde mater
+  poser(leroy, 2, { status: 'VM', morning: 'V', afternoon: 'REA' });              // demi-journée de vacances
+  poser(leroy, 5, { morning: 'REA', afternoon: '' });                             // samedi matin en réa
+  poser(chapuis, 0, { status: '18', morning: 'VIS', afternoon: 'VIS' });          // 18 h : présent au bloc la journée
+  poser(chapuis, 3, { morning: 'PED', afternoon: 'INCONNU' });                    // secteur optionnel utilisé + code inconnu
+  poser(chapuis, 4, { status: 'CL', morning: 'REA', afternoon: 'REA' });          // absent
+  poser(durand, 0, { morning: 'VIEUX', afternoon: 'VIS' });                       // secteur inactif le matin
+  poser(sansInit, 0, { morning: 'VIS', afternoon: 'VIS' });                       // MAR sans initiales : ignoré
+  const docs = [['BOISSY', 'AB', boissy], ['LEROY', 'LR', leroy], ['CHAPUIS', 'EC', chapuis], ['DURAND', 'FD', durand], ['MARTINEAU', '', sansInit]];
+  const parAnnee = {};
+  jours.forEach((d, i) => { (parAnnee[d.slice(0, 4)] = parAnnee[d.slice(0, 4)] || []).push(i); });
+  Object.keys(parAnnee).forEach(y => {
+    const idx = parAnnee[y];
+    M.set('planning_' + y, JSON.stringify({ months: [{ id: y + '-xx', days: idx.map(i => ({ date: jours[i] })),
+      doctors: docs.map(([id, initials, l]) => ({ id, initials, days: idx.map(i => l[i]) })) }] }));
+  });
+
+  // Guichet fermé tant que le secret n'est pas posé.
+  let r = await get('/flux-mar/' + CLE + '.json');
+  V('flux MAR : fermé (404) tant que le secret n\'est pas posé', r.statut === 404 && JSON.parse(r.txt).erreur === 'refuse', r);
+  env.FLUX_MAR_CLE = 'court';
+  V('flux MAR : un secret trop court laisse le guichet fermé', (await get('/flux-mar/court.json')).statut !== 200 && (await get('/flux-mar/' + CLE + '.json')).statut === 404);
+  env.FLUX_MAR_CLE = CLE;
+  V('flux MAR : mauvaise clé → refus, sans rien dire de plus', (r = await get('/flux-mar/' + 'z'.repeat(40) + '.json')).statut === 404 && r.txt === '{"erreur":"refuse"}', r);
+  V('flux MAR : chemin mal formé → refusé comme tout autre GET (405)', (await get('/flux-mar/' + CLE)).statut === 405 && (await get('/flux-mar/.json')).statut === 405);
+  r = await W.fetch(new Request('https://x/flux-mar/' + CLE + '.json', { method: 'POST', body: '{}' }), env);
+  V('flux MAR : rien à écrire par cette adresse (POST sans effet)', r.status !== 200 || (await r.json()).success === false);
+
+  r = await get('/flux-mar/' + CLE + '.json');
+  const f = r.statut === 200 ? JSON.parse(r.txt) : {};
+  V('flux MAR : la bonne clé ouvre le flux', r.statut === 200 && Array.isArray(f.semaines), r);
+  V('flux MAR : deux semaines, la courante puis la suivante, du lundi au dimanche',
+    f.semaines.length === 2 && f.semaines[0].du === J(0) && f.semaines[0].au === J(6) && f.semaines[1].du === J(7) && f.semaines[1].au === J(13), f.semaines.map(s => [s.du, s.au]));
+  V('flux MAR : titre lisible (SEMAINE n - DU jj au jj/mm/aaaa)', /^SEMAINE \d{1,2} - DU \d\d au \d\d\/\d\d\/\d{4}$/.test(f.semaines[0].titre), f.semaines[0].titre);
+  const S = (w, code) => f.semaines[w].secteurs.find(x => x.code === code);
+  const L = (w, code, d) => (S(w, code) || { lignes: [] }).lignes.find(l => l.date === d) || { matin: ['?'], apres_midi: ['?'] };
+  const eg = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  V('flux MAR : lundi, bloc viscéral — matin AB et EC, après-midi AB, EC et FD',
+    eg(L(0, 'VIS', J(0)).matin, ['AB', 'EC']) && eg(L(0, 'VIS', J(0)).apres_midi, ['AB', 'EC', 'FD']), L(0, 'VIS', J(0)));
+  V('flux MAR : « VIS+REA » → le MAR est aussi en réa l\'après-midi', eg(L(0, 'REA', J(0)).matin, []) && eg(L(0, 'REA', J(0)).apres_midi, ['AB']), L(0, 'REA', J(0)));
+  V('flux MAR : un MAR en vacances n\'apparaît nulle part, même si son secteur est resté écrit', L(0, 'VIS', J(0)).matin.indexOf('LR') < 0 && L(0, 'VIS', J(0)).apres_midi.indexOf('LR') < 0);
+  V('flux MAR : un autre absent (CL) non plus', eg(L(0, 'REA', J(4)).matin, []) && eg(L(0, 'REA', J(4)).apres_midi, []), L(0, 'REA', J(4)));
+  V('flux MAR : demi-journée de vacances — absent le matin, en réa l\'après-midi', eg(L(0, 'REA', J(2)).matin, []) && eg(L(0, 'REA', J(2)).apres_midi, ['LR']), L(0, 'REA', J(2)));
+  V('flux MAR : la consultation du matin ne sort pas, le bloc de l\'après-midi oui', eg(L(0, 'VIS', J(2)).matin, []) && eg(L(0, 'VIS', J(2)).apres_midi, ['AB']), L(0, 'VIS', J(2)));
+  V('flux MAR : aucun secteur de consultation dans la liste', !S(0, 'CS') && !/CS-|Consultations/.test(r.txt));
+  V('flux MAR : un secteur inactif ne sort pas', !S(0, 'VIEUX') && !/VIEUX|Secteur fermé/.test(r.txt));
+  V('flux MAR : un code inconnu des secteurs ne sort pas', !/INCONNU/.test(r.txt));
+  V('flux MAR : secteur optionnel — listé la semaine où il sert, pas l\'autre ; jamais s\'il ne sert pas',
+    !!S(0, 'PED') && eg(L(0, 'PED', J(3)).matin, ['EC']) && !S(1, 'PED') && !S(0, 'OPH') && !S(1, 'OPH'), f.semaines.map(s => s.secteurs.map(x => x.code)));
+  V('flux MAR : les secteurs sortent dans l\'ordre du classeur, avec leur nom', eg(f.semaines[0].secteurs.map(x => x.code), ['VIS', 'REA', 'PED']) && S(0, 'VIS').nom === 'Viscéral');
+  V('flux MAR : lundi → vendredi toujours listés ; le samedi seulement là où quelqu\'un est posté',
+    S(0, 'VIS').lignes.length === 5 && S(0, 'REA').lignes.length === 6 && eg(L(0, 'REA', J(5)).matin, ['LR']) && S(1, 'REA').lignes.length === 5, [S(0, 'VIS').lignes.length, S(0, 'REA').lignes.length]);
+  const G = (w, d) => f.semaines[w].gardes.find(g => g.date === d) || {};
+  V('flux MAR : 7 jours de gardes par semaine', f.semaines[0].gardes.length === 7 && f.semaines[1].gardes.length === 7);
+  V('flux MAR : garde réa et garde mater du mardi', eg(G(0, J(1)).garde_rea, ['AB']) && eg(G(0, J(1)).garde_mater, ['LR']), G(0, J(1)));
+  V('flux MAR : le 18 h du lundi — et le MAR reste dans son bloc la journée', eg(G(0, J(0)).h18, ['EC']) && eg(G(0, J(0)).garde_rea, []), G(0, J(0)));
+  V('flux MAR : semaine suivante lue (réa du lundi)', eg(L(1, 'REA', J(7)).matin, ['AB']), L(1, 'REA', J(7)));
+  V('flux MAR : la 3e semaine ne sort pas', r.txt.indexOf(J(14)) < 0);
+  V('flux MAR : un MAR sans initiales est ignoré — jamais son identifiant à la place', !/MARTINEAU/.test(r.txt) && eg(L(0, 'VIS', J(0)).matin, ['AB', 'EC']));
+  V('flux MAR : AUCUN identifiant (nom de famille) dans la réponse', !/BOISSY|LEROY|CHAPUIS|DURAND/.test(r.txt));
+  V('flux MAR : aucun code d\'absence dans la réponse', !/"(V|VM|VA|CL|RG|TP|CTP|CP|status|cs)"/.test(r.txt), (r.txt.match(/"(V|VM|VA|CL|RG|TP|CTP|CP|status|cs)"/g) || []));
+  const seules = [...new Set(r.txt.match(/"[A-Z]{2,3}"/g) || [])].sort();
+  V('flux MAR : les seules initiales servies sont celles des 4 MAR', eg(seules.filter(x => !/^"(VIS|REA|PED)"$/.test(x)), ['"AB"', '"EC"', '"FD"', '"LR"']), seules);
+  V('flux MAR : les champs d\'une semaine sont exactement ceux annoncés', eg(Object.keys(f.semaines[0]), ['type', 'titre', 'du', 'au', 'secteurs', 'gardes']) && eg(Object.keys(f), ['source', 'genere', 'semaines']));
+  V('flux MAR : aucune écriture au stockage (quota intact)', ecrits.length === 0, ecrits);
+
+  // Contre-preuve : sans la règle d'absence, le vacancier sortirait — le test ci-dessus le verrait.
+  const sansRegle = fs.readFileSync('../cloudflare/worker.js', 'utf8').replace('export default', 'globalThis.__W =').replace('if (FLUX_MAR_ABSENTS.has(l.st)) return;', '');
+  const ctx2 = vm.createContext({ console, crypto, TextEncoder, Response, Request, URL, btoa, atob }); ctx2.globalThis = ctx2; vm.runInContext(sansRegle, ctx2);
+  const r2 = await ctx2.__W.fetch(new Request('https://x/flux-mar/' + CLE + '.json', { method: 'GET' }), env).then(x => x.json());
+  V('CONTRE-PREUVE : la règle d\'absence retirée, le vacancier réapparaît au bloc (le contrôle voit bien quelque chose)',
+    r2.semaines[0].secteurs.find(x => x.code === 'VIS').lignes[0].matin.indexOf('LR') >= 0);
+
+  // Changer le secret rend l'ancienne adresse muette.
+  env.FLUX_MAR_CLE = 'n'.repeat(40);
+  V('flux MAR : secret changé → l\'ancienne adresse ne répond plus, la nouvelle oui', (await get('/flux-mar/' + CLE + '.json')).statut === 404 && (await get('/flux-mar/' + 'n'.repeat(40) + '.json')).statut === 200);
+
+  // Bascule d'année : un jour lu dans le planning de SON année, même si l'année voisine en garde une vieille copie.
+  const y0 = J(0).slice(0, 4), yAutre = String(Number(y0) + 1);
+  if (!M.has('planning_' + yAutre)) {
+    M.set('planning_' + yAutre, JSON.stringify({ months: [{ days: [{ date: J(0) }], doctors: [{ id: 'BOISSY', initials: 'AB', days: [{ status: '', morning: 'REA', afternoon: 'REA' }] }] }] }));
+  }
+  const f3 = JSON.parse((await get('/flux-mar/' + 'n'.repeat(40) + '.json')).txt);
+  V('flux MAR : le lundi reste lu dans le planning de son année', eg(f3.semaines[0].secteurs.find(x => x.code === 'VIS').lignes[0].matin, ['AB', 'EC']));
+
+  /* SEMAINE À CHEVAL SUR DEUX ANNÉES — relevé de la copie réelle le 21/12/2026 : le planning 2026 porte
+     les jours jusqu'au dimanche 3 janvier 2027 (mois « 2027-01 »), celui de 2027 commence au lundi 4.
+     L'horloge du relais est figée au mercredi 30/12/2026 ; mêmes données, rangées comme en vrai. */
+  {
+    const FIXE = Date.parse('2026-12-30T10:00:00Z');
+    class Horloge extends Date { constructor(...a) { if (a.length) super(...a); else super(FIXE); } static now() { return FIXE; } }
+    const ctx3 = vm.createContext({ console, crypto, TextEncoder, Response, Request, URL, btoa, atob, Date: Horloge }); ctx3.globalThis = ctx3;
+    vm.runInContext(fs.readFileSync('../cloudflare/worker.js', 'utf8').replace('export default', 'globalThis.__W ='), ctx3);
+    const M3 = new Map([['secteurs', M.get('secteurs')]]);
+    const mois = (id, dates, lignes) => ({ id, days: dates.map(date => ({ date })), doctors: [{ id: 'BOISSY', initials: 'AB', days: lignes }] });
+    M3.set('planning_2026', JSON.stringify({ months: [
+      mois('2026-12', ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'], [{ morning: 'VIS', afternoon: 'VIS' }, { status: 'G' }, { status: 'RG' }, { morning: 'REA', afternoon: 'REA' }]),
+      mois('2027-01', ['2027-01-01', '2027-01-02', '2027-01-03'], [{ status: 'G2' }, {}, { status: '18' }]) ] }));
+    M3.set('planning_2027', JSON.stringify({ months: [ mois('2027-01', ['2027-01-04', '2027-01-05'], [{ morning: 'REA', afternoon: 'VIS' }, { status: 'G' }]) ] }));
+    const env3 = { KV: { get: async k => (M3.has(k) ? M3.get(k) : null) }, FLUX_MAR_CLE: CLE };
+    const x = await ctx3.__W.fetch(new Request('https://x/flux-mar/' + CLE + '.json', { method: 'GET' }), env3).then(y => y.json());
+    V('flux MAR, fin d\'année : semaine 53 du 28/12 au 03/01, puis semaine 1 du 04 au 10/01',
+      x.semaines[0].titre === 'SEMAINE 53 - DU 28 au 03/01/2027' && x.semaines[1].titre === 'SEMAINE 1 - DU 04 au 10/01/2027', x.semaines.map(s => s.titre));
+    const g = (w, d) => x.semaines[w].gardes.find(q => q.date === d);
+    V('flux MAR, fin d\'année : la garde du 1er janvier est lue dans le planning 2026, qui porte ce jour', eg(g(0, '2027-01-01').garde_mater, ['AB']) && eg(g(0, '2027-01-03').h18, ['AB']), g(0, '2027-01-01'));
+    V('flux MAR, fin d\'année : le lundi 4 janvier est lu dans le planning 2027',
+      eg(x.semaines[1].secteurs.find(q => q.code === 'REA').lignes[0], { date: '2027-01-04', matin: ['AB'], apres_midi: [] }) && eg(g(1, '2027-01-05').garde_rea, ['AB']), x.semaines[1].secteurs.find(q => q.code === 'REA').lignes[0]);
+    V('flux MAR, fin d\'année : décembre toujours servi (bloc du 28, garde du 29, réa du 31)',
+      eg(x.semaines[0].secteurs.find(q => q.code === 'VIS').lignes[0].matin, ['AB']) && eg(g(0, '2026-12-29').garde_rea, ['AB']) && eg(x.semaines[0].secteurs.find(q => q.code === 'REA').lignes[3].matin, ['AB']));
+  }
+
+  // Remise en état pour la suite du banc.
+  KV.put = putVrai; delete env.FLUX_MAR_CLE;
+  [...M.keys()].forEach(k => { if (!avant.has(k)) M.delete(k); }); avant.forEach((v, k) => M.set(k, v));
+}
+
 console.log('\n═══ 3 ter. La version du Worker ne vit qu'+"'"+'à un seul endroit ═══');
 {
   /* (16/08/2026) Le fichier portait DEUX versions : un commentaire d'en-tête

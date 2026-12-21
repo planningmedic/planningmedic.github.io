@@ -794,7 +794,13 @@ une vieille valeur, lancer <code>miroirOublierEmpreintes</code> puis <code>miroi
 répliqué dans le fichier serveur <code>dispo_jour</code> ; le témoin de comparaison s'affiche en
 console sous <code>[DISPO-TEMOIN]</code>. Diagnostic rapide : ouvrir l'adresse racine du Worker
 (elle répond <code>{"ok":true, "service":"miroir …"}</code> avec sa version), et la commande
-<code>chrono()</code> (§C11) détaille chaque lecture. <b>Drapeau de la file (20/08/2026)</b> :
+<code>chrono()</code> (§C11) détaille chaque lecture. <b>Flux pour un portail voisin (21/12/2026)</b> :
+l'adresse <code>/flux-mar/&lt;clé&gt;.json</code> du relais donne, en lecture seule, la semaine en
+cours et la suivante — par secteur de bloc ou de réa, les initiales du matin et de l'après-midi,
+plus les gardes et les 18 h. Ni nom, ni consultation, ni absence. Elle sert au portail des IADE,
+qui la relit tout seul. La clé est le secret <code>FLUX_MAR_CLE</code> du Worker (32 caractères au
+moins, jamais dans le dépôt) : sans lui l'adresse est fermée, et le changer coupe l'ancienne
+adresse. <b>Drapeau de la file (20/08/2026)</b> :
 <code>/ecrire</code> pose la clé <code>jsignal</code> en même temps que la fiche ;
 <code>/tirer</code> la lit et n'ouvre la file (<code>KV.list</code>, plafond gratuit 1 000/jour
 contre 1 440 passages à l'époque) que si elle existe — ou une minute sur trois, filet contre une lecture

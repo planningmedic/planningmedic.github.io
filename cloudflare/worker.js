@@ -21,6 +21,9 @@
                    EMPREINTE SHA-256 (les codes en clair ne sont jamais
                    stockés chez Cloudflare), applique les règles de rôle,
                    renvoie identité + données demandées.
+     GET /flux-mar/<clé>.json — (21/12/2026) lecture seule pour un portail
+                   voisin (IADE) : qui est dans quel secteur cette semaine et la
+                   suivante, gardes et 18 h. Initiales seulement. Voir fluxMar.
 
    RÈGLES DE RÔLE (reprises de _routeRequete_ dans Indispos.gs) :
      - secrétariat : AUCUNE lecture miroir (le planning contient les
@@ -72,7 +75,7 @@
    poussée : le client se replie sur le circuit GAS.
    ═══════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'miroir 2026-12-08.1';   // (08/12/2026) /tirer accepte les NOMS des fiches que la page vient de déposer : lues par leur nom, sans attendre le drapeau ni le listage (placement appliqué en quelques secondes au lieu du filet de 5 min) ; aucune écriture en plus · (07/12/2026) pastille de l'icône comptée par le téléphone : /notif-envoyer n'écrit plus de compteur (2 écritures de moins par notification) ; /notif-vu reste pour les pages d'avant · (27/11/2026) bourse : une offre RÉSERVÉE à un collègue (receveur renseigné) n'est servie qu'au donneur et à ce collègue · (25/11/2026) bourse aux gardes : les offres en vitrine sont servies à tous les MAR (filtreEchanges) · (18/11/2026) fin du dépôt : deux notifications À LA MINUTE (1 h avant l'heure des réponses, puis à l'heure) par la tâche planifiée du Worker (scheduled) · (15/11/2026) dépôt sans course : heure des réponses (notif_config.reponses) servie à la page · (15/11/2026) annonce sans date (« prochainement ») · (14/11/2026) ouverture programmée des échanges (notif_config.ouverture), instant servi à la page
+const VERSION = 'miroir 2026-12-21.1';   // (21/12/2026) flux du planning des MAR pour un portail voisin : GET /flux-mar/<clé>.json — semaine en cours et suivante, secteurs de bloc et de réa (matin, après-midi), gardes et 18 h, INITIALES seulement ; ni consultations, ni absences, ni noms ; fermé tant que le secret FLUX_MAR_CLE n'est pas posé ; aucune écriture · (08/12/2026) /tirer accepte les NOMS des fiches que la page vient de déposer : lues par leur nom, sans attendre le drapeau ni le listage (placement appliqué en quelques secondes au lieu du filet de 5 min) ; aucune écriture en plus · (07/12/2026) pastille de l'icône comptée par le téléphone : /notif-envoyer n'écrit plus de compteur (2 écritures de moins par notification) ; /notif-vu reste pour les pages d'avant · (27/11/2026) bourse : une offre RÉSERVÉE à un collègue (receveur renseigné) n'est servie qu'au donneur et à ce collègue · (25/11/2026) bourse aux gardes : les offres en vitrine sont servies à tous les MAR (filtreEchanges) · (18/11/2026) fin du dépôt : deux notifications À LA MINUTE (1 h avant l'heure des réponses, puis à l'heure) par la tâche planifiée du Worker (scheduled) · (15/11/2026) dépôt sans course : heure des réponses (notif_config.reponses) servie à la page · (15/11/2026) annonce sans date (« prochainement ») · (14/11/2026) ouverture programmée des échanges (notif_config.ouverture), instant servi à la page
 
 // Clés admissibles — tout le reste est refusé à l'écriture comme à la
 // lecture. Garde-fou contre une faute de frappe côté GAS qui créerait
@@ -120,6 +123,9 @@ export default {
          cette adresse tout seul. Seul autre GET admis. */
       const ag = AGENDA_CHEMIN.exec(url.pathname);
       if (ag) return agendaIcs(ag[1], env);
+      /* (21/12/2026) Flux du planning des MAR, lu par un portail voisin. */
+      const fm = FLUX_MAR_CHEMIN.exec(url.pathname);
+      if (fm) return fluxMar(fm[1], env);
       return reponse({ success: false, error: 'Méthode non autorisée — POST uniquement' }, 405);
     }
 
@@ -1063,4 +1069,135 @@ async function agendaIcs(jeton, env) {
     'Content-Disposition': 'inline; filename="mes-gardes.ics"',
     'Cache-Control': 'no-cache, max-age=0',
   } });
+}
+
+
+/* ═══ FLUX DU PLANNING DES MAR (21/12/2026) ═════════════════════════════
+   Demande d'un portail voisin (celui des IADE) : savoir quel MAR est dans
+   quel secteur, sans intervention de personne. Une adresse en lecture
+   seule, relue par leur portail : GET /flux-mar/<clé>.json
+
+   CE QUI SORT — décidé par le responsable le 21/12/2026 :
+     - la semaine en cours et la suivante (lundi → dimanche, heure de Monaco) ;
+     - par secteur de bloc ou de réa : les INITIALES du matin et de l'après-midi ;
+     - les gardes (réa, maternité) et les 18 h.
+   CE QUI NE SORT JAMAIS :
+     - un nom ou un identifiant : un MAR sans initiales est ignoré, jamais
+       remplacé par son identifiant (qui est un nom de famille) ;
+     - les consultations (CS-…, cs, cs2, cs3) ;
+     - les absences et leur motif : un absent n'apparaît simplement nulle part ;
+     - un code que la liste des secteurs ne connaît pas (liste blanche : seuls
+       les secteurs actifs de la clé `secteurs` sortent — un code d'absence
+       posé dans une demi-journée, 'V' par exemple, ne peut donc pas fuir).
+   AUCUNE donnée inventée : tout est lu dans planning_{année}, tel que publié
+   aux MAR, avec la même règle d'absence que planning.html (ABSENT_STATUSES).
+
+   LA CLÉ vit dans les secrets du Worker (FLUX_MAR_CLE, 32 caractères au
+   moins), jamais dans ce fichier ni dans le dépôt. Secret absent = guichet
+   FERMÉ (404) : mettre ce code en ligne n'ouvre rien tant que le secret
+   n'est pas posé. Changer le secret rend l'ancienne adresse muette.
+   Aucune écriture au KV : le quota journalier n'est pas touché. */
+const FLUX_MAR_CHEMIN = /^\/flux-mar\/([A-Za-z0-9_-]{32,64})\.json$/;
+const FLUX_MAR_SEMAINES = 2;
+const FLUX_MAR_ABSENTS = new Set(['RG', 'A', 'V', 'F', 'R', 'CP', 'TP', 'CTP', 'CL']);   // = ABSENT_STATUSES de planning.html
+const FLUX_MAR_GARDES = { G: 'garde_rea', G2: 'garde_mater', '18': 'h18' };
+
+function fluxPlus(iso, n) {
+  const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function fluxJourSemaine(iso) { return (new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7; }   // 0 = lundi
+function fluxAujourdhui(maintenant) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Monaco', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(maintenant || new Date());
+}
+function fluxSemaineIso(iso) {
+  const d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));        // jeudi de la semaine
+  const janv4 = new Date(Date.UTC(d.getUTCFullYear(), 0, 4, 12));
+  return 1 + Math.round(((d - janv4) / 86400000 - 3 + ((janv4.getUTCDay() + 6) % 7)) / 7);
+}
+function fluxFr(iso, avecAnnee) { return iso.slice(8, 10) + (avecAnnee ? '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : ''); }
+
+async function fluxMar(cle, env) {
+  const refus = () => reponse({ erreur: 'refuse' }, 404);
+  const attendue = String(env.FLUX_MAR_CLE || '');
+  if (attendue.length < 32) return refus();                       // secret absent ou trop court : guichet fermé
+  if (await sha256hex(cle) !== await sha256hex(attendue)) return refus();
+
+  const lundi0 = fluxPlus(fluxAujourdhui(), -fluxJourSemaine(fluxAujourdhui()));
+  const dates = [];
+  for (let i = 0; i < 7 * FLUX_MAR_SEMAINES; i++) dates.push(fluxPlus(lundi0, i));
+  const voulues = new Set(dates);
+
+  // Secteurs : liste blanche, dans l'ordre du classeur, sans les consultations.
+  let secteurs = [];
+  try {
+    const s = JSON.parse((await env.KV.get('secteurs')) || 'null');
+    secteurs = (Array.isArray(s) ? s : (s && s.secteurs) || [])
+      .filter(x => x && x.code && x.actif !== false && !/^CS(-|$)/i.test(String(x.code)));
+  } catch (e) { secteurs = []; }
+
+  // Planning : par date, les lignes de l'année de cette date ; à défaut, celles d'une année voisine.
+  const parDate = {};   // date → { annee, lignes: [{ init, st, am, pm }] }
+  const annees = [...new Set(dates.map(d => Number(d.slice(0, 4))))];
+  for (const y of annees) {
+    let pl; try { pl = JSON.parse((await env.KV.get('planning_' + y)) || 'null'); } catch (e) { pl = null; }
+    ((pl && pl.months) || []).forEach(m => {
+      (m.days || []).forEach((j, i) => {
+        const date = String((j && j.date) || '');
+        if (!voulues.has(date)) return;
+        const propre = Number(date.slice(0, 4)) === y;
+        if (parDate[date] && (parDate[date].propre || !propre)) return;   // déjà lue dans une meilleure source
+        const lignes = [];
+        (m.doctors || []).forEach(doc => {
+          const init = String((doc && doc.initials) || '').trim();
+          const e = doc && doc.days && doc.days[i];
+          if (!init || !e) return;                                // jamais l'identifiant à la place des initiales
+          lignes.push({ init, st: String(e.status || '').trim().toUpperCase(), am: String(e.morning || ''), pm: String(e.afternoon || '') });
+        });
+        parDate[date] = { propre, lignes };
+      });
+    });
+  }
+
+  const codes = new Set(secteurs.map(x => String(x.code)));
+  const semaines = [];
+  for (let w = 0; w < FLUX_MAR_SEMAINES; w++) {
+    const jours = dates.slice(7 * w, 7 * w + 7), du = jours[0], au = jours[6];
+    const grille = {};   // code → date → { matin: [], apres_midi: [] }
+    secteurs.forEach(x => { grille[x.code] = {}; jours.forEach(d => { grille[x.code][d] = { matin: [], apres_midi: [] }; }); });
+    const gardes = [];
+    jours.forEach(d => {
+      const g = { date: d, garde_rea: [], garde_mater: [], h18: [] };
+      ((parDate[d] && parDate[d].lignes) || []).forEach(l => {
+        if (FLUX_MAR_GARDES[l.st] && g[FLUX_MAR_GARDES[l.st]].indexOf(l.init) < 0) g[FLUX_MAR_GARDES[l.st]].push(l.init);
+        if (FLUX_MAR_ABSENTS.has(l.st)) return;
+        [['matin', l.am], ['apres_midi', l.pm]].forEach(([demi, val]) => {
+          val.split('+').forEach(brut => {
+            const code = brut.trim();
+            if (!codes.has(code)) return;                         // consultation, absence, code inconnu : rien
+            const caseDemi = grille[code][d][demi];
+            if (caseDemi.indexOf(l.init) < 0) caseDemi.push(l.init);
+          });
+        });
+      });
+      gardes.push(g);
+    });
+    const occupe = (code, d) => grille[code][d].matin.length + grille[code][d].apres_midi.length > 0;
+    semaines.push({
+      type: 'semaine',
+      titre: 'SEMAINE ' + fluxSemaineIso(du) + ' - DU ' + fluxFr(du) + ' au ' + fluxFr(au, true),
+      du, au,
+      secteurs: secteurs
+        .filter(x => !x.optionnel || jours.some(d => occupe(x.code, d)))     // secteur optionnel : seulement s'il sert
+        .map(x => ({
+          code: String(x.code), nom: String(x.label || x.court || x.code),
+          lignes: jours.filter(d => fluxJourSemaine(d) < 5 || occupe(x.code, d))
+            .map(d => ({ date: d, matin: grille[x.code][d].matin, apres_midi: grille[x.code][d].apres_midi })),
+        })),
+      gardes,
+    });
+  }
+  return reponse({ source: 'Planning des MAR (Planning-Med)', genere: new Date().toISOString(), semaines });
 }
