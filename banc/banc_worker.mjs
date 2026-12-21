@@ -324,6 +324,103 @@ console.log('\n═══ Flux du planning des MAR pour un portail voisin : secte
   [...M.keys()].forEach(k => { if (!avant.has(k)) M.delete(k); }); avant.forEach((v, k) => M.set(k, v));
 }
 
+console.log('\n═══ Planning des IADE montré aux MAR : relu une fois par heure, trié, servi aux seuls MAR ═══');
+{
+  /* (21/12/2026) Le flux a la forme publiée par le portail des IADE (fiche du 20/12/2026). Initiales fictives. */
+  const P = (initiales, role, horaire, surlignage) => ({ initiales, role: role || 'IADE', horaire: horaire || null, surlignage: surlignage || null });
+  const FLUX = () => ({ source: 'x', genere: new Date().toISOString(), semaines: [{ type: 'semaine', du: '2027-03-01', au: '2027-03-07',
+    secteurs: [
+      { nom: 'Bloc VISCERAL', lignes: [{ date: '2027-03-01', salles: '2 (1Ado)', postes: [P('ZP', 'IADE', null, 'jaune'), P('ZC', 'IADE', null, 'bleu'), P('ZP')], note: null }] },
+      { nom: 'SSPI BOV', lignes: [{ date: '2027-03-01', salles: null, postes: [P('ZR', 'IADE', '8h-17h22'), P('ZS', 'AS', '8h-15h30')], note: null }] },
+      { nom: 'RI', lignes: [{ date: '2027-03-01', salles: null, postes: [P('ZE')], note: 'ECT <b>x</b>' }] },
+      { nom: 'MIDL', lignes: [{ date: '2027-03-01', salles: null, postes: [P('ZM')], note: null }] },
+      { nom: 'Bloc ORTHO', lignes: [{ date: '2027-03-01', salles: '1', postes: [P('ZL'), P('ZJ', 'IADE', '9h / 18h22')], note: null }] },
+      { nom: 'Bloc ORL/OPH', lignes: [{ date: '2027-03-01', salles: '2', postes: [P('ZV'), P('ZW', 'IADE', '8H/17H22 9H/16H30')], note: null }] },
+      { nom: 'ENDOSCOPIES', lignes: [{ date: '2027-03-01', salles: null, postes: [P('ZX'), P('ZY', 'AS', '8h-15h30'), P('Durand'), P('Z'), P('<i>')], note: null },
+                                      { date: '01/03/2027', salles: null, postes: [P('ZQ')], note: null }] },
+      { nom: 'MATER', lignes: [{ date: '2027-03-01', salles: null, postes: [P('ZO')], note: null }] },
+      { nom: 'CARDIO', lignes: [{ date: '2027-03-02', salles: null, postes: [P('ZT')], note: '♥ 2 AG' }] },
+      { nom: 'Interv.', lignes: [{ date: '2027-03-02', salles: null, postes: [P('ZG')], note: 'Salle 3' }] },
+      { nom: 'Secteur inconnu', lignes: [{ date: '2027-03-01', salles: null, postes: [P('ZU')], note: null }] },
+    ],
+    horaires: [{ nom: '11h30/20H52', lignes: [{ date: '2027-03-01', initiales: 'ZD' }] }, { nom: 'Nuit', lignes: [{ date: '2027-03-01', initiales: 'ZN' }] },
+               { nom: 'Astreinte', lignes: [{ date: '2027-03-01', initiales: 'ZA' }] }],
+    week_end: [{ date: '2027-03-06', garde: 'ZG', nuit: 'ZN', astreinte_jour: 'ZJ', astreinte_nuit: 'ZA' }],
+    repos: [{ date: '2027-03-01', initiales: ['ZZ', 'ZH'] }], notes: ['Le 01/03 : remarque du bas de feuille'], mention_jour: [] }] });
+  const CODE_SEC = 'CODESEC88';
+  const acc = JSON.parse(M.get('acces')); acc.users.push({ h: await sha256hex(CODE_SEC), role: 'secretariat', id: 'SECR2' }); M.set('acces', JSON.stringify(acc));
+  const ecrits = [], putVrai = KV.put; KV.put = async (k, v) => { ecrits.push(k); return putVrai(k, v); };
+  let lectures = [], flux = FLUX(), panne = false;
+  ctx.fetch = async u => { lectures.push(String(u)); if (panne) throw new Error('panne'); return { json: async () => flux }; };
+  const heure = m => Date.UTC(2027, 2, 1, 9, m, 0), attente = [];
+  const tic = async m => { attente.length = 0; await W.scheduled({ scheduledTime: heure(m) }, env, { waitUntil: p => attente.push(p) }); await Promise.all(attente); };
+
+  // Fermé tant que l'adresse n'est pas posée.
+  await tic(7);
+  V('IADE : sans adresse secrète, rien n\'est lu ni écrit', lectures.length === 0 && !M.has('iade_jours'));
+  let r = await appel('/iade', { code: CODE_MAR });
+  V('IADE : sans rien de lu, un MAR reçoit une liste vide (le planning du jour s\'affiche tel quel)', r.j.success === true && JSON.stringify(r.j.jours) === '{}', r.j);
+  env.IADE_FLUX_URL = 'https://portail-iade.test/exec?flux=planning&cle=SECRETE';
+
+  await tic(3);
+  V('IADE : hors de la minute 7 et des dizaines, aucune lecture', lectures.length === 0);
+  await tic(10);
+  V('IADE : rien encore lu → essai à la dizaine de minutes', lectures.length === 1 && lectures[0] === env.IADE_FLUX_URL && M.has('iade_jours'));
+  await tic(20);
+  V('IADE : une fois lu, plus d\'essai aux dizaines', lectures.length === 1);
+  await tic(7);
+  V('IADE : relu à la minute 7 de chaque heure', lectures.length === 2);
+  V('IADE : planning inchangé → AUCUNE écriture de plus (quota intact)', ecrits.filter(k => k === 'iade_jours').length === 1, ecrits);
+
+  r = await appel('/iade', { code: CODE_MAR });
+  const J = r.j.jours || {}, L = (J['2027-03-01'] || {}), eg = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  V('IADE : un MAR lit la copie', r.j.success === true && !!J['2027-03-01'], r.j);
+  V('IADE : bloc viscéral — journée de 9 h 22 et pédiatrie, sans doublon', eg(L.s.VIS, [{ i: 'ZP', l: 1 }, { i: 'ZC', p: 1 }]) && L.sal.VIS === '2 (1Ado)', L.s.VIS);
+  V('IADE : les 7 secteurs sont rangés sous les codes du portail des MAR',
+    eg(Object.keys(L.s).sort(), ['END', 'MAT', 'ORL', 'ORT', 'RI', 'VIS']) && eg(J['2027-03-02'].s, { CI: [{ i: 'ZT' }], RI: [{ i: 'ZG' }] }), [Object.keys(L.s), J['2027-03-02']]);
+  V('IADE : orthopédie et ORL — le poste à horaire (leur réveil) est écarté', eg(L.s.ORT, [{ i: 'ZL' }]) && eg(L.s.ORL, [{ i: 'ZV' }]), [L.s.ORT, L.s.ORL]);
+  const tout = JSON.stringify(J);
+  V('IADE : ni salle de réveil, ni mid-lines, ni secteur inconnu', !/ZR|ZM|ZU/.test(tout));
+  V('IADE : aucun aide-soignant', !/ZS|ZY/.test(tout));
+  V('IADE : ni les repos ni les remarques du bas de feuille', !/ZZ|ZH|remarque/.test(tout));
+  V('IADE : ce qui n\'a pas la forme d\'initiales est écarté (nom, lettre seule, balise)', eg(L.s.END, [{ i: 'ZX' }]) && !/Durand|"Z"|<i>/.test(tout), L.s.END);
+  V('IADE : une date mal formée est écartée', !/ZQ/.test(tout));
+  V('IADE : une remarque de secteur perd ses balises', L.note.RI === 'ECT bx/b' && !/[<>]/.test(tout), L.note);
+  V('IADE : soir, nuit, astreinte', eg(L.soir, [{ i: 'ZD', h: '11h30' }]) && eg(L.nuit, ['ZN']) && eg(L.ast, ['ZA']), L);
+  V('IADE : week-end — garde, nuit, astreintes de jour et de nuit', eg(J['2027-03-06'], { s: {}, sal: {}, note: {}, soir: [], nuit: ['ZN'], ast: ['ZA'], garde: ['ZG'], astj: ['ZJ'] }), J['2027-03-06']);
+  V('IADE : l\'adresse et sa clé ne sortent jamais', !/SECRETE|portail-iade/.test(JSON.stringify(r.j)) && !/SECRETE|portail-iade/.test(M.get('iade_jours')));
+
+  r = await appel('/iade', { code: CODE_ADMIN });
+  V('IADE : le comité lit aussi', r.j.success === true && !!r.j.jours['2027-03-01']);
+  V('IADE : refusé sans code, avec un faux code, au secrétariat',
+    (await appel('/iade', { code: '' })).statut === 403 && (await appel('/iade', { code: 'FAUX' })).statut === 403 && (await appel('/iade', { code: CODE_SEC })).statut === 403);
+  V('IADE : pas d\'accès par une simple adresse (GET refusé)', (await W.fetch(new Request('https://x/iade', { method: 'GET' }), env)).status === 405);
+  r = await appel('/read', { code: CODE_ADMIN, keys: ['iade_jours'] });
+  V('IADE : la copie n\'est pas lisible par le guichet général', !(r.j.data && r.j.data.iade_jours));
+  r = await appel('/push', { token: 'JETON-SECRET', items: { iade_jours: '{"jours":{}}' } });
+  V('IADE : le serveur ne peut pas l\'écraser', (r.j.refuses || []).indexOf('iade_jours') >= 0 && !!JSON.parse(M.get('iade_jours')).jours['2027-03-01'], r.j);
+
+  // Leur planning change → une écriture, une seule.
+  flux = FLUX(); flux.semaines[0].secteurs[0].lignes[0].postes = [P('ZK')];
+  await tic(7);
+  V('IADE : leur planning change → une écriture, et les MAR voient le nouveau',
+    ecrits.filter(k => k === 'iade_jours').length === 2 && eg((await appel('/iade', { code: CODE_MAR })).j.jours['2027-03-01'].s.VIS, [{ i: 'ZK' }]));
+  // Panne ou clé refusée : on garde la copie.
+  panne = true; await tic(7); panne = false;
+  flux = { erreur: 'refuse' }; await tic(7);
+  V('IADE : panne ou clé refusée chez eux → la copie précédente est gardée, rien n\'est écrit',
+    ecrits.filter(k => k === 'iade_jours').length === 2 && eg(JSON.parse(M.get('iade_jours')).jours['2027-03-01'].s.VIS, [{ i: 'ZK' }]));
+  V('IADE : au plus une lecture de leur portail par passage', lectures.length === 5, lectures.length);
+
+  // Contre-preuve : sans le tri des rôles, les aides-soignants sortiraient.
+  const sansTri = fs.readFileSync('../cloudflare/worker.js', 'utf8').replace('export default', 'globalThis.__W =').replace("|| String((p && p.role) || '').toUpperCase() !== 'IADE'", '');
+  const ctx4 = vm.createContext({ console, crypto, TextEncoder, Response, Request, URL, btoa, atob }); ctx4.globalThis = ctx4; vm.runInContext(sansTri, ctx4);
+  V('CONTRE-PREUVE : le tri des rôles retiré, un aide-soignant apparaît en endoscopie (le contrôle voit bien quelque chose)',
+    /ZY/.test(JSON.stringify(ctx4.iadeTrier(FLUX()))) && !/ZY/.test(JSON.stringify(ctx.iadeTrier(FLUX()))));
+
+  KV.put = putVrai; delete env.IADE_FLUX_URL; delete ctx.fetch; M.delete('iade_jours');
+}
+
 console.log('\n═══ 3 ter. La version du Worker ne vit qu'+"'"+'à un seul endroit ═══');
 {
   /* (16/08/2026) Le fichier portait DEUX versions : un commentaire d'en-tête

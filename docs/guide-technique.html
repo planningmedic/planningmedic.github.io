@@ -800,7 +800,14 @@ cours et la suivante — par secteur de bloc ou de réa, les initiales du matin 
 plus les gardes et les 18 h. Ni nom, ni consultation, ni absence. Elle sert au portail des IADE,
 qui la relit tout seul. La clé est le secret <code>FLUX_MAR_CLE</code> du Worker (32 caractères au
 moins, jamais dans le dépôt) : sans lui l'adresse est fermée, et le changer coupe l'ancienne
-adresse. <b>Drapeau de la file (20/08/2026)</b> :
+adresse. <b>IADE du jour (21/12/2026)</b> : dans l'autre sens, le relais relit une fois par heure
+(minute 7) l'adresse du portail des IADE, rangée dans le secret <code>IADE_FLUX_URL</code>. Il n'en
+garde que les initiales des IADE par secteur, le soir, la nuit et l'astreinte (ni aides-soignants,
+ni salle de réveil, ni mid-lines), sous la clé interne <code>iade_jours</code>, écrite seulement
+quand leur planning change. Le planning du jour sur téléphone lit cette copie par
+<code>/iade</code> après s'être affiché (<code>chargerIade</code>), et montre la ligne « IADE : … »
+de chaque secteur et la feuille « Équipe IADE ». Secret absent ou portail en panne : rien ne
+s'affiche, le planning des MAR ne change pas. <b>Drapeau de la file (20/08/2026)</b> :
 <code>/ecrire</code> pose la clé <code>jsignal</code> en même temps que la fiche ;
 <code>/tirer</code> la lit et n'ouvre la file (<code>KV.list</code>, plafond gratuit 1 000/jour
 contre 1 440 passages à l'époque) que si elle existe — ou une minute sur trois, filet contre une lecture

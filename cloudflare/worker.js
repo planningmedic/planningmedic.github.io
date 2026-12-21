@@ -24,6 +24,8 @@
      GET /flux-mar/<clé>.json — (21/12/2026) lecture seule pour un portail
                    voisin (IADE) : qui est dans quel secteur cette semaine et la
                    suivante, gardes et 18 h. Initiales seulement. Voir fluxMar.
+     POST /iade  — (21/12/2026) le planning des IADE, pour les MAR connectés
+                   (pas le secrétariat). Voir iadeLire.
 
    RÈGLES DE RÔLE (reprises de _routeRequete_ dans Indispos.gs) :
      - secrétariat : AUCUNE lecture miroir (le planning contient les
@@ -71,11 +73,12 @@
      jsignal             drapeau « la file n'est pas vide » (2026-08-20.1)
      pbw_{id}            boîte CHIFFRÉE du widget « Patients lib » (2026-10-30.1)
      pbu_{idMar}         la boîte de ce MAR (une seule par personne)
+     iade_jours          le planning des IADE, déjà trié (21/12/2026)
    Chaque valeur est une chaîne JSON. Clé absente = donnée pas encore
    poussée : le client se replie sur le circuit GAS.
    ═══════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'miroir 2026-12-21.1';   // (21/12/2026) flux du planning des MAR pour un portail voisin : GET /flux-mar/<clé>.json — semaine en cours et suivante, secteurs de bloc et de réa (matin, après-midi), gardes et 18 h, INITIALES seulement ; ni consultations, ni absences, ni noms ; fermé tant que le secret FLUX_MAR_CLE n'est pas posé ; aucune écriture · (08/12/2026) /tirer accepte les NOMS des fiches que la page vient de déposer : lues par leur nom, sans attendre le drapeau ni le listage (placement appliqué en quelques secondes au lieu du filet de 5 min) ; aucune écriture en plus · (07/12/2026) pastille de l'icône comptée par le téléphone : /notif-envoyer n'écrit plus de compteur (2 écritures de moins par notification) ; /notif-vu reste pour les pages d'avant · (27/11/2026) bourse : une offre RÉSERVÉE à un collègue (receveur renseigné) n'est servie qu'au donneur et à ce collègue · (25/11/2026) bourse aux gardes : les offres en vitrine sont servies à tous les MAR (filtreEchanges) · (18/11/2026) fin du dépôt : deux notifications À LA MINUTE (1 h avant l'heure des réponses, puis à l'heure) par la tâche planifiée du Worker (scheduled) · (15/11/2026) dépôt sans course : heure des réponses (notif_config.reponses) servie à la page · (15/11/2026) annonce sans date (« prochainement ») · (14/11/2026) ouverture programmée des échanges (notif_config.ouverture), instant servi à la page
+const VERSION = 'miroir 2026-12-21.2';   // (21/12/2026) .2 : planning des IADE montré aux MAR — le relais relit une fois par heure le flux du portail des IADE (secret IADE_FLUX_URL), n'en garde que les initiales des IADE par secteur, le soir, la nuit et l'astreinte, et le sert aux MAR connectés (POST /iade) ; une écriture seulement quand leur planning change · (21/12/2026) flux du planning des MAR pour un portail voisin : GET /flux-mar/<clé>.json — semaine en cours et suivante, secteurs de bloc et de réa (matin, après-midi), gardes et 18 h, INITIALES seulement ; ni consultations, ni absences, ni noms ; fermé tant que le secret FLUX_MAR_CLE n'est pas posé ; aucune écriture · (08/12/2026) /tirer accepte les NOMS des fiches que la page vient de déposer : lues par leur nom, sans attendre le drapeau ni le listage (placement appliqué en quelques secondes au lieu du filet de 5 min) ; aucune écriture en plus · (07/12/2026) pastille de l'icône comptée par le téléphone : /notif-envoyer n'écrit plus de compteur (2 écritures de moins par notification) ; /notif-vu reste pour les pages d'avant · (27/11/2026) bourse : une offre RÉSERVÉE à un collègue (receveur renseigné) n'est servie qu'au donneur et à ce collègue · (25/11/2026) bourse aux gardes : les offres en vitrine sont servies à tous les MAR (filtreEchanges) · (18/11/2026) fin du dépôt : deux notifications À LA MINUTE (1 h avant l'heure des réponses, puis à l'heure) par la tâche planifiée du Worker (scheduled) · (15/11/2026) dépôt sans course : heure des réponses (notif_config.reponses) servie à la page · (15/11/2026) annonce sans date (« prochainement ») · (14/11/2026) ouverture programmée des échanges (notif_config.ouverture), instant servi à la page
 
 // Clés admissibles — tout le reste est refusé à l'écriture comme à la
 // lecture. Garde-fou contre une faute de frappe côté GAS qui créerait
@@ -97,6 +100,7 @@ export default {
      serveur Google (qui pouvait tomber 59 min plus tard). Voir rappelsReponses. */
   async scheduled(event, env, ctx) {
     ctx.waitUntil(rappelsReponses(env, event && event.scheduledTime));
+    ctx.waitUntil(iadeHorloge(env, event && event.scheduledTime));   // (21/12/2026) planning des IADE, relu une fois par heure
   },
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -151,6 +155,7 @@ export default {
     if (url.pathname === '/notif-envoyer') return notifEnvoyer(corps, env);
     // ── Widget « Patients lib » : boîte chiffrée (30/10/2026) ──
     if (url.pathname === '/agenda-lien') return agendaLien(corps, env);
+    if (url.pathname === '/iade') return iadeLire(corps, env);
     if (url.pathname === '/pb-ouvrir') return pbOuvrir(corps, env);
     if (url.pathname === '/pb-depot') return pbDepot(corps, env);
     if (url.pathname === '/pb-lire') return pbLire(corps, env);
@@ -1200,4 +1205,138 @@ async function fluxMar(cle, env) {
     });
   }
   return reponse({ source: 'Planning des MAR (Planning-Med)', genere: new Date().toISOString(), semaines });
+}
+
+
+/* ═══ PLANNING DES IADE, MONTRÉ AUX MAR (21/12/2026) ════════════════════
+   Le portail des IADE publie son planning de la semaine à une adresse en
+   lecture seule. Le planning du jour des MAR en montre l'essentiel : quels
+   IADE sont dans quel secteur, qui est du soir, de nuit, d'astreinte.
+
+   L'ADRESSE (avec sa clé) vit dans les secrets du Worker : IADE_FLUX_URL.
+   Jamais dans ce fichier, ni dans le dépôt, ni dans une page. Secret absent =
+   rien n'est lu, rien n'est servi.
+
+   UNE LECTURE PAR HEURE, pas une par MAR : la tâche planifiée relit le flux à
+   la minute 7 de chaque heure (et toutes les 10 min tant que rien n'a encore
+   été lu). Le résultat TRIÉ est rangé dans la clé interne `iade_jours` ; les
+   pages lisent cette copie. ÉCRITURE SEULEMENT SI LE PLANNING A CHANGÉ
+   (empreinte comparée) : leur feuille paraît une fois par semaine, le quota
+   journalier n'est donc pas touché.
+
+   CE QUI EST GARDÉ — décidé par le responsable le 21/12/2026 :
+     - les IADE (rôle IADE) des blocs, par secteur du portail des MAR ;
+     - les horaires du soir, la nuit, l'astreinte ; le week-end, la garde.
+   CE QUI N'EST PAS GARDÉ : les aides-soignants, la salle de réveil (secteur
+   SSPI, et dans les blocs d'orthopédie et d'ORL le poste qui porte un
+   horaire : c'est leur réveil), les IADE des mid-lines, les repos, les
+   remarques du bas de feuille, tout secteur inconnu.
+   Leur feuille est lue sur une photo : tout ce qui n'a pas la forme attendue
+   (initiales de 2 à 4 majuscules, date AAAA-MM-JJ) est écarté. */
+const IADE_CLE = 'iade_jours';
+const IADE_SECTEURS = [[/VISC/, 'VIS'], [/ORTHO/, 'ORT'], [/ORL/, 'ORL'], [/ENDO/, 'END'], [/MATER/, 'MAT'], [/CARDIO/, 'CI'], [/^RI$|^INTERV/, 'RI']];
+const IADE_REVEIL = { ORT: true, ORL: true };
+
+function iadeSecteur(nom) {
+  const n = String(nom || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  if (/SSPI|MIDL/.test(n)) return '';
+  for (const [motif, code] of IADE_SECTEURS) if (motif.test(n)) return code;
+  return '';
+}
+function iadeInit(x) { const i = String(x == null ? '' : x).trim(); return /^[A-Z]{2,4}$/.test(i) ? i : ''; }
+function iadeDate(x) { const d = String(x == null ? '' : x); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''; }
+function iadeTexte(x, max) { return String(x == null ? '' : x).replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, max); }
+
+/* Du flux des IADE (tel que publié) à ce que les pages affichent. Fonction pure. */
+function iadeTrier(flux) {
+  const jours = {};
+  const jour = d => (jours[d] = jours[d] || { s: {}, sal: {}, note: {}, soir: [], nuit: [], ast: [], garde: [], astj: [] });
+  const ajoute = (liste, i) => { if (i && liste.indexOf(i) < 0) liste.push(i); };
+  ((flux && flux.semaines) || []).forEach(sem => {
+    ((sem && sem.secteurs) || []).forEach(sec => {
+      const code = iadeSecteur(sec && sec.nom);
+      if (!code) return;
+      ((sec && sec.lignes) || []).forEach(l => {
+        const d = iadeDate(l && l.date); if (!d) return;
+        const J = jour(d);
+        ((l && l.postes) || []).forEach(p => {
+          const i = iadeInit(p && p.initiales);
+          if (!i || String((p && p.role) || '').toUpperCase() !== 'IADE') return;
+          const h = iadeTexte(p.horaire, 24);
+          if (h && IADE_REVEIL[code]) return;                       // poste à horaire de ces blocs = leur salle de réveil
+          const liste = (J.s[code] = J.s[code] || []);
+          if (liste.some(x => x.i === i)) return;
+          const o = { i };
+          if (p.surlignage === 'bleu') o.p = 1;                      // s'occupe de la pédiatrie
+          if (p.surlignage === 'jaune') o.l = 1;                     // journée de 9 h 22
+          if (h) o.h = h;
+          liste.push(o);
+        });
+        const sal = iadeTexte(l.salles, 16), note = iadeTexte(l.note, 60);
+        if (sal) J.sal[code] = sal;
+        if (note) J.note[code] = note;
+      });
+    });
+    ((sem && sem.horaires) || []).forEach(h => {
+      const nom = iadeTexte(h && h.nom, 24);
+      ((h && h.lignes) || []).forEach(l => {
+        const d = iadeDate(l && l.date), i = iadeInit(l && l.initiales); if (!d || !i) return;
+        const J = jour(d);
+        if (/^nuit/i.test(nom)) ajoute(J.nuit, i);
+        else if (/^astreinte/i.test(nom)) ajoute(J.ast, i);
+        else if (/^\d/.test(nom) && !J.soir.some(x => x.i === i)) J.soir.push({ i, h: nom.split('/')[0].toLowerCase() });
+      });
+    });
+    ((sem && sem.week_end) || []).forEach(w => {
+      const d = iadeDate(w && w.date); if (!d) return;
+      const J = jour(d);
+      ajoute(J.garde, iadeInit(w.garde)); ajoute(J.nuit, iadeInit(w.nuit));
+      ajoute(J.astj, iadeInit(w.astreinte_jour)); ajoute(J.ast, iadeInit(w.astreinte_nuit));
+    });
+  });
+  // Un jour sans personne n'est pas gardé.
+  Object.keys(jours).forEach(d => { const J = jours[d];
+    if (!Object.keys(J.s).some(c => J.s[c].length) && !(J.soir.length + J.nuit.length + J.ast.length + J.garde.length + J.astj.length)) delete jours[d]; });
+  return jours;
+}
+
+/* Relit le flux et range la copie triée — une écriture seulement si elle a changé. */
+async function iadeRafraichir(env) {
+  const adresse = String(env.IADE_FLUX_URL || '');
+  if (!/^https:\/\//.test(adresse)) return 'ferme';
+  let flux;
+  try {
+    const options = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? { signal: AbortSignal.timeout(15000) } : {};
+    const r = await fetch(adresse, options);
+    flux = await r.json();
+  } catch (e) { return 'echec'; }
+  if (!flux || !Array.isArray(flux.semaines)) return 'echec';       // clé refusée, panne : on garde la copie précédente
+  const jours = iadeTrier(flux);
+  const e = await sha256hex(JSON.stringify(jours));
+  let ancien = null; try { ancien = JSON.parse((await env.KV.get(IADE_CLE)) || 'null'); } catch (x) { ancien = null; }
+  if (ancien && ancien.e === e) return 'inchange';
+  await env.KV.put(IADE_CLE, JSON.stringify({ e, t: Date.now(), jours }));
+  return 'ecrit';
+}
+
+async function iadeHorloge(env, quand) {
+  if (!env.IADE_FLUX_URL) return 'ferme';
+  const minute = new Date(quand || Date.now()).getUTCMinutes();
+  if (minute === 7) return iadeRafraichir(env);
+  if (minute % 10 === 0 && !(await env.KV.get(IADE_CLE))) return iadeRafraichir(env);   // rien encore lu : nouvel essai
+  return 'attente';
+}
+
+async function iadeLire(corps, env) {
+  const code = String(corps && corps.code == null ? '' : corps.code).trim().toUpperCase();
+  if (!code) return reponse({ success: false, error: 'Code requis' }, 403);
+  const accesBrut = await env.KV.get('acces');
+  if (!accesBrut) return reponse({ success: false, error: 'Miroir vide' }, 503);
+  let acces; try { acces = JSON.parse(accesBrut); } catch (e) { return reponse({ success: false, error: 'acces illisible' }, 500); }
+  const h = await sha256hex(code);
+  const u = (acces.users || []).find(x => x && x.h === h);
+  if (!u) return reponse({ success: false, error: 'Code invalide' }, 403);
+  if (u.role === 'secretariat') return reponse({ success: false, error: 'Accès non autorisé pour ce rôle' }, 403);
+  let v = null; try { v = JSON.parse((await env.KV.get(IADE_CLE)) || 'null'); } catch (e) { v = null; }
+  return reponse({ success: true, jours: (v && v.jours) || {}, t: (v && v.t) || 0, version: VERSION });
 }

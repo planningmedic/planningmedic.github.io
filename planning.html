@@ -611,6 +611,8 @@ html[data-theme="dark"] .r1-tag { background: #F8FAFC; color: #0F172A; }
   .mobile-day-content { padding: 12px 16px 80px; display: flex; flex-direction: column; gap: 8px; }
 
   /* Planning du jour — tableau aimanté (03/11/2026, v1.56, maquette B1) */
+  .mobile-day-content,.jb-feuille-fond{--jb-iade:#0B4F49;--jb-iade-2:#3F6F69;--jb-iade-fond:#E3F2EF;--jb-iade-trait:#9CCFC7}
+  html[data-theme="dark"] .mobile-day-content,html[data-theme="dark"] .jb-feuille-fond{--jb-iade:#9ADFD5;--jb-iade-2:#7FBDB4;--jb-iade-fond:#12332F;--jb-iade-trait:#2B6A62}
   .mobile-day-content{--jb-r1:#0F172A;--jb-r1-t:#FFFFFF;--jb-plaque:#F5F7F9;--jb-bac:#E3E8ED;--jb-trait:#C9D0D7;--jb-pointille:#C3CAD2;--jb-aim:#FFFFFF;--jb-aim-ombre:#BCC5CE;--jb-nuit:#22334A;--jb-nuit-2:#2C405B;--jb-h18:#C2560C;--jb-lib:#6A3FB0;--jb-moi:#B3122E;--jb-moi-ombre:#7A0C20}
   html[data-theme="dark"] .mobile-day-content{--jb-r1:#F8FAFC;--jb-r1-t:#0F172A;--jb-plaque:#151D2E;--jb-bac:#1B2436;--jb-trait:#28344B;--jb-pointille:#34425C;--jb-aim:#E7ECF6;--jb-aim-ombre:#05080F;--jb-nuit:#1A2740;--jb-nuit-2:#24344F;--jb-moi:#D8324B;--jb-moi-ombre:#7A0C20}
   .jb-aim{position:relative;min-width:46px;height:40px;padding:0 9px;border-radius:8px;background:var(--jb-aim);color:#18222E;font-weight:800;font-size:17px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 0 var(--jb-aim-ombre)}
@@ -652,6 +654,27 @@ html[data-theme="dark"] .r1-tag { background: #F8FAFC; color: #0F172A; }
   .jb-case+.jb-case{position:relative}
   .jb-case+.jb-case::before{content:'';position:absolute;left:-5px;top:4px;bottom:0;border-left:2px dotted var(--jb-pointille)}
   .jb-vide{height:40px;display:flex;align-items:center;font-weight:600;font-size:13px;color:var(--ink-3)}
+  /* (21/12/2026) IADE du jour — maquette « option C » validée par le responsable : une ligne discrète à droite du secteur,
+     le détail dans une feuille qui monte du bas. Pastilles arrondies et vertes : jamais confondues avec les aimants des MAR. */
+  .jb-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-right:4px}
+  .jb-iade{min-height:36px;margin-top:-3px;padding:0 6px;border:0;background:transparent;color:var(--jb-iade);font:inherit;font-weight:700;font-size:12px;text-align:right;display:inline-flex;align-items:center;gap:3px;cursor:pointer;min-width:0}
+  .jb-iade span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jb-iade svg{flex-shrink:0}
+  .jb-iade-barre{display:flex;justify-content:flex-end;padding:0 2px}
+  .jb-iade-tous{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--jb-iade-trait);background:var(--jb-iade-fond);color:var(--jb-iade);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+  .jb-feuille-fond{position:fixed;inset:0;z-index:450;background:rgba(13,17,23,.45);display:flex;flex-direction:column;justify-content:flex-end}
+  .jb-feuille-fond[hidden]{display:none}
+  .jb-feuille{background:var(--white);border-radius:18px 18px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-height:80vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+  .jb-feuille-tete{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .jb-feuille-tete h2{margin:0;font-weight:800;font-size:19px;color:var(--ink)}
+  .jb-feuille-tete button{min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--ink-2);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+  .jb-fl{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:6px;min-height:46px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .jb-fl>div:first-child{font-weight:700;font-size:14px;color:var(--ink-2)}
+  .jb-fl>div+div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .jb-pil{height:30px;padding:0 10px;border-radius:15px;background:var(--jb-iade-fond);color:var(--jb-iade);border:1px solid var(--jb-iade-trait);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:5px}
+  .jb-pil small,.jb-fl em{font-style:normal;font-weight:600;font-size:12px;color:var(--jb-iade-2)}
+  .jb-fl em{color:var(--ink-3)}
+  .jb-feuille-pied{font-weight:600;font-size:12px;color:var(--ink-3)}
   .jb-h2{margin:14px 4px 0;font-weight:800;font-size:17px;color:var(--ink)}
   .jb-h2 span{font-weight:600;font-size:14px;color:var(--ink-3)}
   .jb-liste{background:var(--jb-plaque);border-radius:12px;padding:2px 12px;box-shadow:0 1px 0 var(--jb-trait)}
@@ -1753,7 +1776,7 @@ async function loadYear(year) {
   render();
   // Init mobile après chargement
   checkMobile();
-  if (isMobile) { buildMobileDayList(); renderMobileDay(); }
+  if (isMobile) { buildMobileDayList(); renderMobileDay(); chargerIade(); }   // (21/12/2026) IADE : après l'affichage, sans l'attendre
 }
 
 function goToToday(){
@@ -3212,10 +3235,85 @@ function sectIco(code, couleur, taille){
   return '<span class="jb-ico" style="width:'+taille+'px;height:'+taille+'px;color:'+couleur+'" aria-hidden="true"><i data-lucide="'+esc(def.icon)+'"></i></span>';
 }
 
+/* ═══ IADE DU JOUR (21/12/2026) ═══════════════════════════════════════════
+   Le portail des IADE publie leur planning ; le relais en garde l'essentiel (initiales par secteur,
+   soir, nuit, astreinte) et le sert aux MAR connectés. Lu APRÈS l'affichage du planning, jamais avant :
+   le planning du jour ne l'attend pas, et s'affiche tel quel si la lecture échoue ou ne rend rien.
+   Indicatif : leur feuille est lue sur une photo. */
+let IADE_JOURS = null, _iadeLu = 0, _iadeRetour = null;
+async function chargerIade(force) {
+  if (!isMobile || !VIEW_CODE || !window.MIROIR_URL) return;
+  if (!force && Date.now() - _iadeLu < 10 * 60 * 1000) return;       // au plus une lecture toutes les 10 min
+  _iadeLu = Date.now();
+  const ctrl = new AbortController(), minuteur = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const r = await fetch(window.MIROIR_URL + '/iade', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ code: VIEW_CODE }), signal: ctrl.signal });
+    const j = await r.json();
+    if (!j || j.success !== true || !j.jours || typeof j.jours !== 'object') return;
+    IADE_JOURS = j.jours;
+    if (isMobile && mobilePlanningView === 'planning' && DATA && allDaysFlat.length) renderMobileDay();
+  } catch (e) { /* le planning du jour reste tel quel */ } finally { clearTimeout(minuteur); }
+}
+function _iadeDuJour(ds) { const j = IADE_JOURS && IADE_JOURS[ds]; return (j && typeof j === 'object') ? j : null; }
+function _iadeListe(v) { return Array.isArray(v) ? v : []; }
+function _iadeBarre(ds) {
+  const j = _iadeDuJour(ds); if (!j) return '';
+  const n = Object.keys(j.s || {}).reduce((t, c) => t + _iadeListe(j.s[c]).length, 0)
+    + ['soir', 'nuit', 'ast', 'garde', 'astj'].reduce((t, k) => t + _iadeListe(j[k]).length, 0);
+  return n ? '<div class="jb-iade-barre"><button type="button" class="jb-iade-tous" onclick="ouvrirIade(\'\')">Équipe IADE</button></div>' : '';
+}
+function _iadeLigne(ds, s) {
+  const j = _iadeDuJour(ds), l = j ? _iadeListe(j.s && j.s[s.code]) : [];
+  if (!l.length) return '';
+  return '<button type="button" class="jb-iade" aria-label="IADE du secteur '+esc(s.label)+'" onclick="ouvrirIade(\''+esc(s.code)+'\')"><span>IADE : '
+    + l.map(x => esc(x.i)).join(' · ') + '</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>';
+}
+function _iadePil(x) {
+  const o = (x && typeof x === 'object') ? x : { i: x };
+  const t = o.p ? 'pédiatrie' : (o.h ? o.h : (o.l ? 'journée de 9 h 22' : ''));
+  return '<span class="jb-pil">'+esc(o.i)+(t ? '<small>'+esc(t)+'</small>' : '')+'</span>';
+}
+function ouvrirIade(code) {
+  const jd = allDaysFlat[currentDayIdx], j = jd ? _iadeDuJour(jd.date) : null;
+  if (!j) return;
+  const ligne = (lab, liste, note) => _iadeListe(liste).length
+    ? '<div class="jb-fl"><div>'+esc(lab)+'</div><div>'+_iadeListe(liste).map(_iadePil).join('')+(note ? '<em>'+esc(note)+'</em>' : '')+'</div></div>' : '';
+  const precision = c => [(j.sal && j.sal[c]) ? 'salles : '+j.sal[c] : '', (j.note && j.note[c]) || ''].filter(Boolean).join(' — ');
+  const sect = code ? SECTORS_DEF.find(x => x.code === code) : null;
+  let titre = 'Équipe IADE du jour', corps = '';
+  if (sect) { titre = 'IADE — ' + sect.label; corps = ligne('Dans ce secteur', j.s && j.s[code], precision(code)); }
+  else {
+    const connus = SECTORS_DEF.filter(x => x.code !== 'CS').map(x => x.code);
+    Object.keys(j.s || {}).sort((a, b) => (connus.indexOf(a) < 0 ? 99 : connus.indexOf(a)) - (connus.indexOf(b) < 0 ? 99 : connus.indexOf(b)))
+      .forEach(c => { const d = SECTORS_DEF.find(x => x.code === c); corps += ligne((d && (d.court || d.label)) || c, j.s[c], precision(c)); });
+    corps += ligne('Horaires du soir', j.soir);
+  }
+  corps += ligne('Garde de jour', j.garde) + ligne('Nuit', j.nuit) + ligne('Astreinte de jour', j.astj) + ligne('Astreinte de nuit', j.ast);
+  let f = document.getElementById('iadeFeuille');
+  if (!f) { f = document.createElement('div'); f.id = 'iadeFeuille'; f.className = 'jb-feuille-fond'; f.hidden = true;
+    f.addEventListener('click', e => { if (e.target === f) fermerIade(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !f.hidden) fermerIade(); });
+    document.body.appendChild(f); }
+  f.innerHTML = '<div class="jb-feuille" role="dialog" aria-modal="true" aria-label="'+esc(titre)+'"><div class="jb-feuille-tete"><h2>'+esc(titre)+'</h2>'
+    + '<button type="button" id="iadeFermer" onclick="fermerIade()">Fermer</button></div>'+corps
+    + '<div class="jb-feuille-pied">Indicatif : lu sur la feuille de planning des IADE.</div></div>';
+  _iadeRetour = document.activeElement;
+  f.dataset.jour = jd.date;
+  f.hidden = false;
+  const b = document.getElementById('iadeFermer'); if (b) b.focus();
+}
+function fermerIade() {
+  const f = document.getElementById('iadeFeuille'); if (f) f.hidden = true;
+  try { if (_iadeRetour && _iadeRetour.focus && document.contains(_iadeRetour)) _iadeRetour.focus(); } catch (e) {}
+  _iadeRetour = null;
+}
+
 function renderMobileDay() {
   if (!DATA || !allDaysFlat.length) return;
   const dayData = allDaysFlat[currentDayIdx];
   if (!dayData) return;
+  { const _f = document.getElementById('iadeFeuille'); if (_f && !_f.hidden && _f.dataset.jour !== dayData.date) _f.hidden = true; }   // (21/12/2026) feuille IADE d'un autre jour
   const month = dayData.month;
   const today = todayStr();
   const dt = new Date(dayData.date);
@@ -3332,13 +3430,16 @@ function renderMobileDay() {
 
   if (isWE) {
     html += '<div class="jb-we">'+(dayData.isFerie?'Jour férié':'Week-end')+' : pas de programme opératoire, seules les gardes sont tenues.</div>';
+    html += _iadeBarre(dayData.date);
     if (h18arr.length) html += '<h2 class="jb-h2">Poste 18 h</h2><div class="jb-bacs"><div class="jb-bac"><div class="jb-mag">'+h18arr.map(i=>aim(i,{petit:true})).join('')+'</div></div></div>';
   } else {
     const actifs = SECTORS_DEF.filter(s => s.code!=='CS' && (smap[s.code].am.length || smap[s.code].pm.length));
+    html += _iadeBarre(dayData.date);
     html += '<div class="jb-cols" aria-hidden="true"><div>Matin</div><div>Après-midi</div></div><div class="jb-plaques">';
     actifs.forEach(s => { const x=smap[s.code], c=(_SECTOR_BASE[s.code]&&_SECTOR_BASE[s.code].fg)||'#4E5966';
       const aimS = (s.code==='REA' && R1_INIT) ? (i => i===R1_INIT ? aim(i,{r1:true}) : aimOuSect(i)) : aimOuSect;   // (14/12/2026) R1
-      html += '<section class="jb-plaque" aria-label="'+esc(s.label)+'"><div class="jb-ruban" style="background:'+c+'">'+sectIco(s.code,'#FFFFFF',15)+esc(s.label)+'</div><div class="jb-deux">'
+      const _rub = '<div class="jb-ruban" style="background:'+c+'">'+sectIco(s.code,'#FFFFFF',15)+esc(s.label)+'</div>', _ia = _iadeLigne(dayData.date, s);   // (21/12/2026) IADE du secteur
+      html += '<section class="jb-plaque" aria-label="'+esc(s.label)+'">'+(_ia ? '<div class="jb-tete">'+_rub+_ia+'</div>' : _rub)+'<div class="jb-deux">'
         + '<div class="jb-case">'+(x.am.length?x.am.map(aimS).join(''):vide)+'</div>'
         + '<div class="jb-case">'+(x.pm.length?x.pm.map(aimS).join(''):vide)+'</div></div></section>'; });
     html += '</div>';
@@ -3390,6 +3491,7 @@ window.__rafraichirDonnees = async function () {
     await loadYear(currentYear);
     buildWeekNav(); render();
     if (currentMainView === 'medecins') renderMedecins();
+    chargerIade(true);   // (21/12/2026) glissement ou retour au premier plan : relit aussi les IADE, sans l'attendre
   } catch (e) {}
 };
 

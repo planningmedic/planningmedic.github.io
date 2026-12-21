@@ -199,6 +199,102 @@ const aimant = (C, init) => [...C.querySelectorAll('.jb-aim')].filter(a => a.fir
     V('vue semaine : la pastille INT entre dans la case de réanimation', /smap\.REA\[dow\]\[h\]\.push\(\{init:'INT',status:'INT'/.test(src));
   }
 
+  console.log('\n═══ P11. Les IADE du jour : une ligne discrète par secteur, le détail dans une feuille (21/12/2026) ═══');
+  {
+    /* Maquette « option C » validée par le responsable. Ce qui ne doit JAMAIS arriver : un IADE pris pour un MAR
+       (mêmes initiales possibles), le tableau des MAR modifié quand il n'y a rien à montrer, un planning du jour
+       qui attend la lecture des IADE, un texte de leur feuille interprété comme du code. Initiales fictives. */
+    const D = w.document, sansIade = jour(w, '2027-03-02', true).innerHTML;
+    V('sans planning IADE : aucune ligne IADE, aucun bouton, le tableau est celui d\'avant',
+      !/jb-iade|jb-tete/.test(sansIade) && !D.getElementById('iadeFeuille'));
+    const IADE = { '2027-03-02': { s: { VIS: [{ i: 'ZP', l: 1 }, { i: 'ZC', p: 1 }], ORT: [{ i: 'ZL' }, { i: 'QA', h: '9h / 18h22' }], RI: [{ i: 'ZE' }] },
+        sal: { VIS: '2 (1Ado)' }, note: { RI: 'ECT' }, soir: [{ i: 'ZD', h: '11h30' }], nuit: ['ZN'], ast: ['ZA'], garde: [], astj: [] },
+      '2027-03-06': { s: {}, sal: {}, note: {}, soir: [], nuit: ['ZN'], ast: ['ZA'], garde: ['ZG'], astj: ['ZJ'] } };
+    w.eval('IADE_JOURS = ' + JSON.stringify(IADE));
+    let C = jour(w, '2027-03-02', true);
+    const plaque = lab => [...C.querySelectorAll('.jb-plaque')].find(p => txt(p.querySelector('.jb-ruban')) === lab);
+    const bouton = lab => plaque(lab) && plaque(lab).querySelector('button.jb-iade');
+    V('bloc viscéral : « IADE : ZP · ZC » à droite du nom du secteur', txt(bouton('Bloc viscéral')) === 'IADE : ZP · ZC', txt(bouton('Bloc viscéral')));
+    V('le nom du secteur et l\'ordre des secteurs ne changent pas',
+      JSON.stringify([...C.querySelectorAll('.jb-ruban')].map(txt)) === JSON.stringify(['Bloc viscéral', 'Réanimation', 'Orthopédie', 'Maternité']));
+    V('un secteur sans IADE garde son étiquette seule', !!plaque('Réanimation') && !bouton('Réanimation') && !plaque('Réanimation').querySelector('.jb-tete'));
+    V('un secteur où il n\'y a pas de MAR ce jour-là ne crée pas de plaque', !/Radio|>RI</.test(C.querySelector('.jb-plaques').innerHTML));
+    V('un IADE n\'est JAMAIS un aimant — même avec les initiales d\'un MAR (QA)', aimant(C.querySelector('.jb-plaques'), 'ZP').length === 0
+      && aimant(plaque('Orthopédie'), 'QA').length === 0 && /IADE : ZL · QA/.test(txt(bouton('Orthopédie'))));
+    V('les aimants des MAR sont ceux d\'avant', aimant(plaque('Bloc viscéral'), 'QC').length === 2 && aimant(plaque('Réanimation'), 'QA').length === 2);
+    const barre = C.querySelector('.jb-iade-barre');
+    V('bouton « Équipe IADE » au-dessus du tableau, la garde de nuit toujours en tête',
+      !!barre && txt(barre) === 'Équipe IADE' && C.firstElementChild === C.querySelector('.jb-nuit') && barre.nextElementSibling === C.querySelector('.jb-cols'));
+    V('boutons au clavier : de vrais boutons, nommés', bouton('Bloc viscéral').getAttribute('aria-label') === 'IADE du secteur Bloc viscéral' && bouton('Bloc viscéral').type === 'button');
+
+    bouton('Bloc viscéral').click();
+    const F = () => D.getElementById('iadeFeuille'), lignes = () => [...F().querySelectorAll('.jb-fl')].map(txt);
+    V('toucher la ligne ouvre la feuille du secteur', !!F() && !F().hidden && txt(F().querySelector('h2')) === 'IADE — Bloc viscéral');
+    V('feuille du secteur : ses IADE, leur précision, les salles', lignes()[0] === 'Dans ce secteurZPjournée de 9 h 22ZCpédiatriesalles : 2 (1Ado)', lignes());
+    V('feuille du secteur : nuit et astreinte, pas les horaires du soir', JSON.stringify(lignes().slice(1)) === JSON.stringify(['NuitZN', 'Astreinte de nuitZA']), lignes());
+    V('la feuille dit que c\'est indicatif', /Indicatif : lu sur la feuille de planning des IADE/.test(txt(F())));
+    V('c\'est une fenêtre nommée, « Fermer » reçoit le curseur', F().querySelector('[role=dialog]').getAttribute('aria-modal') === 'true' && D.activeElement === D.getElementById('iadeFermer'));
+    D.getElementById('iadeFermer').click();
+    V('« Fermer » referme', F().hidden === true);
+    bouton('Orthopédie').click();
+    V('un horaire porté par le poste s\'affiche tel quel', /QA9h \/ 18h22/.test(lignes()[0]), lignes());
+    D.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
+    V('la touche Échap referme', F().hidden === true);
+    C.querySelector('.jb-iade-tous').click();
+    V('« Équipe IADE » : toute l\'équipe, secteurs dans l\'ordre du portail, puis soir, nuit, astreinte',
+      txt(F().querySelector('h2')) === 'Équipe IADE du jour' && JSON.stringify(lignes()) === JSON.stringify(
+        ['ViscéralZPjournée de 9 h 22ZCpédiatriesalles : 2 (1Ado)', 'OrthoZLQA9h / 18h22', 'RIZEECT', 'Horaires du soirZD11h30', 'NuitZN', 'Astreinte de nuitZA']), lignes());
+    V('le secteur sans MAR n\'apparaît que là', /RIZEECT/.test(lignes().join('|')));
+    F().click();
+    V('toucher le fond gris referme', F().hidden === true);
+    C.querySelector('.jb-iade-tous').click();
+    C = jour(w, '2027-03-03', true);
+    V('changer de jour referme la feuille', F().hidden === true);
+    V('un jour sans planning IADE : rien', !C.querySelector('.jb-iade') && !C.querySelector('.jb-iade-barre'));
+    C = jour(w, '2027-03-06', true);
+    V('week-end : le bouton « Équipe IADE » sous la mention du week-end', !!C.querySelector('.jb-iade-barre') && !C.querySelector('.jb-plaque'));
+    C.querySelector('.jb-iade-tous').click();
+    V('week-end : garde de jour, nuit, astreintes', JSON.stringify(lignes()) === JSON.stringify(['Garde de jourZG', 'NuitZN', 'Astreinte de jourZJ', 'Astreinte de nuitZA']), lignes());
+    w.eval('fermerIade()');
+
+    // Un texte piégé venu de leur feuille reste du texte.
+    w.eval('IADE_JOURS = ' + JSON.stringify({ '2027-03-02': { s: { VIS: [{ i: '<img src=x onerror=1>' }] }, sal: { VIS: '<b>2</b>' }, note: { VIS: '<script>1</script>' }, nuit: ['<i>Z</i>'] } }));
+    C = jour(w, '2027-03-02', true);
+    C.querySelector('button.jb-iade').click();
+    V('un texte piégé reste du texte (ni image, ni balise, ni script)', !C.querySelector('.jb-plaques img') && !F().querySelector('img,b,i,script') && /<img/.test(txt(F())));
+    w.eval('fermerIade()');
+    // Une copie mal formée ne casse pas le planning du jour.
+    w.eval('IADE_JOURS = ' + JSON.stringify({ '2027-03-02': { s: 'x', nuit: 7 }, '2027-03-03': null }));
+    C = jour(w, '2027-03-02', true);
+    V('une copie mal formée : le planning du jour s\'affiche, sans ligne IADE', !!C.querySelector('.jb-plaque') && !C.querySelector('.jb-iade') && erreurs.length === 0, erreurs.slice(0, 2));
+
+    // La lecture : après l'affichage, au relais, avec le code ; un échec ne change rien.
+    const appels = []; let reponse = { success: true, jours: IADE };
+    w.fetch = async (u, o) => { appels.push({ u: String(u), b: o && o.body }); return { ok: true, json: async () => reponse }; };
+    w.eval("IADE_JOURS = null; _iadeLu = 0; isMobile = true; VIEW_CODE = 'CODEX'; mobilePlanningView = 'planning';");
+    C = jour(w, '2027-03-02', true);
+    V('avant la lecture, le planning du jour est déjà affiché', !!C.querySelector('.jb-plaque') && !C.querySelector('.jb-iade'));
+    await w.eval('chargerIade()');
+    V('la lecture va au relais, guichet /iade, avec le code', appels.length === 1 && /workers\.dev\/iade$/.test(appels[0].u) && JSON.parse(appels[0].b).code === 'CODEX', appels);
+    V('à l\'arrivée, la ligne IADE apparaît sans rien toucher', /IADE : ZP · ZC/.test(txt(w.document.getElementById('mobileDayContent'))));
+    await w.eval('chargerIade()');
+    V('pas de seconde lecture dans les 10 minutes', appels.length === 1);
+    reponse = { success: false, error: 'Code invalide' };
+    await w.eval('chargerIade(true)');
+    V('une lecture refusée garde ce qui était affiché', appels.length === 2 && /IADE : ZP · ZC/.test(txt(w.document.getElementById('mobileDayContent'))));
+    w.fetch = async () => { throw new Error('réseau'); };
+    await w.eval('chargerIade(true)');
+    V('une panne de réseau ne casse rien', erreurs.length === 0 && !!w.document.querySelector('.jb-plaque'), erreurs.slice(0, 2));
+    w.eval("VIEW_CODE = ''; _iadeLu = 0;"); let sansCode = 0; w.fetch = async () => { sansCode++; return { ok: true, json: async () => ({}) }; };
+    await w.eval('chargerIade(true)');
+    V('sans code d\'accès, aucune lecture', sansCode === 0);
+    const src = lire('planning.html');
+    V('le chargement du planning n\'attend pas les IADE (appel sans « await »)', /renderMobileDay\(\); chargerIade\(\);/.test(src) && !/await chargerIade/.test(src));
+    V('l\'adresse du portail des IADE n\'est dans aucune page', !/script\.google\.com\/macros\/s\/[^'"]+flux=planning/.test(src));
+    const avant = execSync('git show c2def18:planning.html', { cwd: RACINE, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    V('CONTRE-PREUVE : la version d\'avant ne montrait aucun IADE', !/ouvrirIade|jb-iade/.test(avant));
+  }
+
   console.log(`\n${ok} réussite(s), ${ko} échec(s)`);
   process.exit(ko ? 1 : 0);
 })();
