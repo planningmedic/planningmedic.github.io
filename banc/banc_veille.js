@@ -1523,16 +1523,20 @@ function monde(plan) {
       m.cl.insertSheet('CONFIG').lignes.push(['CLE', 'VALEUR'], ['DIAG_EMAIL', 'admin@exemple.mc']);
       return m;
     };
-    const estTri = b => /PMID\|NOTE\|COTE\|PHRASE/.test(b.system);
-    const REP = ['9001|91|anesth|La neuraxiale est associée à moins de complications.', '9002|80|anesth|Aucune technique de sédation ne domine.', '9003|88|rea|Pas de bénéfice, plus de saignements.',
-      '9004|12|hors|Lymphome.', '9005|5|rea|Protocole sans résultat.', '9006|93|rea|Pas de survie améliorée à 90 jours.', '777|99|rea|Article jamais demandé.', '9001|250|rea|Note impossible.'].join('\n');
-    monde.ia = b => estTri(b) ? { code: 200, texte: REP } : { code: 200, texte: 'Résumé de test.' };
+    const estTri = b => /N\|DEBUT\|NOTE\|COTE\|PHRASE/.test(b.system);
+    const LIGNES = { '9001': '91|anesth|La neuraxiale est associée à moins de complications.', '9002': '80|anesth|Aucune technique de sédation ne domine.', '9003': '88|rea|Pas de bénéfice, plus de saignements.',
+      '9004': '12|hors|Lymphome.', '9005': '5|rea|Protocole sans résultat.', '9006': '93|rea|Pas de survie améliorée à 90 jours.' };
+    const six = t => t.split(' ').slice(0, 6).join(' ');
+    /* L'IA simulée lit les titres dans la demande, comme la vraie ; `f` déforme sa réponse. */
+    const repondre = (b, f) => { const l = [...b.messages[0].content.matchAll(/ARTICLE (\d+)\nTitre : (.*)/g)].map(x => ({ n: x[1], titre: x[2], id: ids.find(i => T[i][0] === x[2]) }));
+      return { code: 200, texte: (f || (z => z.map(a => a.n + '|' + six(a.titre) + '|' + LIGNES[a.id])))(l).concat('77|Article jamais demandé du tout|99|rea|Rien.').join('\n') }; };
+    monde.ia = b => estTri(b) ? repondre(b) : { code: 200, texte: 'Résumé de test.' };
     const m = nouveau();
     vm.runInContext('runVeille()', m.ctx);
     const v = m.cl.getSheetByName('VEILLE'), h = v.lignes[0], l = id => v.lignes.find(x => String(x[0]) === id), c = n => h.indexOf(n);
     V('les colonnes NOTE_BAREME, COTE et RAISON sont créées EN FIN d\'onglet', c('NOTE_BAREME') === 15 && c('COTE') === 16 && c('RAISON') === 17, h);
     V('SCORE prend l\'intérêt, l\'ancienne note est gardée à part', l('9001')[7] === 91 && l('9001')[15] > 0 && l('9001')[15] !== 91 && l('9001')[16] === 'anesth', l('9001'));
-    V('une note hors échelle ou un article jamais demandé sont ignorés', !l('777') && l('9001')[7] === 91);
+    V('un numéro jamais demandé est ignoré', v.lignes.length === 7);
     const html = (m.envois[0] || {}).htmlBody || '';
     V('le mail retient la revue narrative et PEITHO-3 (classées 69e et exclue avant)', /\/9002\//.test(html) && /\/9003\//.test(html), m.logs);
     V('…jamais un article hors spécialité ni un protocole', html && !/\/9004\//.test(html) && !/\/9005\//.test(html));
@@ -1549,12 +1553,39 @@ function monde(plan) {
     monde.ia = b => estTri(b) ? { code: 529, texte: '' } : { code: 200, texte: 'Résumé de test.' };
     const p = nouveau(); const rp = vm.runInContext('runVeille()', p.ctx);
     const lp = p.cl.getSheetByName('VEILLE').lignes;
-    V('IA en panne : une seconde tentative, puis la note habituelle ; la collecte réussit et le mail part', rp.success === true && p.ctx.__lots === 2 && lp.slice(1).every(x => !x[16] && x[7] >= 0) && p.envois.length === 1, [p.ctx.__lots, p.envois.length]);
+    V('IA en panne : deux nouvelles tentatives, puis la note habituelle ; la collecte réussit et le mail part', rp.success === true && p.ctx.__lots === 3 && lp.slice(1).every(x => !x[16] && x[7] >= 0) && p.envois.length === 1, [p.ctx.__lots, p.envois.length]);
     V('…LOGS le dit', p.logs.some(x => /tri par l'IA : 0\/6 .*gardent la note habituelle/.test(x)), p.logs);
-    monde.ia = b => estTri(b) ? { code: 200, texte: REP.split('\n').slice(0, 2).join('\n') + '\n9003|8' } : { code: 200, texte: 'R.' };
+    monde.ia = b => estTri(b) ? repondre(b, z => z.map(a => a.id === '9003' ? a.n + '|Reduced-dose intra' : a.n + '|' + six(a.titre) + '|' + LIGNES[a.id])) : { code: 200, texte: 'R.' };
     const q = nouveau(); vm.runInContext('runVeille()', q.ctx);
     const lq = q.cl.getSheetByName('VEILLE').lignes;
     V('réponse coupée : les lignes complètes comptent, la ligne amputée est ignorée', lq.find(x => x[0] === '9002')[16] === 'anesth' && !lq.find(x => x[0] === '9003')[16]);
+
+    /* DÉFAUT RÉEL du 22/12 : décalage d'une ligne (8 articles sur 113 avec la phrase d'un voisin) */
+    let tour = 0;
+    const decale = z => z.map((a, i) => i === 0 ? a.n + '|' + six(a.titre) + '|' + LIGNES[a.id] : a.n + '|' + six(z[i - 1].titre) + '|' + LIGNES[z[i - 1].id]);
+    monde.ia = b => estTri(b) ? repondre(b, tour++ === 0 ? decale : null) : { code: 200, texte: 'R.' };
+    const d = nouveau(); vm.runInContext('runVeille()', d.ctx);
+    const ld = d.cl.getSheetByName('VEILLE').lignes.slice(1);
+    V('réponse décalée d\'une ligne : refusée puis redemandée, chaque article finit avec SA phrase', tour === 2 && ld.every(x => x[17] === LIGNES[x[0]].split('|')[2] && x[7] === Number(LIGNES[x[0]].split('|')[0])), [tour, ld.map(x => [x[0], x[7], x[17]])]);
+    monde.ia = b => estTri(b) ? repondre(b, decale) : { code: 200, texte: 'R.' };
+    const e = nouveau(); vm.runInContext('runVeille()', e.ctx);
+    const le = e.cl.getSheetByName('VEILLE').lignes.slice(1);
+    V('…décalée à chaque fois : jamais une phrase fausse, l\'ancienne note reste', le.every(x => !x[17] || x[17] === LIGNES[x[0]].split('|')[2]) && le.some(x => !x[16]));
+    const lot2 = [{ pmid: 'a', titre: 'Preoperative Anemia Management: A Practice Advisory' }, { pmid: 'b', titre: 'CO&#x2082; monitoring in <i>shock</i> patients' }];
+    d.ctx.__l = lot2; const lire = t => { d.ctx.__t = t; return vm.runInContext('_veilleTriLire_(__t, __l)', d.ctx); };
+    V('un numéro rendu deux fois est refusé ; ponctuation et casse du titre recopié sont tolérées', !lire('1|Preoperative Anemia Management|70|anesth|x\n1|Preoperative Anemia Management|20|anesth|y').a && lire('1|preoperative anemia management - a|70|anesth|x').a.note === 70);
+    V('note hors échelle ou titre trop court : refusés', !lire('1|Preoperative Anemia Management|250|anesth|x').a && !lire('1|Pre|70|anesth|x').a);
+
+    // Tout refaire : une phrase fausse disparaît, même si l'IA ne répond plus
+    monde.cl = d.cl; const fd = d.cl.getSheetByName('VEILLE').lignes, x1 = fd.find(x => x[0] === '9001'); const bar = x1[15]; x1[17] = 'Phrase d\'un voisin.'; x1[7] = 40;
+    monde.ia = b => estTri(b) ? repondre(b) : { code: 200, texte: 'R.' };
+    vm.runInContext('veilleRetrierSemaine()', d.ctx);
+    const y1 = d.cl.getSheetByName('VEILLE').lignes.find(x => x[0] === '9001');
+    V('veilleRetrierSemaine : note et phrase refaites, l\'ancienne note reste la vraie', y1[7] === 91 && /neuraxiale/.test(y1[17]) && y1[15] === bar, y1);
+    monde.ia = b => estTri(b) ? { code: 529 } : { code: 200, texte: 'R.' };
+    vm.runInContext('veilleRetrierSemaine()', d.ctx);
+    const z1 = d.cl.getSheetByName('VEILLE').lignes.find(x => x[0] === '9001');
+    V('…IA en panne : la phrase est effacée et l\'ancienne note revient', z1[7] === bar && !z1[16] && !z1[17], z1);
     monde.ia = null;
 
     // La sélection
@@ -1569,6 +1600,8 @@ function monde(plan) {
     s1 = sel(it(6, { k: 'v', themes: ['Ventilation et SDRA'] }).concat(it(3, { k: 'w', cote: 'anesth', themes: ['Ventilation et SDRA'] })));
     V('au plus 3 articles d\'un même thème par côté', s1.rea.length === 3 && s1.anesth.length === 3);
 
+    s1 = sel(it(9, { k: 'r', score: 60 }).concat(it(3, { k: 'a', cote: 'anesth', score: 70 }), it(1, { k: 'n', cote: '', titre: 'Propofol in anesthesia', themes: ['Anesthésie'], score: 78 })));
+    V('semaine triée : un article sans note d\'IA ne passe pas devant (3e d\'anesthésie le 22/12)', s1.anesth.length === 3 && s1.anesth.every(x => x.cote === 'anesth'), s1.anesth.map(x => x.pmid));
     // Collecte : protocole, Chest, grandes revues, diabète
     const note = t => { m.ctx.__f = { titre: t, resume: 'x', pubtypes: [], date: '' }; return vm.runInContext('_veilleNote(__f, "REVUE", {}, null)', m.ctx); };
     V('un protocole sans le mot « protocol » n\'est plus pris pour un essai (noté 69 le 21/12)', !/^ECR/.test(note(T['9005'][0]).motif) && note(T['9005'][0]).note < 30, note(T['9005'][0]));

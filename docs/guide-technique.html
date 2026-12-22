@@ -1952,11 +1952,12 @@ gardait précisément les articles les moins bien indexés.</li>
 <li><b>Les thèmes sont cherchés dans le titre et le résumé</b>, disponibles dès la parution — jamais
 dans les étiquettes officielles, qui arrivent avec des semaines de retard.</li>
 </ul>
-<p><b>Le tri (22 décembre 2026)</b> : une fois la semaine collectée, titres et résumés PubMed sont envoyés par lots de 20 à
+<p><b>Le tri (22 décembre 2026)</b> : une fois la semaine collectée, titres et résumés PubMed sont envoyés par lots de 10 à
 l'API Anthropic (la clé des comptes rendus), qui rend pour chaque article un intérêt sur 100, un côté (anesthésie, réanimation,
-hors spécialité) et une phrase. Rien du classeur ne part. L'intérêt remplace la note ; l'ancienne reste dans
+hors spécialité) et une phrase. Elle recopie aussi le début du titre : s'il ne correspond pas, la ligne est refusée et
+l'article redemandé. Rien du classeur ne part. L'intérêt remplace la note ; l'ancienne reste dans
 <code>NOTE_BAREME</code>. Si l'API ne répond pas, l'ancienne note sert et le mail part quand même. Relance à la main :
-<code>veilleTrierSemaine()</code>. Il a été mesuré que resserrer encore le vocabulaire coûte plus de couverture
+<code>veilleTrierSemaine()</code> ; pour tout refaire : <code>veilleRetrierSemaine()</code>. Il a été mesuré que resserrer encore le vocabulaire coûte plus de couverture
 qu'il ne réduit de volume. La liste des revues et des thèmes se modifie dans l'onglet VEILLE_CFG du
 classeur (mode d'emploi : <code>docs/VEILLE_CFG-mode-emploi.md</code>).</p>
 </div></details>
