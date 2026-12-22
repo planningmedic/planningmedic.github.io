@@ -88,7 +88,7 @@ function monde(plan) {
         .every(t => cfg.pubtypes.indexOf(t) !== -1), cfg.pubtypes);
     const clause = vm.runInContext('_veilleListeBlanche(_readVeilleCfg())', ctx);
     V('la clause assemble les 5 types en OU', (clause.match(/\[Publication Type\]/g) || []).length === 5 && clause.indexOf(BLANCHE) !== -1, clause);
-    V('les 23 revues directes et 18 croisées sont toujours là', cfg.revues.length === 23 && cfg.general.length === 18, [cfg.revues.length, cfg.general.length]);
+    V('les 24 revues directes (Chest comprise depuis le 22/12) et 17 croisées sont là', cfg.revues.length === 24 && cfg.general.length === 17 && cfg.revues.indexOf('Chest') !== -1, [cfg.revues.length, cfg.general.length]);
   }
 
   console.log('\n═══ 2. Le défaut du 08/08 : la liste blanche ne bride QUE l\'axe croisé ═══');
@@ -880,8 +880,8 @@ function monde(plan) {
     V('NEJM, « acute kidney injury » dans le titre, simple article : il entre', r.axeCroise === 1 && m.cl.getSheetByName('VEILLE').lignes.some(l => String(l[0]) === '951'), r.axeCroise);
     const qG = m.requetes.find(q => q.endpoint === 'esearch.fcgi' && q.term.indexOf('"N Engl J Med"[Journal]') !== -1 && q.term.indexOf('"Anesthesiology"[Journal]') === -1);
     const qD = m.requetes.find(q => q.endpoint === 'esearch.fcgi' && q.term.indexOf('"Anesthesiology"[Journal]') !== -1);
-    V('généralistes : (8 grandes revues ET thème dans le titre) OU (18 revues ET thème ET type d\'étude), avec résumé', qG && /^\(\(\(\("N Engl J Med"\[Journal\] OR "JAMA"\[Journal\] OR "Lancet"\[Journal\] OR "BMJ"\[Journal\] OR "Ann Intern Med"\[Journal\] OR "JAMA Intern Med"\[Journal\] OR "JAMA Surg"\[Journal\] OR "Lancet Respir Med"\[Journal\]\) AND \(\("intubation"\[Title\]/.test(qG.term) && /\) OR \(\([\s\S]*"Chest"\[Journal\][\s\S]*\) AND \(\("intubation"\[tiab\][\s\S]*\) AND \("Randomized Controlled Trial"\[Publication Type\]/.test(qG.term) && /AND hasabstract\) AND /.test(qG.term), qG && qG.term.slice(0, 300));
-    V('Chest, Clin Infect Dis, J Thromb Haemost… ne profitent PAS de la règle du titre', qG && !/"Chest"\[Journal\][^(]*\) AND \(\("intubation"\[Title\]/.test(qG.term) && qG.term.split('"intubation"[Title]').length === 2);
+    V('généralistes : (8 grandes revues ET thème dans le titre) OU (17 revues ET thème ET type d\'étude), avec résumé', qG && /^\(\(\(\("N Engl J Med"\[Journal\] OR "JAMA"\[Journal\] OR "Lancet"\[Journal\] OR "BMJ"\[Journal\] OR "Ann Intern Med"\[Journal\] OR "JAMA Intern Med"\[Journal\] OR "JAMA Surg"\[Journal\] OR "Lancet Respir Med"\[Journal\]\) AND \(\("intubation"\[Title\]/.test(qG.term) && /[\s\S]*\) OR \(\([\s\S]*"Circulation"\[Journal\][\s\S]*\) AND \(\("intubation"\[tiab\][\s\S]*\) AND \("Randomized Controlled Trial"\[Publication Type\]/.test(qG.term) && /AND hasabstract\) AND /.test(qG.term), qG && qG.term.slice(0, 300));
+    V('Circulation, Clin Infect Dis, J Thromb Haemost… ne profitent PAS de la règle du titre', qG && !/"Circulation"\[Journal\][^(]*\) AND \(\("intubation"\[Title\]/.test(qG.term) && qG.term.split('"intubation"[Title]').length === 2);
     V('le thème vu seulement dans le résumé exige toujours un type (la liste blanche est conservée)', qG && qG.term.indexOf(BLANCHE) !== -1);
     V('revues spécialisées inchangées : thème en titre/résumé, sans restriction de type', qD && qD.term.indexOf('"intubation"[Title]') === -1 && qD.term.indexOf(BLANCHE) === -1);
     let prof = 0, mini = 0; for (const ch of (qG ? qG.term : '')) { if (ch === '(') prof++; if (ch === ')') prof--; mini = Math.min(mini, prof); }
@@ -1061,13 +1061,13 @@ function monde(plan) {
     const r = vm.runInContext('veilleEnvoyerMailTest()', m.ctx);
     const e = envois[0] || {};
     V('un seul mail, à l\'adresse DIAG_EMAIL de CONFIG', envois.length === 1 && e.to === 'admin@exemple.mc', envois.map(x => x.to));
-    V('10 articles : 5 réa, 5 anesthésie', r.envoye && r.n === 10 && r.rea === 5 && r.anesth === 5, r);
-    V('le seuil descend à 57 pour remplir (fibrinogène noté 58 retenu)', r.seuil === 57 && /a5\//.test(e.htmlBody), r.seuil);
-    V('un 6e article de réa ne prend pas la place d\'un article d\'anesthésie', !/pubmed\.ncbi\.nlm\.nih\.gov\/r6\//.test(e.htmlBody));
+    V('11 articles : 6 réa, 5 anesthésie — plus de moitié-moitié, jusqu\'à 10 par côté (22/12)', r.envoye && r.n === 11 && r.rea === 6 && r.anesth === 5, r);
+    V('sans note d\'IA, 57 suffit (fibrinogène noté 58 retenu)', r.seuil === 'normal' && /a5\//.test(e.htmlBody), r.seuil);
+    V('le 6e article de réa entre aussi : il ne prend la place de personne', /pubmed\.ncbi\.nlm\.nih\.gov\/r6\//.test(e.htmlBody));
     V('hors des 7 derniers jours, ou sous 60 : jamais dans le mail', !/\/vieux\//.test(e.htmlBody) && !/\/bas\//.test(e.htmlBody));
-    V('chaque titre est un lien vers PubMed, chaque résumé est présent', (e.htmlBody.match(/href="https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/[a-z0-9]+\/" style="font:700 16px/g) || []).length === 10 && /Résumé de r1\./.test(e.htmlBody));
-    V('rubriques Réanimation puis Anesthésie, bouton vers la veille du portail', e.htmlBody.indexOf('Réanimation · 5') < e.htmlBody.indexOf('Anesthésie · 5') && /planningmedic\.github\.io\/#veille/.test(e.htmlBody));
-    V('objet clair, version texte jointe', /^Veille biblio — les 10 articles de la semaine/.test(e.subject) && /RÉANIMATION/.test(e.body) && /https:\/\/pubmed/.test(e.body));
+    V('chaque titre est un lien vers PubMed : 3 + 3 cartes avec résumé, 5 lignes « À lire aussi »', (e.htmlBody.match(/href="https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/[a-z0-9]+\/" style="font:700 16px/g) || []).length === 6 && (e.htmlBody.match(/gov\/[a-z0-9]+\/" style="font:700 14px/g) || []).length === 5 && (e.htmlBody.match(/À lire aussi/g) || []).length === 2 && /Résumé de r1\./.test(e.htmlBody));
+    V('rubriques Réanimation puis Anesthésie, bouton vers la veille du portail', e.htmlBody.indexOf('Réanimation · 6') < e.htmlBody.indexOf('Anesthésie · 5') && /planningmedic\.github\.io\/#veille/.test(e.htmlBody));
+    V('objet clair, version texte jointe', /^Veille biblio — les 11 articles de la semaine/.test(e.subject) && /RÉANIMATION/.test(e.body) && /https:\/\/pubmed/.test(e.body));
     // L'envoi du lundi : une fois par semaine
     const h1 = vm.runInContext('_veilleMailHebdo_()', m.ctx);
     const h2 = vm.runInContext('_veilleMailHebdo_()', m.ctx);
@@ -1242,7 +1242,7 @@ function monde(plan) {
     w.miroirRead = async () => ({ success:true, data: { veille: { success:true, items: [] }, veille_marques: { parMar: { '7': { lus:[], stars:[], mailFichier:'fiche7@exemple.mc' } } } } });
     await w.openVeille();
     const carte = () => d.querySelector('#vAbo .vabo');
-    V('état 1 : la carte est là, éteinte, « 10 articles choisis, chaque lundi matin »', carte() && !carte().classList.contains('on') && /10 articles choisis/.test(carte().textContent) && d.querySelector('#vAbo .vabo-sw').getAttribute('aria-checked') === 'false');
+    V('état 1 : la carte est là, éteinte, « Jusqu\'à 20 articles choisis, chaque lundi matin »', carte() && !carte().classList.contains('on') && /Jusqu'à 20 articles choisis/.test(carte().textContent) && d.querySelector('#vAbo .vabo-sw').getAttribute('aria-checked') === 'false');
     d.querySelector('#vAbo .vabo-sw').click();
     const champ = () => d.getElementById('vAboMail');
     V('état 2 : toucher l\'interrupteur ouvre la saisie, pré-remplie par l\'adresse du fichier ; rien n\'est encore envoyé', champ() && champ().value === 'fiche7@exemple.mc' && !demandes.some(b => b.action === 'setVeilleAbo'));
@@ -1257,6 +1257,10 @@ function monde(plan) {
     d.querySelector('#vAbo .vabo-sw').click();
     await new Promise(r => setTimeout(r, 50));
     V('éteindre : { actif: false } part, la carte redevient grise', demandes.some(b => b.action === 'setVeilleAbo' && b.actif === false) && !carte().classList.contains('on'));
+    // (22/12/2026) la carte d'un article trié par l'IA
+    const carteV = o => w.eval('_vtCarte(' + JSON.stringify(Object.assign({ pmid: '1', titre: 'T', score: 80, motif: 'ECR · revue spécialisée', themes: [] }, o)) + ')');
+    V('carte triée par l\'IA : sa phrase, sans la ligne de l\'ancien barème ; le type d\'étude reste', /Moins de pneumopathies/.test(carteV({ raison: 'Moins de pneumopathies.' })) && !/vc-motif/.test(carteV({ raison: 'Moins de pneumopathies.' })) && /Essai randomisé/.test(carteV({ raison: 'x' })));
+    V('…avec un résumé, la phrase ne le double pas ; sans tri, la ligne du barème reste', !/Moins de/.test(carteV({ raison: 'Moins de.', resume: 'R.' }).replace(/title="[^"]*"/, '')) && /vc-motif/.test(carteV({})));
     w.eval("MY_ID=null"); w.renderVAbo();
     V('sans identité de MAR (code du comité) : pas de carte', !d.querySelector('#vAbo .vabo'));
     V('aucune erreur JavaScript', erreurs.length === 0, erreurs.slice(0, 2));
@@ -1414,8 +1418,7 @@ function monde(plan) {
     V('238 / 500 / 1 128 / 4 700 patients : quatre notes différentes et croissantes', effs.every((x, i) => i === 0 || x > effs[i - 1]), effs);
     const ages = [0, 10, 20, 29].map(a => note(640, ilya(a)));
     V('l\'ancienneté baisse la note progressivement (0 / 10 / 20 / 29 jours), sans marche brutale', ages.every((x, i) => i === 0 || x <= ages[i - 1]) && ages[0] - ages[3] <= 5 && ages[0] > ages[3], ages);
-    const sels = vm.runInContext('VEILLE_MAIL_PALIERS', m.ctx);
-    V('les paliers du mail suivent l\'échelle fine (66 → 62 → 57 → 53)', JSON.stringify(sels) === '[66,62,57,53]', sels);
+    V('seuils du mail sans note d\'IA : 57, complété jusqu\'à 53', vm.runInContext('VEILLE_SEUILS_BAREME.bon + "/" + VEILLE_SEUILS_BAREME.plancher', m.ctx) === '57/53');
     // un lot PubMed refusé : on le coupe en deux jusqu'à l'identifiant fautif
     const appels = [];
     m.ctx._efetch = lot => { appels.push(lot.length); if (lot.indexOf('bad') !== -1) throw new Error('efetch HTTP 400'); return lot; };
@@ -1491,7 +1494,93 @@ function monde(plan) {
     V('veilleMajVocabulaire sur un classeur à 21 thèmes : la ligne Allergie est créée, active, une seule', !!allerg && allerg[0] === 'THEME' && allerg[3] === 'O' && /"anaphylaxis"\[tiab\]/.test(allerg[2]) && c2.lignes.length === nAvant + 1, allerg);
     V('…Médecine périopératoire reçoit la décision partagée, 2 changements annoncés', /"shared decision making"\[tiab\]/.test(c2.lignes.find(l => l[1] === 'Médecine périopératoire')[2]) && r1.changes.length === 2, r1);
     V('…relancée, ne change plus rien (pas de doublon)', vm.runInContext('veilleMajVocabulaire()', m2.ctx).changes.length === 0 && c2.lignes.length === nAvant + 1);
-    V('la configuration lue compte 22 thèmes', vm.runInContext('_readVeilleCfg().themes.length', m2.ctx) === 22);
+    V('la configuration lue compte 23 thèmes', vm.runInContext('_readVeilleCfg().themes.length', m2.ctx) === 23);
+  }
+
+  console.log('\n═══ Le tri par l\'IA (22/12/2026) — les bons articles étaient collectés mais classés 45e, 69e, 110e ═══');
+  {
+    const T = {
+      '9001': ['Neuraxial vs general anaesthesia for hip fracture surgery: recommendations', 'Anaesthesia', 'Randomised comparison of 9000 patients.', ['Journal Article']],
+      '9002': ['Awake Tracheal Intubation: A Narrative Review', 'Anesthesiology', 'We review awake tracheal intubation.', ['Review']],
+      '9003': ['Reduced-dose intravenous thrombolysis for pulmonary embolism (PEITHO-3): a randomised trial', 'Lancet', 'We randomly assigned 800 patients.', ['Journal Article']],
+      '9004': ['Mosunetuzumab for follicular lymphoma: a randomised trial in intensive care units', 'Lancet', 'We randomly assigned 1200 patients.', ['Journal Article']],
+      '9005': ['The Effect of Ratio-Flex Versus Pre-Fixed Pharmacist Staffing in Critical Care: Rationale, Study Design, and Methods for a Cluster-Randomized Trial', 'Crit Care Explor', 'Multicenter.', ['Journal Article']],
+      '9006': ['Oseltamivir for critically ill patients with influenza: a randomised trial', 'Lancet', 'We randomly assigned 2000 patients.', ['Journal Article']],
+    };
+    const ids = Object.keys(T);
+    const fabrique = id => ({ titre: T[id][0], revue: T[id][1], resume: T[id][2], pubtypes: T[id][3], date: new Date().toISOString().slice(0, 10), auteurs: ['Un A'] });
+    const nouveau = () => {
+      const m = monde((ep, params) => {
+        if (ep === 'efetch.fcgi') return efetchXml(params, fabrique);
+        const t = params.get('term') || '';
+        return { esearchresult: t.indexOf('"Anesthesiology"[Journal]') !== -1 ? { count: String(ids.length), idlist: ids } : { count: '0', idlist: [] } };
+      });
+      m.ctx.__lots = 0;
+      m.ctx.UrlFetchApp.fetchAll = reqs => { m.ctx.__lots += reqs.length; return reqs.map(q => m.ctx.UrlFetchApp.fetch(q.url, q)); };
+      m.envois = []; m.ctx.MailApp = { getRemainingDailyQuota: () => 100, sendEmail: o => m.envois.push(o) };
+      m.ctx._isoDate = v => v instanceof Date ? v.toISOString().slice(0, 10) : String(v || '').slice(0, 10);
+      m.ctx.Utilities.formatDate = (d, tz, f) => f === 'yyyy-MM-dd' ? m.ctx._isoDate(d) : 'd MMM';
+      m.cl.insertSheet('CONFIG').lignes.push(['CLE', 'VALEUR'], ['DIAG_EMAIL', 'admin@exemple.mc']);
+      return m;
+    };
+    const estTri = b => /PMID\|NOTE\|COTE\|PHRASE/.test(b.system);
+    const REP = ['9001|91|anesth|La neuraxiale est associée à moins de complications.', '9002|80|anesth|Aucune technique de sédation ne domine.', '9003|88|rea|Pas de bénéfice, plus de saignements.',
+      '9004|12|hors|Lymphome.', '9005|5|rea|Protocole sans résultat.', '9006|93|rea|Pas de survie améliorée à 90 jours.', '777|99|rea|Article jamais demandé.', '9001|250|rea|Note impossible.'].join('\n');
+    monde.ia = b => estTri(b) ? { code: 200, texte: REP } : { code: 200, texte: 'Résumé de test.' };
+    const m = nouveau();
+    vm.runInContext('runVeille()', m.ctx);
+    const v = m.cl.getSheetByName('VEILLE'), h = v.lignes[0], l = id => v.lignes.find(x => String(x[0]) === id), c = n => h.indexOf(n);
+    V('les colonnes NOTE_BAREME, COTE et RAISON sont créées EN FIN d\'onglet', c('NOTE_BAREME') === 15 && c('COTE') === 16 && c('RAISON') === 17, h);
+    V('SCORE prend l\'intérêt, l\'ancienne note est gardée à part', l('9001')[7] === 91 && l('9001')[15] > 0 && l('9001')[15] !== 91 && l('9001')[16] === 'anesth', l('9001'));
+    V('une note hors échelle ou un article jamais demandé sont ignorés', !l('777') && l('9001')[7] === 91);
+    const html = (m.envois[0] || {}).htmlBody || '';
+    V('le mail retient la revue narrative et PEITHO-3 (classées 69e et exclue avant)', /\/9002\//.test(html) && /\/9003\//.test(html), m.logs);
+    V('…jamais un article hors spécialité ni un protocole', html && !/\/9004\//.test(html) && !/\/9005\//.test(html));
+    V('…chaque article du côté dit par l\'IA', html.indexOf('/9006/') < html.indexOf('Anesthésie · ') && html.lastIndexOf('/9001/') > html.indexOf('Anesthésie · '));
+    const tris = m.appelsIA.filter(estTri);
+    V('ce qui part : titre, revue, type, résumé — ni adresse, ni rien du classeur', tris.length === 1 && !/admin@|DIAG_EMAIL|MAR/.test(tris[0].messages[0].content), tris.length);
+    const gv = vm.runInContext('getVeille()', m.ctx).items.find(i => i.pmid === '9003');
+    V('l\'écran reçoit le côté et la phrase', gv.cote === 'rea' && /plus de saignements/.test(gv.raison) && gv.score === 88, gv);
+    const avant = m.appelsIA.filter(estTri).length;
+    V('relancé : rien n\'est redemandé', vm.runInContext('veilleTrierSemaine()', m.ctx).demandes === 0 && m.appelsIA.filter(estTri).length === avant);
+    vm.runInContext('veilleRenoterTout()', m.ctx);
+    V('veilleRenoterTout n\'écrase jamais une note de l\'IA', l('9001')[7] === 91 && l('9003')[7] === 88);
+
+    monde.ia = b => estTri(b) ? { code: 529, texte: '' } : { code: 200, texte: 'Résumé de test.' };
+    const p = nouveau(); const rp = vm.runInContext('runVeille()', p.ctx);
+    const lp = p.cl.getSheetByName('VEILLE').lignes;
+    V('IA en panne : une seconde tentative, puis la note habituelle ; la collecte réussit et le mail part', rp.success === true && p.ctx.__lots === 2 && lp.slice(1).every(x => !x[16] && x[7] >= 0) && p.envois.length === 1, [p.ctx.__lots, p.envois.length]);
+    V('…LOGS le dit', p.logs.some(x => /tri par l'IA : 0\/6 .*gardent la note habituelle/.test(x)), p.logs);
+    monde.ia = b => estTri(b) ? { code: 200, texte: REP.split('\n').slice(0, 2).join('\n') + '\n9003|8' } : { code: 200, texte: 'R.' };
+    const q = nouveau(); vm.runInContext('runVeille()', q.ctx);
+    const lq = q.cl.getSheetByName('VEILLE').lignes;
+    V('réponse coupée : les lignes complètes comptent, la ligne amputée est ignorée', lq.find(x => x[0] === '9002')[16] === 'anesth' && !lq.find(x => x[0] === '9003')[16]);
+    monde.ia = null;
+
+    // La sélection
+    const it = (n, o) => Array.from({ length: n }, (_, i) => Object.assign({ pmid: (o.k || 'x') + i, titre: 'T', revue: 'R', score: 90 - i, themes: [], ajoute: '2026-12-21', motif: '', cote: 'rea' }, o));
+    const sel = l => { m.ctx.__it = l; return vm.runInContext('_veilleSelectionMail_(__it, "2026-12-14")', m.ctx); };
+    let s1 = sel(it(14, { k: 'r' }).concat(it(13, { k: 'a', cote: 'anesth' })));
+    V('jamais plus de 10 par côté', s1.rea.length === 10 && s1.anesth.length === 10);
+    s1 = sel(it(3, { k: 'r' }).concat(it(9, { k: 'a', cote: 'anesth' }), it(6, { k: 'b', score: 50 })));
+    V('semaine creuse : 3 réa et 9 anesthésie, sans remplir avec des articles moyens', s1.rea.length === 3 && s1.anesth.length === 9, [s1.rea.length, s1.anesth.length]);
+    s1 = sel(it(2, { k: 'r' }).concat(it(3, { k: 'a', cote: 'anesth' }), it(8, { k: 'b', score: 50 }), it(4, { k: 'c', score: 30 })));
+    V('moins de 10 au total : complété jusqu\'à 10, jamais sous 40', s1.rea.length + s1.anesth.length === 10 && s1.rea.every(x => x.score >= 40), [s1.rea.length, s1.anesth.length]);
+    s1 = sel(it(6, { k: 'v', themes: ['Ventilation et SDRA'] }).concat(it(3, { k: 'w', cote: 'anesth', themes: ['Ventilation et SDRA'] })));
+    V('au plus 3 articles d\'un même thème par côté', s1.rea.length === 3 && s1.anesth.length === 3);
+
+    // Collecte : protocole, Chest, grandes revues, diabète
+    const note = t => { m.ctx.__f = { titre: t, resume: 'x', pubtypes: [], date: '' }; return vm.runInContext('_veilleNote(__f, "REVUE", {}, null)', m.ctx); };
+    V('un protocole sans le mot « protocol » n\'est plus pris pour un essai (noté 69 le 21/12)', !/^ECR/.test(note(T['9005'][0]).motif) && note(T['9005'][0]).note < 30, note(T['9005'][0]));
+    V('…contre-preuve : un vrai essai garde son type', /^ECR/.test(note('Bolus epinephrine in critically ill children: a randomized trial').motif));
+    const qs = m.requetes.filter(x => x.endpoint === 'esearch.fcgi'), qD = qs.find(x => x.term.indexOf('"Anesthesiology"[Journal]') !== -1).term, qG = qs.find(x => x.term.indexOf('"N Engl J Med"[Journal]') !== -1 && x.term.indexOf('"Anesthesiology"[Journal]') === -1).term;
+    V('Chest est en accès direct', qD.indexOf('"Chest"[Journal]') !== -1 && qG.indexOf('"Chest"[Journal]') === -1);
+    V('« critically ill » au titre suffit pour les 8 grandes revues, et n\'élargit pas les revues de réa', qG.indexOf('"critically ill"[Title]') !== -1 && qD.indexOf('"critically ill"') === -1);
+    V('le diabète n\'est cherché que dans les revues de la spécialité', qD.indexOf('"ketoacidosis"[tiab]') !== -1 && !/ketoacidosis|SGLT2|GLP-1/.test(qG));
+    const m3 = monde(() => ({})); vm.runInContext('getOrCreateVeilleTabs()', m3.ctx);
+    const cf = m3.cl.getSheetByName('VEILLE_CFG'); cf.lignes.find(x => x[2] === 'Chest')[0] = 'GENERAL'; cf.lignes = cf.lignes.filter(x => x[1] !== 'Métabolisme et diabète');
+    const ch = vm.runInContext('veilleMajVocabulaire()', m3.ctx).changes;
+    V('veilleMajVocabulaire : Chest passe en accès direct, le thème est créé ; relancée, rien ne bouge', cf.lignes.find(x => x[2] === 'Chest')[0] === 'REVUE' && cf.lignes.some(x => x[1] === 'Métabolisme et diabète') && ch.length === 2 && vm.runInContext('veilleMajVocabulaire()', m3.ctx).changes.length === 0, ch);
   }
 
   console.log('\n═══ Archive de la veille dans le classeur d\'archive (09/12/2026) ═══');

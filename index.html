@@ -4646,7 +4646,7 @@ function renderVAbo(){
   const box=document.getElementById('vAbo'); if(!box) return;
   if(!MY_ID){ box.innerHTML=''; return; }   // l'abonnement est personnel : réservé aux MAR connectés
   const a=V_ABO, edit=a.etat==='edit'||a.etat==='envoi', on=a.actif&&!edit;
-  const sous = edit ? 'Votre adresse pour la recevoir' : (on ? 'Activée → '+esc(a.email) : '10 articles choisis, chaque lundi matin');
+  const sous = edit ? 'Votre adresse pour la recevoir' : (on ? 'Activée → '+esc(a.email) : 'Jusqu\'à 20 articles choisis, chaque lundi matin');
   let h='<div class="vabo'+(on?' on':'')+(edit?' edit':'')+'"><div class="vabo-l"><div class="vabo-ic">'+_VABO_IC+'</div>'
     + '<div class="vabo-t"><b>Veille du lundi par mail</b><span>'+sous+'</span></div>'
     + '<button class="vabo-sw'+((on||edit)?' on':'')+'" role="switch" aria-checked="'+((on||edit)?'true':'false')+'" aria-label="Recevoir la veille du lundi par mail" onclick="toggleVAbo()"></button></div>';
@@ -4832,7 +4832,7 @@ function _vtCarte(it){
   const co=_VT_COUL[ty[1]]||_VT_COUL.aut;
   const anneau='conic-gradient('+co[0]+' '+(sc==null?0:sc)+'%, var(--line) 0)';
   return '<div class="veille-card'+(it.lu?' lu':' unread')+'">'
-    + '<div class="vc-top"><div class="vc-ring" style="background:'+anneau+'" title="'+esc(it.motif||'')+'"><b>'+(sc==null?'–':sc)+'</b></div>'
+    + '<div class="vc-top"><div class="vc-ring" style="background:'+anneau+'" title="'+esc(it.raison||it.motif||'')+'"><b>'+(sc==null?'–':sc)+'</b></div>'
       + '<div style="min-width:0"><span class="vc-type" style="background:'+co[1]+';color:'+co[0]+'">'+esc(ty[0])+'</span>'
       + (isNew?'<span class="vc-new">nouveau</span>':'')
       + '<div class="vc-meta">'+(it.revue?'<span class="vc-journal">'+esc(it.revue)+'</span>':'')
@@ -4840,7 +4840,7 @@ function _vtCarte(it){
     + '<a class="vc-title" href="'+pub+'" target="_blank" rel="noopener">'+esc(it.titre)+'</a>'
     + (it.resume?'<p class="vc-resume"><span class="vc-resume-lbl">✦ En deux lignes</span>'+esc(it.resume)+'</p>':'')
     + (it.auteurs?'<div class="vc-authors">'+esc(it.auteurs)+'</div>':'')
-    + (it.motif?'<div class="vc-motif">'+esc(it.motif)+'</div>':'')
+    + (it.raison?(it.resume?'':'<p class="vc-resume">'+esc(it.raison)+'</p>'):(it.motif?'<div class="vc-motif">'+esc(it.motif)+'</div>':''))   /* (22/12/2026) article trié par l'IA : sa phrase ; le détail du barème n'explique plus la note */
     + (it.themes&&it.themes.length?'<div class="vc-ths">'+it.themes.map(function(t){
         return '<button class="vc-th" data-vth="'+esc(t)+'"><span class="vt-dot" style="background:'+_vtCouleur(t)+'"></span>'+esc(t)+'</button>'; }).join('')+'</div>':'')
     + '<div class="vc-actions">'

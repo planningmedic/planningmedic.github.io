@@ -1069,12 +1069,15 @@ Le programme des staffs affiché sur le Dashboard.</p>
 
 <section id="veille">
 <h2><span class="n">6.3</span>VEILLE</h2>
-<p>Le résultat du scan bibliographique hebdomadaire (lundi matin), <strong>14 colonnes</strong> :
+<p>Le résultat du scan bibliographique hebdomadaire (lundi matin), <strong>18 colonnes</strong> :
 <span class="tag">PMID</span>, <span class="tag">DATE_PUB</span>, <span class="tag">TITRE</span>,
 <span class="tag">AUTEURS</span>, <span class="tag">REVUE</span>, <span class="tag">DOI</span>,
 <span class="tag">SOURCE</span>, <span class="tag">SCORE</span>, <span class="tag">RESUME</span>,
 <span class="tag">LU</span>, <span class="tag">STAR</span>, <span class="tag">AJOUTE_LE</span>,
-<span class="tag">PUBTYPE</span>, <span class="tag">THEMES</span>.</p>
+<span class="tag">PUBTYPE</span>, <span class="tag">THEMES</span>, <span class="tag">MOTIF</span>,
+<span class="tag">NOTE_BAREME</span>, <span class="tag">COTE</span>, <span class="tag">RAISON</span>.</p>
+<p>Les trois dernières viennent du tri par l'IA (22 décembre 2026) : l'ancienne note, le côté (anesth, rea, hors) et la
+phrase. <span class="tag">COTE</span> vide : article noté par l'ancienne règle.</p>
 
 <div class="callout warn">
   <div class="ct">LU et STAR ne sont plus lus — ne vous y fiez pas</div>
@@ -1084,8 +1087,8 @@ Le programme des staffs affiché sur le Dashboard.</p>
   <span class="tag">STAR</span> restent présentes ici mais <strong>ne sont ni lues ni écrites</strong> :
   leur contenu est un vestige, sans effet sur ce que voient les MAR.</p>
   <p>Les colonnes sont atteintes <strong>par leur position</strong> : toute colonne nouvelle s'ajoute en
-  <strong>fin d'onglet</strong>, jamais au milieu — c'est pour cela que <span class="tag">PUBTYPE</span> et
-  <span class="tag">THEMES</span> sont les dernières.</p>
+  <strong>fin d'onglet</strong>, jamais au milieu — c'est pour cela que <span class="tag">PUBTYPE</span>,
+  <span class="tag">THEMES</span> et les suivantes sont les dernières.</p>
 </div>
 
 <p>Cet onglet se remplit tout seul et grossit indéfiniment : c'est normal, il n'a pas de purge.</p>
