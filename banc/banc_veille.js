@@ -1616,6 +1616,38 @@ function monde(plan) {
     V('veilleMajVocabulaire : Chest passe en accès direct, le thème est créé ; relancée, rien ne bouge', cf.lignes.find(x => x[2] === 'Chest')[0] === 'REVUE' && cf.lignes.some(x => x[1] === 'Métabolisme et diabète') && ch.length === 2 && vm.runInContext('veilleMajVocabulaire()', m3.ctx).changes.length === 0, ch);
   }
 
+  console.log('\n═══ 22/12/2026 (.3) — lettres en clair, cartes avec résumé, dernier auteur ═══');
+  {
+    const m = monde(() => ({ esearchresult: { count: '0', idlist: [] } }));
+    vm.runInContext('getOrCreateVeilleTabs()', m.ctx);
+    const net = t => { m.ctx.__t = t; return vm.runInContext('_xNettoie(__t)', m.ctx); };
+    V('lettres codées par PubMed remises en clair (hexa, décimal, double codage)', net('Ram&#xed;rez') === 'Ramírez' && net('48&#x202f;h') === '48 h' && net('Garc&#237;a') === 'García' && net('CO&amp;#x2082;') === 'CO₂', [net('Ram&#xed;rez'), net('48&#x202f;h'), net('CO&amp;#x2082;')]);
+    V('…apostrophe, « < » et code aberrant : rien ne casse', net('O&#39;Brien') === "O'Brien" && net('P &lt; 0.05') === 'P < 0.05' && net('a&#x110000;b') === 'a b');
+    m.ctx.__lot = [{ pmid: '1', titre: 'CO&#x2082; gap in septic shock at 48&#x202f;h' }];
+    V('contrôle du titre par le tri : « CO2 » recopié pour « CO₂ » est accepté', Object.keys(vm.runInContext("_veilleTriLire_('1|CO2 gap in septic shock at|80|rea|Phrase.', __lot)", m.ctx)).length === 1);
+    // déjà rangé avec les codes : lu en clair, classeur intact
+    const lg = (p, t, a) => [p, '2026-12-20', t, a, 'Chest', '', 'REVUE', 70, '', 'N', 'N', new Date().toISOString().slice(0, 10), '', '', '', '', '', ''];
+    const f = m.cl.getSheetByName('VEILLE'); f.lignes.push(lg('77', 'Kidney status at 48&#x202f;h', 'Ram&#xed;rez J'));
+    const g = vm.runInContext('getVeille()', m.ctx).items.find(x => x.pmid === '77');
+    V('article déjà enregistré : affiché en clair, case du classeur inchangée', /^Kidney status at 48\sh$/.test(g.titre) && g.auteurs === 'Ramírez J' && f.lignes.some(l => l[2] === 'Kidney status at 48&#x202f;h'), g);
+    m.cl.ajouter('VEILLE_ARCHIVE', [f.lignes[0].slice(), lg('78', 'Old trial', 'Ram&#xed;rez J')]);
+    const ar = vm.runInContext('chercherVeilleArchive("ramirez")', m.ctx);
+    V('recherche dans l\'archive : « ramirez » trouve « Ram&#xed;rez », affiché en clair', ar.total === 1 && ar.items[0].auteurs === 'Ramírez J', ar);
+    // les 3 cartes
+    m.ctx.__l = ['a', '', 'b', 'c', 'd'].map((r, i) => ({ pmid: 'p' + i, titre: 'Titre ' + i, revue: 'R', score: 90 - i, resume: r && 'Résumé ' + r + '.', raison: 'Phrase ' + i + '.', motif: '' }));
+    const ord = () => vm.runInContext('_veilleOrdreMail_(__l)', m.ctx).map(x => x.pmid).join();
+    V('un article sans résumé laisse sa carte au suivant et ouvre « À lire aussi »', ord() === 'p0,p2,p3,p1,p4', ord());
+    const h = vm.runInContext('_veilleSectionMail_("Réanimation", __l, "#000")', m.ctx), tx = vm.runInContext('_veilleTexteMail_({ rea: __l, anesth: [] })', m.ctx);
+    V('…dans le mail et dans sa version texte', h.indexOf('Titre 1') > h.indexOf('À lire aussi') && h.indexOf('Titre 3') < h.indexOf('À lire aussi') && h.indexOf('Phrase 1.') !== -1 && tx.indexOf('Titre 1') > tx.indexOf('Titre 3'));
+    m.ctx.__l = m.ctx.__l.map(x => Object.assign({}, x, { resume: '' }));
+    V('…aucun résumé (panne) : ordre des notes, aucun article perdu', ord() === 'p0,p1,p2,p3,p4', ord());
+    // les auteurs, sur du vrai XML
+    const aut = x => { m.ctx.__x = '<PubmedArticle><PMID>5</PMID><Article><ArticleTitle>T</ArticleTitle><AuthorList>' + x + '</AuthorList></Article></PubmedArticle>'; return vm.runInContext('(function () { const f = _veilleFichesEfetch(__x)["5"]; return _veilleAuteursCourts(f.auteurs, f.groupes); })()', m.ctx); };
+    const P = (n, i) => '<Author><LastName>' + n + '</LastName><Initials>' + i + '</Initials></Author>', G = n => '<Author><CollectiveName>' + n + '</CollectiveName></Author>';
+    V('dernier auteur : la dernière personne, pas le groupe de travail', aut(P('Sanchez', 'O') + P('Durand', 'A') + P('Meyer', 'G') + G('PEITHO-3 Investigators')) === 'Sanchez O, Meyer G et al.', aut(P('Sanchez', 'O') + P('Durand', 'A') + P('Meyer', 'G') + G('PEITHO-3 Investigators')));
+    V('…sans groupe, ou signé seulement par des groupes : inchangé', aut(P('A', 'A') + P('B', 'B') + P('C', 'C')) === 'A A, C C et al.' && aut(G('G1') + G('G2') + G('G3')) === 'G1, G3 et al.');
+  }
+
   console.log('\n═══ Archive de la veille dans le classeur d\'archive (09/12/2026) ═══');
   {
     /* La clôture d'année retire l'onglet VEILLE_ARCHIVE du classeur principal. Dès lors le

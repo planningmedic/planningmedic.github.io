@@ -57,7 +57,7 @@
 //  instantané unique et partagé : chantier séparé.
 // ══════════════════════════════════════════════════════════════════════
 
-const GAS_VERSION_VEILLE = '2026-12-22.2';   // (22/12/2026) .2 : le tri par l'IA contrôle le titre recopié (8 articles sur 113 avaient reçu la phrase d'un voisin) ; .1 : (22/12/2026) .1 : tri de la semaine par l'IA (intérêt pour la pratique, côté anesthésie / réa, une phrase), mail jusqu'à 10 + 10, Chest en accès direct, thème « Métabolisme et diabète », protocoles d'essai écartés · (09/12/2026) .1 : l'archive de la veille se range et se cherche dans le classeur d'archive dès que la clôture d'année a retiré l'onglet VEILLE_ARCHIVE du classeur principal
+const GAS_VERSION_VEILLE = '2026-12-22.3';   // (22/12/2026) .3 : lettres accentuées et symboles codés par PubMed remis en clair (28 titres, 107 listes d'auteurs), cartes du mail réservées d'abord aux articles résumés, dernier auteur = une personne ; .2 : le tri par l'IA contrôle le titre recopié (8 articles sur 113 avaient reçu la phrase d'un voisin) ; .1 : (22/12/2026) .1 : tri de la semaine par l'IA (intérêt pour la pratique, côté anesthésie / réa, une phrase), mail jusqu'à 10 + 10, Chest en accès direct, thème « Métabolisme et diabète », protocoles d'essai écartés · (09/12/2026) .1 : l'archive de la veille se range et se cherche dans le classeur d'archive dès que la clôture d'année a retiré l'onglet VEILLE_ARCHIVE du classeur principal
 
 const VEILLE_CFG_TAB = 'VEILLE_CFG';
 const VEILLE_TAB     = 'VEILLE';
@@ -406,8 +406,16 @@ function _xTous(bloc, balise, brut) {
 }
 function _xNettoie(t) {
   return String(t || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(x[0-9a-f]{1,6}|\d{1,7});/gi, _xCode_).replace(/\s+/g, ' ').trim();
 }
+/* (22/12, .3) PubMed code les lettres accentuées et les symboles : « Ram&#xed;rez », « 48&#x202f;h ». Constaté le
+   22/12 sur 28 titres et 107 listes d'auteurs, sur 1 147 articles. Les articles déjà rangés sont remis en clair
+   à la LECTURE (getVeille, recherche dans l'archive) : le classeur n'est pas réécrit. */
+function _xCode_(tout, code) {
+  const n = /^x/i.test(code) ? parseInt(code.slice(1), 16) : parseInt(code, 10);
+  return n >= 32 && n <= 0x10FFFF ? String.fromCodePoint(n) : ' ';
+}
+function _veilleEnClair_(t) { return String(t || '').replace(/&#(x[0-9a-f]{1,6}|\d{1,7});/gi, _xCode_); }
 const _MOIS_EN = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
 function _veilleFichesEfetch(xml) {
   const fiches = {};
@@ -422,12 +430,13 @@ function _veilleFichesEfetch(xml) {
     if (mo && !/^\d+$/.test(mo)) mo = _MOIS_EN[mo.slice(0, 3).toLowerCase()] || '01';
     const date = y ? (y + '-' + String(mo || '01').padStart(2, '0') + '-' + String(d || '01').padStart(2, '0')) : '';
     const auteurs = _xTous(art, 'Author', true).map(function (a) { const ln = _xTexte(a, 'LastName'), ini = _xTexte(a, 'Initials'); return ln ? (ln + (ini ? ' ' + ini : '')) : _xTexte(a, 'CollectiveName'); }).filter(Boolean);
+    const groupes = _xTous(art, 'CollectiveName');   // (22/12, .3) groupes de travail : jamais « dernier auteur » du mail
     const doiM = b.match(/<ArticleId IdType="doi">([^<]+)<\/ArticleId>/i);
     fiches[pmid] = {
       pmid: pmid, titre: _xTexte(art, 'ArticleTitle'),
       resume: _xTous(art, 'AbstractText').join(' '),
       revue: _xTexte(journal, 'ISOAbbreviation') || _xTexte(journal, 'Title'),
-      date: date, auteurs: auteurs, doi: doiM ? _xNettoie(doiM[1]) : '',
+      date: date, auteurs: auteurs, groupes: groupes, doi: doiM ? _xNettoie(doiM[1]) : '',
       pubtypes: _xTous(art, 'PublicationType'),
       mesh: _xTous(b, 'DescriptorName'), motscles: _xTous(b, 'Keyword'),
     };
@@ -1161,7 +1170,7 @@ function _veilleTriCorps_(lot) {
    43216801, 43216802, 43216803… elle s'est décalée d'une ligne : 8 articles sur 113 ont reçu la note et la
    phrase d'un voisin. Désormais elle recopie le début du titre ; s'il n'est pas celui de l'article N, la ligne
    est refusée et l'article redemandé. Un numéro rendu deux fois est refusé aussi. */
-function _veilleTriCle_(t) { return _xNettoie(t).replace(/&#?\w+;/g, '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ''); }
+function _veilleTriCle_(t) { return _xNettoie(t).replace(/&#?\w+;/g, '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ''); }   // NFKD : « CO₂ » et « CO2 » se valent
 function _veilleTriLire_(texte, lot) {
   const vus = {}, out = {};
   String(texte || '').split(/\r?\n/).forEach(function (l) {
@@ -1331,8 +1340,8 @@ function getVeille(user) {
     const pmid = String(data[r][0] || '').trim();
     if (!pmid) continue;
     items.push({
-      pmid: pmid, date: _isoDate(data[r][1]), titre: String(data[r][2] || ''),
-      auteurs: String(data[r][3] || ''), revue: String(data[r][4] || ''), doi: String(data[r][5] || ''),
+      pmid: pmid, date: _isoDate(data[r][1]), titre: _veilleEnClair_(data[r][2]),
+      auteurs: _veilleEnClair_(data[r][3]), revue: String(data[r][4] || ''), doi: String(data[r][5] || ''),
       source: _veilleSourceCode(data[r][6]), score: data[r][7] === '' ? null : Number(data[r][7]),
       resume: (String(data[r][8] || '') === 'SANS_RESUME' ? '' : String(data[r][8] || '')), lu: !!lus[pmid],
       star: !!stars[pmid], ajoute: _isoDate(data[r][11]),
@@ -1634,10 +1643,10 @@ function chercherVeilleArchive(q) {
     const l = data[r];
     const pmid = String(l[0] || '').trim();
     if (!pmid) continue;
-    const texte = _veilleSansAccent([l[2], l[3], l[4]].join(' '));
+    const texte = _veilleSansAccent(_veilleEnClair_([l[2], l[3], l[4]].join(' ')));
     if (!mots.every(function (m) { return texte.indexOf(m) !== -1; })) continue;
     trouves.push({
-      pmid: pmid, date: _isoDate(l[1]), titre: String(l[2] || ''), auteurs: String(l[3] || ''),
+      pmid: pmid, date: _isoDate(l[1]), titre: _veilleEnClair_(l[2]), auteurs: _veilleEnClair_(l[3]),
       revue: String(l[4] || ''), doi: String(l[5] || ''), pubtype: String(l[12] || ''),
       themes: _veilleSplitThemes(l[13]),
     });
@@ -1743,8 +1752,17 @@ function _veilleLigneMail_(it) {
     + '<a href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(it.pmid) + '/" style="font:700 14px/1.35 Arial,sans-serif;color:#0F172A;text-decoration:none;">' + _veilleEsc(String(it.titre).replace(/\.$/, '')) + '</a>'
     + '<div style="font:400 13px/1.45 Arial,sans-serif;color:#475569;margin-top:2px;">' + _veilleEsc(_veillePhrase_(it)) + '</div></td></tr>';
 }
+/* (22/12, .3) Les 3 cartes vont aux mieux notés QUI ONT un résumé ; un article sans résumé PubMed (2 des 20 du
+   22/12) passe en tête de « À lire aussi », avec sa phrase. Ordre d'affichage seulement : les articles choisis
+   et « les 2 articles de la semaine » ne changent pas. */
+function _veilleOrdreMail_(liste) {
+  const cartes = liste.filter(function (it) { return !!it.resume; }).slice(0, VEILLE_MAIL_EN_AVANT);
+  liste.forEach(function (it) { if (cartes.length < VEILLE_MAIL_EN_AVANT && cartes.indexOf(it) === -1) cartes.push(it); });
+  return cartes.concat(liste.filter(function (it) { return cartes.indexOf(it) === -1; }));
+}
 function _veilleSectionMail_(titre, liste, couleur) {
   if (!liste.length) return '';
+  liste = _veilleOrdreMail_(liste);
   return '<tr><td style="padding:18px 0 10px 0;font:700 13px Arial,sans-serif;color:' + couleur + ';letter-spacing:.6px;text-transform:uppercase;border-bottom:2px solid ' + couleur + ';">' + titre + ' · ' + liste.length + '</td></tr>'
     + '<tr><td style="height:12px;"></td></tr>' + liste.slice(0, VEILLE_MAIL_EN_AVANT).map(_veilleCarteMail_).join('')
     + (liste.length > VEILLE_MAIL_EN_AVANT ? '<tr><td style="padding:2px 2px 10px 2px;font:700 12px Arial,sans-serif;color:#64748B;">À lire aussi</td></tr>' + liste.slice(VEILLE_MAIL_EN_AVANT).map(_veilleLigneMail_).join('') : '');
@@ -1752,18 +1770,19 @@ function _veilleSectionMail_(titre, liste, couleur) {
 /* (09/11/2026) Ligne d'auteurs du mail : le 1er et le DERNIER auteur, puis « et al. » s'il y en a d'autres.
    La colonne AUTEURS ne garde que les 3 premiers : le dernier est relu sur PubMed (un seul appel pour
    les 10 articles). PubMed injoignable : on se rabat sur le 1er auteur de la colonne — le mail part quand même. */
-function _veilleAuteursCourts(noms) {
+function _veilleAuteursCourts(noms, groupes) {
   noms = (noms || []).filter(Boolean);
   if (noms.length <= 2) return noms.join(', ');
-  return noms[0] + ', ' + noms[noms.length - 1] + ' et al.';
+  const pers = noms.slice(1).filter(function (n) { return (groupes || []).indexOf(n) === -1; });   // (22/12, .3) le dernier est une personne, pas un groupe de travail
+  return noms[0] + ', ' + (pers.length ? pers[pers.length - 1] : noms[noms.length - 1]) + ' et al.';
 }
 function _veilleAuteursPourMail_(liste) {
   let fiches = {};
   try { if (liste.length) fiches = _veilleFichesEfetch(_efetch(liste.map(function (it) { return String(it.pmid); }))) || {}; } catch (e) { fiches = {}; }
   liste.forEach(function (it) {
     const f = fiches[String(it.pmid)];
-    if (f && f.auteurs && f.auteurs.length) { it.auteursMail = _veilleAuteursCourts(f.auteurs); return; }
-    const stock = String(it.auteurs || '').trim();
+    if (f && f.auteurs && f.auteurs.length) { it.auteursMail = _veilleAuteursCourts(f.auteurs, f.groupes); return; }
+    const stock = _veilleEnClair_(it.auteurs).trim();
     const premier = stock.replace(/\s+et al\.?$/, '').split(',')[0].trim();
     it.auteursMail = premier ? premier + (/,| et al/.test(stock) ? ' et al.' : '') : '';
   });
@@ -1784,7 +1803,7 @@ function _veilleHtmlMail_(sel, encadre) {
     + '</table></td></tr></table></body></html>';
 }
 function _veilleTexteMail_(sel, encadre) {   // version texte, pour les messageries qui n'affichent pas le HTML
-  const bloc = function (t, l) { return l.length ? t.toUpperCase() + '\n\n' + l.map(function (it, i) { return '• ' + it.titre + ' (' + it.revue + ', ' + Math.round(Number(it.score)) + '/100)' + (it.auteursMail ? '\n  ' + it.auteursMail : '') + '\n  ' + (i < VEILLE_MAIL_EN_AVANT ? (it.resume || it.raison || '') : _veillePhrase_(it)) + '\n  https://pubmed.ncbi.nlm.nih.gov/' + it.pmid + '/'; }).join('\n\n') + '\n\n' : ''; };
+  const bloc = function (t, l) { return l.length ? t.toUpperCase() + '\n\n' + _veilleOrdreMail_(l).map(function (it, i) { return '• ' + it.titre + ' (' + it.revue + ', ' + Math.round(Number(it.score)) + '/100)' + (it.auteursMail ? '\n  ' + it.auteursMail : '') + '\n  ' + (i < VEILLE_MAIL_EN_AVANT ? (it.resume || it.raison || '') : _veillePhrase_(it)) + '\n  https://pubmed.ncbi.nlm.nih.gov/' + it.pmid + '/'; }).join('\n\n') + '\n\n' : ''; };
   return 'Veille biblio — les articles de la semaine\n\n' + (encadre || '') + bloc('Réanimation', sel.rea) + bloc('Anesthésie', sel.anesth) + 'Toute la veille : https://planningmedic.github.io/#veille';
 }
 
