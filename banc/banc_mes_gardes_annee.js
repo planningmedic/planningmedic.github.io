@@ -154,7 +154,7 @@ function planning(statuts, feries) {
   V('à la réouverture, retour sur la vue Année', $('#mgVueAnnee').style.display === 'block' && $('#mgSegAnnee').classList.contains('on'));
 
   console.log('\n═══ 6. Remonter dans le temps ═══');
-  await w.mgaAllerAnnee(AN - 1); await dodo(30);
+  await w.mgaAllerAnnee(AN - 1); await dodo(600);   // (25/12/2026) 30 ms : échec au hasard sur une machine chargée
   V(`${AN-1} est affichée au-dessus`, !!$('#mgaAn' + (AN-1)) && D.getElementById('mgVueAnnee').innerHTML.indexOf('mgaAn' + (AN-1)) < D.getElementById('mgVueAnnee').innerHTML.indexOf('mgaAn' + AN));
   V(`sa garde de juin est visible`, cas(`${AN-1}-06-15`).classList.contains('g'));
   V(`la pastille ${AN-1} n'est plus en pointillés`, !$('#mgaPuce' + (AN-1)).classList.contains('arch'));

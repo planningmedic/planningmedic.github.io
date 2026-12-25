@@ -15,10 +15,14 @@
 //   - son propre texte ;
 //   - TOUS les fichiers de banc/ qui ne sont pas des scénarios (modules,
 //     jeux de données, référence, dépendances), sauf README.md et lancer.sh ;
-//   - TOUT simulateur/, et dans gas/ le code commun et le générateur (ce que
-//     le harnais charge toujours) ;
+//   - TOUT simulateur/ et le générateur (ce que le harnais charge toujours) ;
+//   - de code.gs, que le harnais charge aussi : tout sauf le numéro de version
+//     et les fonctions que ni le générateur, ni le simulateur, ni le scénario
+//     n'atteignent (25/12/2026 : une fonction de mail relançait 49 scénarios) ;
 //   - TOUT gas/ et sauvegarde.gs si le scénario charge un module qui lit les
 //     .gs par listage (stubs, monde) ou liste lui-même gas/ ;
+//   - (nom entier : « gardes.gs » n'est pas « generateur_gardes.gs » — jusqu'au
+//     25/12/2026 toute retouche de gardes.gs relançait les 49)
 //   - tout fichier du dépôt dont le nom apparaît dans le scénario ou dans un
 //     module qu'il charge ;
 //   - le générateur du dernier commit, si le scénario relit « HEAD » ;
@@ -37,14 +41,36 @@ const estScenario = f => /^banc\/(banc\S*|e2e|interface)\.(js|mjs)$/.test(f);
 // Socle commun : banc/ hors scénarios et hors empreintes.txt, simulateur/, et
 // les deux .gs que le harnais charge toujours (simulateur/harness.js).
 const socle = suivis.filter(f =>
-  (f.startsWith('banc/') && !estScenario(f) && f !== 'banc/empreintes.txt' && f !== 'banc/README.md' && f !== 'banc/lancer.sh') ||
-  f.startsWith('simulateur/') || f === 'gas/code.gs' || f === 'gas/generateur_gardes.gs').sort();
+  (f.startsWith('banc/') && !estScenario(f) && f !== 'banc/empreintes.txt' && f !== 'banc/README.md' && f !== 'banc/lancer.sh' && f !== 'banc/empreinte.js' && f !== 'banc/selection.js') ||
+  f.startsWith('simulateur/') || f === 'gas/generateur_gardes.gs').sort();
 const toutGs = suivis.filter(f => f.startsWith('gas/') || f.endsWith('.gs'));
 // Des fichiers non suivis par git peuvent aussi être lus (copie de travail) :
 // on prend le contenu sur disque, pas celui du dernier commit.
 const hSocle = crypto.createHash('sha256');
 socle.forEach(f => { hSocle.update(f + '\0'); hSocle.update(lire(path.join(RACINE, f))); hSocle.update('\0'); });
 const empSocle = hSocle.digest('hex');
+
+/* code.gs, réduit à ce qui peut servir : les fonctions de premier niveau dont le nom est cité,
+   de proche en proche, par `depart` ; et tout ce qui n'est pas une fonction. */
+const codeGs = lire(path.join(RACINE, 'gas', 'code.gs')).toString('utf8');
+const fonctions = {}; let horsFonctions = '';
+{ let nom = null, bloc = [];
+  codeGs.split('\n').forEach(l => {
+    const m = nom === null && l.match(/^function\s+(\w+)/);
+    if (m) { nom = m[1]; bloc = []; }
+    if (nom === null) { if (!/^const GAS_VERSION_/.test(l)) horsFonctions += l + '\n'; return; }
+    bloc.push(l);
+    if (/^}/.test(l) || (bloc.length === 1 && /}\s*(\/\/.*)?$/.test(l))) { fonctions[nom] = (fonctions[nom] || '') + bloc.join('\n') + '\n'; nom = null; }
+  });
+  if (nom !== null) horsFonctions += bloc.join('\n'); }
+const mots = t => new Set(t.match(/[A-Za-z_$][\w$]*/g) || []);
+function codeUtile(depart) {
+  const pris = new Set(), pile = [mots(depart + horsFonctions)];
+  while (pile.length) pile.pop().forEach(m => { if (Object.prototype.hasOwnProperty.call(fonctions, m) && !pris.has(m)) { pris.add(m); pile.push(mots(fonctions[m])); } });
+  return horsFonctions + [...pris].sort().map(n => fonctions[n]).join('');
+}
+const texteSocle = socle.filter(f => /^simulateur\/harness\.js$|^gas\//.test(f)).map(f => lire(path.join(RACINE, f)).toString('utf8')).join('\n');
+const nomme = (t, base) => new RegExp('(^|[^\\w-])' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w-])').test(t);
 
 // Texte d'un scénario + modules auxiliaires qu'il charge, de proche en proche
 // (même règle que selection.js).
@@ -79,7 +105,8 @@ scenarios.forEach(s => {
   const gsLus = (lecteurGs || listages.length) ? toutGs : [];
   const h = crypto.createHash('sha256');
   h.update(process.version + '\0' + empSocle + '\0' + s + '\0'); h.update(propre);
-  suivis.filter(f => !socle.includes(f) && f !== 'banc/' + s && (gsLus.includes(f) || texte.indexOf(path.basename(f)) >= 0))
+  h.update('\0code.gs\0' + codeUtile(texteSocle + texte));
+  suivis.filter(f => !socle.includes(f) && f !== 'banc/' + s && (gsLus.includes(f) || nomme(f === 'gas/code.gs' ? propre : texte, path.basename(f))))   // code.gs cité par le harnais : déjà pris, réduit, plus bas
     .sort().forEach(f => { h.update('\0' + f + '\0'); h.update(lire(path.join(RACINE, f))); });
   if (/git show HEAD/.test(texte)) h.update('\0HEAD:gas=' + teteGas());
   console.log(s + ' ' + h.digest('hex').slice(0, 16));

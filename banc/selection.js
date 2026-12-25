@@ -73,7 +73,7 @@ scenarios.forEach(s => {
   const { texte, noms } = texteComplet(s);
   const lecteurGs = LECTEURS_GS.some(m => noms.has(m));
   const garde = cibles.filter(c =>
-    c === s || texte.indexOf(c) >= 0 || (/\.gs$/.test(c) && lecteurGs));
+    c === s || new RegExp('(^|[^\\w-])' + c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w-])').test(texte) || (/\.gs$/.test(c) && lecteurGs));
   if (garde.length) { retenus.push(s); garde.forEach(c => orphelines.delete(c)); }
   // Un scénario qui liste un dossier (readdirSync) peut lire un fichier sans
   // jamais écrire son nom : il est toujours lancé (banc_docs, par exemple,

@@ -1258,6 +1258,8 @@ details.pc-regles{margin-top:16px;background:var(--white);border:1px solid var(-
 details.pc-regles summary{font-weight:700;cursor:pointer}
 details.pc-regles ol{margin:10px 0 0 20px;line-height:1.6;color:var(--ink-2)}
 @media (max-width:980px){ .pc-grille{grid-template-columns:1fr} .pc-tuiles{grid-template-columns:repeat(2,1fr)} .pc-why{max-width:none} }
+.pub-liste{position:fixed;z-index:300;min-width:270px;max-width:380px;background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.16);padding:12px 14px;font-size:13px;line-height:1.6;color:var(--ink);cursor:default;white-space:normal}
+.pub-liste .pub-pied{margin-top:6px;font-size:12px;color:var(--ink-3)}
 </style>
 <script src="partage/portail.js"></script>   <!-- (14/09/2026) socle commun : MIROIR_URL, miroirRead -->
 <script src="partage/comite_qui.js"></script>   <!-- (25/12/2026) « Qui êtes-vous ? » : les initiales du membre du comité, notées dans TRACES -->
@@ -1618,7 +1620,7 @@ if (sessionStorage.getItem('adminCode')) {
     <span class="status-value" id="statusWeek">—</span>
   </div>
   <div class="status-sep"></div>
-  <div class="status-item" id="pubIndicator" title="Vert : l'équipe voit exactement ce que vous voyez. Orange : des modifications ne sont pas encore publiées." style="cursor:default">
+  <div class="status-item" id="pubIndicator" onclick="pubListe()" title="Vert : les MAR voient le planning à jour. Orange : cliquez pour voir ce qui reste à publier." style="cursor:default">
     <div class="status-dot green" id="dotPub"></div>
     <span class="status-label">Vue équipe</span>
     <span class="status-value" id="statusPub">—</span>
@@ -2179,6 +2181,43 @@ function saveLocalEdits() {
     localStorage.setItem(_editsKey(), JSON.stringify({ overrides: _localOverrides, vides, lib }));
   } catch(e) {}
 }
+/* (25/12/2026) LE CLASSEUR FAIT FOI. Un placement gardé par CE navigateur ne vaut que le temps
+   d'arriver au classeur ; ensuite, s'il y a disparu (MAR devenu absent), y a été changé
+   (autre membre du comité, autre poste) ou ne s'applique plus, il est oublié. Avant : il
+   restait pour toujours, allumait le voyant à tort et cachait le vrai placement.
+   Jamais oublié : ce qui attend encore d'être envoyé, et ce qui a été posé moins de 10 min
+   avant la copie lue (le filet du serveur passe toutes les 5 min). */
+const _PUB_MARGE = 600000;
+const _CADUC_PUB = new Set(['RG','V','CP','F','CTP','A','CL']);   // = CADUC_ABSENT_CODES (code.gs)
+const _normPoste = v => String(v||'').split('+').map(x=>x.trim()).filter(Boolean).sort().join('+');
+function _placementsServeur() {
+  const p = _MIROIR_CFG && _MIROIR_CFG.placements;
+  return (p && p.jours && typeof p.t === 'number') ? p : null;
+}
+function _casePubliee(loc, marId) {   // null = ce jour ou ce MAR n'est pas dans le planning publié
+  const doc = loc && loc.mo.doctors.find(d => d.id === marId);
+  return doc ? (doc.days[loc.i] || {}) : null;
+}
+function _placementCaduc(e) { return !e || !!e.form || _CADUC_PUB.has(String(e.status||'').toUpperCase()); }
+function _oublierPerimes(idx) {
+  const S = _placementsServeur(); if (!S) return false;
+  const attente = _batchAll(); let changed = false;
+  Object.keys(_localOverrides).forEach(date => {
+    const dd = _localOverrides[date];
+    Object.keys(dd).forEach(marId => {
+      const ov = dd[marId], att = attente[date + '|' + marId]; if (!ov) return;
+      if ((Number(ov.h) || 0) > S.t - _PUB_MARGE) return;
+      const s = (S.jours[date] || {})[marId], loc = idx[date];
+      ['am','pm'].forEach((half, k) => {
+        if (ov[half] == null || (att && att[half === 'am' ? 'morning' : 'afternoon'] != null)) return;
+        if (date < S.depuis || !s || _normPoste(s[k]) !== _normPoste(ov[half]) || (loc && _placementCaduc(_casePubliee(loc, marId)))) { ov[half] = null; changed = true; }
+      });
+      if (ov.am == null && ov.pm == null) { delete dd[marId]; changed = true; }
+    });
+    if (!Object.keys(dd).length) { delete _localOverrides[date]; changed = true; }
+  });
+  return changed;
+}
 // Supprime un override dès que le planning publié (DATA) le reflète déjà : la case
 // redevient normale (initiales, plus de vert). Ne touche jamais un override que DATA ne
 // reflète pas encore → aucune modification en attente n'est perdue.
@@ -2187,7 +2226,7 @@ function reconcileOverrides() {
   const idx = {};
   DATA.months.forEach(mo => (mo.days||[]).forEach((day, i) => { if (day && day.date) idx[day.date] = {mo, i}; }));
   const norm = v => String(v||'').split('+').map(x=>x.trim()).filter(Boolean).sort().join('+');
-  let changed = false;
+  let changed = _oublierPerimes(idx);
   Object.keys(_localOverrides).forEach(date => {
     const loc = idx[date], dd = _localOverrides[date];
     Object.keys(dd).forEach(marId => {
@@ -2231,40 +2270,81 @@ function resetLocalEdits() {
 // ── Voyant « Vue équipe » (barre d'état) ──────────────────────────────
 // Vert  = la vue publiée (ce que voit l'équipe) est identique à la vôtre.
 // Orange = des modifications ne sont pas encore publiées.
-// Vérité : à l'ouverture, reconcileOverrides() purge les overrides déjà
-// reflétés par le publié → ce qui reste = le vrai écart. En session :
-// toute modif (markPending) rallume l'orange ; toute publication réussie
-// (showPublishReassurance) repasse au vert.
-let _pubSynced = null; // null = calculer depuis les overrides · true/false = forcé en session
-function _countLocalDiff() {
-  let n = 0;
-  try {
-    Object.keys(_localOverrides || {}).forEach(d => {
-      const dd = _localOverrides[d] || {};
-      Object.keys(dd).forEach(m => {
-        const o = dd[m]; if (!o) return;
-        if (o.am != null) n++;
-        if (o.pm != null) n++;
-      });
-    });
-  } catch (e) {}
-  return n;
+/* (25/12/2026) REFAIT. Il ne regardait que la mémoire du navigateur, et se rallumait dès qu'on
+   changeait de semaine après avoir publié (la page garde le planning lu à l'ouverture).
+   Désormais : ce que dit le classeur + ce que ce poste vient de poser, comparés au publié ;
+   ce qu'une publication partie d'ici couvre n'est plus compté. Un clic dit QUOI publier. */
+let _dataA = 0;   // quand le planning affiché a été lu
+function _pubCle() { return 'pm_pubA_' + ADMIN_YEAR; }
+function _pubDerniere() { try { return Number(localStorage.getItem(_pubCle())) || 0; } catch (e) { return 0; } }
+/* Une publication partie d'ici couvre ce qui a été posé avant elle, tant que le planning
+   affiché a été lu avant qu'elle ait eu le temps d'arriver. */
+function _pubCouvre(h) { const p = _pubDerniere(); return p > 0 && h <= p && _dataA < p + _PUB_MARGE; }
+function _ecartsPublication() {
+  const out = {};
+  if (!DATA || !DATA.months) return [];
+  const idx = {};
+  DATA.months.forEach(mo => (mo.days||[]).forEach((day, i) => { if (day && day.date) idx[day.date] = {mo, i}; }));
+  const voir = (date, id, k, val, lib) => {
+    if (!val || !idx[date]) return;
+    const e = _casePubliee(idx[date], id); if (_placementCaduc(e)) return;
+    const pub = String((k ? e.afternoon : e.morning) || ''); if (pub === 'V') return;   // demi-journée de vacances
+    const v = _normPoste(val), p = _normPoste(pub);
+    const libChange = v === p && v.split('+').some(x => x.startsWith('CS-')) && !!lib !== !!e.lib;   // consultation passée en libérale, ou l'inverse
+    if ((v === p && !libChange) || ((v === 'VOLANT' || v === 'VIDE') && (p === '' || p === 'VOLANT'))) return;
+    const c = date + '|' + id; (out[c] = out[c] || { date, id, am: null, pm: null })[k ? 'pm' : 'am'] = v;
+  };
+  const S = _placementsServeur();
+  if (S && !_pubCouvre(0)) Object.keys(S.jours).forEach(d => Object.keys(S.jours[d]).forEach(id => {
+    const l = (_localOverrides[d] || {})[id] || {};
+    [0, 1].forEach(k => { if (l[k ? 'pm' : 'am'] == null) voir(d, id, k, S.jours[d][id][k], S.jours[d][id][2]); });
+  }));
+  Object.keys(_localOverrides || {}).forEach(d => Object.keys(_localOverrides[d] || {}).forEach(id => {
+    const o = _localOverrides[d][id]; if (!o || _pubCouvre(Number(o.h) || 0)) return;
+    const L = _localLib[d]; voir(d, id, 0, o.am, L && L.has(id + '|am')); voir(d, id, 1, o.pm, L && L.has(id + '|pm'));
+  }));
+  return Object.keys(out).sort().map(k => out[k]);
+}
+function _ecartLibelle(x) {
+  const n = v => v === 'VOLANT' || v === 'VIDE' ? 'volant' : v, j = new Date(x.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday:'short', day:'2-digit', month:'2-digit' });
+  return getInitials(x.id) + ', ' + j + ' : ' + (x.am && x.am === x.pm ? n(x.am) : [x.am && n(x.am) + ' le matin', x.pm && n(x.pm) + ' l\'après-midi'].filter(Boolean).join(', '));
 }
 function renderPubIndicator() {
-  const dot = document.getElementById('dotPub'), val = document.getElementById('statusPub');
+  const dot = document.getElementById('dotPub'), val = document.getElementById('statusPub'), bloc = document.getElementById('pubIndicator');
   if (!dot || !val) return;
   if (typeof ADMIN_YEAR_READONLY !== 'undefined' && ADMIN_YEAR_READONLY) {
     dot.className = 'status-dot'; dot.style.background = '#94A3B8';
     val.textContent = 'Archivé'; return;
   }
   dot.style.background = '';
-  const synced = (_pubSynced !== null) ? _pubSynced : (_countLocalDiff() === 0);
-  if (synced) { dot.className = 'status-dot green'; val.textContent = 'À jour ✓'; }
-  else { dot.className = 'status-dot orange'; val.textContent = 'À publier'; }
+  let ecarts = []; try { ecarts = _ecartsPublication(); } catch (e) { console.warn('[voyant]', e && e.message); }
+  const aJour = !ecarts.length && !(_pendingChanges > 0);
+  dot.className = 'status-dot ' + (aJour ? 'green' : 'orange');
+  val.textContent = aJour ? 'À jour ✓' : ecarts.length ? ecarts.length + ' à publier ▾' : 'À publier ▾';
+  if (bloc) bloc.style.cursor = aJour ? 'default' : 'pointer';
+  const l = document.getElementById('pubListe'); if (l) { if (aJour) l.remove(); else _pubListeRemplir(l, ecarts); }
 }
-function pubMarkDirty()  { _pubSynced = false; renderPubIndicator(); }
-function pubMarkSynced() { _pubSynced = true;  renderPubIndicator(); }
-function pubRecompute()  { _pubSynced = null;  renderPubIndicator(); }
+function _pubListeRemplir(l, ecarts) {
+  l.innerHTML = '<b>Pas encore visible des MAR</b>' + ecarts.slice(0, 12).map(x => '<div>' + _escHtml(_ecartLibelle(x)) + '</div>').join('')
+    + (ecarts.length > 12 ? '<div>… et ' + (ecarts.length - 12) + ' de plus</div>' : '')
+    + (ecarts.length ? '' : '<div>Des modifications faites depuis l\'ouverture de cette page (statut, note, salle…).</div>')
+    + '<div class="pub-pied">Cliquez sur « Publier » pour tout envoyer.</div>';
+}
+function pubListe() {
+  const deja = document.getElementById('pubListe'); if (deja) { deja.remove(); return; }
+  const bloc = document.getElementById('pubIndicator'), dot = document.getElementById('dotPub');
+  if (!bloc || !/orange/.test(dot.className)) return;
+  const l = document.createElement('div'); l.id = 'pubListe'; l.className = 'pub-liste';
+  l.addEventListener('click', e => e.stopPropagation());
+  _pubListeRemplir(l, _ecartsPublication());
+  const r = bloc.getBoundingClientRect();   // hors de la barre : elle coupe ce qui dépasse
+  l.style.top = (r.bottom + 8) + 'px'; l.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 390)) + 'px';
+  document.body.appendChild(l);
+}
+document.addEventListener('click', e => { const l = document.getElementById('pubListe'); if (l && !e.target.closest('#pubIndicator')) l.remove(); });
+function pubMarkDirty()  { renderPubIndicator(); }
+function pubMarkSynced() { try { localStorage.setItem(_pubCle(), String(Date.now())); } catch (e) {} _pendingChanges = 0; renderPubIndicator(); }
+function pubRecompute()  { renderPubIndicator(); }
 
 function showPublishReassurance(via) {
   pubMarkSynced();
@@ -4355,6 +4435,7 @@ async function loadPlanningData(pre) {
     }
     }
     if (!DATA || !DATA.months) throw new Error('Structure JSON invalide');
+    _dataA = Date.now();
     const today = todayStr();
     const weeks = getAllWeeks();
     const idx = weeks.findIndex(w => w.lundi === _lundiDe(today));
@@ -5760,7 +5841,7 @@ function pcAppliquer() {
     ops.poses.forEach(p => {
       if (!_localOverrides[p.date]) _localOverrides[p.date] = {};
       if (!_localOverrides[p.date][p.id]) _localOverrides[p.date][p.id] = { am: null, pm: null };
-      _localOverrides[p.date][p.id][p.per] = p.valeur;
+      _localOverrides[p.date][p.id][p.per] = p.valeur; _localOverrides[p.date][p.id].h = Date.now();
       if (!_localLib[p.date]) _localLib[p.date] = new Set();
       if (p.lib) _localLib[p.date].add(p.id + '|' + p.per); else _localLib[p.date].delete(p.id + '|' + p.per);
       queueOverride(p.date, p.id, p.per, p.valeur, p.lib ? 'LIB' : 'Comité — pilotage des consultations');
@@ -6471,7 +6552,7 @@ async function placeMAR(marId, marInit, mode) {
     const extra = [...new Set(cur.filter(s => s && s !== sector))];
     if (extra.length) value = extra.concat(sector).join('+');
   }
-  _localOverrides[date][marId][slotKey] = value;
+  _localOverrides[date][marId][slotKey] = value; _localOverrides[date][marId].h = Date.now();   // (25/12/2026) quand : voir _oublierPerimes
   // Consult libérale endo : affectée via le marqueur « LIB » (ctx.lib) → on la marque localement
   // (chip violet) et on l'enregistre avec le tag LIB. Toute autre pose la démarque.
   if (!_localLib[date]) _localLib[date] = new Set();
@@ -6556,7 +6637,7 @@ function closeConsult(type, date, slotKey) {
   occ.forEach(marId => {
     if (!_localOverrides[date]) _localOverrides[date] = {};
     if (!_localOverrides[date][marId]) _localOverrides[date][marId] = {am:null, pm:null};
-    _localOverrides[date][marId][slotKey] = 'VOLANT';
+    _localOverrides[date][marId][slotKey] = 'VOLANT'; _localOverrides[date][marId].h = Date.now();
   });
   renderWeek();
   occ.forEach(marId => _saveOverrideBg(marId, date, slotKey, 'consult fermée'));

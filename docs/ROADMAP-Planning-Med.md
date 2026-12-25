@@ -708,6 +708,10 @@ les cases valant exactement `CL`.
 
 ## Journal récent
 
+- **25/12/2026** — **Voyant « Vue équipe » refait** (v2.51.1) : comparé au classeur, dit quoi publier, oublie les
+  restes périmés du navigateur. **Banc allégé** : les scénarios de génération ne repartent que si ce qu'ils lisent
+  a changé. Reste ouvert : la liste des scénarios de l'ancienne recherche à retirer, à faire valider ; leur
+  retrait suit celui de l'assistant de génération de l'admin (après le premier essai réel 2028).
 - **25/12/2026** — **« Qui êtes-vous ? »** (v2.51.0) : après le code du comité, l'admin et le staff vacances
   demandent les initiales ; TRACES note « comité (AB) ». Liste dans CONFIG / COMITE_MEMBRES. L'envoi des
   récapitulatifs depuis Maintenance laisse sa ligne. Limite connue et acceptée : déclaratif, pas une preuve ;

@@ -27,15 +27,17 @@ TOUT=1 ./lancer.sh                         # relance aussi les scénarios inchan
 complet 24 min, dont 91 % pour les 44 scénarios qui génèrent une année de
 gardes. Après un banc **complet au vert**, `lancer.sh` écrit dans
 `empreintes.txt` l'empreinte de ce que lit chacun de ces scénarios
-(`empreinte.js` : le scénario, tout `banc/` hors scénarios, tout
-`simulateur/`, `code.gs` et le générateur, tout `gas/` s'il lit les `.gs` par
+(`empreinte.js` : le scénario, tout `banc/` hors scénarios et hors outils de lancement, tout
+`simulateur/`, le générateur et, de `code.gs`, les seules fonctions qu'ils atteignent, tout `gas/` s'il lit les `.gs` par
 listage, chaque fichier qu'il cite par son nom, la version de Node). Au banc
 suivant, un scénario dont l'empreinte n'a pas bougé est **repris** au lieu
 d'être relancé : sa ligne affiche `↺ inchangé…` et le nombre de ✓ repris. Les
 autres scénarios tournent toujours. La ligne finale donne les ✓ exécutées, les
 ✓ reprises et leur somme. **`empreintes.txt` se pousse avec le commit**, sinon
 la conversation suivante repart de zéro. Un banc en échec ne touche pas aux
-empreintes.
+empreintes. (25/12/2026) Un nom de fichier se cherche en entier : jusque-là « gardes.gs » était trouvé dans
+« generateur_gardes.gs » et toute retouche de `gardes.gs` relançait tout (51 min au lieu de 11).
+`banc_empreinte.js` vérifie les deux sens.
 
 **Une génération au lieu de deux** (15/11/2026). `h.genererAvecBilan(ctx,
 année, opts)` lance la vraie génération et rend en plus son bilan, celui qu'aurait
