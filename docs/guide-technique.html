@@ -1252,7 +1252,7 @@ code personnel de l'appelant pour la porte « responsable », et refuse un secon
 <code>encore:true</code>. Le générateur rend ses entrées juste avant les jours
 critiques avec <code>generateGardes(an, {dryRun, tirage:1, exportSolveur:true})</code>, et réimpose le
 planning reçu avec <code>{planSolveur}</code>, deux fois : avant l'arrêt « jour sans binôme » et juste
-avant les récupérations. Jeton : ligne <code>SOLVEUR_TOKEN</code> de CONFIG, limité au seul dépôt
+avant les récupérations. Jeton : ligne <code>SOLVEUR_TOKEN</code> de CONFIG (validité surveillée par le diagnostic, <code>_sondeJetonSolveur_</code>, 30 j orange, 10 j rouge), limité au seul dépôt
 privé. Fichiers : <code>entrees/{année}-{horodatage}.json.gz</code> et <code>sorties/…</code> (résultat et
 bilan des étapes). Le calcul : OR-Tools CP-SAT, 5 min au plus par critère (2 min pour les critères de
 confort). Banc : <code>banc_solveur.js</code> (serveur) et <code>banc_maintenance.js</code> (la carte, au clic).</p>

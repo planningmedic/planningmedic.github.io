@@ -111,11 +111,10 @@
   <div class="quand">Septembre 2027</div>
   <h2>1. Vérifier que tout marche encore</h2>
 <p>Un mois d'avance, pour avoir le temps de réparer.</p><ul class="ck">
-  <li><label><input type="checkbox"><span>Sur la page <a href="../maintenance.html">Maintenance</a>, lancez le diagnostic : aucune ligne rouge. S'il y en a une, elle dit quoi faire.</span></label></li>
-  <li><label><input type="checkbox"><span>Sur GitHub, avec le compte du portail, regardez la date d'expiration du jeton du calcul des gardes : <i>Settings → Developer settings → Personal access tokens</i>. Il doit être valable jusqu'à fin décembre.</span></label></li>
+  <li><label><input type="checkbox"><span>Sur la page <a href="../maintenance.html">Maintenance</a>, lancez le diagnostic : aucune ligne rouge. S'il y en a une, elle dit quoi faire. La ligne « Jeton du calcul des gardes » doit donner au moins 120 jours.</span></label></li>
   <li><label><input type="checkbox"><span>Ouvrez une sauvegarde récente du classeur, pour vérifier qu'elle existe et s'ouvre.</span></label></li>
   <li><label><input type="checkbox"><span>Onglet Équipe de l'admin : arrivées, départs, quotités et adresses e-mail à jour.</span></label></li>
-</ul><details><summary>Le jeton est expiré, ou va bientôt expirer</summary><p>Un jeton est un mot de passe entre deux logiciels. Celui-ci permet au portail de lancer le calcul des gardes. Sur la même page de GitHub, régénérez-le, avec les mêmes droits, puis collez la nouvelle valeur dans le classeur : onglet <b>CONFIG</b>, ligne <b>SOLVEUR_TOKEN</b>. Ne l'envoyez à personne et ne le collez dans aucune conversation.</p></details>
+</ul><details><summary>Le jeton est expiré, ou va bientôt expirer</summary><p>Un jeton est un mot de passe entre deux logiciels. Celui-ci permet au portail de lancer le calcul des gardes. Le mail du lundi prévient 30 jours avant. Sur GitHub, avec le compte du portail, ouvrez <i>Settings → Developer settings → Personal access tokens</i>, régénérez-le, avec les mêmes droits, puis collez la nouvelle valeur dans le classeur : onglet <b>CONFIG</b>, ligne <b>SOLVEUR_TOKEN</b>. Ne l'envoyez à personne et ne le collez dans aucune conversation.</p></details>
 </section>
 <section id="e2">
   <div class="quand">Début octobre 2027</div>

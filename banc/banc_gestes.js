@@ -389,6 +389,24 @@ console.log('\n═══ 53. Alerte d\'expiration du jeton GitHub ═══');
   V('le message rouge dit la CONSÉQUENCE, pas juste la date',
     /publication/i.test(n(5).message) && /publication/i.test(n(-1).message), [n(5).message, n(-1).message]);
   V('date illisible : information, jamais de fausse alerte', n('abc').niveau === 'INFO', n('abc'));
+
+  /* (25/12/2026) Le second jeton, celui du calcul des gardes : il ne sert qu'en novembre. */
+  const sonde = (jeton, code, jours, cleEntete) => {
+    const L = [], url = [], x = vm.createContext({ console, JSON, Number, String, Math, isFinite, Object, Date, SOLVEUR_DEPOT: 'compte/depot-prive', _solveurJeton_: () => jeton,
+      UrlFetchApp: { fetch: (u, o) => { url.push([u, o.method]); if (code === 'panne') throw new Error('réseau'); return { getResponseCode: () => code,
+        getAllHeaders: () => jours === null ? {} : { [cleEntete || 'github-authentication-token-expiration']: jours === 'abc' ? 'abc' : new Date(Date.now() + jours * 864e5).toISOString() } }; } } });
+    vm.runInContext(extraireFonction('../gas/diagnostic.gs', '_sondeJetonSolveur_'), x);
+    x._sondeJetonSolveur_((m, r) => L.push(r + ' ' + m), { OK: 'OK', WARN: 'WARN', ERR: 'ERR' }, m => L.push('INFO ' + m));
+    return { un: L[0], tout: L.join(' | '), url };
+  };
+  V('calcul des gardes, 200 j : simple information', /^INFO .*expire dans 200 j/.test(sonde('j', 200, 200).un), sonde('j', 200, 200).un);
+  V('…31 j information, 30 j ORANGE, 10 j ROUGE, avec le geste', /^INFO/.test(sonde('j', 200, 31).un) && /^WARN/.test(sonde('j', 200, 30).un) && /^ERR/.test(sonde('j', 200, 10).un) && /LE GESTE/.test(sonde('j', 200, 30).tout) && /LE GESTE/.test(sonde('j', 200, 10).tout));
+  V('…expiré (401) ou dépôt inaccessible (404) : ROUGE, et la conséquence est dite', [401, 404].every(c => /^ERR .*« Lancer » ne marchera pas/.test(sonde('j', c, null).un)));
+  V('…jeton absent : ORANGE, sans appeler GitHub', /^WARN/.test(sonde('', 200, 200).un) && sonde('', 200, 200).url.length === 0);
+  V('…panne de réseau ou réponse 500 : ORANGE, jamais un faux « expiré »', /^WARN/.test(sonde('j', 'panne', null).un) && /^WARN/.test(sonde('j', 500, null).un));
+  V('…nom d\'en-tête en majuscules lu aussi ; date illisible ou absente : information', /200 j/.test(sonde('j', 200, 200, 'GitHub-Authentication-Token-Expiration').un) && /^INFO/.test(sonde('j', 200, 'abc').un) && /^INFO/.test(sonde('j', 200, null).un));
+  V('…le jeton n\'apparaît jamais dans le rapport, et rien n\'est écrit chez GitHub', !/SECRET42/.test(sonde('SECRET42', 401, null).tout + sonde('SECRET42', 200, 5).tout) && sonde('j', 200, 5).url.every(u => u[1] === 'get'));
+  V('…la sonde est appelée par le diagnostic (donc dans le mail du lundi)', /_sondeJetonSolveur_\(check, R, info\);/.test(require('fs').readFileSync('../gas/diagnostic.gs', 'utf8')));
 }
 
 console.log(`\n${ok} OK · ${ko} en échec`);
