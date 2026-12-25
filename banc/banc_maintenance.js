@@ -174,7 +174,6 @@ console.log('\n═══ M2. Les cinq actions ═══');
     if (c.action === 'getMedecins') return { success: true, medecins: MEDS, maintenance: true };
     if (c.action === 'diagComplet') return { success: true, ok: false, results: ['══ CHAPITRE UN ══', '✅ Réglages lus', '❌ Une erreur', '→ LE GESTE : relancer la tâche', '⚠️ Un avertissement'] };
     if (c.action === 'viderCacheConfig') return { success: true, message: 'Cache de configuration vidé.' };
-    if (c.action === 'paieModeEmploi') return { success: true, nb: 2 };
     if (c.action === 'miroirSyncMaintenant') return { success: true, ecrites: 3, cles: 40, secondes: 12 };
     if (c.action === 'republierPlanning') return c.year === 2099 ? { success: false, error: 'Les gardes 2099 ne sont pas encore générées : rien à publier' } : { success: true, year: c.year, secondes: 9 };
     if (c.action === 'corrigerCpa') return c.annuler ? { success: true, annule: true, vrai: '' } : { success: true, vrai: c.vrai, rattache: c.salle === '2' };   // (13/12/2026)
@@ -259,16 +258,11 @@ console.log('\n═══ M2. Les cinq actions ═══');
 
     const ordre = [...d.querySelectorAll('section.card')].map(c => c.id);
     V('ordre des cartes voulu (18/11/2026, + republier 25/11, + export CPA 26/11, + notification 07/12) : serveur, diagnostic, mise à jour, republier, notification, export CPA, récups, clôture, calcul exact des gardes, codes, cache en dernier',
-      JSON.stringify(ordre) === JSON.stringify(['cMaj', 'cDiag', 'cSync', 'cRepub', 'cNotif', 'cCpa', 'cRecups', 'cClot', 'cSolveur', 'cCodes', 'cModeEmploi', 'cCache']), ordre);
+      JSON.stringify(ordre) === JSON.stringify(['cMaj', 'cDiag', 'cSync', 'cRepub', 'cNotif', 'cCpa', 'cRecups', 'cClot', 'cSolveur', 'cCodes', 'cCache']), ordre);
 
-    /* (26/11/2026) Mode d'emploi aux secrétaires : deux appuis, un seul envoi. */
-    const bME = d.getElementById('btnModeEmploi');
-    bME.click(); await dodo(60);
-    V('mode d\'emploi : premier appui, le bouton demande confirmation, rien ne part', /Confirmer l'envoi/.test(bME.textContent) && !appels.some(a => a.action === 'paieModeEmploi'), bME.textContent);
-    bME.click(); await dodo(80);
-    V('mode d\'emploi : second appui, un seul envoi avec le code, résultat affiché', appels.filter(a => a.action === 'paieModeEmploi').length === 1
-      && appels.find(a => a.action === 'paieModeEmploi').code === 'MOI' && /envoyé à 2 adresses/.test(d.getElementById('modeEmploiRes').textContent), d.getElementById('modeEmploiRes').textContent);
-    V('mode d\'emploi : le bouton revient à son état de départ', /Envoyer le mode d'emploi/.test(bME.textContent) && !bME.disabled);
+    /* (24/12/2026) Carte « Mode d'emploi aux secrétaires » retirée : plus de bouton ni d'appel dans la page. */
+    V('mode d\'emploi aux secrétaires : la carte et son appel ont disparu de la page',
+      !d.getElementById('cModeEmploi') && !d.getElementById('btnModeEmploi') && !/paieModeEmploi/.test(d.documentElement.innerHTML));
     d.getElementById('btnSync').click(); await dodo(80);
     V('mettre à jour maintenant : l\'action part avec le code, le résultat chiffré s\'affiche',
       appels.some(a => a.action === 'miroirSyncMaintenant' && a.code === 'MOI') && /Portail à jour \(3 éléments modifiés, 12 s\)/.test(d.getElementById('syncRes').textContent)
