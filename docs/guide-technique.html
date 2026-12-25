@@ -2420,6 +2420,14 @@ dans la cloche) et page ouverte au toucher, choisie dans une liste fermée
 d'abord, puis bannière chez les abonnés. Le résultat dit, par MAR, si la bannière est partie ou s'il
 n'a que la cloche (pas abonné). La trace centrale note les destinataires et le titre, jamais le
 message.</p>
+<p><b>« Qui êtes-vous ? » (25/12/2026).</b> Le code du comité est commun ; <code>admin.html</code> et
+<code>staff.html</code> demandent donc les initiales après le code (<code>partage/comite_qui.js</code>). La liste vit
+dans <code>CONFIG / COMITE_MEMBRES</code>, servie par <code>config_admin</code>, <code>getAdminBootstrap</code> et
+<code>login</code> ; vide ou absente, aucune question. Le choix est gardé dans l'onglet et part avec chaque appel
+(<code>membre</code>) et chaque fiche du relais. Le routeur l'accepte s'il est dans la liste
+(<code>_comiteMembre_</code>) : <code>user.membre</code>, et l'auteur « comité (AB) » dans TRACES. Les fiches de
+placements sont écrites par suite d'un même membre (<code>_journalEcrireLots_</code>). C'est une déclaration, pas un
+contrôle d'accès. Changer de personne envoie d'abord les placements en attente. Banc : <code>banc_comite_qui.js</code>.</p>
 
 <div class="attention"><div class="titre">Quatre pièges connus</div>
 <p>1) Une icône demandée par une page mais absente du petit fichier d'icônes local s'affiche en

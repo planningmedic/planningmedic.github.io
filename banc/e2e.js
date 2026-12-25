@@ -64,7 +64,7 @@ const dodo = ms => new Promise(r => setTimeout(r, ms));
   gctx.globalThis = gctx;
   vm.runInContext('const MIROIR_CLE_ATTENTE = "MIROIR_POUSSEES_EN_ATTENTE";', gctx);
   [['../gas/code.gs',['savePlanningOverridesBatch']], ['../gas/Indispos.gs',['retirerPlacementsPourDates','appliquerStatutJour']],
-   ['../gas/journal.gs',['_journalEcrireLots_','journalAppliquer','_journalJeton_','_journalRafraichirMail_']]]
+   ['../gas/journal.gs',['_journalMembre_','_journalPar_','_journalEcrireLots_','journalAppliquer','_journalJeton_','_journalRafraichirMail_']]]
     .forEach(([f, ns]) => ns.forEach(n => vm.runInContext(extraireFonction(f, n), gctx)));
   const applicateur = () => vm.runInContext('journalAppliquer()', gctx);
 

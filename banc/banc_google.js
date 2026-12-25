@@ -46,7 +46,7 @@ function monde(transport, options) {
      sans elle, miroirSurEdition échoue en silence (piège rencontré ici même). */
   vm.runInContext(fs.readFileSync('../gas/miroir.gs', 'utf8').match(/const MIROIR_ONGLETS_SUIVIS = \{[\s\S]*?\};/)[0], ctx);
   [['../gas/code.gs',['savePlanningOverridesBatch']], ['../gas/Indispos.gs',['retirerPlacementsPourDates','appliquerStatutJour']],
-   ['../gas/journal.gs',['_journalEcrireLots_','journalAppliquer','_journalJeton_','_journalRafraichirMail_']],
+   ['../gas/journal.gs',['_journalMembre_', '_journalPar_', '_journalEcrireLots_','journalAppliquer','_journalJeton_','_journalRafraichirMail_']],
    ['../gas/miroir.gs',['_miroirNoterPoussee_','miroirRattrapage','miroirSurEdition','miroirInstallerDeclencheur']]]
     .forEach(([f, ns]) => ns.forEach(n => { try { vm.runInContext(extraireFonction(f, n), ctx); } catch (e) {} }));
   return { cl, ctx, PROPS, triggers, compteurs, dates: g.dates };

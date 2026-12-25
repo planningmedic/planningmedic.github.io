@@ -1260,6 +1260,9 @@ details.pc-regles ol{margin:10px 0 0 20px;line-height:1.6;color:var(--ink-2)}
 @media (max-width:980px){ .pc-grille{grid-template-columns:1fr} .pc-tuiles{grid-template-columns:repeat(2,1fr)} .pc-why{max-width:none} }
 </style>
 <script src="partage/portail.js"></script>   <!-- (14/09/2026) socle commun : MIROIR_URL, miroirRead -->
+<script src="partage/comite_qui.js"></script>   <!-- (25/12/2026) « Qui êtes-vous ? » : les initiales du membre du comité, notées dans TRACES -->
+<script>/* Script absent (réseau coupé) : pas de question, la page marche comme avant. */
+window.ComiteQui = window.ComiteQui || { ouvrir: function(){ return Promise.resolve(''); }, actuel: function(){ return ''; }, changer: function(){ return Promise.resolve(false); } };</script>
 <script src="partage/rendu_equite.js"></script>   <!-- (14/09/2026) cartes d'équité, version commune MAR/comité -->
 <script src="partage/dispo_jour.js"></script>   <!-- (etage 2) coeur partage du tri des disponibles — source unique avec le serveur -->
 <script src="partage/attente_baie.js"></script>
@@ -2430,6 +2433,7 @@ window.MIROIR_DELAI = 10000;
    Chaque depot a son repli GAS integral (l'ancien circuit, conserve tel
    quel) : une panne du Worker ne bloque jamais un geste. */
 async function _journalDeposer(intention) {
+  if (ComiteQui.actuel()) intention.membre = ComiteQui.actuel();   // (25/12/2026) qui, au comité
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 6000);
@@ -2625,6 +2629,7 @@ async function miroirBootAdmin(anneeVoulue, codeAcces) {
     secteurs: Array.isArray(m.data.secteurs) ? m.data.secteurs : null,
     seuils: cfg.seuils || null, anneeStatsFiables: cfg.anneeStatsFiables || null,
     csTemplate: cfg.csTemplate || null, anneeSuivante: cfg.anneeSuivante,
+    comite: cfg.comite || [],             // (25/12/2026) membres du comité
     sallesType: cfg.sallesType || null,   // (25/11/2026) semaine type des salles
     mailNonLus: _mailN,   // (v1.28.1) nombre du miroir, plus jamais null quand il est connu
     _miroir: true,
@@ -2680,6 +2685,18 @@ async function ouvrirSession(code) {
 
 /* (28/07/2026, 16 h 15) LA CONNEXION AUTOMATIQUE A ETE DEPLACEE EN FIN DE SCRIPT — récit : docs/JOURNAL-Planning-Med.md §3 */
 
+/* (25/12/2026) « Qui êtes-vous ? » — l'écran se pose PAR-DESSUS la page qui charge : le choix
+   ne ralentit rien. Changer de personne : les placements en attente partent d'abord, au nom
+   de celle qui les a posés. */
+function _comiteOuvrir(data, redemander) {
+  return ComiteQui.ouvrir(data && data.comite, { redemander: redemander, avant: async function () {
+    for (let i = 0; i < 3 && (_batchFlushing || Object.keys(_batchPending).length); i++) { if (await flushBatch() === false) break; }
+    if (!_batchFlushing && !Object.keys(_batchPending).length) return true;
+    showToast('Des placements attendent encore d\'être enregistrés : réessayez dans un instant', 'error');
+    return false;
+  } });
+}
+
 let _ouvertureFaite = false;   // une ouverture reussie interdit d'en relancer une
 async function authenticate() {
   const code = document.getElementById('authInput').value.trim().toUpperCase();
@@ -2720,8 +2737,10 @@ async function authenticate() {
       document.querySelectorAll('[id$="Year"]').forEach(el => {
         if (el.id !== 'headerYear' && el.id !== 'wfYear') el.textContent = YEAR;
       });
+      const _quiPret = _comiteOuvrir(data, true);
       const _mnl2 = (window.__boot && typeof window.__boot.mailNonLus === 'number') ? window.__boot.mailNonLus : null;
       await initDashboard();
+      await _quiPret;                      // (25/12/2026) rien ne s'enregistre avant de savoir qui
       _batchRestore();                     // voir auto-connexion
       if (_mnl2 !== null) majCompteurMail(_mnl2);
       else setTimeout(majCompteurMail, 6000);   // voir auto-connexion
@@ -3022,6 +3041,7 @@ function _ouvrirAssistantDemande() {
 }
 
 async function api(payload) {
+  if (payload && !payload.membre && ComiteQui.actuel()) payload.membre = ComiteQui.actuel();   // (25/12/2026) qui, au comité — fixé au moment du geste
   if (payload && _ACTIONS_RESPONSABLE.has(payload.action) && !payload.codeResponsable) payload.codeResponsable = _codeResponsable();
   if (payload && _ACTIONS_ECRITURE_PLANNING.has(payload.action)) {
     _tsEcriturePlanning = Date.now();
@@ -3319,7 +3339,7 @@ function _batchBeacon() {
   const items = Object.keys(all).map(k => all[k]);
   if (!items.length || !navigator.sendBeacon || !ADMIN_CODE) return;
   try {
-    const body = JSON.stringify({action: 'savePlanningOverridesBatch', code: ADMIN_CODE, items: items});
+    const body = JSON.stringify({action: 'savePlanningOverridesBatch', code: ADMIN_CODE, membre: ComiteQui.actuel() || undefined, items: items});
     navigator.sendBeacon(API_URL, new Blob([body], {type: 'text/plain;charset=utf-8'}));
   } catch(e) {}
 }
@@ -10067,8 +10087,10 @@ try {
       // (28/07/2026, 15 h 20) Valeur LUE AVANT initDashboard, qui consomme puis EFFACE
       // window.__boot : la lire apres donnait toujours null, donc l'appel de repli
       // partait quand meme — le gain d'un appel etait annule.
+      const _quiPret = _comiteOuvrir(data, false);
       const _mnl = (window.__boot && typeof window.__boot.mailNonLus === 'number') ? window.__boot.mailNonLus : null;
       await initDashboard();
+      await _quiPret;                      // (25/12/2026) rien ne s'enregistre avant de savoir qui
       _batchRestore();                     // placements d'une session precedente non confirmes
       if (_mnl !== null) majCompteurMail(_mnl);
       else setTimeout(majCompteurMail, 6000);

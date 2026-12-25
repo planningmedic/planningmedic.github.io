@@ -40,7 +40,7 @@ function monter(optionsTransport) {
   ctx.globalThis = ctx;
   vm.runInContext('const MIROIR_CLE_ATTENTE = "MIROIR_POUSSEES_EN_ATTENTE";', ctx);
   [['../gas/code.gs',['savePlanningOverridesBatch']], ['../gas/Indispos.gs',['retirerPlacementsPourDates','appliquerStatutJour']],
-   ['../gas/journal.gs',['_journalEcrireLots_','journalAppliquer','_journalJeton_','_journalRafraichirMail_']],
+   ['../gas/journal.gs',['_journalMembre_','_journalPar_','_journalEcrireLots_','journalAppliquer','_journalJeton_','_journalRafraichirMail_']],
    ['../gas/miroir.gs',['_miroirNoterPoussee_','miroirRattrapage','miroirSurEdition']]]
     .forEach(([f, ns]) => ns.forEach(n => { try { vm.runInContext(extraireFonction(f, n), ctx); } catch(e){} }));
   return { cl, ctx, KV, PROPS, notes, trace, triggers, dates: g.dates,

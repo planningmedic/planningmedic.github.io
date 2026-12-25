@@ -55,7 +55,7 @@ function monde() {
     UrlFetchApp: { fetch: transport },
   });
   ctx.globalThis = ctx;
-  ['_journalEcrireLots_', 'journalAppliquer', '_journalJeton_', 'journalInstallerDeclencheur']
+  ['_journalMembre_', '_journalPar_', '_journalEcrireLots_', 'journalAppliquer', '_journalJeton_', 'journalInstallerDeclencheur']
     .forEach(f => vm.runInContext(extraireFonction('../gas/journal.gs', f), ctx));
   ['_act_journalAppliquerMaintenant', '_deny'].forEach(f => vm.runInContext(extraireFonction('../gas/Indispos.gs', f), ctx));
   ctx._journalRafraichirMail_ = () => { cpt.mail++; };

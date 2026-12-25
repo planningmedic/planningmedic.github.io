@@ -223,7 +223,7 @@ console.log('\n═══ T8. Branchements et contre-épreuves ═══');
   const srcInd = fs.readFileSync(IND, 'utf8');
   V('le routeur appelle la trace après chaque action de la table', /const _out = _actions_\(\)\.avecCode\[action\]\.fn\(\{ e, payload, action, code, user \}\);\n\s*if \(typeof _tracerCentral_ === 'function'\) _tracerCentral_\(action, payload, user, _out, _avant\);/.test(srcInd));
   V('…et après chaque action du portail', /if \(_rp && typeof _tracerCentral_ === 'function'\) _tracerCentral_\(action, payload, user, _rp, null\);/.test(srcInd));
-  V('le relais du comité trace la publication', /historiser_\(\[\{ annee: y, quoi: 'planning publié', par: 'comité'/.test(fs.readFileSync(JOURNAL, 'utf8')));
+  V('le relais du comité trace la publication', /historiser_\(\[\{ annee: y, quoi: 'planning publié', par: _journalPar_\(_journalMembre_\(it\)\) \|\| 'comité'/.test(fs.readFileSync(JOURNAL, 'utf8')));
   V('le code ne supprime jamais de ligne de TRACES', !/(HISTORIQUE_ONGLET|'TRACES')[^\n]*(deleteRow|clear)/.test(SRC_G + fs.readFileSync(CODE, 'utf8')));
   // CONTRE-ÉPREUVE : sans le branchement, la même action ne laisse plus rien.
   const sansBranchement = r => r.replace("if (typeof _tracerCentral_ === 'function') _tracerCentral_(action, payload, user, _out, _avant);", '');

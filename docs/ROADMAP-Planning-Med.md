@@ -708,6 +708,12 @@ les cases valant exactement `CL`.
 
 ## Journal récent
 
+- **25/12/2026** — **« Qui êtes-vous ? »** (v2.51.0) : après le code du comité, l'admin et le staff vacances
+  demandent les initiales ; TRACES note « comité (AB) ». Liste dans CONFIG / COMITE_MEMBRES. L'envoi des
+  récapitulatifs depuis Maintenance laisse sa ligne. Limite connue et acceptée : déclaratif, pas une preuve ;
+  des codes personnels resteraient à faire si le besoin apparaît. Carte « Mode d'emploi aux secrétaires »
+  retirée de Maintenance (v2.50.2).
+
 - **19–20/12/2026** — **Revue du déroulé MAR / comité / secrétaire, puis sept lots** (v2.44.0 → v2.47.2).
   Banc : 10 164 ✓, 181 scénarios avant la v2.47.2.
   **Contrôles** — tuile « Placements à revoir » (v2.44.0) : MAR placé un jour d'absence, consultation

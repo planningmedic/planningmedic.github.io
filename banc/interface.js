@@ -430,7 +430,7 @@ const dstr = v => v instanceof Date
   vm.runInContext('var MIROIR_URL = "https://worker";', W.ctx);   // constante de miroir.gs, non chargé ici
   const { VERROUS } = require('./stubs');
   VERROUS.script = false; VERROUS.document = false;
-  [['../gas/journal.gs', ['_journalEcrireLots_','journalAppliquer','_journalJeton_','_journalRafraichirMail_']],
+  [['../gas/journal.gs', ['_journalMembre_','_journalPar_','_journalEcrireLots_','journalAppliquer','_journalJeton_','_journalRafraichirMail_']],
    ['../gas/Indispos.gs', ['retirerPlacementsPourDates','appliquerStatutJour']]]
     .forEach(([f, ns]) => ns.forEach(n => { try { vm.runInContext(require('./stubs').extraireFonction(f, n), W.ctx); } catch (e) {} }));
   const avant = W.cl.getSheetByName('PLANNING_OVERRIDES').lignes.length;

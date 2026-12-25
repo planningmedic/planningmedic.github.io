@@ -248,6 +248,9 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(-
 <div class="toast" id="toast"></div>
 
 <script src="partage/portail.js"></script>   <!-- (14/09/2026) socle commun : MIROIR_URL, miroirRead -->
+<script src="partage/comite_qui.js"></script>   <!-- (25/12/2026) « Qui êtes-vous ? » -->
+<script>/* Script absent (réseau coupé) : pas de question, la page marche comme avant. */
+window.ComiteQui = window.ComiteQui || { ouvrir: function(){ return Promise.resolve(''); }, actuel: function(){ return ''; }, changer: function(){ return Promise.resolve(false); } };</script>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxDbTnhgdjCNBqkeAblZWgS3CK-IptjJoRDQd1AtGF7WQoQkXriWGvISIo7LJG8zUtjTQ/exec';
 let adminCode='',currentYear=2027,periodes=[],medecins=[],saisies={},locked={};
@@ -324,7 +327,9 @@ async function doLogin(){
      (index.html) et la connexion du comite (admin.html). Partout ailleurs
      c'est la meme session, deja journalisee : l'envoi ne faisait que reveiller
      Apps Script sans rien apprendre a l'onglet CONNEXIONS. */
+      const quiPret=ComiteQui.ouvrir(mb.comite,{redemander:true});   // (25/12/2026) « Qui êtes-vous ? », par-dessus la page qui charge
       await loadData(mb);
+      await quiPret;
       btn.textContent='Accéder →';btn.disabled=false;
       return;
     }
@@ -339,7 +344,9 @@ async function doLogin(){
       document.getElementById('statsBar').style.display='flex';
       document.getElementById('appToolbar').style.display='flex';
       document.getElementById('appMain').style.display='block';
+      const quiPret=ComiteQui.ouvrir(r.comite,{redemander:true});
       await loadData();
+      await quiPret;
     }else{showAuthErr('Code incorrect');}
   }catch(e){showAuthErr('Erreur : '+e.message);}
   btn.textContent='Accéder →';btn.disabled=false;
@@ -381,12 +388,13 @@ async function miroirBootStaff(codeAcces) {
   }
   const cfg = m.data && m.data.config_admin;
   if (!bloc || !bloc.parMar || !cfg || !Array.isArray(cfg.medecins)) return null;   // repli GAS
-  return { annee: iy, medecins: cfg.medecins, indisposData: bloc.parMar };
+  return { annee: iy, medecins: cfg.medecins, indisposData: bloc.parMar, comite: cfg.comite || [] };
 }
 
 async function _apiCallDirect_(payload,overrideCode){
   // (F4) POST : le code ne transite plus dans l'URL.
   payload.code=overrideCode||adminCode;
+  if(!payload.membre && ComiteQui.actuel()) payload.membre=ComiteQui.actuel();   // (25/12/2026) qui, au comité
   const _ctrl=new AbortController();
   const _timer=setTimeout(()=>_ctrl.abort(),120000);
   try{

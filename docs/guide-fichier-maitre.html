@@ -294,6 +294,7 @@ code — toute autre ligne est ignorée.</p>
 <tr><td>INDISPOS_ACTIVE</td><td>L'année de la campagne d'indisponibilités. <strong>Sa seule présence signale qu'une campagne est ouverte</strong> : créée par le Wizard 1, supprimée par le Wizard 3.</td><td>Wizards 1 et 3</td></tr>
 <tr><td>ADMIN_CODE</td><td>Code d'accès du comité. <strong>Aucune valeur par défaut</strong> : ligne absente = plus personne n'est admin.</td><td>À la main</td></tr>
 <tr><td>SECRETARIAT_CODE</td><td>Code partagé du secrétariat d'anesthésie. Donne accès à <strong>deux actions seulement</strong>.</td><td>À la main</td></tr>
+<tr><td>COMITE_MEMBRES</td><td>Initiales des <strong>membres du comité</strong>, séparées par des virgules (« AB, CD »). Proposées à l'ouverture de l'admin et du staff vacances (« Qui êtes-vous ? »), puis notées dans TRACES. Vide ou absente : la question n'est pas posée.</td></tr>
 <tr><td>PAIE_CODE</td><td>Code partagé des <strong>secrétaires de paie</strong> (page <em>Planning paie</em>, lecture seule : gardes et vacances). Donne accès à <strong>deux actions seulement</strong>. Doit être <strong>différent</strong> des autres codes. Ligne absente = la page refuse tout code de secrétaire.</td><td>À la main</td></tr>
 <tr><td>CONSULT_CODE</td><td>Code partagé des <strong>consultations des secteurs</strong> (page <em>consultations.html</em>, 11/12/2026) : les MAR des secteurs qui ont du libéral posent eux-mêmes les consultations de leur secteur. Donne accès à <strong>deux actions seulement</strong>. Doit être <strong>différent</strong> des autres codes. Ligne absente = la page refuse tout code.</td><td>À la main</td></tr>
 <tr><td>PAIE_EMAILS</td><td>Adresses des secrétaires de paie, séparées par une virgule. Elles reçoivent un mail à chaque changement de garde ou de vacances. Ligne absente ou vide : aucun envoi.</td><td>À la main</td></tr>
@@ -1173,7 +1174,7 @@ amorcé rétroactivement à partir des STATS des années passées.</p>
 modifications depuis la page admin, lots de 18 h) et, <strong>depuis le 3 décembre 2026, pour toute action qui
 modifie quelque chose</strong> : cases du planning (la colonne <span class="tag">DETAIL</span> donne la valeur
 d'avant, « matin : BLOC3 → SSPI »), statuts du jour, fiches médecin, réglages, absences longues, mails,
-import CPA, patients lib, bourse, publication… Le comité y apparaît comme « comité » (code commun). Les codes
+import CPA, patients lib, bourse, publication… Le comité y apparaît comme « comité (AB) », avec les initiales choisies à l'ouverture de la page (depuis le 25 décembre 2026 ; « comité » seul avant). Les codes
 d'accès, les adresses et la valeur des réglages n'y sont jamais recopiés. Neuf colonnes :
 <span class="tag">QUAND</span>, <span class="tag">ANNEE</span>, <span class="tag">QUOI</span>, <span class="tag">MAR</span>, <span class="tag">JOUR</span>, <span class="tag">JOUR2</span>,
 <span class="tag">AUTRE_MAR</span>, <span class="tag">PAR</span>, <span class="tag">DETAIL</span>.</p>

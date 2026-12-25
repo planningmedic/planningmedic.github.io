@@ -1,5 +1,5 @@
 // ⚠️ RÈGLE : incrémenter à CHAQUE push. Fichier Apps Script : `journal`.
-const GAS_VERSION_JOURNAL = '2026-12-08.1';   // (08/12/2026) .1 : l'appel de la page transmet au relais les noms des fiches déposées (lues par leur nom, sans attendre drapeau ni listage) · (03/12/2026) .1 : traçabilité — la publication par le relais a sa ligne TRACES · (24/10/2026) application déclenchée par la page admin + filet toutes les 5 min
+const GAS_VERSION_JOURNAL = '2026-12-25.1';   // (25/12/2026) .1 : les fiches du comité portent le membre annoncé — placements, statut et publication notés à son nom · (08/12/2026) .1 : l'appel de la page transmet au relais les noms des fiches déposées (lues par leur nom, sans attendre drapeau ni listage) · (03/12/2026) .1 : traçabilité — la publication par le relais a sa ligne TRACES · (24/10/2026) application déclenchée par la page admin + filet toutes les 5 min
 
 /* ═══════════════════════════════════════════════════════════════════════
    JOURNAL D'INTENTIONS — L'APPLICATEUR (05/08/2026)
@@ -141,12 +141,12 @@ function journalAppliquer(opts) {
       try {
         if (it.type === 'placements' && Array.isArray(it.items) && it.items.length) {
           const y = Number(it.year) || getActiveYear();
-          (lotsPlacements[y] = lotsPlacements[y] || []).push({ cle: f.cle, items: it.items });
+          (lotsPlacements[y] = lotsPlacements[y] || []).push({ cle: f.cle, items: it.items, membre: _journalMembre_(it) });
           return;   // applique plus bas, groupé — résultat rempli là-bas
         }
         if (it.type === 'statut') {
           const y = Number(it.year) || getActiveYear();
-          const res = appliquerStatutJour(y, it.marId, it.statut, it.dates || []);
+          const res = appliquerStatutJour(y, it.marId, it.statut, it.dates || [], _journalPar_(_journalMembre_(it)));
           famillesTouchees['gardes'] = true; famillesTouchees['indispos'] = true;
           anneesTouchees[y] = true;
           resultats.push({ cle: f.cle, ok: true, detail: res.applied.length + ' appliqué(s), ' + res.rejected.length + ' rejeté(s)' });
@@ -160,7 +160,7 @@ function journalAppliquer(opts) {
           generatePlanning(y);
           try { notifPlanifier(y); } catch (e) {}
           // (03/12/2026) traçabilité : la publication par le relais a sa ligne, comme l'appel direct
-          try { if (typeof historiser_ === 'function') historiser_([{ annee: y, quoi: 'planning publié', par: 'comité', detail: 'via la page admin' }]); } catch (e) {}
+          try { if (typeof historiser_ === 'function') historiser_([{ annee: y, quoi: 'planning publié', par: _journalPar_(_journalMembre_(it)) || 'comité', detail: 'via la page admin' }]); } catch (e) {}
           ['planning', 'affectations', 'annees', 'config_admin', 'gardes', 'stats'].forEach(function (fa) { famillesTouchees[fa] = true; });
           anneesTouchees[y] = true;
           resultats.push({ cle: f.cle, ok: true, detail: 'planning ' + y + ' publié' });
@@ -201,8 +201,12 @@ function journalAppliquer(opts) {
   }
 }
 
+/* (25/12/2026) Le membre du comité annoncé dans la fiche (vérifié contre la liste du classeur). */
+function _journalMembre_(it) { return (it && it.membre && typeof _comiteMembre_ === 'function') ? _comiteMembre_(it.membre) : ''; }
+function _journalPar_(membre) { return membre ? _parComite_(membre) : undefined; }
+
 /* Écrit les lots de placements groupés par année (UN savePlanningOverridesBatch
-   par année), vide `lots`, remplit résultats/familles. `jusquACle` : ne traiter
+   par année et par membre), vide `lots`, remplit résultats/familles. `jusquACle` : ne traiter
    que les lots dont la clé précède celle-ci (ordre du journal respecté autour
    d'un `publier`) — null = tous. */
 function _journalEcrireLots_(lots, resultats, familles, annees, jusquACle) {
@@ -212,18 +216,27 @@ function _journalEcrireLots_(lots, resultats, familles, annees, jusquACle) {
       if (jusquACle === null || l.cle < jusquACle) retenus.push(l); else reportes.push(l);
     });
     if (!retenus.length) { lots[y] = reportes; return; }
-    const items = [];
-    retenus.forEach(function (l) { l.items.forEach(function (x) { items.push(x); }); });
-    try {
-      const res = savePlanningOverridesBatch(items);
-      retenus.forEach(function (l) {
-        resultats.push({ cle: l.cle, ok: true, detail: (res && res.saved) + ' placement(s) écrits (lot ' + y + ')' });
-      });
-      familles['config_admin'] = true;
-      annees[y] = true;
-    } catch (e) {
-      retenus.forEach(function (l) { resultats.push({ cle: l.cle, ok: false, detail: e.message }); });
-    }
+    /* (25/12/2026) Une écriture par suite de fiches du MÊME membre du comité (une seule dans le
+       cas courant), dans l'ordre des dépôts : chaque case est notée au nom de qui l'a posée. */
+    const suites = [];
+    retenus.forEach(function (l) {
+      const d = suites[suites.length - 1];
+      if (d && d.membre === (l.membre || '')) d.fiches.push(l); else suites.push({ membre: l.membre || '', fiches: [l] });
+    });
+    suites.forEach(function (s) {
+      const items = [];
+      s.fiches.forEach(function (l) { l.items.forEach(function (x) { items.push(x); }); });
+      try {
+        const res = savePlanningOverridesBatch(items, _journalPar_(s.membre));
+        s.fiches.forEach(function (l) {
+          resultats.push({ cle: l.cle, ok: true, detail: (res && res.saved) + ' placement(s) écrits (lot ' + y + ')' });
+        });
+        familles['config_admin'] = true;
+        annees[y] = true;
+      } catch (e) {
+        s.fiches.forEach(function (l) { resultats.push({ cle: l.cle, ok: false, detail: e.message }); });
+      }
+    });
     lots[y] = reportes;
   });
 }

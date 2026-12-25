@@ -147,7 +147,7 @@ console.log('\n═══ 4. L\'applicateur : ordre, groupage, échec isolé ═�
     if (url.endsWith('/purger')) { purge = corps.resultats; return { getResponseCode: () => 200, getContentText: () => '{"success":true}' }; }
     return { getResponseCode: () => 200, getContentText: () => '{"success":true}' };
   }};
-  charger(ctx, '../gas/journal.gs', ['_journalEcrireLots_', 'journalAppliquer', '_journalRafraichirMail_', '_journalJeton_']);
+  charger(ctx, '../gas/journal.gs', ['_journalMembre_', '_journalPar_', '_journalEcrireLots_', 'journalAppliquer', '_journalRafraichirMail_', '_journalJeton_']);
   vm.runInContext('journalAppliquer()', ctx);
 
   const iBatch1 = trace.indexOf('batch:CHAPUIS'), iPub = trace.indexOf('publier:2027'), iBatch2 = trace.indexOf('batch:BOISSY');

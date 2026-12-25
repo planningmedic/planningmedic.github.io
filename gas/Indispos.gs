@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_INDISPOS = '2026-12-15.1';   // (15/12/2026) .1 : action getCreneauxEndo (lecture, tout code valide ; ouverte au code du secrétariat par SECRETARIAT_ACTIONS) — prise de consultation d'endoscopie · (13/12/2026) .2 : actions demanderArbitrage (rôle consult, liste blanche) et fermerArbitrage (comité), sous verrou · (13/12/2026) .1 : action corrigerCpa (droit maintenance, sous verrou) — vraie date opératoire d'un patient lib écarté à l'import CPA · (12/12/2026) .1 : action setFormationGarde (comité, sous verrou) — formation la journée, 18 h ou garde gardés · (11/12/2026) .1 : rôle « consult » (code partagé CONFIG / CONSULT_CODE, liste blanche CONSULT_ACTIONS) ; actions getConsultSecteur, poserConsultSecteur (sous verrou) — consultations des secteurs · (09/12/2026) .2 : action staffTermine · (09/12/2026) .1 : actions getPilotageConsult (admin, lecture) et poserSallesCpa (admin, sous verrou) — onglet Consultations du comité · (08/12/2026) .3 : action pousserEchanges · (08/12/2026) .2 : journalAppliquerMaintenant transmet les noms des fiches déposées · (08/12/2026) .1 : _rendreVerrou_ — le verrou d'écriture du routeur n'est plus rendu en cours d'action par les fonctions appelées (note de poussée, republication, réouverture, retrait de placements) · (07/12/2026) .2 : action envoyerNotif (rôle maintenance) — notification libre depuis la page Maintenance · (07/12/2026) .1 : action deplacerRecup (le MAR déplace sa récup de samedi), sous verrou d'écriture · (03/12/2026) .1 : traçabilité — le routeur écrit une ligne TRACES pour toute action réussie de TRACE_CENTRALE (gardes.gs), portail compris · (29/11/2026) .1 : une écriture sous verrou est envoyée au classeur AVANT que le verrou ne se libère (la requête suivante ne lit plus l'état d'avant) · (27/11/2026) .4 : action solveurRecaps (récapitulatifs depuis la page Maintenance) · .3 : deciderJourTp, deciderJourTpLot et solveurAppliquer sous verrou d'écriture · .2 : action declinerBourse (bourse, offre réservée), sous verrou · (27/11/2026) .1 : initYear recopie les jours de JANVIER_SUIVANT dans la nouvelle grille · (26/11/2026) .3 : action importCpa (droit maintenance), sous verrou · .2 : action patientsLib (mar, droit patlib), sous verrou · .1 : action paieModeEmploi (rôle maintenance) · (25/11/2026) .3 : action republierPlanning (rôle maintenance), sous verrou · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse), sous verrou · (25/11/2026) .1 : action getRecapPdf (mar seulement) dans la table · (20/11/2026) .1 : initYear réservé au responsable · (19/11/2026) .1 : action savePlanningNotes (notes du planning : interne en réa, infos du jour), sous verrou · (18/11/2026) .2 : actions solveurLancer, solveurEtat, solveurAppliquer (rôle maintenance, solveur.gs) · (18/11/2026) action miroirSyncMaintenant (rôle maintenance) · (17/11/2026) actions getPointsVerif et marquerPrevenu (comité) · (15/11/2026) .2 : clôture, répétition, changement d'année et fermeture de campagne réservés au droit Maintenance (code comité refusé) · (15/11/2026) clôture d'année : archiveYear délègue à la clôture complète en un appel (cloturerAnnee_), actions cloturerAnnee et clotureVerifier (répétition à blanc) ; setActiveYear relit la case et échoue si rien n'a été écrit · (11/11/2026) action annulerEchange (tout code valide, le demandeur seul — contrôlé dans echanges.gs) · (11/11/2026) action recupsReparer (rôle maintenance) · (01/11/2026) rôle `maintenance` (diagComplet, viderCacheConfig, sendCodes) · (27/10/2026) demi-journées de vacances VM/VA (CODES_DEMI_VAC) · (27/10/2026) champ ordreMc (colonne ORDRE_MC) · (24/10/2026) action journalAppliquerMaintenant (journal.gs) · (18/10/2026) rôle « paie » (code partagé des secrétaires de paie) + refus par défaut de tout rôle autre que admin/mar hors de sa liste blanche
+const GAS_VERSION_INDISPOS = '2026-12-25.1';   // (25/12/2026) .1 : le comité dit qui il est (CONFIG / COMITE_MEMBRES) — `membre` envoyé par les pages admin et staff, noté dans TRACES · (15/12/2026) .1 : action getCreneauxEndo (lecture, tout code valide ; ouverte au code du secrétariat par SECRETARIAT_ACTIONS) — prise de consultation d'endoscopie · (13/12/2026) .2 : actions demanderArbitrage (rôle consult, liste blanche) et fermerArbitrage (comité), sous verrou · (13/12/2026) .1 : action corrigerCpa (droit maintenance, sous verrou) — vraie date opératoire d'un patient lib écarté à l'import CPA · (12/12/2026) .1 : action setFormationGarde (comité, sous verrou) — formation la journée, 18 h ou garde gardés · (11/12/2026) .1 : rôle « consult » (code partagé CONFIG / CONSULT_CODE, liste blanche CONSULT_ACTIONS) ; actions getConsultSecteur, poserConsultSecteur (sous verrou) — consultations des secteurs · (09/12/2026) .2 : action staffTermine · (09/12/2026) .1 : actions getPilotageConsult (admin, lecture) et poserSallesCpa (admin, sous verrou) — onglet Consultations du comité · (08/12/2026) .3 : action pousserEchanges · (08/12/2026) .2 : journalAppliquerMaintenant transmet les noms des fiches déposées · (08/12/2026) .1 : _rendreVerrou_ — le verrou d'écriture du routeur n'est plus rendu en cours d'action par les fonctions appelées (note de poussée, republication, réouverture, retrait de placements) · (07/12/2026) .2 : action envoyerNotif (rôle maintenance) — notification libre depuis la page Maintenance · (07/12/2026) .1 : action deplacerRecup (le MAR déplace sa récup de samedi), sous verrou d'écriture · (03/12/2026) .1 : traçabilité — le routeur écrit une ligne TRACES pour toute action réussie de TRACE_CENTRALE (gardes.gs), portail compris · (29/11/2026) .1 : une écriture sous verrou est envoyée au classeur AVANT que le verrou ne se libère (la requête suivante ne lit plus l'état d'avant) · (27/11/2026) .4 : action solveurRecaps (récapitulatifs depuis la page Maintenance) · .3 : deciderJourTp, deciderJourTpLot et solveurAppliquer sous verrou d'écriture · .2 : action declinerBourse (bourse, offre réservée), sous verrou · (27/11/2026) .1 : initYear recopie les jours de JANVIER_SUIVANT dans la nouvelle grille · (26/11/2026) .3 : action importCpa (droit maintenance), sous verrou · .2 : action patientsLib (mar, droit patlib), sous verrou · .1 : action paieModeEmploi (rôle maintenance) · (25/11/2026) .3 : action republierPlanning (rôle maintenance), sous verrou · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse), sous verrou · (25/11/2026) .1 : action getRecapPdf (mar seulement) dans la table · (20/11/2026) .1 : initYear réservé au responsable · (19/11/2026) .1 : action savePlanningNotes (notes du planning : interne en réa, infos du jour), sous verrou · (18/11/2026) .2 : actions solveurLancer, solveurEtat, solveurAppliquer (rôle maintenance, solveur.gs) · (18/11/2026) action miroirSyncMaintenant (rôle maintenance) · (17/11/2026) actions getPointsVerif et marquerPrevenu (comité) · (15/11/2026) .2 : clôture, répétition, changement d'année et fermeture de campagne réservés au droit Maintenance (code comité refusé) · (15/11/2026) clôture d'année : archiveYear délègue à la clôture complète en un appel (cloturerAnnee_), actions cloturerAnnee et clotureVerifier (répétition à blanc) ; setActiveYear relit la case et échoue si rien n'a été écrit · (11/11/2026) action annulerEchange (tout code valide, le demandeur seul — contrôlé dans echanges.gs) · (11/11/2026) action recupsReparer (rôle maintenance) · (01/11/2026) rôle `maintenance` (diagComplet, viderCacheConfig, sendCodes) · (27/10/2026) demi-journées de vacances VM/VA (CODES_DEMI_VAC) · (27/10/2026) champ ordreMc (colonne ORDRE_MC) · (24/10/2026) action journalAppliquerMaintenant (journal.gs) · (18/10/2026) rôle « paie » (code partagé des secrétaires de paie) + refus par défaut de tout rôle autre que admin/mar hors de sa liste blanche
 
 /* ── (01/08/2026) MARQUEUR DE TEMPS GLOBAL — mesure, ne change rien ───────
    `_srv_ms` chronometre l'INTERIEUR de doGet. Or avant que doGet soit appele,
@@ -114,6 +114,33 @@ const TP_CLE_REPUBLIER = 'TP_ANNEES_A_REPUBLIER';
    correct. Miroir exact de _effectifTitres_ (miroir.gs) : une seule regle,
    deux lecteurs. Resultat memorise le temps d'une execution. */
 var _EFFECTIF_TITRES_MEMO = null;
+/* ═══ (25/12/2026) QUI, AU COMITÉ ? ═══
+   Le code du comité est commun. Les pages admin et staff envoient `membre` : les initiales
+   choisies à l'ouverture. Acceptées seulement si elles sont dans CONFIG / COMITE_MEMBRES
+   (« AB, CD, … ») ; clé absente = aucune question, on note « comité » comme avant.
+   Déclaratif : ça dit qui s'est annoncé, ce n'est pas un contrôle d'accès. */
+function _comiteMembres_() {
+  const d = _configRows_();
+  for (let r = 1; r < d.length; r++) {
+    if (String(d[r][0]).trim() !== 'COMITE_MEMBRES') continue;
+    return String(d[r][1] == null ? '' : d[r][1]).toUpperCase().split(/[,;\s]+/)
+      .filter(function (x, i, t) { return /^[A-Z]{2,4}$/.test(x) && t.indexOf(x) === i; });
+  }
+  return [];
+}
+function _comiteMembre_(v) {
+  const m = String(v == null ? '' : v).trim().toUpperCase();
+  if (!m) return '';
+  try { return _comiteMembres_().indexOf(m) >= 0 ? m : ''; } catch (e) { return ''; }
+}
+/* La liste, au seul comité (champ absent pour tout autre code). */
+function _comiteListePour_(user) {
+  if (!user || user.role !== 'admin') return undefined;
+  try { return _comiteMembres_(); } catch (e) { return []; }
+}
+/* L'auteur écrit dans TRACES pour un geste du comité. */
+function _parComite_(membre) { return membre ? 'comité (' + membre + ')' : 'comité'; }
+
 function checkCode(code) {
   /* CASSE IGNOREE (27/07/2026). Le code etait compare a l'identique : taper son
      code en minuscules donnait « Code incorrect », sans indice. Le piege etait
@@ -495,6 +522,12 @@ function _routeRequete_(e) {
                ? 'Code invalide'
                : 'Code absent de la requête'
       })).setMimeType(ContentService.MimeType.JSON);
+    }
+    /* (25/12/2026) Comité : les initiales annoncées par la page, si elles sont dans la liste.
+       L'id suit : les lignes « comité (id) » déjà écrites partout disent alors qui. */
+    if (user.role === 'admin' && typeof _comiteMembre_ === 'function') {
+      const _qui = _comiteMembre_(payload.membre);
+      if (_qui) { user.membre = _qui; user.id = _qui; }
     }
     // (Lot 5-bis) REFUS PAR DEFAUT du role secretariat. Place ICI, juste apres
     // checkCode et AVANT le verrou d'ecriture et tout traitement d'action : rien
