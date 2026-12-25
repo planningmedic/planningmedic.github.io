@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Préparer l'année suivante — Planning-Med</title>
+<link rel="stylesheet" href="../assets/fonts/polices.css">
+<style>
+  :root{
+    --red:#CE1126; --red-soft:#FDECEF;
+    --blue:#1D6FB8; --blue-soft:#EAF3FB;
+    --amber:#B45309; --amber-soft:#FDF3E3;
+    --green:#166534; --green-soft:#F0FDF4;
+    --ink:#0F172A; --ink-2:#475569; --ink-3:#7A8699;
+    --line:#E2E8F0; --bg:#F6F8FB; --white:#fff;
+    --mono:'DM Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+    line-height:1.62; font-size:15.5px; padding:34px 20px 80px}
+  .wrap{max-width:820px; margin:0 auto}
+  .eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--red); font-weight:500}
+  h1{font-size:31px; font-weight:800; letter-spacing:-.02em; margin:8px 0 8px; line-height:1.18}
+  .sub{color:var(--ink-2); margin:0}
+  .maj{font-family:var(--mono); font-size:12px; color:var(--ink-3); margin-top:10px}
+
+  .toc{background:var(--white); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin:26px 0 30px}
+  .toc h2{margin:0 0 10px; font-size:12px; font-family:var(--mono); font-weight:500; text-transform:uppercase;
+          letter-spacing:.06em; color:var(--ink-3); display:block}
+  .toc ol{margin:0; padding-left:0; list-style:none; columns:2; column-gap:30px}
+  .toc li{margin:5px 0; break-inside:avoid}
+  .toc a{color:var(--ink); text-decoration:none; font-weight:500; font-size:14px}
+  .toc a:hover{color:var(--red)}
+  .toc .n{font-family:var(--mono); font-size:12px; color:var(--red); margin-right:7px}
+  @media (max-width:600px){ .toc ol{columns:1} }
+
+  section{margin-top:44px}
+  h2{font-size:20px; font-weight:800; letter-spacing:-.015em; margin:0 0 6px; display:flex; align-items:baseline; gap:11px}
+  h2 .n{font-family:var(--mono); font-size:12.5px; font-weight:500; color:#fff; background:var(--red);
+        border-radius:7px; padding:3px 9px; flex-shrink:0}
+  h3{font-size:15.5px; font-weight:700; margin:24px 0 6px}
+  p{margin:0 0 12px; color:var(--ink-2)}
+  strong{color:var(--ink)}
+  code{font-family:var(--mono); font-size:12.5px; background:#EEF1F5; border-radius:5px; padding:1px 6px; color:var(--ink)}
+  a{color:var(--red)}
+
+  .callout{border-radius:12px; padding:14px 18px; margin:16px 0; border:1px solid var(--line); border-left-width:4px; background:var(--white)}
+  .callout p:last-child{margin-bottom:0}
+  .callout .ct{font-family:var(--mono); font-size:11.5px; font-weight:500; text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px}
+  .callout.stop{border-left-color:var(--red); background:var(--red-soft)} .callout.stop .ct{color:var(--red)}
+  .callout.tip{border-left-color:var(--blue); background:var(--blue-soft)} .callout.tip .ct{color:var(--blue)}
+  .callout.warn{border-left-color:var(--amber); background:var(--amber-soft)} .callout.warn .ct{color:var(--amber)}
+
+  .steps{counter-reset:step; margin:12px 0 16px; padding:0; list-style:none}
+  .steps li{counter-increment:step; position:relative; padding:10px 0 10px 42px; margin:0; color:var(--ink-2)}
+  .steps li::before{content:counter(step); position:absolute; left:0; top:9px; width:27px; height:27px; border-radius:8px;
+    background:var(--white); border:1.5px solid var(--red); color:var(--red); font-family:var(--mono); font-size:13px;
+    display:flex; align-items:center; justify-content:center}
+  .steps li + li{border-top:1px dashed var(--line)}
+
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; background:var(--white);
+        border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:14.5px}
+  th{background:#F1F4F8; text-align:left; font-size:12px; font-family:var(--mono); font-weight:500;
+     text-transform:uppercase; letter-spacing:.05em; color:var(--ink-2); padding:9px 14px; border-bottom:1px solid var(--line)}
+  td{padding:10px 14px; border-bottom:1px solid #F1F5F9; color:var(--ink-2); vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td:first-child{font-weight:600; color:var(--ink)}
+  ul{margin:0 0 14px; padding-left:22px; color:var(--ink-2)} li{margin:6px 0}
+  .no li::marker{color:var(--red)}
+  .backtop{display:inline-block; margin-top:12px; font-family:var(--mono); font-size:12px; color:var(--ink-3); text-decoration:none}
+  .foot{margin-top:46px; padding-top:18px; border-top:1px solid var(--line); font-size:13.5px; color:var(--ink-3)}
+  .foot a{color:var(--red); text-decoration:none; font-weight:500}
+  @media print{ body{padding:0} section{break-inside:avoid} }
+
+  .quand{font-weight:700; font-size:13.5px; color:var(--red); margin-bottom:4px}
+  h2{display:block; font-size:22px}
+  .bt{display:inline-block; background:var(--white); border:1px solid #CBD5E1; border-radius:8px; padding:1px 9px; font-size:14px; color:var(--ink)}
+  .ck{list-style:none; padding:0; margin:12px 0 16px; background:var(--white); border:1px solid var(--line); border-radius:12px}
+  .ck li{margin:0; border-top:1px solid #F1F5F9} .ck li:first-child{border-top:none}
+  .ck label{display:flex; gap:13px; padding:13px 16px; cursor:pointer; align-items:flex-start}
+  .ck input{width:20px; height:20px; margin:2px 0 0; flex:none; accent-color:var(--green)}
+  .ck input:checked + span{color:var(--ink-3); text-decoration:line-through}
+  details{background:var(--white); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:10px 0}
+  summary{font-weight:700; cursor:pointer} details p:first-of-type{margin-top:10px} details p:last-child{margin-bottom:0}
+  .raz{font:inherit; font-size:13.5px; background:none; border:1px solid var(--line); border-radius:9px; padding:8px 14px; color:var(--ink-2); cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap" id="top">
+<h1>Préparer l'année suivante, pas à pas</h1>
+<p class="sub">Pour le responsable du portail. Écrit pour quelqu'un qui a tout oublié : quoi faire, quand, sur quel bouton, et quoi vérifier.</p>
+<p class="maj">Écrit le 25 décembre 2026. Les dates sont celles de la préparation de 2028.</p>
+
+<div class="toc">
+  <h2>En 2 minutes</h2>
+  <table style="margin:0">
+    <tr><th>Quand</th><th>Quoi</th></tr>
+    <tr><td>Septembre 2027</td><td><a href="#e1">Vérifier que tout marche encore</a></td></tr>
+    <tr><td>Début octobre</td><td><a href="#e2">Ouvrir la campagne</a>, puis <a href="#e3">tenir le staff vacances</a></td></tr>
+    <tr><td>Ven. 29 octobre, minuit</td><td>La saisie des MAR se ferme toute seule</td></tr>
+    <tr><td>À partir du mar. 2 novembre</td><td><a href="#e4">Préparer deux tableaux</a>, <a href="#e5">calculer les gardes</a>, <a href="#e6">les créer</a></td></tr>
+    <tr><td>Lundi 3 janvier 2028</td><td><a href="#e7">Clôturer 2027</a></td></tr>
+  </table>
+</div>
+
+<div class="callout tip"><div class="ct">Où ça se passe</div><p>Presque tout se fait depuis la page <a href="../maintenance.html">Maintenance</a>, avec votre code personnel. Votre code ouvre les étapes réservées ; le code du comité seul est refusé. Les cases cochées ici sont gardées sur cet appareil.</p></div>
+<div class="callout stop"><div class="ct">La règle à ne jamais oublier</div><p>Une année de gardes déjà créée ne se refait pas. Tant que vous n'avez pas confirmé <b class="bt">Appliquer</b>, rien n'est écrit : vous pouvez essayer autant de fois que vous voulez.</p></div>
+<section id="e1">
+  <div class="quand">Septembre 2027</div>
+  <h2>1. Vérifier que tout marche encore</h2>
+<p>Un mois d'avance, pour avoir le temps de réparer.</p><ul class="ck">
+  <li><label><input type="checkbox"><span>Sur la page <a href="../maintenance.html">Maintenance</a>, lancez le diagnostic : aucune ligne rouge. S'il y en a une, elle dit quoi faire.</span></label></li>
+  <li><label><input type="checkbox"><span>Sur GitHub, avec le compte du portail, regardez la date d'expiration du jeton du calcul des gardes : <i>Settings → Developer settings → Personal access tokens</i>. Il doit être valable jusqu'à fin décembre.</span></label></li>
+  <li><label><input type="checkbox"><span>Ouvrez une sauvegarde récente du classeur, pour vérifier qu'elle existe et s'ouvre.</span></label></li>
+  <li><label><input type="checkbox"><span>Onglet Équipe de l'admin : arrivées, départs, quotités et adresses e-mail à jour.</span></label></li>
+</ul><details><summary>Le jeton est expiré, ou va bientôt expirer</summary><p>Un jeton est un mot de passe entre deux logiciels. Celui-ci permet au portail de lancer le calcul des gardes. Sur la même page de GitHub, régénérez-le, avec les mêmes droits, puis collez la nouvelle valeur dans le classeur : onglet <b>CONFIG</b>, ligne <b>SOLVEUR_TOKEN</b>. Ne l'envoyez à personne et ne le collez dans aucune conversation.</p></details>
+</section>
+<section id="e2">
+  <div class="quand">Début octobre 2027</div>
+  <h2>2. Ouvrir la campagne</h2>
+<ul class="ck">
+  <li><label><input type="checkbox"><span>Page <a href="../maintenance.html">Maintenance</a>, groupe « Opérations annuelles » : <b class="bt">1 · Démarrer l'année suivante</b>. L'admin s'ouvre et demande le code du comité, puis vos initiales.</span></label></li>
+  <li><label><input type="checkbox"><span>Relisez les quotités et le pourcentage de gardes de chacun, puis <b class="bt">💾 Enregistrer les quotités</b>.</span></label></li>
+  <li><label><input type="checkbox"><span>Vérifiez les périodes de vacances scolaires (zone B), puis les trois groupes.</span></label></li>
+  <li><label><input type="checkbox"><span>Lancez l'initialisation. La saisie des MAR reste fermée jusqu'à la fin du staff.</span></label></li>
+</ul><p>Vous pouvez fermer l'assistant : il reprend où il s'était arrêté.</p>
+</section>
+<section id="e3">
+  <div class="quand">Octobre 2027</div>
+  <h2>3. Tenir le staff vacances</h2>
+<ul class="ck">
+  <li><label><input type="checkbox"><span>En réunion, ouvrez la page Staff vacances. Chaque jour affiche les présents prévus : visez 15, confirmez seulement si vous êtes sûr en dessous de 13.</span></label></li>
+  <li><label><input type="checkbox"><span>Gardez au moins <b>4 MAR disponibles chaque week-end</b>. En dessous, une nuit risque d'être impossible à couvrir.</span></label></li>
+  <li><label><input type="checkbox"><span>Enregistrez avec <b class="bt">Valider et verrouiller</b>.</span></label></li>
+  <li><label><input type="checkbox"><span>Revenez dans l'assistant de l'étape 2 et cliquez sur <b class="bt">✅ Le staff est terminé</b> : c'est ce clic qui ouvre la saisie des MAR.</span></label></li>
+  <li><label><input type="checkbox"><span>Annoncez-le à l'équipe : tuile « Mes indisponibilités », <b>avant le vendredi 29 octobre à minuit</b>.</span></label></li>
+</ul><div class="callout warn"><div class="ct">Ne sautez pas le dernier clic</div><p>Tant que vous n'avez pas cliqué sur « Le staff est terminé », les MAR ne peuvent rien saisir.</p></div>
+</section>
+<section id="e4">
+  <div class="quand">À partir du mardi 2 novembre 2027</div>
+  <h2>4. Préparer les deux tableaux</h2>
+<p>Le lundi 1<sup>er</sup> novembre est férié : commencez le 2.</p><ul class="ck">
+  <li><label><input type="checkbox"><span>Onglet <b>REA1_2028</b> dans le classeur : collez le tableau des semaines Réa 1, avec une colonne « Du » (le lundi) et une colonne « REA 1 » (les initiales).</span></label></li>
+  <li><label><input type="checkbox"><span>Onglet <b>FETES_2028</b> : ligne 1 « Date, MAR 1, MAR 2 », puis une ligne par nuit de fête décidée par le comité.</span></label></li>
+</ul></section>
+<section id="e5">
+  <div class="quand">Le même jour</div>
+  <h2>5. Calculer les gardes</h2>
+<p>Sur la page <a href="../maintenance.html">Maintenance</a>, carte <b>« Gardes : calcul exact »</b>, année 2028.</p><ul class="ck">
+  <li><label><input type="checkbox"><span><b class="bt">Lancer</b>, puis confirmez. Le portail vérifie d'abord les saisies. En rouge : à régler avec les MAR nommés, puis relancez. En orange : à vous de voir, puis <b class="bt">Lancer quand même</b>.</span></label></li>
+  <li><label><input type="checkbox"><span>Gardez la page ouverte 1 à 3 minutes, jusqu'à « Calcul lancé ».</span></label></li>
+  <li><label><input type="checkbox"><span>Fermez si vous voulez : le calcul tourne seul, jusqu'à 2 heures.</span></label></li>
+  <li><label><input type="checkbox"><span>Revenez et touchez <b class="bt">Voir l'état</b>, jusqu'à « Résultat prêt ».</span></label></li>
+  <li><label><input type="checkbox"><span>Touchez <b class="bt">Essai à blanc</b> (1 à 4 minutes). Rien n'est écrit.</span></label></li>
+</ul><h3>Ce que l'essai doit montrer</h3><ul><li><b>Toutes les nuits couvertes.</b> Sinon, on n'applique pas.</li><li><b>Zéro écart de 2 gardes</b> ou plus entre deux MAR de même part. Seule exception normale : un long congé dans l'année.</li><li>Personne hors de la fourchette de sa part, ou une raison claire.</li><li>Les nuits de fêtes sont bien celles que le comité a décidées.</li></ul><p>Regardez aussi les lignes des MAR un par un, avec un autre membre du comité. Un doute ? Corrigez les données et relancez : ça ne coûte rien.</p>
+</section>
+<section id="e6">
+  <div class="quand">Quand l'essai vous convient</div>
+  <h2>6. Créer les gardes</h2>
+<ul class="ck">
+  <li><label><input type="checkbox"><span>Prévenez le comité : à partir de là, l'année est figée et les MAR la voient.</span></label></li>
+  <li><label><input type="checkbox"><span><b class="bt">Appliquer</b>, puis confirmez. Gardez la page ouverte 2 à 5 minutes.</span></label></li>
+  <li><label><input type="checkbox"><span>Ouvrez le planning 2028 et contrôlez quelques dates : Noël, un pont, votre propre ligne.</span></label></li>
+  <li><label><input type="checkbox"><span><b class="bt">Envoyer les récapitulatifs</b> : chaque MAR reçoit son mail « Vos gardes ».</span></label></li>
+  <li><label><input type="checkbox"><span>Onglet Contrôles de l'admin, année 2028 : rien de rouge.</span></label></li>
+</ul><div class="callout warn"><div class="ct">C'est la première fois</div><p>2028 est la première année créée avec ce calcul. Si l'essai à blanc échoue deux fois sans raison claire, ne forcez pas : voyez « Si ça bloque ».</p></div>
+</section>
+<section id="e7">
+  <div class="quand">Lundi 3 janvier 2028</div>
+  <h2>7. Clôturer 2027</h2>
+<ul class="ck">
+  <li><label><input type="checkbox"><span>Quelques jours avant : page <a href="../maintenance.html">Maintenance</a>, « Opérations annuelles », <b class="bt">Répétition à blanc</b>. Seule la date doit bloquer.</span></label></li>
+  <li><label><input type="checkbox"><span>Le 3 janvier ou après : <b class="bt">Clôturer</b>. Le portail fait d'abord une copie du classeur.</span></label></li>
+  <li><label><input type="checkbox"><span>Lisez le compte rendu reçu par mail.</span></label></li>
+</ul><p>Rien ne presse : dès le 3 janvier, les MAR voient 2028, que la clôture soit faite ou non.</p>
+</section>
+<section id="bloque">
+  <h2>Si ça bloque</h2>
+  <details><summary>« Nuits impossibles à couvrir »</summary><p>Il manque du monde ces nuits-là, quel que soit le calcul. Les dates sont affichées. Voyez avec un MAR pour qu'il rende un jour de vacances ou retire une indisponibilité, puis relancez.</p></details>
+  <details><summary>« Lancement refusé » ou « Envoi refusé par GitHub »</summary><p>Le plus souvent, le jeton a expiré : voyez <a href="#e1">l'étape 1</a>.</p></details>
+  <details><summary>Le calcul est « en cours » depuis plus de 3 heures</summary><p>Il s'est sans doute arrêté. Relancez-le. S'il échoue encore, ouvrez sur GitHub le dépôt privé du calcul, onglet Actions : la dernière ligne dit s'il a planté.</p></details>
+  <details><summary>« Les saisies ont changé depuis le calcul »</summary><p>Une absence, une semaine Réa 1 ou une nuit de fête a été modifiée entre-temps. Relancez le calcul : sinon une garde pourrait tomber sur cette absence.</p></details>
+  <details><summary>« GARDES_2028 existe déjà »</summary><p>Les gardes sont déjà créées. Ne supprimez rien. Il ne reste que les récapitulatifs à envoyer.</p></details>
+  <details><summary>Le calcul ne marche pas, et le temps presse</summary><p>L'ancien calcul, qui a servi pour 2027, est gardé en réserve, sans bouton. Demandez à Claude de le réactiver pour cette année.</p></details>
+</section>
+
+<section id="claude">
+  <h2>Se faire aider par Claude</h2>
+  <p>Ouvrez une conversation dans le projet du portail et collez ceci :</p>
+  <div class="callout"><p>« On prépare les gardes 2028. Lis docs/annee-suivante.html, puis la ROADMAP. Dis-moi où j'en suis et la prochaine étape. N'écris rien dans le classeur et ne pousse rien sans mon accord. »</p></div>
+  <p>Après l'essai à blanc, demandez-lui une analyse avant d'appliquer : écarts entre collègues, souhaits, week-ends d'été.</p>
+</section>
+
+<section id="apres">
+  <h2>Une fois 2028 créée</h2>
+  <p>Si tout s'est bien passé, demandez à Claude de retirer l'ancien calcul gardé en réserve, avec ses tests.</p>
+  <button class="raz" type="button" id="raz">Décocher toutes les cases</button>
+</section>
+
+<div class="foot">Voir aussi : <a href="guide-comite.html">guide du comité</a> · <a href="reprise.html">reprise du système</a> · <a href="si-ca-tombe.html">si ça tombe</a></div>
+</div>
+<script>
+(function(){
+  var C = 'pm_anneeSuivante_2028', l = [].slice.call(document.querySelectorAll('.ck input')), e = [];
+  try { e = JSON.parse(localStorage.getItem(C) || '[]'); } catch (x) {}
+  function garder(){ try { localStorage.setItem(C, JSON.stringify(l.map(function(i){ return i.checked ? 1 : 0; }))); } catch (x) {} }
+  l.forEach(function(i, n){ i.checked = !!e[n]; i.addEventListener('change', garder); });
+  document.getElementById('raz').addEventListener('click', function(){ l.forEach(function(i){ i.checked = false; }); garder(); });
+})();
+</script>
+</body>
+</html>

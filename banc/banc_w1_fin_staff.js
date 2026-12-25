@@ -92,6 +92,18 @@ console.log('\n═══ 3. L\'écran : cinq étapes, la dernière est le staff 
   const suivant = w.document.getElementById('wizNextBtn');
   V('le bouton Suivant est masqué sur la dernière étape', suivant.style.display === 'none', suivant.style.display);
 
+  /* (25/12/2026) ASSISTANT FERMÉ AVANT LA FIN DU STAFF, PUIS ROUVERT. Il se verrouillait dès l'onglet
+     INDISPOS créé : le bouton « Le staff est terminé » devenait introuvable, donc la saisie ne s'ouvrait jamais. */
+  const rouvrir = async status => {
+    w.__status = status; w.eval('closeWizard(); api = async function (p) { return p.action === "getStatus" ? { success: true, status: __status } : { success: true, periodes: [], groupes: { A: [], B: [], C: [] } }; }; _assistantAutorise = function(){ return true; };');
+    await w.eval('openWizard()'); return w.document.getElementById('wizBody').textContent; };
+  const repris = await rouvrir({ indisposN1Exists: true, staffN1Fait: false, gardesN1Generated: false });
+  V('rouvert avant la fin du staff : l\'assistant revient au staff, bouton « Le staff est terminé » compris', /Le staff est terminé/.test(repris) && /saisie des MAR est encore fermée/.test(repris), repris.slice(0, 200));
+  V('…sans pouvoir revenir sur les étapes déjà faites', w.document.getElementById('wizBackBtn').style.visibility === 'hidden');
+  V('rouvert après la fin du staff : verrouillé', /déjà démarrée/.test(await rouvrir({ indisposN1Exists: true, staffN1Fait: true })));
+  V('serveur d\'avant la mise à jour (champ absent) : verrouillé comme avant', /déjà démarrée/.test(await rouvrir({ indisposN1Exists: true })));
+  w.eval('wizCurrentStep = 4; window._wizStaffConfirmed = false; renderWizStep(); updateWizNav();');
+
   /* (09/12/2026) Le bouton déclare désormais le staff tenu au serveur (action staffTermine) :
      c'est ce qui ouvre les temps partiels de la campagne. UN appel, et un seul. */
   const corpsEnvoyes = [];
@@ -105,7 +117,7 @@ console.log('\n═══ 3. L\'écran : cinq étapes, la dernière est le staff 
   V('il ne parle plus de codes envoyés', !/code\(s\) envoyés|codes? par email/i.test(corps));
   V('il rappelle d\'annoncer l\'ouverture de vive voix', /annoncez-le au staff/i.test(corps));
   V('UN seul appel part : la déclaration du staff tenu', corpsEnvoyes.length === 1 && corpsEnvoyes[0] === 'staffTermine' && appels === 0, { appels, corpsEnvoyes });
-  V('l\'écran de fin annonce l\'ouverture des temps partiels', /temps partiel sont ouverts, sur les jours qui restent verts/.test(corps));
+  V('l\'écran de fin annonce l\'ouverture de la saisie, temps partiels compris', /La saisie est ouverte : indisponibilités, souhaits et jours de temps partiel \(sur les jours qui restent verts\)/.test(corps));
   /* Contre-épreuve : le serveur ne confirme pas → pas d'écran de fin, le comité n'est pas trompé. */
   w.eval('wizCurrentStep = 4; window._wizStaffConfirmed = false; renderWizStep(); updateWizNav();');
   w.__staffRep = { success: false, error: 'Aucune campagne ouverte' };

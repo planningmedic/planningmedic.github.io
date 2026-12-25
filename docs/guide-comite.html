@@ -723,7 +723,7 @@
       <p>Les médecins sous contrat ce jour-là, moins&nbsp;: le congé long, les vacances, les formations, les temps partiels (jours fixes et jours posés pendant la campagne), et <b>2 sorties de garde</b> réservées d'avance, puisqu'il y en aura toujours deux même si les gardes ne sont pas encore tirées. Une demi-journée de vacances compte présente. Pendant les vacances scolaires, rien ne change&nbsp;: c'est le seuil de la période qui s'applique, sur l'écran <span class="btn-ex">📅 VAC</span>.</p>
     </details>
     <p><b>Si deux membres du comité ont le staff ouvert en même temps</b>, chacun garde ce qu'il a saisi&nbsp;: valider n'enregistre que les cases que vous avez changées sur votre écran. Si un collègue a enregistré autre chose entre-temps, la grille se recharge et un message vous le dit.</p>
-    <p><b>« Le staff est terminé » ouvre les temps partiels.</b> Tant que vous n'avez pas cliqué ce bouton, à la dernière étape de l'assistant, les médecins peuvent saisir leurs indisponibilités de garde mais pas leurs jours de temps partiel : les vacances sont attribuées d'abord. Après le clic, chacun pose ses jours, et seulement sur ceux qui restent verts une fois les vacances comptées.</p>
+    <p><b>« Le staff est terminé » ouvre la saisie des MAR.</b> Tant que vous n'avez pas cliqué ce bouton, à la dernière étape de l'assistant, les MAR ne peuvent rien saisir : ni indisponibilités, ni souhaits, ni temps partiels. Les vacances sont attribuées d'abord. Après le clic, la tuile apparaît chez eux en quelques minutes ; un temps partiel ne se pose que sur un jour qui reste vert.</p>
     <details class="pourquoi"><summary>Pourquoi cet ordre</summary>
       <p>Sur le planning 2027, la saisie s'ouvrait avant le staff et un temps partiel ne dépendait que du nombre de jours auquel chacun a droit. Trois médecins ont pris les mêmes jeudi et vendredi de janvier&nbsp;: 13 et 12 présents, sans que personne ne soit prévenu. Désormais un jour de temps partiel se refuse, avec le chiffre, s'il laisse moins de 15 présents (2 sorties de garde réservées d'avance).</p>
     </details>
@@ -1066,11 +1066,11 @@
 
   <section id="c1">
     <h2><span class="n">14</span>Les trois opérations annuelles</h2>
-    <p>Elles sont <b>réservées au responsable du portail</b> et ne figurent plus dans l'admin. Il les lance depuis sa page Maintenance, groupe replié « Opérations annuelles » : trois étapes numérotées, à faire dans cet ordre. Les deux premières ouvrent l'assistant habituel, qui guide étape par étape. Le comité y prend part (staff, vérification des indisponibilités), mais c'est le responsable qui clique.</p>
+    <p>Elles sont <b>réservées au responsable du portail</b> et ne figurent plus dans l'admin. Il les lance depuis sa page Maintenance, groupe replié « Opérations annuelles » : trois étapes numérotées, à faire dans cet ordre. La première ouvre un assistant qui guide pas à pas ; les deux autres se font sur la page Maintenance même. <a href="annee-suivante.html">Le pas à pas complet, d'octobre à janvier</a>. Le comité y prend part (staff, vérification des indisponibilités), mais c'est le responsable qui clique.</p>
     <table>
       <tr><th>Quand</th><th>L'étape</th><th>Ce qu'elle fait</th></tr>
-      <tr><td>Octobre</td><td>1 · Démarrer l'année suivante</td><td>Crée la grille de l'année suivante, ouvre la saisie des indisponibilités et configure les vacances.</td></tr>
-      <tr><td>Novembre</td><td>2 · Générer les gardes</td><td>Vérifie les indisponibilités, répartit l'année entière, publie et envoie les récapitulatifs. <b>S'arrête sans rien écrire</b> si un jour ne trouve pas de binôme — voir plus bas.</td></tr>
+      <tr><td>Octobre</td><td>1 · Démarrer l'année suivante</td><td>Crée la grille de l'année suivante, configure les vacances, puis ouvre la saisie des MAR quand le staff est déclaré terminé.</td></tr>
+      <tr><td>Novembre</td><td>2 · Générer les gardes</td><td>Carte <b>« Gardes : calcul exact »</b>. Vérifie les saisies, cherche le meilleur planning de l'année, le montre à blanc, puis le crée et envoie les récapitulatifs. <b>Refuse de partir</b> si quelque chose est à régler — voir plus bas.</td></tr>
       <tr><td>Premier lundi de janvier</td><td>3 · Clôturer l'année</td><td>Archive l'année écoulée et bascule sur la nouvelle. <b>Fait par le responsable</b>, depuis la page Maintenance.</td></tr>
     </table>
     <p>Le moment venu, un bandeau apparaît en haut de l'écran pour rappeler que la clôture est à faire. Il ne vous demande rien : c'est le responsable qui la lance.</p>
@@ -1092,41 +1092,24 @@
     </div>
 
     <h3>Comment le planning est choisi</h3>
-    <p>La génération calcule plusieurs plannings et garde le plus équitable. Puis une dernière étape l'affine : elle essaie plus d'un million d'échanges et de transferts entre MAR, et garde ceux qui améliorent le planning, <b>sans que rien ne recule</b>.</p>
-    <details class="pourquoi">
-      <summary>Ce que cette dernière étape cherche, dans l'ordre d'importance</summary>
-      <div class="corps">
-      <ul>
-        <li>ne pas couper un vendredi-dimanche (et s'il faut le couper, le confier à 3 MAR plutôt qu'à 4), éviter « garde, repos, garde » et les doubles week-ends non demandés ;</li>
-        <li>accorder les souhaits ;</li>
-        <li>mettre chacun au plus près de sa part ;</li>
-        <li>placer des gardes qui allongent un départ en vacances ;</li>
-        <li>en bonus, les week-ends en commun d'un couple déclaré.</li>
-      </ul>
-      <p>Elle respecte toutes les règles (absences, Réa 1, repos, fêtes, souhaits déjà accordés) et ne garde un résultat que s'il est au moins aussi bon sur chaque point. Sinon, le planning de départ est conservé. L'essai de génération montre exactement le planning qui sera écrit, avec ce qu'elle a gagné.</p>
-      <p>Elle prend deux à trois minutes : l'essai comme la génération sont plus longs qu'avant, c'est normal. <b>Pendant la génération, ne fermez pas la page</b> : le message « toujours en cours » est normal. Un petit dessin de la baie s'anime au-dessus des étapes tant qu'on attend ; il disparaît à la fin.</p>
-      </div>
-    </details>
+    <p>À partir des gardes 2028, il n'y a plus qu'<b>un seul calcul</b>. Il cherche le meilleur planning possible, critère après critère, du plus important au moins important : couvrir toutes les nuits, l'équité entre collègues de même part, l'espacement des gardes, les 18 h, l'été, puis les souhaits et le confort. Il dit quels critères sont <b>prouvés</b> : on ne peut pas faire mieux.</p>
+    <p>Il tourne seul, jusqu'à 2 heures, même page fermée. Rien n'est écrit avant <span class="btn-ex">Appliquer</span>.</p>
+
+    <h3>Si « Lancer » refuse : quelque chose est à régler</h3>
+    <p>Avant de partir, le portail contrôle les saisies. En rouge, c'est bloquant, et il nomme les MAR concernés :</p>
+    <ul>
+      <li>le staff vacances n'est pas déclaré terminé ;</li>
+      <li>deux absences se contredisent sur une période de vacances ;</li>
+      <li>un MAR a trop peu de jours libres pour faire sa part (samedis, week-ends, jeudis ou fériés) : demandez-lui d'en libérer.</li>
+    </ul>
+    <p>En orange, c'est à vous de voir : un MAR n'a rien saisi, ou la saisie est encore ouverte. Si c'est normal, touchez <span class="btn-ex">Lancer quand même</span>.</p>
 
     <h3>Si la génération s'arrête : un jour n'a pas de binôme</h3>
-    <p>La répartition des gardes peut refuser d'aboutir. Un message rouge vous dit alors : <b>« Génération impossible »</b>, suivi de la liste des jours concernés.</p>
-    <div class="callout rule">
-      <div class="ct">Ce n'est pas une panne, et rien n'est abîmé</div>
-      <p>Cela veut dire qu'il existe au moins un jour de l'année où <b>deux médecins ne peuvent pas être trouvés</b> pour la garde. Plutôt que de produire un planning avec un trou — qu'il faudrait combler à la main, sans savoir comment — le portail s'arrête net.</p>
-      <p><b>Rien n'a été écrit.</b> Aucun planning n'a été créé, personne n'a reçu de notification, il n'y a rien à supprimer. Vous corrigez et vous relancez, autant de fois qu'il le faut.</p>
-    </div>
-    <p>Pour chaque jour, le message range les médecins en trois familles :</p>
-    <table>
-      <tr><th>Ce que dit le message</th><th>Ce que vous pouvez en faire</th></tr>
-      <tr><td><b>Ce que vous pouvez changer tout de suite</b></td><td>Des congés ou des indisponibilités posés ce jour-là. Ce sont vos leviers : le message vous dit combien de personnes il faut libérer. Seuls apparaissent ici ceux qui seraient <b>réellement disponibles</b> une fois leur absence retirée.</td></tr>
-      <tr><td><b>Bloqués par le planning lui-même</b></td><td>De garde la veille, en repos, en récupération. Vous ne pouvez rien y faire directement — mais libérer quelqu'un d'autre ailleurs peut tout redistribuer.</td></tr>
-      <tr><td><b>Hors dispositif ce jour-là</b></td><td>Ne prend pas de garde, jamais de week-end, semaine non travaillée. Rien à en attendre.</td></tr>
-    </table>
+    <p>Le calcul peut répondre <b>« Nuits impossibles à couvrir »</b>, avec les dates. Ce n'est pas une panne et rien n'a été écrit : ces nuits-là, il est impossible de trouver deux médecins, quelle que soit la répartition.</p>
     <ol class="steps">
-      <li>Lisez le premier bloc et repérez le nombre de personnes à libérer.</li>
-      <li>Retirez le congé ou l'indisponibilité concernés (onglet Statuts, ou l'écran du staff vacances).</li>
-      <li>Relancez la génération.</li>
-      <li>Recommencez tant qu'il reste des jours signalés. En pratique, un ou deux tours suffisent.</li>
+      <li>Regardez qui est absent à ces dates, sur l'écran du staff vacances.</li>
+      <li>Voyez avec un MAR pour qu'il rende un jour de congé ou retire une indisponibilité.</li>
+      <li>Relancez le calcul. Recommencez tant qu'il reste des nuits signalées.</li>
     </ol>
     <div class="callout tip">
       <div class="ct">Le message ne promet rien, et c'est volontaire</div>
@@ -1171,7 +1154,7 @@
     <div class="geste"><b>Le geste :</b> aucun. Ces lignes sont une information, pas une alerte. Un MAR absent presque tout l'été peut garder moins de week-ends d'été que les autres : c'est normal.</div>
     <h3>Avant de publier : le contrôle qualité de l'essai</h3>
     <p>En tête de l'essai de génération, une section <b>« Contrôle qualité »</b> relit le planning calculé et liste ce qui pourrait gêner : une garde, un repos puis une garde non demandés (hors vendredi-dimanche et férié collé à son samedi), quatre gardes en dix jours, un mois bien plus chargé que les autres, deux week-ends d'affilée non demandés, un 18 h du vendredi donné à un MAR qui n'est pas de garde le samedi.</p>
-    <p><b>La durée.</b> Google coupe tout calcul au bout de 6 minutes. Si le temps presse, le calcul s'arrête de lui-même dans ses dernières étapes de perfectionnement, en gardant le meilleur planning déjà trouvé, et l'essai l'annonce par une ligne « ⏱️ Passe(s) écourtée(s) ».</p>
+    
     <p>Pour chaque cas, elle dit s'il était <b>imposé</b> (personne d'autre n'était libre ce jour-là) ou si <b>le calcul avait le choix</b>, avec le nombre de MAR libres. Le titre résume : « rien à reprendre », ou le nombre de cas où le calcul avait le choix.</p>
     <div class="geste"><b>Le geste :</b> un cas imposé, rien à faire. Un cas où le calcul avait le choix, signalez-le : c'est le calcul qu'on améliore, pas le planning qu'on retouche à la main.</div>
     <h3>Après la génération : un MAR à deux week-ends d'affilée</h3>
@@ -1192,7 +1175,7 @@
       <p><b>Ce que ça change pour vous :</b> ces jours réduisent le nombre de MAR disponibles pour la garde, ce jour-là et la veille. Le chiffre des week-ends au staff vacances devient donc l'indicateur à surveiller.</p>
     </div>
     <ol class="steps">
-      <li>L'assistant « Démarrer l'année suivante » crée la grille et ouvre la saisie.</li>
+      <li>L'assistant « Démarrer l'année suivante » crée la grille. La saisie s'ouvre à la fin du staff vacances, au clic sur « Le staff est terminé ».</li>
       <li>Vous l'annoncez au staff, en séance : chacun se connecte avec son code habituel, celui du portail.</li>
       <li>Vous suivez l'avancement : combien de MAR ont saisi, lesquels manquent.</li>
       <li>Vous relancez les retardataires. La saisie se ferme d'elle-même <b>à minuit le soir du dernier vendredi d'octobre</b> : les MAR ne peuvent plus rien modifier, vous si.</li>
@@ -1205,7 +1188,7 @@
     </div>
     <div class="callout rule">
       <div class="ct">Les souhaits sur les samedis et week-ends ne bloquent plus</div>
-      <p>Depuis août 2026, un MAR peut demander une garde <b>n'importe quel jour de l'année</b>. À l'étape 2 de la génération, le tableau des souhaits reste affiché, mais il est devenu <b>informatif</b> : il ne bloque plus.</p>
+      <p>Depuis août 2026, un MAR peut demander une garde <b>n'importe quel jour de l'année</b>. Beaucoup de souhaits ne <b>bloquent jamais</b> le lancement du calcul.</p>
       <p>Quelqu'un peut poser dix demandes de samedis : le chiffre s'affiche en ambre, et vous pouvez générer. Seule la part à laquelle il a droit sera retenue — le reste est ignoré, sans effet sur l'équité. Sur les jeudis, les samedis et les week-ends, les demandes sont retenues dans la limite de la part ; sur les fériés, <b>une seule demande par an</b> est retenue, comme sur une veille de férié qui tombe un jeudi, un vendredi ou un week-end. Une veille de férié qui tombe un lundi, un mardi ou un mercredi est traitée comme un jour ordinaire.</p>
       <p>Ce qui bloque toujours, c'est un MAR qui ne peut plus faire sa part : quand ses <b>indisponibilités, jours de temps partiel ou congés</b> lui laissent trop peu de samedis, de week-ends, de jeudis ou de fériés. Exemple : un temps partiel posé tous les lundis supprime tous ses dimanches de garde, puisqu'aucune garde n'est placée la veille d'un temps partiel. Là, il faut en discuter avec lui avant de générer.</p>
     </div>
@@ -1230,11 +1213,11 @@
 
   <section>
     <h3>Les MAR n'ont pas reçu leur récapitulatif</h3>
-    <p>Après la génération, chaque MAR reçoit par mail la liste de ses gardes de l'année. Si ce mail n'est pas parti — assistant fermé trop tôt, réseau coupé — vous pouvez le renvoyer sans rien régénérer.</p>
+    <p>Après la génération, chaque MAR reçoit par mail la liste de ses gardes de l'année. Si ce mail n'est pas parti — page fermée trop tôt, réseau coupé — vous pouvez le renvoyer sans rien régénérer.</p>
     <ol class="steps">
-      <li>Rouvrez l'assistant « Générer les gardes ».</li>
-      <li>Il affiche que les gardes sont déjà établies : c'est normal, on ne régénère pas.</li>
-      <li>Appuyez sur <b>« Renvoyer les récapitulatifs aux MAR »</b>.</li>
+      <li>Ouvrez la carte « Gardes : calcul exact » de la page Maintenance et choisissez l'année.</li>
+      <li>Touchez <b>« Voir l'état »</b> : les gardes sont déjà créées, c'est normal, on ne régénère pas.</li>
+      <li>Appuyez sur <b>« Envoyer »</b> ou <b>« Renvoyer les récapitulatifs »</b>, deux fois pour confirmer.</li>
       <li>L'écran indique combien de mails sont partis, combien de MAR n'ont pas d'adresse, et les éventuels échecs.</li>
     </ol>
     <div class="callout tip">

@@ -276,9 +276,9 @@ window.SessionPortail = window.SessionPortail || { lire:function(){try{return se
   <details class="card grp" id="cAnnuel">
   <summary>🗓️ Opérations annuelles <span class="n">une fois par an</span></summary>
   <div class="in">
-    <p class="d">Les trois étapes de l'année, dans cet ordre. Elles vous sont réservées. Pour les étapes 1 et 2, l'admin s'ouvre et demande le code du comité.</p>
+    <p class="d">Les trois étapes de l'année, dans cet ordre. Elles vous sont réservées. L'étape 1 ouvre l'admin et demande le code du comité ; l'étape 2 est la carte « Gardes : calcul exact », plus bas. <a href="docs/annee-suivante.html" style="color:inherit;font-weight:700">Le pas à pas, d'octobre à janvier</a></p>
     <a class="btn etape" id="lienW1" href="admin.html?wizard=1">1 · Démarrer l'année suivante</a>
-    <a class="btn etape" id="lienW2" href="admin.html?wizard=gardes">2 · Générer les gardes</a>
+    <a class="btn etape" id="lienW2" href="#cSolveur">2 · Générer les gardes</a>
   <!-- 1 ter. Clôture d'année (15/11/2026) — réservée à cette page : le serveur refuse le code comité -->
   <section class="card" id="cClot">
     <h2>📦 3 · Clôturer l'année</h2>
@@ -296,11 +296,15 @@ window.SessionPortail = window.SessionPortail || { lire:function(){try{return se
   <!-- 1 quater. Solveur exact des gardes (18/11/2026) — à partir des gardes 2028 -->
   <section class="card" id="cSolveur">
     <h2>🧮 Gardes : calcul exact</h2>
-    <p class="d">Cherche le meilleur planning de gardes possible et le prouve. <b>Lancer</b> prépare et envoie les données (1 à 3 min), puis le calcul tourne seul, 15 à 60 min, même page fermée. <b>Essai à blanc</b> montre le compte rendu par MAR sans rien écrire ; <b>Appliquer</b> crée les gardes et publie le planning ; <b>Envoyer les récapitulatifs</b> adresse à chacun son mail « Vos gardes ». Tout se termine ici.</p>
+    <p class="d">Cherche le meilleur planning de gardes possible et le prouve. <b>Lancer</b> vérifie d'abord les saisies, puis envoie les données (1 à 3 min). Le calcul tourne ensuite seul, jusqu'à 2 heures, même page fermée. <b>Essai à blanc</b> montre le compte rendu par MAR sans rien écrire ; <b>Appliquer</b> crée les gardes et publie le planning ; <b>Envoyer les récapitulatifs</b> adresse à chacun son mail « Vos gardes ». Tout se termine ici.</p>
     <div class="barre"><span class="n">Année</span><select id="solvAn"></select></div>
     <div class="duo">
       <button class="btn p" id="btnSolvLancer" type="button">Lancer</button>
       <button class="btn" id="btnSolvEtat" type="button">Voir l'état</button>
+    </div>
+    <!-- (25/12/2026) Points à confirmer avant de lancer : montré seulement si le serveur en trouve. -->
+    <div id="solvQuand" style="margin-top:8px" hidden>
+      <button class="btn" id="btnSolvQuand" type="button">Lancer quand même</button>
     </div>
     <div class="duo" style="margin-top:8px">
       <button class="btn" id="btnSolvEssai" type="button" disabled>Essai à blanc</button>
@@ -964,17 +968,32 @@ async function solvEtat(){
     return r;
   } catch (e) { out.innerHTML = '<span class="err">❌ ' + esc(e.message) + '</span>'; return null; }
 }
-deuxAppuis($('btnSolvLancer'), () => 'Confirmer : lancer ' + $('solvAn').value, async () => {
+/* (25/12/2026) LES CONTRÔLES AVANT DE LANCER — faits par le serveur (_solveurControles_), qui refuse.
+   Bloquant : rien ne part, la liste dit qui et quoi. À confirmer : « Lancer quand même ». */
+function solvControles(c){
+  const bloc = (liste, cls, ico) => (liste || []).map(x => '<div style="margin-top:8px"><span class="' + cls + '">' + ico + ' ' + esc(x.titre) + '</span>'
+    + (x.lignes && x.lignes.length ? '<br>' + x.lignes.map(l => '• ' + esc(l)).join('<br>') : '') + '</div>').join('');
+  return bloc(c && c.bloquants, 'err', '❌') + bloc(c && c.aConfirmer, 'warn', '⚠️');
+}
+async function solvLancer(confirme){
   const btn = $('btnSolvLancer'), out = $('solvRes'), an = Number($('solvAn').value);
-  btn.disabled = true; btn.textContent = 'Préparation…';
-  out.innerHTML = '<span>Préparation des données, ne fermez pas la page (1 à 3 min)…</span>';
+  btn.disabled = true; btn.textContent = 'Préparation…'; $('solvQuand').hidden = true;
+  out.innerHTML = '<span>Vérification des saisies, puis préparation des données. Ne fermez pas la page (1 à 3 min)…</span>';
   try {
-    const r = await api({ action:'solveurLancer', year: an });
+    const r = await api({ action:'solveurLancer', year: an, confirme: confirme === true });
+    if (r && r.controles && !r.success) {
+      const bloque = (r.controles.bloquants || []).length > 0;
+      out.innerHTML = '<b>' + (bloque ? 'Pas lancé : à régler d\'abord.' : 'Pas encore lancé : à vérifier.') + '</b>' + solvControles(r.controles);
+      $('solvQuand').hidden = bloque;
+      return;
+    }
     if (!r || !r.success) throw new Error(refus(r) ? MSG_RESERVE : ((r && r.error) || 'réponse illisible'));
-    out.innerHTML = '<span class="ok">✅ Calcul lancé. Il tourne seul, 15 à 60 min : revenez appuyer sur « Voir l\'état ».</span>';
+    out.innerHTML = '<span class="ok">✅ Calcul lancé. Il tourne seul, jusqu\'à 2 heures : revenez appuyer sur « Voir l\'état ».</span>';
   } catch (e) { out.innerHTML = '<span class="err">❌ ' + esc(e.message) + '</span>'; }
   finally { btn.disabled = false; btn.textContent = 'Lancer'; }
-});
+}
+deuxAppuis($('btnSolvLancer'), () => 'Confirmer : lancer ' + $('solvAn').value, () => solvLancer(false));
+deuxAppuis($('btnSolvQuand'), () => 'Confirmer : lancer ' + $('solvAn').value + ' quand même', () => solvLancer(true));
 $('btnSolvEtat').addEventListener('click', async () => {
   const btn = $('btnSolvEtat'); btn.disabled = true; btn.textContent = 'Lecture…';
   await solvEtat(); btn.disabled = false; btn.textContent = 'Voir l\'état';
@@ -1004,7 +1023,7 @@ deuxAppuis($('btnSolvAppl'), () => 'Confirmer : créer les gardes ' + $('solvAn'
   } catch (e) { out.innerHTML = '<span class="err">❌ ' + esc(e.message) + '</span>'; }
   finally { btn.disabled = !$('solvFin').hidden; btn.textContent = 'Appliquer'; }   // gardes créées : plus rien à appliquer
 });
-$('solvAn').addEventListener('change', () => { $('solvRes').innerHTML = ''; $('solvCr').innerHTML = ''; $('solvFin').hidden = true; $('btnSolvEssai').disabled = true; $('btnSolvAppl').disabled = true; });
+$('solvAn').addEventListener('change', () => { $('solvQuand').hidden = true; $('solvRes').innerHTML = ''; $('solvCr').innerHTML = ''; $('solvFin').hidden = true; $('btnSolvEssai').disabled = true; $('btnSolvAppl').disabled = true; });
 
 /* (27/11/2026) GARDES CRÉÉES : il ne reste que les récapitulatifs, envoyés d'ici. Le bouton
    change de nom une fois l'envoi fait (un second envoi reste possible, en deux appuis). */

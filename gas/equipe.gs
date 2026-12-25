@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_EQUIPE = '2026-12-25.1';   // (25/12/2026) .1 : la connexion du comité rend la liste de ses membres · (08/12/2026) .1 : action pousserEchanges — copie des échanges demandée par la page après un geste, sans l'attendre · (07/12/2026) .1 : action envoyerNotif — notification libre depuis la page Maintenance (titre, message, destinataires, page ouverte), bannière + cloche · (29/11/2026) .1 : mail du code d'accès pendant la campagne — indisponibilités et souhaits, plus « congés » (les vacances ne se déclarent pas là) · (27/11/2026) .1 : action declinerBourse (bourse, offre réservée) · (26/11/2026) .1 : action paieModeEmploi (page Maintenance) · (25/11/2026) .3 : action republierPlanning (page Maintenance) · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse) · (25/11/2026) .1 : le bootstrap du comité porte la semaine type des salles (sallesType) · (20/11/2026) _droitResponsable_ : opérations annuelles réservées au responsable · (18/11/2026) action miroirSyncMaintenant (page Maintenance) · (17/11/2026) getMedecins : champ horsEffectif (colonne HORS_EFFECTIF) pour la bande de présence · (11/11/2026) action annulerEchange · (02/11/2026) commentaire : identifiants d'exemple fictifs · (01/11/2026) outils de maintenance réservés à la tuile `maintenance` · (27/10/2026) ordreMc renvoyé au login et au bootstrap
+const GAS_VERSION_EQUIPE = '2026-12-25.2';   // (25/12/2026) .2 : la tuile de saisie apparaît après le staff vacances · (25/12/2026) .1 : la connexion du comité rend la liste de ses membres · (08/12/2026) .1 : action pousserEchanges — copie des échanges demandée par la page après un geste, sans l'attendre · (07/12/2026) .1 : action envoyerNotif — notification libre depuis la page Maintenance (titre, message, destinataires, page ouverte), bannière + cloche · (29/11/2026) .1 : mail du code d'accès pendant la campagne — indisponibilités et souhaits, plus « congés » (les vacances ne se déclarent pas là) · (27/11/2026) .1 : action declinerBourse (bourse, offre réservée) · (26/11/2026) .1 : action paieModeEmploi (page Maintenance) · (25/11/2026) .3 : action republierPlanning (page Maintenance) · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse) · (25/11/2026) .1 : le bootstrap du comité porte la semaine type des salles (sallesType) · (20/11/2026) _droitResponsable_ : opérations annuelles réservées au responsable · (18/11/2026) action miroirSyncMaintenant (page Maintenance) · (17/11/2026) getMedecins : champ horsEffectif (colonne HORS_EFFECTIF) pour la bande de présence · (11/11/2026) action annulerEchange · (02/11/2026) commentaire : identifiants d'exemple fictifs · (01/11/2026) outils de maintenance réservés à la tuile `maintenance` · (27/10/2026) ordreMc renvoyé au login et au bootstrap
 
 // ── Sonde : les interrupteurs des mails sont-ils cohérents ? ──
 function _sondeInterrupteursMails_(check, R, info) {
@@ -114,7 +114,7 @@ function _quotaEmailInsuffisant_(besoin) {
 // partent en masse.
 //   renouvele = true  → formulation « nouveau code, l'ancien ne marche plus »
 function _mailCodeAcces_(nom, code, renouvele) {
-  const ouvert = _indisposOuverte_();          // campagne en cours ?
+  const ouvert = _saisieOuverteMar_();          // campagne en cours ?
   const an     = getIndisposYear();
   const base   = 'https://planningmedic.github.io/';
   const portail  = base + 'index.html';
@@ -471,7 +471,7 @@ function _act_login(R) {
     year: TEST_YEAR, indisposYear: getIndisposYear(),
     // Campagne de saisie en cours ? Pilote l'affichage de la tuile
     // « Mes indisponibilités » du dashboard (masquée hors campagne).
-    indisposOuverte: _indisposOuverte_(),
+    indisposOuverte: _saisieOuverteMar_(),
     // (26/08/2026) Campagne figée : la tuile passe en « consultation seule »
     // dès le portail — même information que le verrou de l'écran indispos.
     indisposFigees: _indisposFigees_(),
@@ -637,7 +637,7 @@ function _act_getAdminBootstrap(R) {
   const _jalon = function (nom) { const n = Date.now(); _det[nom] = n - _tp; _tp = n; };
 
   out.indisposYear = getIndisposYear();
-  out.indisposOuverte = _indisposOuverte_();
+  out.indisposOuverte = _saisieOuverteMar_();
   // (POSE TP · 22/08/2026) Mêmes trois champs que `login` : phase déduite,
   // quotité, exclusion jours fixes / rythme 2/2. Zéro lecture nouvelle
   // (CONFIG et MEDECINS sont déjà lus par ce bootstrap).

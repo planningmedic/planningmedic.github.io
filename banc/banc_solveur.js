@@ -111,11 +111,15 @@ function serveur(o) {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => t }) },
     _deny: () => JSON.stringify({ success: false, error: 'Accès refusé' }),
     _droitMaintenance_: u => !!(u && u.maint),
+    /* (25/12/2026) contrôles avant de lancer : ici tout est en ordre (détail : banc_solveur_controles.js) */
+    _indisposOuverte_: () => true, getIndisposYear: () => 2028, _staffVacancesFait_: () => true, _saisieClose_: () => true, getJoursFeries: () => new Set(),
+    _act_getMedecins: () => ({ getContent: () => '{"success":true,"medecins":[]}' }), _act_getAllIndispos: () => ({ getContent: () => '{"success":true,"data":{}}' }),
+    _act_getConflitsAll: () => ({ getContent: () => '{"success":true,"conflits":[]}' }),
     _configRows_: () => [['CLE', 'VALEUR']].concat(o.sansJeton ? [] : [['SOLVEUR_TOKEN', 'jeton-fictif']]),
     logAction: t => logs.push(t),
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => (o.existe || []).indexOf(n) >= 0 ? {} : null }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => /^INDISPOS_/.test(n) ? { getDataRange: () => ({ getDisplayValues: () => fichiers._ind || [['a']] }) } : (o.existe || []).indexOf(n) >= 0 ? {} : null }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
-    Utilities: {
+    Utilities: { DigestAlgorithm: {}, Charset: {}, computeDigest: (a, t) => require('crypto').createHash('sha256').update(t).digest(),
       gzip: b => ({ getBytes: () => zlib.gzipSync(Buffer.from(b._s)) }),
       ungzip: b => ({ getDataAsString: () => zlib.gunzipSync(Buffer.from(b._o)).toString() }),
       newBlob: (x, type) => (typeof x === 'string' ? { _s: x } : { _o: x }),
@@ -164,6 +168,11 @@ function serveur(o) {
     plan: { gardes: { '2028-01-01': { g: 'M1', g2: 'M2' } } } };
   const e = s.appel('solveurEtat', { year: 2028 });
   V('état « prêt » avec le bilan des critères prouvés', e.etat === 'pret' && e.prouvees === 1 && e.etapes.length === 2, e);
+  /* (25/12/2026) une absence posée APRÈS le calcul : ni essai ni application, le calcul est à relancer */
+  s.fichiers._ind = [['a', 'VAC']];
+  V('saisies changées depuis le calcul : essai et application refusés, rien n\'est généré', (() => { const n = s.gens.length, x = s.appel('solveurAppliquer', { year: 2028, essai: true }), y = s.appel('solveurAppliquer', { year: 2028 });
+    return !x.success && x.change && !y.success && /ont changé depuis le calcul/.test(y.error) && s.gens.length === n; })());
+  delete s.fichiers._ind;
   const es = s.appel('solveurAppliquer', { year: 2028, essai: true });
   const gEs = s.gens[s.gens.length - 1];
   V('essai à blanc : le générateur à blanc reçoit le planning du solveur, rien d\'écrit',

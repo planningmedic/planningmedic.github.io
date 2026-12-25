@@ -37,6 +37,7 @@ Système web de gestion pour le service d'anesthésie-réanimation du **un servi
 | `guide-liberal.html` | Mode d'emploi de l'**outil** du module libéral |
 | `si-ca-tombe.html` | **Urgence, pour le comité** : l'interface ne répond plus, faire tourner le service sans elle |
 | `reprise.html` | **Continuité** : accès, propriété, sauvegardes, réparations — à lire si le responsable n'est plus joignable |
+| `annee-suivante.html` | **Le pas à pas annuel du responsable** : campagne, staff, calcul des gardes, clôture (dates de 2028) |
 | `sauvegarde-compte-perso.md` | Installation de la sauvegarde hors-compte (dimanche 5 h) |
 | `VEILLE_CFG-mode-emploi.md` | Pilotage de la veille biblio (onglet `VEILLE_CFG`) |
 | `staff_gardes_demographie.html` | Simulation démographique de la charge de gardes (2026-2050) |

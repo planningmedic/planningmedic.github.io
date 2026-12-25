@@ -1093,6 +1093,14 @@ servis par <code>getVacancesConfig</code> (<code>seuilsPresence</code>), repli 1
 (onglet <code>GARDES_{Y}</code> présent) ; la page passe en consultation seule, et
 <code>saveIndisposBatch</code> refuse en second rideau. Tant que la copie rapide n'a pas ces champs, la page
 redemande la config une fois au serveur.</p>
+<p class="note"><b>(25/12/2026, v2.52.0) Toute la saisie des MAR attend le staff ; un seul chemin pour les gardes.</b>
+<code>_act_saveIndispos</code> refuse un MAR tant que <code>_staffVacancesFait_(année)</code> est faux ;
+<code>_saisieOuverteMar_</code> cache la tuile jusque-là (login, bootstrap, clé <code>acces</code> : le champ servi
+s'appelle toujours <code>indisposOuverte</code>) ; <code>staffTermine</code> rafraîchit cette clé. <code>indispos.html</code> :
+motif de verrou <code>avant</code>. Gardes : <code>_act_generateGardes</code> refuse dès 2028 et l'assistant 2 renvoie à
+Maintenance ; <code>generateGardes</code> reste, car il prépare et applique le calcul exact (et sert de réserve).
+<code>solveurLancer</code> passe d'abord <code>_solveurControles_</code> : bloquants (campagne, staff, conflits, parts
+impossibles), à confirmer (rien saisi, saisie ouverte ; <code>confirme:true</code>). Banc : <code>banc_solveur_controles.js</code>.</p>
 <p class="note"><b>(09/12/2026, v2.31.0) Temps partiels de campagne : après le staff, jours verts seulement.</b>
 La campagne s'ouvre à l'étape 4 de l'assistant (<code>setIndisposYear</code>), avant le staff (étape 5) :
 un TP s'y posait sous le seul contrôle du quota. Désormais, dans <code>_act_saveIndispos</code>, un TP
@@ -1211,7 +1219,7 @@ Banc : <code>banc_comptage_we.js</code>.</p>
 <p><b>Réservé au responsable</b>, depuis la carte « Gardes : calcul exact » de la page Maintenance.
 Le calcul habituel trouve un bon planning en quelques minutes ; le calcul exact cherche <b>le
 meilleur</b>, critère après critère dans l'ordre de priorité du service, et prouve qu'il n'y a pas
-mieux. Il demande 15 à 60 minutes : il tourne donc hors du serveur, dans un dépôt GitHub
+mieux. Il demande jusqu'à 2 heures (mesuré : 42 min et 1 h 39) : il tourne donc hors du serveur, dans un dépôt GitHub
 <b>privé</b> (planningmedic-solveur), et la page n'a pas besoin de rester ouverte.</p>
 <ol>
 <li><b>Lancer</b> (deux appuis) : les données de l'année partent, compressées, vers le dépôt privé, et

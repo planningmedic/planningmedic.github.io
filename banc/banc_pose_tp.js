@@ -177,7 +177,7 @@ function monde(opts) {
   vm.runInContext(extraireConst('CAMPAGNE_SORTIES_DE_GARDE'), ctx);
   vm.runInContext(extraireConst('VAC_PREAVIS_JOURS'), ctx);   // (19/12/2026) le temps partiel a le préavis des vacances
   if (opts.campagne && !opts.gardes && !opts.seuilsReels) vm.runInContext('function getSeuils(){ return { SEUIL_PRESENCE_ALERTE: 8, SEUIL_PRESENCE_CONFORT: 10 }; }', ctx);
-  ['_indisposOuverte_', '_finSaisieIndispos_', '_saisieClose_', '_libelleFinSaisie_', 'getIndisposYear', '_phaseTp_', 'getIndisposForDoctor', 'saveIndisposForDoctor',
+  ['_indisposOuverte_', '_indisposFigees_', '_staffVacancesFait_', '_finSaisieIndispos_', '_saisieClose_', '_libelleFinSaisie_', 'getIndisposYear', '_phaseTp_', 'getIndisposForDoctor', 'saveIndisposForDoctor',
    '_fusionIndispos_', '_loadQuotasConges', 'getQuotasConges', '_tpFixeDe_', '_quotiteDe_',
    '_tpFermesEntete_', '_tpFermesSheet_', '_tpFermes_', '_tpFermerJour_', '_tpRouvrirJour_', '_tpRouvrirSiLibere_', '_tpJourLisible_', '_tpNotifier_',
   '_tpGrilleEcrire_', '_tpGrilleLire_', '_tpRetirerDIndispos_', '_tpRepublier_', 'tpRepublicationDifferee',
@@ -504,10 +504,11 @@ console.log('\n═══ PT04 bis · campagne : pas de TP avant le staff, puis j
   const a = monde({ campagne: true, staffNonTenu: true, indispos: [['POSEUR', '2027-03-09', 'TP']] });
   const ra = a.appel({ indispos: { '2027-03-09': 'TP', '2027-05-05': 'TP', '2027-03-16': 'INDISPO' } }, MAR);
   const la = a.lireInd('POSEUR', 2027);
-  V('avant le staff : un TP nouveau est refusé', ra.success === true && !la['2027-05-05'], la);
-  V('avant le staff : le refus dit pourquoi', (ra.refuses || []).some(x => /2027-05-05 \(le staff vacances n'a pas encore eu lieu\)/.test(x)), ra.refuses);
+  /* (25/12/2026) Décision du responsable : avant le staff, TOUTE la saisie est refusée, plus seulement les TP. */
+  const rTxt = JSON.stringify(ra);
+  V('avant le staff : la saisie est refusée en bloc, rien n\'est écrit', /ouvrira après le staff vacances/.test(rTxt) && !la['2027-05-05'] && !la['2027-03-16'], [ra, la]);
   V('avant le staff : un TP déjà en base reste', la['2027-03-09'] === 'TP', la);
-  V('avant le staff : les indisponibilités de garde passent toujours', la['2027-03-16'] === 'INDISPO', la);
+  V('avant le staff : le comité, lui, peut toujours enregistrer', a.appel({ doctorId: 'POSEUR', indispos: { '2027-03-09': 'TP', '2027-03-17': 'INDISPO' } }, { role: 'admin', id: 'ADMIN' }).success === true);
 
   /* 2. Le comité déclare le staff tenu : la vraie action, sur le classeur simulé. */
   vm.runInContext('function _deny(){ return { success: false, error: "refus" }; } function viderCacheConfig(){}', a.ctx);
@@ -520,7 +521,7 @@ console.log('\n═══ PT04 bis · campagne : pas de TP avant le staff, puis j
   vm.runInContext('_act_staffTermine({ user: { role: "admin", id: "ADMIN" } })', a.ctx);
   V('déclaré deux fois : une seule ligne', a.cl.getSheetByName('CONFIG').lignes.filter(l => l[0] === 'STAFF_VACANCES_FAIT').length === 1);
   const ra2 = a.appel({ indispos: { '2027-03-09': 'TP', '2027-05-05': 'TP', '2027-03-16': 'INDISPO' } }, MAR);
-  V('après le staff : le même TP passe (jour vert)', ra2.success === true && a.lireInd('POSEUR', 2027)['2027-05-05'] === 'TP' && !(ra2.refuses || []).length, ra2.refuses);
+  V('après le staff : la même saisie passe (indisponibilité, et TP sur un jour vert)', ra2.success === true && a.lireInd('POSEUR', 2027)['2027-03-16'] === 'INDISPO' && a.lireInd('POSEUR', 2027)['2027-05-05'] === 'TP' && !(ra2.refuses || []).length, ra2.refuses);
   const horsCampagne = monde({});
   vm.runInContext('function _deny(){ return { success: false }; } function viderCacheConfig(){}', horsCampagne.ctx);
   vm.runInContext(extraireFonction('../gas/Indispos.gs', '_act_staffTermine'), horsCampagne.ctx);

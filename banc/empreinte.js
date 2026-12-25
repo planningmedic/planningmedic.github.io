@@ -81,13 +81,16 @@ const cite = (t, nom) => new RegExp('[\'"/`]' + nom.replace(/[.*+?^${}()|[\]\\]/
 // selection.js ; harness.js, lui, ne charge que code.gs et le générateur).
 const LECTEURS_GS = ['stubs', 'monde'];
 function texteComplet(fichier) {
-  const vus = new Set(), noms = new Set(); let texte = ''; const pile = [path.join(BANC, fichier)];
+  const vus = new Set(), noms = new Set(); let texte = '', cites = ''; const pile = [path.join(BANC, fichier)];
   while (pile.length) {
     const f = pile.pop(); if (vus.has(f)) continue; vus.add(f);
     const t = lire(f).toString('utf8'); texte += '\n' + t;
+    /* (25/12/2026) Un fichier cité dans le COMMENTAIRE d'un module n'est pas lu : « indispos.html »,
+       dans un commentaire du simulateur, relançait 14 scénarios à chaque retouche de cette page. */
+    cites += '\n' + (f === path.join(BANC, fichier) ? t : t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''));
     Object.keys(modules).forEach(m => { if (cite(t, m)) { noms.add(m); pile.push(modules[m]); } });
   }
-  return { texte, lecteurGs: LECTEURS_GS.some(m => noms.has(m)) };
+  return { texte, cites, lecteurGs: LECTEURS_GS.some(m => noms.has(m)) };
 }
 
 let headGas = null;
@@ -101,12 +104,12 @@ scenarios.forEach(s => {
   // Liste un dossier autre que gas/ (déjà couvert) : pas d'empreinte.
   const listages = propre.match(/readdirSync\([^)]*\)/g) || [];
   if (listages.some(l => !/'gas'/.test(l))) { console.log(s + ' -'); return; }
-  const { texte, lecteurGs } = texteComplet(s);
+  const { texte, cites, lecteurGs } = texteComplet(s);
   const gsLus = (lecteurGs || listages.length) ? toutGs : [];
   const h = crypto.createHash('sha256');
   h.update(process.version + '\0' + empSocle + '\0' + s + '\0'); h.update(propre);
   h.update('\0code.gs\0' + codeUtile(texteSocle + texte));
-  suivis.filter(f => !socle.includes(f) && f !== 'banc/' + s && (gsLus.includes(f) || nomme(f === 'gas/code.gs' ? propre : texte, path.basename(f))))   // code.gs cité par le harnais : déjà pris, réduit, plus bas
+  suivis.filter(f => !socle.includes(f) && f !== 'banc/' + s && (gsLus.includes(f) || nomme(f === 'gas/code.gs' ? propre : cites, path.basename(f))))   // code.gs cité par le harnais : déjà pris, réduit, plus bas
     .sort().forEach(f => { h.update('\0' + f + '\0'); h.update(lire(path.join(RACINE, f))); });
   if (/git show HEAD/.test(texte)) h.update('\0HEAD:gas=' + teteGas());
   console.log(s + ' ' + h.digest('hex').slice(0, 16));

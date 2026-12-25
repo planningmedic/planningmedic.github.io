@@ -94,12 +94,11 @@ dans « À faire ». Quand le journal récent dépasse une page, ses entrées pa
   du module libéral chargent encore une police extérieure (IBM Plex). Voulu, à ne pas « corriger » :
   une récupération peut être posée AVANT son samedi quand aucun jour ne convient après (une
   récupération jamais posée est un jour de repos volé — générateur et gestes).
-- **Génération des gardes** : à terme tout se passe sur la page Maintenance (décision du 27/11). Fait
-  pour le calcul exact (v2.12.0). Décidé le 27/11 pour la suite : à partir de 2028 seul le calcul
-  exact reste — l'assistant 2 de l'admin disparaît et le lien « 2 · Générer les gardes » de
-  Maintenance mène à la carte du calcul exact. À NE FAIRE QU'APRÈS le premier essai réel réussi du
-  calcul exact sur 2028 (essai à blanc dès que les indisponibilités 2028 sont closes) : d'ici là
-  l'assistant 2 est le seul chemin qui a fait ses preuves, on n'y touche pas.
+- **Génération des gardes** : depuis la v2.52.0 (25/12/2026), un seul chemin à partir de 2028, la carte
+  « Gardes : calcul exact » de Maintenance, qui fait elle-même les contrôles de l'ancien assistant 2. L'ancien
+  calcul est refusé par le serveur et reste en réserve, sans bouton. **Après le premier succès réel sur 2028** :
+  retirer sa recherche et ses 11 scénarios de banc. Ne pas retirer `generateGardes` : il prépare et applique le
+  calcul exact. Pas à pas du responsable : `annee-suivante.html`.
 - **Lot 5** : sources uniques — codes de case (dont VAC/V et FORM/F entre indisponibilités et gardes),
   équipe à une date, année d'une date — et test « au hasard » des échanges.
 

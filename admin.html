@@ -8520,6 +8520,15 @@ async function openWizard() {
 
   // Verrou plein : INDISPOS_{N+1} déjà créé → wizard verrouillé
   if (window._wizIndisposExists) {
+    /* (25/12/2026) STAFF PAS ENCORE DÉCLARÉ TERMINÉ : on revient à la dernière étape. L'assistant se
+       verrouillait dès l'onglet créé : fermé avant la fin du staff, il ne montrait plus jamais le
+       bouton « Le staff est terminé », qui est le seul à ouvrir la saisie des MAR. */
+    if (st.status.staffN1Fait === false && !st.status.gardesN1Generated) {
+      wizCurrentStep = 4;
+      renderWizStep();
+      document.getElementById('wizBackBtn').style.visibility = 'hidden';   // les étapes d'avant restent verrouillées
+      return;
+    }
     renderWizLocked(nextYear);
     document.getElementById('wizardOverlay').classList.add('open');
     return;
@@ -8536,7 +8545,7 @@ function renderWizLocked(year) {
   document.querySelectorAll('#wizardOverlay .wizard-step').forEach(function(s){ s.classList.remove('active'); s.classList.add('done'); });
   document.getElementById('wizBody').innerHTML = wizardLockedHTML(
     'Année ' + year + ' déjà démarrée',
-    "L'onglet INDISPOS_" + year + " existe déjà : l'année est initialisée et les MAR peuvent saisir leurs indispos. Relancer le démarrage est verrouillé pour ne pas écraser la configuration en place.",
+    "L'onglet INDISPOS_" + year + " existe déjà : l'année est initialisée et le staff vacances est terminé, la saisie des MAR est donc ouverte. Relancer le démarrage est verrouillé pour ne pas écraser la configuration en place.",
     "Pour réinitialiser (rare) : supprimez manuellement l'onglet INDISPOS_" + year + " dans le Google Sheet, puis rouvrez cet assistant."
   );
 }
@@ -8744,7 +8753,7 @@ function renderWizStep() {
       <div class="wiz-progress-item" id="wiz-i1">○ Sauvegarde des périodes de vacances</div>
       <div class="wiz-progress-item" id="wiz-i2">○ Sauvegarde des groupes A/B/C</div>
       <div class="wiz-progress-item" id="wiz-i3">○ Création de INDISPOS_${nextYear}</div>
-      <div class="wiz-progress-item" id="wiz-i4">○ Activation saisie indispos ${nextYear}</div>
+      <div class="wiz-progress-item" id="wiz-i4">○ Ouverture de la campagne ${nextYear}</div>
     </div>`;
 
   } else if (wizCurrentStep === 4) {
@@ -8752,7 +8761,8 @@ function renderWizStep() {
     const nextYear = YEAR + 1;
     html += `<div class="wizard-section-title">Réunion staff vacances ${nextYear}</div>`;
     html += `<div style="margin-bottom:16px;padding:14px;background:var(--line-light);border-radius:10px;font-size:13px;color:var(--ink-2);line-height:1.6">
-      Ouvrez <strong>staff.html</strong> sur l'écran de la salle de réunion et saisissez les VAC/FORM de chaque MAR pendant la réunion.
+      Ouvrez <strong>staff.html</strong> sur l'écran de la salle de réunion et saisissez les VAC/FORM de chaque MAR pendant la réunion.<br>
+      <strong>La saisie des MAR est encore fermée</strong> : elle s'ouvre quand vous cliquez sur « Le staff est terminé ».
     </div>`;
     html += `<div style="text-align:center;margin-bottom:20px">
       <a href="staff.html" target="_blank" style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:var(--red);color:white;border-radius:10px;font-weight:700;font-size:13px;text-decoration:none">
@@ -8871,7 +8881,7 @@ async function wizPollStaffProgress() {
 async function wizConfirmStaff() {
   let r = null;
   try { r = await api({action:'staffTermine'}); } catch (e) { r = null; }
-  if (!r || !r.success) { toast('⚠️ Le staff n\'a pas pu être déclaré terminé' + (r && r.error ? ' : ' + r.error : '') + '. Réessayez.'); return; }
+  if (!r || !r.success) { toast('⚠️ Le staff n\'a pas pu être déclaré terminé, la saisie des MAR reste fermée' + (r && r.error ? ' : ' + r.error : '') + '. Réessayez.'); return; }
   window._wizStaffConfirmed = true;
   clearTimeout(_wizStaffPollTimer);
   wizFinish();
@@ -8890,7 +8900,7 @@ function wizFinish() {
         INDISPOS_${nextYear} créé · INDISPOS_ACTIVE → ${nextYear}<br>
         ANNEE_ACTIVE reste sur ${YEAR}
       </div>
-      <div style="margin-top:20px;font-size:12px;color:var(--ink-4)">Les MAR peuvent maintenant saisir leurs indispos — annoncez-le au staff avant de quitter la salle.<br>Les jours de temps partiel sont ouverts, sur les jours qui restent verts.</div>
+      <div style="margin-top:20px;font-size:12px;color:var(--ink-4)">La saisie est ouverte : indisponibilités, souhaits et jours de temps partiel (sur les jours qui restent verts).<br>Annoncez-le au staff avant de quitter la salle.</div>
       <button class="wizard-next" style="margin:20px auto 0;display:inline-flex" onclick="closeWizard();showTab('planning')">Voir le planning →</button>
     </div>`;
   document.getElementById('wizNextBtn').style.display = 'none';
@@ -8939,6 +8949,9 @@ async function openWizardGardes() {
       if (st && st.success && st.status && st.status.gardesN1Generated) lockReason = 'generated';
     } catch(e) {}
   }
+  /* (25/12/2026) À partir de 2028, un seul chemin : le calcul exact, page Maintenance. Ses contrôles
+     sont faits par le serveur au lancement. Une année déjà générée garde le renvoi des récapitulatifs. */
+  if (genYear >= 2028 && lockReason !== 'generated') lockReason = 'maintenance';
   if (lockReason) { renderWizGLocked(genYear, lockReason); return; }
   document.getElementById('wizGBody').innerHTML = '<div style="text-align:center;padding:48px 0"><div style="font-size:40px;margin-bottom:14px">⏳</div><div style="font-size:15px;font-weight:600;color:#334155">Chargement de l\'assistant…</div><div style="font-size:13px;color:var(--ink-3);margin-top:6px">Lecture des indispos et calcul des conflits (~1 min)</div></div>';
   _attente(document.getElementById('wizGBody'));   // (17/11/2026) dessin, au-delà d'1 s d'attente
@@ -8949,6 +8962,14 @@ function renderWizGLocked(year, reason) {
   document.getElementById('wizGBackBtn').style.visibility = 'hidden';
   const nb = document.getElementById('wizGNextBtn'); nb.disabled = true; nb.style.display = 'none';
   document.querySelectorAll('#wizardGardesOverlay .wizard-step').forEach(function(s){ s.classList.remove('active'); s.classList.add('done'); });
+  if (reason === 'maintenance') {
+    document.getElementById('wizGBody').innerHTML = wizardLockedHTML(
+      'Les gardes ' + year + ' se créent dans Maintenance',
+      'À partir de 2028, il n\'y a plus qu\'un seul calcul des gardes : la carte « Gardes : calcul exact » de la page Maintenance. Elle vérifie elle-même les saisies avant de lancer.',
+      '<a href="maintenance.html#cSolveur" style="color:inherit;font-weight:700">Ouvrir la page Maintenance</a>'
+    );
+    return;
+  }
   if (reason === 'nocampaign') {
     document.getElementById('wizGBody').innerHTML = wizardLockedHTML(
       'Aucune campagne de saisie ouverte',

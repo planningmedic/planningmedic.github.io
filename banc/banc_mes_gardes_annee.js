@@ -132,6 +132,8 @@ function planning(statuts, feries) {
   V(`garde de l'année suivante visible (4 janv. ${AN+1})`, cas(`${AN+1}-01-04`).classList.contains('g2'));
 
   console.log("\n═══ 3. Totaux = planning de l'année, 1er janvier lu dans le planning d'avant ═══");
+  /* (25/12/2026) Le planning d'avant arrive en arrière-plan : on l'attend (3 s au plus), au lieu de parier sur 120 ms. */
+  for (let i = 0; i < 60 && !cas(`${AN}-01-01`).classList.contains('g'); i++) await dodo(50);
   V(`le 1er janvier ${AN} (planning ${AN-1}) apparaît en Réa`, cas(`${AN}-01-01`).classList.contains('g'));
   const tot = $('#mgaAn' + AN + ' .mga-tot').textContent;
   V(`totaux ${AN} : 2 Réa, 1 Mater/Bloc, 1 × 18 h (le 1er janvier compte en ${AN-1})`, /2 Réa/.test(tot) && /1 Mater\/Bloc/.test(tot) && /1 × 18 h/.test(tot), tot);

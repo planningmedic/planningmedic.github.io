@@ -120,7 +120,7 @@ console.log('\n═══ A5. La page Maintenance ═══');
   const grp = i >= 0 ? mt.slice(i, j) : '';
   V('un groupe « Opérations annuelles », replié par défaut', i >= 0 && /🗓️ Opérations annuelles/.test(grp) && !/id="cAnnuel" open/.test(mt));
   V('les 3 étapes, dans l\'ordre : Démarrer, Générer, Clôturer', grp.indexOf('lienW1') > 0 && grp.indexOf('lienW2') > grp.indexOf('lienW1') && grp.indexOf('id="cClot"') > grp.indexOf('lienW2'));
-  V('les étapes 1 et 2 rouvrent les assistants de l\'admin', /id="lienW1" href="admin\.html\?wizard=1"/.test(grp) && /id="lienW2" href="admin\.html\?wizard=gardes"/.test(grp));
+  V('l\'étape 1 rouvre l\'assistant de l\'admin, l\'étape 2 mène à la carte du calcul exact (25/12/2026)', /id="lienW1" href="admin\.html\?wizard=1"/.test(grp) && /id="lienW2" href="#cSolveur"/.test(grp));
   V('dans le même onglet (le code personnel y reste)', !/id="lienW[12]"[^>]*target=/.test(grp));
 }
 
