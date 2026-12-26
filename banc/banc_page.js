@@ -300,8 +300,8 @@ console.log('\n═══ 58. Avancement de la campagne d\'indisponibilités ═�
     const fn = (c.match(/async function loadVacances\(force\)[\s\S]*?\n\}/) || [''])[0];
     V('loadVacances a bien été retrouvée', fn.length > 0);
     V('la copie rapide est lue avant Google',
-      fn.indexOf("miroirRead(['vacances_admin']") > -1 &&
-      fn.indexOf("miroirRead(['vacances_admin']") < fn.indexOf("api({action: 'getVacancesConfig'}"));
+      fn.indexOf("miroirRead(['vacances_admin', 'annees']") > -1 &&
+      fn.indexOf("miroirRead(['vacances_admin', 'annees']") < fn.indexOf("api({action: 'getVacancesConfig'}"));
     V('l\'appel direct reste le repli', /api\(\{action: 'getVacancesConfig'\}\)/.test(fn));
     V('la garde de 90 s après une écriture est là',
       /Date\.now\(\) - _tsEcritureVacances > 90000/.test(fn));

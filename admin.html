@@ -577,16 +577,31 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 }
 .section-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .section-sub { font-size: 12px; color: var(--ink-3); margin-bottom: 20px; }
-.vac-group-card { border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
-.vac-group-header {
-  padding: 10px 12px; font-size: 12px; font-weight: 700;
-  display: flex; align-items: center; justify-content: space-between;
-}
-.vac-group-header.A { background: #EFF6FF; color: #1D4ED8; }
-.vac-group-header.B { background: #F0FDF4; color: #166534; }
-.vac-group-header.C { background: #FDF4FF; color: #7E22CE; }
-.vac-group-body { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
-.vac-groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+/* (26/12/2026) Groupes de priorité : une année affichée, des noms qu'on fait glisser. */
+.vg-ans { display: inline-flex; background: var(--line-light); border-radius: 9px; padding: 3px; }
+.vg-ans button { height: 30px; padding: 0 16px; border: none; border-radius: 7px; background: transparent; color: var(--ink-3); font: 600 13px 'DM Sans',sans-serif; cursor: pointer; }
+.vg-ans button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.vac-groups { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); gap: 16px; overflow-x: auto; }
+.vg-col { background: var(--vb); border-radius: 12px; padding: 12px 10px 10px; }
+.vg-col.A { --vb: #EFF6FF; --vc: #1D4ED8; }
+.vg-col.B { --vb: #F0FDF4; --vc: #166534; }
+.vg-col.C { --vb: #FDF4FF; --vc: #7E22CE; }
+.vg-col.S { --vb: #F1F5F9; --vc: #475569; margin-top: 16px; }
+.vg-tete { display: flex; justify-content: space-between; gap: 12px; padding: 0 4px 10px; font-size: 13px; font-weight: 700; color: var(--vc); }
+.vg-liste { display: flex; flex-direction: column; gap: 6px; min-height: 42px; }
+.vg-col.S .vg-liste { flex-direction: row; flex-wrap: wrap; }
+.vg-mar { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; background: #fff; border: 1px solid var(--line); border-radius: 8px; cursor: grab; user-select: none; -webkit-user-select: none; }
+.vg-mar:hover { border-color: #94A3B8; }
+.vg-mar:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.vg-mar.tenu { cursor: grabbing; border: 1.5px dashed var(--vc); background: var(--vb); }
+.vg-mar.nouveau { border-color: #D97706; box-shadow: 0 0 0 2px #FDE68A; }
+.vg-rang { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--vb); color: var(--vc); }
+.vg-col.S .vg-rang { display: none; }
+.vg-nom { flex: 1; font-size: 13px; white-space: nowrap; }
+.vg-poignee { box-sizing: content-box; width: 12px; height: 18px; padding: 10px; margin: 0 -10px 0 -6px; flex: none; touch-action: none; background: radial-gradient(circle, #94A3B8 1.4px, transparent 1.6px) 0 0 / 6px 6px content-box; }
+.vg-mar.parti { background: #F8FAFC; cursor: default; }
+.vg-mar.parti .vg-nom { color: #64748B; text-decoration: line-through; }
+.vg-retirer { border: none; border-radius: 6px; padding: 5px 10px; background: #FEE2E2; color: #991B1B; font: 600 11px 'DM Sans',sans-serif; cursor: pointer; }
 .btn-sm { padding: 4px 10px !important; font-size: 11px !important; }
 .btn-danger {
   background: #FFF1F2; color: var(--red); border: 1px solid #FECDD3;
@@ -1809,16 +1824,18 @@ if (sessionStorage.getItem('adminCode')) {
       </div>
 
       <!-- Groupes -->
-      <div class="card">
+      <div class="card" id="vgCarte">
         <div class="card-header">
-          <span class="card-title">Groupes de priorité</span>
-          <button class="btn-primary btn-sm" onclick="saveGroupes()">💾 Enregistrer groupes</button>
+          <span id="vgTitre" style="font-size:15px;font-weight:700">Groupes de priorité</span>
+          <button class="btn-primary btn-sm" id="vgBtn" onclick="saveGroupes()">Enregistrer</button>
         </div>
         <div class="card-body">
-          <div style="font-size:11px;color:var(--ink-3);margin-bottom:12px">
-            Utilisez les boutons ↑↓ pour modifier l'ordre. Utilisez → ← pour changer de groupe.
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+            <span class="vg-ans" id="vgAns"></span><span id="vgSous" style="font-size:13px;color:var(--ink-3)"></span>
           </div>
           <div class="vac-groups" id="vacGroupes"></div>
+          <div id="vgSans"></div>
+          <div id="vgMsg" aria-live="polite" style="margin-top:12px;min-height:18px;font-size:12px;color:var(--ink-3)"></div>
         </div>
       </div>
     </div>
@@ -7900,10 +7917,11 @@ async function loadVacances(force) {
   document.getElementById('vacLoading').style.display = 'flex';
   document.getElementById('vacContent').style.display = 'none';
   try {
-    let data = null;
+    let data = null, _ans = null;
     if (!force && Date.now() - _tsEcritureVacances > 90000) {
       try {
-        const _mv = await miroirRead(['vacances_admin'], ADMIN_CODE);
+        const _mv = await miroirRead(['vacances_admin', 'annees'], ADMIN_CODE);
+        _ans = _mv && _mv.success && _mv.data && _mv.data['annees'];
         const _b = _mv && _mv.success && _mv.data && _mv.data['vacances_admin'];
         if (_b && _b.success && Array.isArray(_b.periodes)) data = _b;
       } catch (e) { /* repli GAS */ }
@@ -7912,6 +7930,8 @@ async function loadVacances(force) {
     if (!data.success) throw new Error(data.error);
     periodesData = data.periodes || [];
     groupesData = data.groupes || {A:[], B:[], C:[]};
+    vgLus = true; vgModifie = false; vgNouveau = ''; vgAns = _ans || vgAns; vgStaff = vgAnneeStaff(data, vgAns);
+    vgAide();
     renderPeriodes();
     renderGroupes();
   } catch(e) {
@@ -10476,6 +10496,7 @@ function renderEquipe() {
       </td>
     </tr>
   `).join('');
+  renderGroupes();   // (26/12/2026) départs et arrivées se lisent aussi dans les groupes de vacances
 }
 
 function openCL() {
@@ -10659,6 +10680,7 @@ async function saveMAR() {
       toast('📋 Lignes ajoutées : ' + data.rowsCreated.join(', '), 'success');
     closeModal('modalMAR');
     await loadEquipe(true);   // (v1.31.1) serveur obligatoire : sans force, la liste relue restait celle d'AVANT l'enregistrement
+    if (data.created && medecin.actif) await vgAccueillir(medecin.id);   // (26/12/2026) reste à lui donner un groupe et une place
   } catch(e) {
     toast('Erreur : ' + e.message, 'error');
   } finally {
@@ -10730,69 +10752,169 @@ async function savePeriodes() {
   }
 }
 
+/* ── GROUPES DE PRIORITÉ (26/12/2026) ──────────────────────────────────────
+   GROUPES_VAC garde UNE liste : l'ordre de 2026. Chaque année suivante est calculée
+   (le dernier passe premier). L'écran montrait cette liste sans dire l'année : la
+   ranger en pensant à 2027 donnait un ordre décalé d'un cran, et un arrivant posé
+   en bas de liste se retrouvait premier l'année d'après. Désormais l'écran montre
+   l'ordre de l'année choisie et reconvertit vers 2026 : ce qu'on voit est ce qu'on
+   enregistre. Le sens de rotation est celui de getOrdreVacances et de staff.html. */
+let vgAn = null, vgStaff = null, vgAns = null, vgLus = false, vgModifie = false, vgNouveau = '', _vgTenu = null, _vgAvant = '';
+function vgCran(n, an) { return n ? (((n - ((an - 2026) % n)) % n) + n) % n : 0; }
+function vgOrdre(base, an) { const c = vgCran(base.length, an); return base.slice(c).concat(base.slice(0, c)); }
+function vgBase(ordre, an) { const k = ordre.length - vgCran(ordre.length, an); return ordre.slice(k).concat(ordre.slice(0, k)); }
+/* Prochain staff vacances : l'année des indisponibilités tant que ses gardes n'existent
+   pas, sinon la suivante. Hors campagne, on part de la dernière année qui a des gardes. */
+function vgAnneeStaff(data, ans) {
+  const a = Number(data && data.anneeIndispos) || 0;
+  if (a > YEAR && !data.staffFerme) return a;
+  const l = ((ans && ans.annees) || []).map(function (x) { return Number(x && x.annee); }).filter(Boolean);
+  return Math.max.apply(null, l.concat([YEAR, a])) + 1;
+}
+function vgParti(id, an) {
+  if (!marData.length) return false;
+  const m = marData.find(function (x) { return x.id === id; });
+  return !m || !m.actif || !!(m.dateFin && m.dateFin < an + '-01-01');
+}
+function vgAide() { document.getElementById('vgMsg').textContent = 'Glissez un nom pour changer sa place ou son groupe. L\'ordre des autres années se décale aussi.'; }
+function vgDire(t) { document.getElementById('vgMsg').textContent = t + ' Pas encore enregistré.'; }
+function vgLigne(id, i, g) {
+  const p = g && vgParti(id, vgAn);
+  return '<div class="vg-mar' + (p ? ' parti' : '') + (id === vgNouveau ? ' nouveau' : '') + '" data-id="' + id + '"'
+    + (p ? '' : ' tabindex="0" role="button" aria-label="' + id + (g ? ', ' + (i + 1) + 'e du groupe ' + g : ', sans groupe') + '. Touches fléchées pour déplacer"') + '>'
+    + '<span class="vg-rang">' + (i + 1) + '</span><span class="vg-nom">' + id + '</span>'
+    + (p ? '<button class="vg-retirer" onclick="vgRetirer(\'' + id + '\')">Retirer</button>' : '<span class="vg-poignee" aria-hidden="true"></span>') + '</div>';
+}
+function vgColonne(g, ids) {
+  return '<div class="vg-col ' + (g || 'S') + '"><div class="vg-tete"><span>' + (g ? 'Groupe ' + g : 'Sans groupe') + '</span><span class="vg-nb">' + ids.length + ' MAR</span></div>'
+    + '<div class="vg-liste" data-g="' + g + '">' + ids.map(function (id, i) { return vgLigne(id, i, g); }).join('') + '</div></div>';
+}
 function renderGroupes() {
-  const container = document.getElementById('vacGroupes');
-  container.innerHTML = '';
-  ['A','B','C'].forEach(grp => {
-    const card = document.createElement('div');
-    card.className = 'vac-group-card';
-    card.innerHTML = `
-      <div class="vac-group-header ${grp}">
-        Groupe ${grp}
-        <span style="font-size:10px;opacity:.7">${groupesData[grp].length} MAR</span>
-      </div>
-      <div class="vac-group-body" id="groupBody${grp}"></div>
-    `;
-    container.appendChild(card);
-
-    const body = document.getElementById('groupBody' + grp);
-    groupesData[grp].forEach((mar, idx) => {
-      const row = document.createElement('div');
-      row.className = 'vac-mar-row';
-      row.innerHTML = `
-        <span>${mar.id}</span>
-        <div style="display:flex;align-items:center;gap:4px">
-          <div class="vac-mar-actions">
-            ${grp !== 'A' ? `<button class="btn-icon" onclick="moveToGroup('${mar.id}','${grp}','prev')" title="Groupe précédent">←</button>` : ''}
-            ${grp !== 'C' ? `<button class="btn-icon" onclick="moveToGroup('${mar.id}','${grp}','next')" title="Groupe suivant">→</button>` : ''}
-            <button class="btn-icon" onclick="moveInGroup('${grp}',${idx},-1)" title="Monter">↑</button>
-            <button class="btn-icon" onclick="moveInGroup('${grp}',${idx},1)" title="Descendre">↓</button>
-          </div>
-          <span class="vac-mar-rank">${idx+1}</span>
-        </div>
-      `;
-      body.appendChild(row);
-    });
+  if (!vgLus) return;
+  if (!vgStaff || vgStaff < YEAR) vgStaff = YEAR + 1;
+  if (!vgAn || vgAn < YEAR) vgAn = YEAR;
+  const ans = [];
+  for (let y = YEAR; y <= Math.max(YEAR + 2, vgStaff); y++) ans.push(y);
+  document.getElementById('vgTitre').textContent = 'Groupes de priorité : ordre ' + vgAn;
+  document.getElementById('vgAns').innerHTML = ans.map(function (y) { return '<button aria-pressed="' + (y === vgAn) + '" onclick="vgAnnee(' + y + ')">' + y + '</button>'; }).join('');
+  document.getElementById('vgSous').textContent = vgAn === vgStaff ? 'Prochain staff vacances' : vgAn === YEAR ? 'Année en cours' : vgAn < vgStaff ? 'Utilisé au staff vacances ' + vgAn : '';
+  const places = {};
+  document.getElementById('vacGroupes').innerHTML = ['A','B','C'].map(function (g) {
+    const ids = vgOrdre((groupesData[g] || []).map(function (m) { return m.id; }), vgAn);
+    ids.forEach(function (id) { places[id] = 1; });
+    return vgColonne(g, ids);
+  }).join('');
+  const sans = marData.filter(function (m) { return !places[m.id] && !vgParti(m.id, vgAn); }).map(function (m) { return m.id; });
+  document.getElementById('vgSans').innerHTML = sans.length ? vgColonne('', sans) : '';
+}
+function vgAnnee(y) { vgAn = y; if (!vgModifie) vgAide(); renderGroupes(); }
+function vgListes() { return Array.from(document.querySelectorAll('#vgCarte .vg-liste')); }
+function vgIds(l) { return Array.from(l.children).map(function (x) { return x.dataset.id; }); }
+/* L'écran fait foi : les trois listes affichées sont reconverties vers la base 2026. */
+function vgPoser(id) {
+  vgListes().forEach(function (l) {
+    if (l.dataset.g) groupesData[l.dataset.g] = vgBase(vgIds(l), vgAn).map(function (x) { return { id: x }; });
+  });
+  vgModifie = true;
+  if (id === vgNouveau) vgNouveau = '';
+  renderGroupes();
+  let dit = id + ' n\'est plus dans un groupe.';
+  ['A','B','C'].forEach(function (g) {
+    const i = vgOrdre(groupesData[g].map(function (m) { return m.id; }), vgAn).indexOf(id);
+    if (i > -1) dit = id + ' : ' + (i ? (i + 1) + 'e' : '1er') + ' du groupe ' + g + ' en ' + vgAn + '.';
+  });
+  vgDire(dit);
+}
+function vgRetirer(id) {
+  const x = document.querySelector('#vacGroupes .vg-mar[data-id="' + id + '"]');
+  if (!x) return;
+  x.remove();
+  vgPoser(id);
+}
+function vgNumeroter() {
+  document.querySelectorAll('#vgCarte .vg-col').forEach(function (c) {
+    const l = c.querySelectorAll('.vg-mar');
+    l.forEach(function (x, i) { x.querySelector('.vg-rang').textContent = i + 1; });
+    c.querySelector('.vg-nb').textContent = l.length + ' MAR';
   });
 }
-
-function moveInGroup(grp, idx, dir) {
-  const arr = groupesData[grp];
-  const newIdx = idx + dir;
-  if (newIdx < 0 || newIdx >= arr.length) return;
-  [arr[idx], arr[newIdx]] = [arr[newIdx], arr[idx]];
+(function () {
+  const carte = document.getElementById('vgCarte');
+  const etat = function () { return vgListes().map(function (l) { return vgIds(l).join(); }).join('|'); };
+  carte.addEventListener('pointerdown', function (e) {
+    const x = e.target.closest('.vg-mar');
+    if (!x || e.button || x.classList.contains('parti')) return;
+    if (e.pointerType !== 'mouse' && !e.target.closest('.vg-poignee')) return;   // au doigt : la poignée seule, le reste fait défiler
+    _vgTenu = x; _vgAvant = etat();
+    x.classList.add('tenu');
+    try { carte.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  carte.addEventListener('pointermove', function (e) {
+    if (!_vgTenu) return;
+    const c = Array.from(carte.querySelectorAll('.vg-col')).find(function (x) {
+      const b = x.getBoundingClientRect();
+      return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top - 40 && e.clientY <= b.bottom + 8;
+    });
+    if (!c) return;
+    const l = c.querySelector('.vg-liste');
+    if (!l.dataset.g) { if (_vgTenu.parentNode !== l) { l.appendChild(_vgTenu); vgNumeroter(); } return; }
+    const suite = Array.from(l.children).find(function (x) {
+      const b = x.getBoundingClientRect();
+      return x !== _vgTenu && e.clientY < b.top + b.height / 2;
+    }) || null;
+    if (_vgTenu.parentNode !== l || _vgTenu.nextElementSibling !== suite) { l.insertBefore(_vgTenu, suite); vgNumeroter(); }
+  });
+  const lacher = function () {
+    if (!_vgTenu) return;
+    const x = _vgTenu; _vgTenu = null;
+    x.classList.remove('tenu');
+    if (etat() !== _vgAvant) vgPoser(x.dataset.id);
+  };
+  carte.addEventListener('pointerup', lacher);
+  carte.addEventListener('pointercancel', lacher);
+  carte.addEventListener('keydown', function (e) {
+    const x = e.target;
+    if (!x.classList || !x.classList.contains('vg-mar')) return;
+    const l = x.parentNode, ls = vgListes(), q = ls.indexOf(l);
+    if (e.key === 'ArrowUp' && l.dataset.g && x.previousElementSibling) l.insertBefore(x, x.previousElementSibling);
+    else if (e.key === 'ArrowUp' && !l.dataset.g) ls[0].appendChild(x);
+    else if (e.key === 'ArrowDown' && l.dataset.g && x.nextElementSibling) l.insertBefore(x.nextElementSibling, x);
+    else if (e.key === 'ArrowLeft' && l.dataset.g && q > 0) ls[q - 1].appendChild(x);
+    else if (e.key === 'ArrowRight' && l.dataset.g && q < 2) ls[q + 1].appendChild(x);
+    else return;
+    e.preventDefault();
+    const id = x.dataset.id;
+    vgPoser(id);
+    const y = carte.querySelector('.vg-mar[data-id="' + id + '"]');
+    if (y) y.focus();
+  });
+})();
+/* Un MAR vient d'être créé : on l'amène ici, dans l'ordre du prochain staff, à placer. */
+async function vgAccueillir(id) {
+  if (!vgLus) await loadVacances();
+  if (!vgLus) return;
+  vgNouveau = id; vgAn = vgStaff;
   renderGroupes();
-}
-
-function moveToGroup(marId, fromGrp, direction) {
-  const grps = ['A','B','C'];
-  const fromIdx = grps.indexOf(fromGrp);
-  const toGrp = direction === 'prev' ? grps[fromIdx-1] : grps[fromIdx+1];
-  if (!toGrp) return;
-  const mar = groupesData[fromGrp].find(m => m.id === marId);
-  groupesData[fromGrp] = groupesData[fromGrp].filter(m => m.id !== marId);
-  groupesData[toGrp].push(mar);
-  renderGroupes();
+  document.getElementById('vgMsg').textContent = id + ' est arrivé : glissez-le depuis « Sans groupe » jusqu\'à sa place, puis enregistrez.';
+  const c = document.getElementById('vgSans');
+  if (c.scrollIntoView) c.scrollIntoView({ block: 'center' });
 }
 
 async function saveGroupes() {
+  if (!vgLus) { toast('Groupes pas encore chargés', 'error'); return; }
+  const btn = document.getElementById('vgBtn');
+  btn.disabled = true; btn.textContent = 'Enregistrement…';
   try {
     _tsEcritureVacances = Date.now();   // (13/08/2026) idem
     const data = await api({action: 'saveGroupes', groupes: groupesData});
     if (!data.success) throw new Error(data.error);
+    vgModifie = false;
+    document.getElementById('vgMsg').textContent = 'Groupes enregistrés.';
     toast('✅ Groupes enregistrés', 'success');
   } catch(e) {
     toast('Erreur : ' + e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Enregistrer';
   }
 }
 
@@ -11067,7 +11189,7 @@ async function launchWizardDepart() {
   if (allOk) {
     if (marData) { const m = marData.find(x => x.id === wizDMarId); if(m) m.actif = false; }
     setTimeout(() => {
-      document.getElementById('wizDBody').innerHTML = '<div style="text-align:center;padding:20px 0"><div style="font-size:48px;margin-bottom:12px">✅</div><div style="font-size:17px;font-weight:700;margin-bottom:8px">' + (mar?.nom||'') + ' désactivé</div><div style="font-size:13px;color:var(--ink-3)">Le planning a été republié.<br>Pensez à redistribuer ses gardes restantes si nécessaire.</div><button class="btn-primary" style="margin-top:20px" onclick="closeWizardDepart();loadEquipe(true)">Voir l\'équipe</button></div>';
+      document.getElementById('wizDBody').innerHTML = '<div style="text-align:center;padding:20px 0"><div style="font-size:48px;margin-bottom:12px">✅</div><div style="font-size:17px;font-weight:700;margin-bottom:8px">' + (mar?.nom||'') + ' désactivé</div><div style="font-size:13px;color:var(--ink-3)">Le planning a été republié.<br>Pensez à redistribuer ses gardes restantes si nécessaire.<br>Sa place dans les groupes de vacances est gardée : dans l\'onglet Équipe, placez son remplaçant puis cliquez sur « Retirer ».</div><button class="btn-primary" style="margin-top:20px" onclick="closeWizardDepart();loadEquipe(true)">Voir l\'équipe</button></div>';
       nb.style.display = 'none';
     }, 600);
   } else { nb.disabled = false; nb.textContent = 'Réessayer'; }
