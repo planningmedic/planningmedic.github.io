@@ -4713,8 +4713,11 @@ function renderWeek() {
         }
       });
       // consult du matin → aussi visible dans son secteur d'après-midi (miroir d'affichage)
+      /* (29/12/2026) …seulement si c'est la consultation DE ce secteur (ORL et CS ORL). Un MAR en consultation
+         polyvalente le matin puis aux endos l'après-midi s'affichait aux endos dès le matin, et « Retirer »
+         n'y pouvait rien : sa case du matin ne contenait que la consultation. */
       if (_amToks.some(t => t.startsWith('CS-'))) {
-        const secMatin = _pmToks.find(t => !t.startsWith('CS-'));
+        const secMatin = _pmToks.find(t => !t.startsWith('CS-') && !_amToks.includes(t) && _amToks.some(c => CS_SECTOR_MIRROR[c] === t));
         if (secMatin && smap[secMatin]) smap[secMatin][dow].am.push({init:doc.initials, id:doc.id, status:st, mir:true});   // (25/11/2026) mir : en consultation ce matin, ne tient pas de salle
       }
       _pmToks.forEach(tok => {
@@ -8208,6 +8211,14 @@ async function exportWeekExcel(){
       });
     });
   });
+  /* (29/12/2026) En consultation de son secteur le matin et au bloc de ce secteur l'après-midi : aussi
+     écrit au bloc le matin, comme à l'écran et sur le planning fait main. */
+  daySlots.forEach((slot,dow)=>{
+    if(!slot||dow>4)return;
+    Object.keys(CS_SECTOR_MIRROR).forEach(cs=>{const s=CS_SECTOR_MIRROR[cs],i=subToRow[cs.replace(/^CS-/,'')];
+      if(i==null||!smap[s])return;
+      smap[s][dow].pm.forEach(x=>{if(csb[i][dow].am.includes(x)&&!smap[s][dow].am.includes(x))smap[s][dow].am.push(x);});});
+  });
   // ── MIROIR MATERNITÉ ────────────────────────────────────────────────────
   // Corrigé le 27/07/2026 : l'export reconstruisait tout depuis les données brutes
   // et ignorait cette règle, qui n'est calculée qu'à l'affichage. Résultat : les
@@ -8299,6 +8310,17 @@ async function exportWeekExcel(){
   [5,6].forEach(dow=>{const cs=colStart(dow);
     [[gardesRea[dow],cs],[gardesAn[dow],cs+2]].forEach(([liste,c0])=>{const g=liste.join(' / ');
       mc(7,c0,7,c0+1);setCell(7,c0,g||'—',font(!!g,10,g?'000000':'888888'),fill(C.we),align('center','middle'),bAll);});});
+  /* (29/12/2026) L'APRÈS-MIDI NE MONTRE QUE CE QUI CHANGE, comme le planning fait main : case vide = les
+     mêmes que le matin. On écrit ceux qui arrivent ; celui qui part se lit là où il va (autre secteur,
+     consultation). S'il ne va nulle part, « -XX » le dit, sinon la case vide le laisserait croire présent. */
+  const _marsInit = new Set(((DATA && DATA.months) || []).flatMap(m => (m.doctors || []).map(d => d.initials)));
+  const _apremChange = (am, pm, dow) => {
+    const ailleurs = x => _marsInit.has(x) && (SX.some(s => smap[s][dow].pm.includes(x)) || CSROWS.some((r, i) => csb[i][dow].pm.includes(x)));
+    return pm.filter(x => !am.includes(x)).concat(am.filter(x => !pm.includes(x) && !ailleurs(x)).map(x => '-' + x));
+  };
+  /* Réa 1 de la semaine : première case de la réanimation, en bleu foncé. */
+  const _r1Init = dow => { const s = daySlots[dow], id = s && DATA && DATA.rea1 && DATA.rea1[s.date]; const d = id && ((s.sourceMonth || s.month).doctors || []).find(x => x.id === id); return d ? d.initials : ''; };
+  const R1_BG = '1F4E9E';
   // L8-21 blocs (Cardio/Radio séparés sur 2 lignes adjacentes)
   let row=8;
   BLOCS_V.forEach(b=>{
@@ -8306,10 +8328,13 @@ async function exportWeekExcel(){
     if(nr>1)mc(row,1,row+nr-1,1);setCell(row,1,b.label,font(true,10),fill(b.bg),align('center','middle',true),bAll);
     for(let dow=0;dow<5;dow++){const cs=colStart(dow);
       const am=[],pm=[];b.codes.forEach(code=>{if(smap[code]){am.push(...smap[code][dow].am);pm.push(...smap[code][dow].pm);}});
+      const r1=b.codes.includes('REA')?_r1Init(dow):'';
+      if(r1&&am.includes(r1))am.unshift(am.splice(am.indexOf(r1),1)[0]);
+      const pmVu=_apremChange(am,pm,dow);
       const amC=[],pmC=[];
-      for(let k=0;k<nr;k++){amC.push([row+k,cs],[row+k,cs+1]);pmC.push([row+k,cs+2],[row+k,cs+3]);}
-      for(let i=0;i<amC.length;i++)setCell(amC[i][0],amC[i][1],am[i]||'',font(!!am[i],10),fill(b.bg),align('center','middle'),bAll);
-      for(let i=0;i<pmC.length;i++)setCell(pmC[i][0],pmC[i][1],pm[i]||'',font(!!pm[i],10),fill(b.bg),align('center','middle'),bAll);
+      for(let j=0;j<2;j++)for(let k=0;k<nr;k++){amC.push([row+k,cs+j]);pmC.push([row+k,cs+2+j]);}   // (29/12/2026) à la verticale d'abord
+      [[amC,am],[pmC,pmVu]].forEach(([cases,liste])=>cases.forEach(([l,c],i)=>{const x=liste[i]||'',est1=!!r1&&x===r1;
+        setCell(l,c,x,font(!!x,10,est1?'FFFFFF':undefined),fill(est1?R1_BG:b.bg),align('center','middle'),bAll);}));
     }
     row+=nr;
   });

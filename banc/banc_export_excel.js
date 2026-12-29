@@ -194,7 +194,7 @@ const colJour = dow => (dow < 5 ? 2 + dow * 4 : 22 + (dow - 5) * 4);
 
   // ── Le mardi (01/09, dans le mois de septembre) : le c\u0153ur du d\u00e9faut ──
   V('mardi : AL au visc\u00e9ral le matin (donn\u00e9e de septembre)', val(ws, rVIS, MAR) === 'AL', val(ws, rVIS, MAR));
-  V('mardi : AL au visc\u00e9ral l\'apr\u00e8s-midi', val(ws, rVIS, MAR + 2) === 'AL', val(ws, rVIS, MAR + 2));
+  V('mardi : AL ne change pas de poste, l\'apr\u00e8s-midi du visc\u00e9ral reste vide', val(ws, rVIS, MAR + 2) === '', val(ws, rVIS, MAR + 2));
   V('mardi : garde r\u00e9a = BR (et pas DE, du 1er ao\u00fbt)', val(ws, rGRE, MAR) === 'BR', val(ws, rGRE, MAR));
   V('mardi : garde anesth = CH', val(ws, rGAN, MAR) === 'CH', val(ws, rGAN, MAR));
   V('mardi : DE figure dans les absences', val(ws, rABS, MAR) === 'DE', val(ws, rABS, MAR));
@@ -257,7 +257,7 @@ const colJour = dow => (dow < 5 ? 2 + dow * 4 : 22 + (dow - 5) * 4);
     V('semaine sans pédiatrie : aucune ligne PEDIATRIE', ligneDe(ws2, 'PEDIATRIE') < 0);
     V('…ni de ligne CS Pédiatrie', ligneDe(ws2, 'CS PEDIA') < 0);
     const rR2 = ligneDe(ws2, 'REANIMATION');
-    V('interne : INT en réanimation le mardi matin', [val(ws2, rR2, MAR), val(ws2, rR2, MAR + 1)].includes('INT'), [val(ws2, rR2, MAR), val(ws2, rR2, MAR + 1)]);
+    V('interne : INT en réanimation le mardi matin', [val(ws2, rR2, MAR), val(ws2, rR2 + 1, MAR)].includes('INT'), [val(ws2, rR2, MAR), val(ws2, rR2 + 1, MAR)]);
     V('…et pas l\'après-midi', ![val(ws2, rR2, MAR + 2), val(ws2, rR2, MAR + 3)].includes('INT'));
     V('infos du mardi dans la case INFORMATIONS', val(ws2, ligneDe(ws2, 'INFORMATIONS'), MAR) === 'ortho 2 salles', val(ws2, ligneDe(ws2, 'INFORMATIONS'), MAR));
     V('plus de ligne unique « SORTIES DE GARDE »', ligneDe(ws2, 'SORTIES DE GARDE') < 0);
@@ -333,6 +333,55 @@ const colJour = dow => (dow < 5 ? 2 + dow * 4 : 22 + (dow - 5) * 4);
     V('« ORL » dans la ligne viscéral le mardi après-midi', rV > 0 && [val(ws5, rV, MAR + 2), val(ws5, rV, MAR + 3)].includes('ORL'), rV > 0 && [val(ws5, rV, MAR + 2), val(ws5, rV, MAR + 3)]);
     V('…et pas le matin', rV > 0 && ![val(ws5, rV, MAR), val(ws5, rV, MAR + 1)].includes('ORL'));
     w.eval(`window._PLAN_NOTES = {};`);
+  }
+
+  /* ── (29/12/2026) APRÈS-MIDI ALLÉGÉ, RÉA 1, REMPLISSAGE VERTICAL ──
+     Demande du responsable : comme le planning fait main, l'après-midi ne montre que ce qui
+     change, le Réa 1 est en bleu foncé, et deux MAR se lisent l'un sous l'autre.
+     CONTRE-ÉPREUVE : sur la version d'avant, l'après-midi recopie le matin, AL et BR sont
+     côte à côte, et aucune case n'a sa propre couleur. */
+  {
+    console.log('\n═══ Après-midi allégé, Réa 1, remplissage vertical ═══');
+    const essai = async (postes, rea1) => {
+      w.eval(`(function () {
+        const s = DATA.months[1], k = s.days.findIndex(d => d.date === '2026-09-03'), P = ${JSON.stringify(postes)};
+        s.doctors.forEach(d => Object.assign(d.days[k], { status: '', morning: (P[d.id] || [''])[0], afternoon: (P[d.id] || ['', ''])[1], cs: '' }));
+        DATA.rea1 = ${JSON.stringify(rea1 || {})};
+      })()`);
+      await w.exportWeekExcel();
+      const f = sortie.ws, J = colJour(3), r = { VIS: ligneDe(f, 'VISCERAL'), REA: ligneDe(f, 'REANIMATION'), CSV: ligneDe(f, 'VISC') };
+      const quatre = (l, c) => [val(f, l, c), val(f, l + 1, c), val(f, l, c + 1), val(f, l + 1, c + 1)].join(',');
+      return { am: l => quatre(r[l], J), pm: l => quatre(r[l], J + 2), csAm: val(f, r.CSV, J), csPm: val(f, r.CSV, J + 2),
+               fond: (l, dl, dc) => ((f._cases.get((r[l] + dl) + ':' + (J + dc)) || {}).fill || { fgColor: {} }).fgColor.argb };
+    };
+    let x = await essai({ ALPHA: ['VIS', 'VIS'], BRAVO: ['VIS', 'VIS'], CHARLI: ['REA', 'VIS'], DELTA: ['REA', 'REA'] });
+    V('deux MAR au viscéral : l\'un sous l\'autre', x.am('VIS') === 'AL,BR,,', x.am('VIS'));
+    V('l\'après-midi, seul celui qui arrive est écrit', x.pm('VIS') === 'CH,,,', x.pm('VIS'));
+    V('celui qui est parti dans un autre secteur n\'est pas répété en réa', x.pm('REA') === ',,,', x.pm('REA'));
+    x = await essai({ ALPHA: ['VIS', 'CS-VIS'], BRAVO: ['VIS', ''] });
+    V('parti en consultation : lu dans la consultation, rien au bloc ; parti nulle part : « -BR »', x.csPm === 'AL' && x.pm('VIS') === '-BR,,,', [x.csPm, x.pm('VIS')]);
+    x = await essai({ ALPHA: ['CS-VIS', 'VIS'], BRAVO: ['CS-POLY', 'VIS'] });
+    V('consultation de SON secteur le matin : écrit aussi au bloc le matin ; consultation polyvalente : non', x.am('VIS') === 'AL,,,' && x.pm('VIS') === 'BR,,,', [x.am('VIS'), x.pm('VIS')]);
+    x = await essai({ ALPHA: ['REA', 'REA'], DELTA: ['REA', 'REA'] }, { '2026-09-03': 'DELTA' });
+    V('Réa 1 : première case de la réanimation', x.am('REA') === 'DE,AL,,', x.am('REA'));
+    V('…en bleu foncé, lui seul', x.fond('REA', 0, 0) === 'FF1F4E9E' && x.fond('REA', 1, 0) === 'FFF2F2F2' && x.fond('REA', 0, 2) === 'FFF2F2F2', [x.fond('REA', 0, 0), x.fond('REA', 1, 0), x.fond('REA', 0, 2)]);
+    x = await essai({ ALPHA: ['REA', 'REA'] }, { '2026-09-03': 'DELTA' });
+    V('Réa 1 absent ce jour : aucune case foncée', x.am('REA') === 'AL,,,' && x.fond('REA', 0, 0) === 'FFF2F2F2', x.am('REA'));
+
+    /* L'écran : un MAR en consultation polyvalente le matin n'est pas montré le matin dans son
+       secteur d'après-midi. Défaut de production du 29/12 : « Retirer » n'y pouvait rien. */
+    w.eval(`(function () {
+      const s = DATA.months[1], k = s.days.findIndex(d => d.date === '2026-09-03'), doc = id => s.doctors.find(d => d.id === id).days[k];
+      s.doctors.forEach(d => Object.assign(d.days[k], { status: '', morning: '', afternoon: '' }));
+      Object.assign(doc('ALPHA'), { morning: 'CS-VIS', afternoon: 'VIS' });
+      Object.assign(doc('BRAVO'), { morning: 'CS-POLY', afternoon: 'VIS' });
+      DATA.rea1 = {};
+      renderWeek();
+    })()`);
+    const clics = [...w.document.querySelectorAll('[onclick]')].map(e => e.getAttribute('onclick'));
+    const montre = (id, demi) => clics.some(c => c.startsWith("openMarMenu('" + id + "'") && c.includes("'VIS','2026-09-03','" + demi + "'"));
+    V('écran : CS Polyvalente le matin → pas au viscéral le matin, bien l\'après-midi', !montre('BRAVO', 'am') && montre('BRAVO', 'pm'), [montre('BRAVO', 'am'), montre('BRAVO', 'pm')]);
+    V('écran : consultation de son secteur → toujours montré au bloc le matin', montre('ALPHA', 'am'));
   }
 
   console.log('\n  ' + ok + ' v\u00e9rifications OK, ' + ko + ' en \u00e9chec');
