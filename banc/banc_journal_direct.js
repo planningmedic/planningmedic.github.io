@@ -224,6 +224,46 @@ console.log('\n═══ 6. La page : un appel en vol, un de plus au retour, jam
     const alerte = Number((diag.match(/nom:'journalAppliquer'[^}]*alerte:(\d+)/) || [])[1]);
     V('l\'alerte « ne bat plus » (' + alerte + ' min) laisse passer un filet de 5 min', alerte >= 10, alerte);
 
+    console.log('\n═══ 9. (29/12/2026) Placement au-delà de ce que voient les MAR : aucune écriture au relais ═══');
+    {
+      const morceau = page.slice(page.indexOf('const HORIZON_POSTES_SEMAINES'), page.indexOf('// Envoi de secours a la fermeture'));
+      const planning = fs.readFileSync('../planning.html', 'utf8');
+      const limiteMar = jour => {   // la vraie règle de la page des MAR
+        const c = vm.createContext({ Date, String, todayStr: () => jour });
+        vm.runInContext((planning.match(/const HORIZON_POSTES_SEMAINES = \d+;/) || [''])[0] + '\n'
+          + ['_plusDays', '_lundiDe', '_limitePostes'].map(f => extraireFonction('../planning.html', f)).join('\n'), c);
+        return vm.runInContext('_limitePostes()', c);
+      };
+      const monter = (jour, o) => {
+        o = o || {};
+        const relais = [], direct = [], toasts = [];
+        const c = vm.createContext({ Promise, Date, Object, Number, String, Error, todayStr: () => jour, ADMIN_YEAR: 2027,
+          clearTimeout: () => {}, setTimeout: () => 1, _batchTimer: null, _batchMaxTimer: null, _batchFlushing: null, _batchPending: {}, _batchInFlight: null,
+          BATCH_MAX_WAIT_MS: 1, _batchPersist: () => {}, _batchBadge: () => {}, markPending: () => {}, showToast: t => toasts.push(t), _batchMerge: (a, b) => Object.assign({}, a, b),
+          _journalDeposer: async i => { relais.push(i); return o.relaisHS ? null : { success: true }; },
+          api: async p => { direct.push(p); if (o.gasHS) throw new Error('hors ligne'); return { success: true, saved: p.items.length }; } });
+        vm.runInContext(morceau, c);
+        return { c, relais, direct, toasts, poser: async (...dates) => { c._batchPending = {}; dates.forEach(d => { c._batchPending[d + '|ALPHA'] = { date: d, marId: 'ALPHA', morning: 'REA' }; }); return vm.runInContext('flushBatch()', c); } };
+      };
+      const jours = []; for (let i = 0; i < 400; i++) jours.push(new Date(Date.UTC(2026, 11, 1 + i, 12)).toISOString().slice(0, 10));
+      const ecarts = jours.filter(j => vm.runInContext('_limitePostesMar()', monter(j).c) !== limiteMar(j));
+      V('même limite que la page des MAR, 400 jours de suite', ecarts.length === 0, ecarts.slice(0, 5));
+      let m = monter('2026-12-29');
+      let r = await m.poser('2027-02-23');
+      V('23/02 vu du 29/12 : droit au classeur, rien au relais', r === true && m.relais.length === 0 && m.direct.length === 1 && m.direct[0].action === 'savePlanningOverridesBatch' && m.direct[0].items[0].date === '2027-02-23', { relais: m.relais, direct: m.direct });
+      V('l\'enregistrement est confirmé à l\'écran', m.toasts.length === 1, m.toasts);
+      m = monter('2026-12-29'); await m.poser('2027-02-01');
+      V('premier jour caché (01/02) : direct', m.relais.length === 0 && m.direct.length === 1);
+      m = monter('2026-12-29'); await m.poser('2027-01-31');
+      V('dernier jour visible (31/01) : circuit rapide, inchangé', m.relais.length === 1 && m.direct.length === 0);
+      m = monter('2026-12-29'); await m.poser('2027-01-05', '2027-02-23');
+      V('lot mixte : circuit rapide, d\'un seul tenant', m.relais.length === 1 && m.relais[0].items.length === 2 && m.direct.length === 0);
+      m = monter('2026-12-29', { relaisHS: true }); await m.poser('2027-01-05');
+      V('relais muet : repli direct, comme avant', m.relais.length === 1 && m.direct.length === 1);
+      m = monter('2026-12-29', { gasHS: true }); r = await m.poser('2027-02-23');
+      V('serveur en échec : rien de perdu, le placement revient en attente', r === false && !!m.c._batchPending['2027-02-23|ALPHA'], m.c._batchPending);
+    }
+
     console.log(`\n${ok} OK · ${ko} en échec`);
     if (ko) process.exit(1);
   })().catch(e => { console.log('  ✗ exception : ' + e.message); process.exit(1); });

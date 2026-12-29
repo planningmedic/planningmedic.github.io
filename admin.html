@@ -3385,6 +3385,23 @@ function _publicationLotEchec() {
   if (!_batchMaxTimer) _batchMaxTimer = setTimeout(flushBatch, BATCH_MAX_WAIT_MS);
 }
 
+/* (29/12/2026) PLACEMENTS LOINTAINS : ZÉRO ÉCRITURE AU RELAIS. Constaté le 29/12 : une séance
+   de ~370 gestes sur février-mars, à 3 écritures chacun, a vidé le quota gratuit du jour
+   (1 000, commun à tout le portail) ; échanges, gardes et planning proche ne se mettaient
+   plus à jour à l'écran jusqu'à 1 h. Un lot entièrement au-delà des semaines dont les MAR
+   voient les postes part donc droit au classeur. Un lot mixte garde le circuit rapide.
+   Même horizon que planning.html (HORIZON_POSTES_SEMAINES) : le banc compare les deux. */
+const HORIZON_POSTES_SEMAINES = 4;
+function _limitePostesMar() {   // dimanche de la 4e semaine suivante
+  const d = new Date(todayStr() + 'T12:00:00');
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 7 * HORIZON_POSTES_SEMAINES + 6);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function _lotLointain(items) {
+  const limite = _limitePostesMar();
+  return items.length > 0 && items.every(it => it && String(it.date) > limite);
+}
+
 async function flushBatch() {
   if (_batchFlushing) return _batchFlushing;
   if (!Object.keys(_batchPending).length) return true;
@@ -3400,7 +3417,9 @@ async function flushBatch() {
       _batchBadge();
       /* (v1.23) Journal d'abord (~150 ms, durable) ; l'ancien circuit GAS
          reste le repli integral. */
-      let res = await _journalDeposer({ type: 'placements', year: Number(ADMIN_YEAR), items: items });
+      /* (29/12/2026) Sauf si tout le lot est au-delà de ce que voient les MAR : direct au
+         classeur, aucune écriture au relais (voir _lotLointain). */
+      let res = _lotLointain(items) ? null : await _journalDeposer({ type: 'placements', year: Number(ADMIN_YEAR), items: items });
       if (res) res = { success: true, saved: items.length };
       else res = await api({action: 'savePlanningOverridesBatch', items: items});
       if (!res.success) throw new Error(res.error || 'refus serveur');

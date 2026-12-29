@@ -70,6 +70,7 @@ function googleCapricieux(scenario) {
       if (url.includes('workers.dev')) { deposes++; return { ok:true, json: async () => ({ success:true, cle:'j_1' }) }; }
       return { ok:true, json: async () => ({ success:true, saved:1 }) };
     }, (win) => win.localStorage.setItem('adminBatchPending', JSON.stringify(enAttente)));
+    w.eval('todayStr = () => "2027-03-30"');   // (29/12/2026) dates proches : au-delà de l'horizon des MAR, le placement va droit au classeur
     w.eval('_batchRestore()');
     await dodo(300);
     V('le travail de la session précédente est retrouvé', deposes >= 1 || Object.keys(w._batchAll()).length >= 1, { deposes });

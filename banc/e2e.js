@@ -95,6 +95,7 @@ const dodo = ms => new Promise(r => setTimeout(r, ms));
 
   console.log('\n═══ 7. BOUT EN BOUT : je clique, le classeur reçoit ═══');
 
+  w.eval('todayStr = () => "2027-03-01"');   // (29/12/2026) dates proches : au-delà de l'horizon des MAR, le placement va droit au classeur
   // (a) trois placements sur cases flash
   w.queueOverride('2027-03-03','CHAPUIS','am','MAT','Comité — MAT AM');
   w.queueOverride('2027-03-03','CHAPUIS','pm','MAT','Comité — MAT PM');

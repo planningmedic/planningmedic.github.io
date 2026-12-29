@@ -137,6 +137,7 @@ const vc = () => { const v = new VirtualConsole(); v.erreurs = []; v.on('jsdomEr
       w.fetch = async (u, o) => { const c = o && o.body ? JSON.parse(o.body) : {}; envois.push({ u: String(u), c });
         if (/\/ecrire$/.test(u)) return { ok: true, json: async () => ({ success: true, cle: 'j_00000000000001_aaaa' }) };
         if (c.action === 'login' || c.action === 'getAdminBootstrap') return { ok: true, json: async () => ({ success: true, role: 'admin', id: 'ADMIN', year: 2027, indisposYear: 2027, comite: comite, medecins: [], mailNonLus: 0 }) };
+        if (c.action === 'savePlanningOverridesBatch') return { ok: true, json: async () => ({ success: true, saved: c.items.length }) };
         return { ok: true, json: async () => ({ success: false }) }; };
       ['partage/portail.js', 'partage/comite_qui.js', 'partage/rendu_equite.js', 'partage/dispo_jour.js', 'version.js'].forEach(f => { if (f === 'partage/comite_qui.js' && avantScripts === 'sans') return; try { w.eval(lire(f)); } catch (e) {} });
     } });
@@ -157,10 +158,17 @@ const vc = () => { const v = new VirtualConsole(); v.erreurs = []; v.on('jsdomEr
     V('admin : l\'appel direct et la fiche du relais portent les initiales', envois.find(e => e.c.action === 'marquerPrevenu').c.membre === 'AB' && envois.find(e => /ecrire$/.test(e.u)).c.intention.membre === 'AB', envois);
     // Q6 : un placement attend (3 s) ; AB passe la main à CD
     envois.length = 0;
-    w.eval("markPending=function(){}; ADMIN_YEAR=2027; queueOverride('2027-02-01','MAR01','am','REA')");
+    w.eval("todayStr = () => '2027-02-01'; markPending=function(){}; ADMIN_YEAR=2027; queueOverride('2027-02-01','MAR01','am','REA')");
     D.querySelectorAll('.cq-item')[1].click(); await dodo(120);
     const f = envois.find(e => /ecrire$/.test(e.u));
     V('le placement en attente part AVANT le changement, au nom de AB', f && f.c.intention.type === 'placements' && f.c.intention.membre === 'AB' && w.eval('ComiteQui.actuel()') === 'CD', [f, w.eval('ComiteQui.actuel()')]);
+    // (29/12/2026) même passage de main, placement au-delà de l'horizon des MAR : droit au classeur, au nom de celui qui l'a posé
+    envois.length = 0;
+    w.eval("queueOverride('2027-06-01','MAR01','am','REA')");
+    D.querySelectorAll('.cq-item')[0].click(); await dodo(120);
+    const g = envois.find(e => e.c.action === 'savePlanningOverridesBatch');
+    V('placement lointain : part AVANT le changement, au nom de CD, sans relais', g && g.c.membre === 'CD' && g.c.items[0].date === '2027-06-01' && !envois.some(e => /ecrire$/.test(e.u)) && w.eval('ComiteQui.actuel()') === 'AB', [g, w.eval('ComiteQui.actuel()')]);
+    D.querySelectorAll('.cq-item')[1].click(); await dodo(60);
     w.eval("flushBatch = async function(){ return false; }; queueOverride('2027-02-02','MAR01','am','REA'); clearTimeout(_batchTimer); clearTimeout(_batchMaxTimer);");
     D.querySelectorAll('.cq-item')[0].click(); await dodo(60);
     V('s\'il ne peut pas partir, on ne change pas de personne', w.eval('ComiteQui.actuel()') === 'CD');

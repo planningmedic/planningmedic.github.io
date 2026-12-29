@@ -28,6 +28,7 @@ async function page(transport) {
       c.gas++;
       return { ok: true, json: async () => ({ success: true, saved: 1 }) };
     });
+    w.eval('todayStr = () => "2027-03-01"');   // (29/12/2026) dates proches : au-delà de l'horizon des MAR, le placement va droit au classeur
     w.queueOverride('2027-03-03','ALPHA','am','REA','Comité');
     const r = await w.flushBatch();
     V('la page a bien tenté le journal', compte.journal >= 1, compte);
