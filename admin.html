@@ -4550,6 +4550,9 @@ function estMiroirMater(dateISO, half) {
    directement de MAR attendus (MODE MAR : réa, maternité, DVI). Une case vide = pas de compteur.
    Correction d'un jour = note SALLES du planning (partagée par tout le comité, comme l'interne).
    Simple repère d'affichage : n'affecte personne, ne bloque rien, ne part pas chez les MAR. */
+/* (29/12/2026) Compteur MASQUÉ à la demande du responsable : il chargeait la grille sans servir, faute d'export
+   du nombre de salles depuis HM Bloc. Le jour où cet export existe : passer SALLES_VISIBLES à true, tout revient. */
+let SALLES_VISIBLES = false;
 let SALLES_CFG = null;      // { secteurs:{CODE:{mode:'SALLES'|'MAR', parMar:n}}, type:{CODE:{0..4:{am:n|null, pm:n|null}}} }
 function _sallesCase(sector, date, half) {
   if (!SALLES_CFG || !SALLES_CFG.secteurs || !SALLES_CFG.secteurs[sector]) return null;
@@ -4566,6 +4569,7 @@ function _sallesCase(sector, date, half) {
   return { n: n, typ: typ, modifie: jour != null && jour !== typ, besoin: Math.ceil(n / par), mode: reg.mode, par: par };
 }
 function _badgeSalles(sector, date, half, places) {
+  if (!SALLES_VISIBLES) return '';
   const c = _sallesCase(sector, date, half);
   if (!c || (!c.n && !places)) return '';
   const etat = places === c.besoin ? 'ok' : places < c.besoin ? 'manque' : 'trop';

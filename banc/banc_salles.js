@@ -56,6 +56,7 @@ function page(cfg, notes) {
   vm.runInContext(adm.match(/\nlet SALLES_CFG = null;[^\n]*/)[0].replace('let ', 'var '), ctx);
   ['_sallesCase', '_badgeSalles', '_popSalles', 'majSalles'].forEach(n => vm.runInContext(fonctionAdm(n), ctx));
   ctx.SALLES_CFG = cfg;
+  ctx.SALLES_VISIBLES = true;   // (29/12/2026) masqué sur le site : allumé ici pour que le compteur reste prêt à revenir
   return { ctx, envois, ev: e => vm.runInContext(e, ctx) };
 }
 const semaine = v => Object.fromEntries([0, 1, 2, 3, 4].map(d => [d, { am: v, pm: v }]));
@@ -185,9 +186,16 @@ const MARDI = '2026-12-01', LUNDI = '2026-11-30', SAMEDI = '2026-12-05';
       loadCsTemplate({ types:[{code:'CS-VIS',label:'CS Viscéral',ouvrable:true}], required:{0:{am:{},pm:{}},1:{am:{},pm:{}},2:{am:{},pm:{}},3:{am:{},pm:{}},4:{am:{},pm:{}}} });
       DATA = ${JSON.stringify({ months: [{ id: '2026-12', year: 2026, month: 12, days, weeks: [], doctors: docs }] })};
       marsData = []; window.AFFM = {}; _localOverrides = {}; currentWeekIdx = 0;
+      SALLES_VISIBLES = !!window.__voir;
       SALLES_CFG = ${JSON.stringify({ secteurs: { VIS: { mode: 'SALLES', parMar: 2 } }, type: { VIS: semaine(4) } })};
       window._PLAN_NOTES = {};
       renderWeek();`;
+    /* (29/12/2026) Demande du responsable : le compteur charge la grille, il disparaît. CONTRE-ÉPREUVE : la même
+       page, compteur rallumé, l'affiche (vérifications suivantes). */
+    V('page livrée : le compteur est éteint', w.eval('SALLES_VISIBLES') === false);
+    w.eval(w.__init);
+    V('page livrée : aucun compteur dans la grille, même avec une semaine type', w.document.querySelectorAll('#planTable .sector-row').length > 0 && w.document.querySelectorAll('#planTable .sb').length === 0);
+    w.__voir = true;
     w.eval(w.__init);
     const lundi = () => [...w.document.querySelectorAll('#planTable .sector-row td.td-day')][0];
     const compteurs = () => [...lundi().querySelectorAll('.sb')].map(x => x.textContent);
@@ -198,6 +206,7 @@ const MARDI = '2026-12-01', LUNDI = '2026-11-30', SAMEDI = '2026-12-05';
       const dom2 = new JSDOM(adm.replace(', mir:true});', '});'), { runScripts: 'dangerously', virtualConsole: new VirtualConsole(), url: 'https://planningmedic.github.io/admin.html', pretendToBeVisual: true,
         beforeParse(win) { ['portail.js', 'rendu_equite.js'].forEach(f => win.eval(fs.readFileSync(path.join(__dirname, '..', 'partage', f), 'utf8'))); win.todayStr = () => LUNDI; } });
       await new Promise(r => setTimeout(r, 400));
+      dom2.window.__voir = true;
       dom2.window.eval(w.__init);
       const c2 = [...[...dom2.window.document.querySelectorAll('#planTable .sector-row td.td-day')][0].querySelectorAll('.sb')].map(x => x.textContent);
       V('contre-épreuve : sans le marqueur, la consultation du matin serait comptée (3/2)', c2[0] === '4 salles3/2', c2);
