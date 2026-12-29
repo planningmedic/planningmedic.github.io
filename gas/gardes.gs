@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_GARDES = '2026-12-25.2';   // (25/12/2026) .2 : à partir de 2028, l'ancien assistant ne génère plus (un seul chemin : le calcul exact) · (25/12/2026) .1 : TRACES dit quel membre du comité a agi ; l'envoi des récapitulatifs depuis Maintenance y est noté · (19/12/2026) .1 : contrôle « présent sans poste » — la pose de DVI du mardi matin, attribuée par le planning sans placement, compte comme un poste · (18/12/2026) .1 : onglet Contrôles — famille « Placements à revoir » (placé mais absent, consultation tenue par un absent, volant oublié), tout placement enregistré, sans point bloquant · (14/12/2026) .1 : action echangeSecteur supprimée (aucune page ne l'appelait ; elle intervertissait deux cases d'INDISPOS) · (13/12/2026) .2 : traces « demande d'arbitrage d'un secteur » (demanderArbitrage) et « arbitrage de consultation réglé » (fermerArbitrage) · (13/12/2026) .1 : trace « date opératoire corrigée (export CPA) » (corrigerCpa) · (12/12/2026) .1 : formation la journée avec 18 h ou garde gardés — onglet FORMATIONS_GARDE, action setFormationGarde (comité), getGardes sert `formations` · (09/12/2026) .2 : trace centrale — staffTermine · (09/12/2026) .1 : trace centrale — salles de CPA choisies par l'onglet Consultations du comité (poserSallesCpa) · (08/12/2026) .1 : le retrait de placements ne rend plus le verrou d'écriture en cours d'action (_rendreVerrou_) · (07/12/2026) .1 : trace centrale — notification libre de la page Maintenance (envoyerNotif : destinataires et titre, jamais le message) · (03/12/2026) .1 : traçabilité — trace centrale (TRACE_CENTRALE, _tracerCentral_, aucun secret recopié) ; statut du jour tracé avec l'état d'avant · (01/12/2026) .2 : getPlanningPaie note l'ouverture de la page par les secrétaires (statistiques d'usage) · .1 : « Ce qu'il reste à poser » — les vacances posées sur un jour fixe de temps partiel ne comptent plus, le 24/12 et le 31/12 valent ½ (même décompte que le contrôle « congés ») · (29/11/2026) .4 : jonction de deux années — la veille du premier lundi et le lendemain du dernier dimanche se lisent dans l'onglet voisin (deux gardes de suite refusées : don, échange, garde exceptionnelle, bourse, comité) ; la garde du dernier dimanche refusée avec un motif lisible · (29/11/2026) .3 : un échange du comité entre deux années passe par les deux dons croisés d'echanges.gs · (29/11/2026) .2 : vocabulaire — « garde Mater/Bloc » · (29/11/2026) .1 : contrôles — « De garde un jour posé en indispo » retiré, l'onglet des indisponibilités n'est plus lu par les contrôles · (28/11/2026) .1 : contrôles — « Indispos et planning concordent » retiré (faux par construction : les indisponibilités sont figées après la génération, le planning vit toute l'année) · (27/11/2026) .1 : janvier N+1 en attente compté sur N (compteur du comité, contrôle congés) · (26/11/2026) .3 : heatmap de présence — un MAR hors contrat (avant son arrivée, après son départ) n'est plus listé parmi les absents (il n'était déjà pas compté) · (26/11/2026) .2 : exception « toute l'année » du reliquat dans le compteur du comité et le contrôle « congés » · (26/11/2026) .1 : reliquat de vacances — le compteur du comité et le contrôle « congés » retirent du quota de l'année les vacances de janvier prises sur le reliquat de l'année précédente · (25/11/2026) .2 : Contrôles — les V de week-end et de férié retirés du planning (décision du responsable : « ils ne servent à rien ») : plus d'écart indispos ↔ planning ces jours-là, et le 18 h la veille de vacances regarde le prochain jour ouvré · (25/11/2026) .1 : SALLES / MAR — notes SALLES (nombre de salles corrigé un jour donné, partagé par le comité) et semaine type lue dans l'onglet SALLES_TYPE (getSallesType) · (20/11/2026) .4 : Contrôles — une récupération sur un jour qui n'est pas vert (moins que le seuil de confort) est signalée, comme la règle de pose · (20/11/2026) .3 : notes AIDE — case de bloc aidée par un autre secteur, sans nom · (20/11/2026) .2 : notes CSS — consultation tenue par le secteur, sans nom · (20/11/2026) .1 : generateGardes réservé au responsable · (19/11/2026) .5 : NOTES DU PLANNING (onglet PLANNING_NOTES) — interne en réa (INT, matin / après-midi) et infos du jour (texte libre) : loadPlanningNotes, savePlanningNotesBatch, action savePlanningNotes · (19/11/2026) .4 : le rappel « demande de TP en attente » renvoie à la tuile Temps partiel (bouton Valider) · (19/11/2026) .3 : texte du rappel « demande de TP en attente » : la validation se fait en haut de l'onglet Contrôles (plus l'onglet Équipe) · (19/11/2026) .2 : échange de gardes — un R sur la garde reçue ne bloque plus, il est reposé ailleurs (comme pour un don) · (19/11/2026) .1 : échange de gardes — un 18 h sur la garde reçue ne bloque plus : l'autre MAR, libéré ce jour-là, le reprend (comme pour un don) · (18/11/2026) .1 : PRÉSENCE JOUR PAR JOUR envoyée avec les contrôles (presence : postables, repos de garde et absents par motif, chaque jour ouvré) pour la heatmap de l'onglet Contrôles — même compte que la pose des TP · (17/11/2026) .2 : ONGLET CONTRÔLES — six familles (Réa 1, temps partiel, congés, 18 h, récupérations, gardes), points rouge / orange / info et liste de ce qui est en ordre ; jour tendu = sous le seuil d'alerte de l'onglet SEUILS ; une récup en vacances scolaires n'est plus un point · (17/11/2026) POINTS À VÉRIFIER (onglet Statuts du comité) : semaine Réa 1 occupée, vacances au-delà du droit, temps partiel un jour tendu — recalculés à chaque lecture (getPointsVerif) ; case « Prévenu » gardée dans l'onglet VERIF_PREVENUS (marquerPrevenu) · (12/11/2026) statistiques : V (vendredis), WE = samedis + dimanches et sa part transmis à l'écran d'équité (champsWeStats_) · (12/11/2026) plus aucun nom de personne dans le code : l'exclusion d'une ligne MEDECINS par son nom (rotation des fêtes) est retirée, aucune ligne ne le portait · (12/11/2026) don d'un 18 h (don18Jour) : le receveur doit être libre ce jour-là, rien n'est écrasé · (11/11/2026) échange de gardes refusé : le motif nomme le MAR, le jour et la raison (garde, repos de garde, 18 h, récupération) au lieu de « un des médecins a déjà une garde » · (11/11/2026) don et échange : une absence (V, VM, VA, F, TP, CL, CTP, CP, A) confirmée par le MAR est écrasée par la garde et son repos (mod.ecraserAbsences), tracée dans l'historique · (11/11/2026) applyModification du comité : don et échange passent par appliquerGesteComite_ · (11/11/2026) échange de gardes : le repos d'arrivée n'écrase plus une absence, pas de garde la veille ni le lendemain · (11/11/2026) échange de deux 18 h (echange18Jours) · (11/11/2026) le comité pose un R (statut « R ») et le lien samedi → R se recolle · (10/11/2026) lotRolesVerifier / lotRolesAppliquer (inversion réa / mater par lot, depuis l'éditeur) · (10/11/2026) un échange, un don ou une modification republie et prévient (MAR et paie) pour l'année DE LA GARDE, plus l'année active · (10/11/2026) le suivi des gestes écrit dans son propre onglet TRACES, plus jamais dans HISTORIQUE (archive des gardes par année) · (10/11/2026) onglet de suivi (TP, modifications, échanges, lot de 18 h), jamais effacé · (10/11/2026) lot18hVerifier / lot18hAppliquer (réattribution de 18 h par lot, depuis l'éditeur) · (27/10/2026) VM/VA : bloquent un don/échange, comptent 0,5 jour au reliquat · (18/10/2026) action getPlanningPaie (vue des secrétaires de paie)
+const GAS_VERSION_GARDES = '2026-12-29.1';   // (29/12/2026) .1 : consultations fermées ou rouvertes partagées par le comité (note CSE) ; semaine type des vacances scolaires (onglet CS_VACANCES, lu seulement) · (25/12/2026) .2 : à partir de 2028, l'ancien assistant ne génère plus (un seul chemin : le calcul exact) · (25/12/2026) .1 : TRACES dit quel membre du comité a agi ; l'envoi des récapitulatifs depuis Maintenance y est noté · (19/12/2026) .1 : contrôle « présent sans poste » — la pose de DVI du mardi matin, attribuée par le planning sans placement, compte comme un poste · (18/12/2026) .1 : onglet Contrôles — famille « Placements à revoir » (placé mais absent, consultation tenue par un absent, volant oublié), tout placement enregistré, sans point bloquant · (14/12/2026) .1 : action echangeSecteur supprimée (aucune page ne l'appelait ; elle intervertissait deux cases d'INDISPOS) · (13/12/2026) .2 : traces « demande d'arbitrage d'un secteur » (demanderArbitrage) et « arbitrage de consultation réglé » (fermerArbitrage) · (13/12/2026) .1 : trace « date opératoire corrigée (export CPA) » (corrigerCpa) · (12/12/2026) .1 : formation la journée avec 18 h ou garde gardés — onglet FORMATIONS_GARDE, action setFormationGarde (comité), getGardes sert `formations` · (09/12/2026) .2 : trace centrale — staffTermine · (09/12/2026) .1 : trace centrale — salles de CPA choisies par l'onglet Consultations du comité (poserSallesCpa) · (08/12/2026) .1 : le retrait de placements ne rend plus le verrou d'écriture en cours d'action (_rendreVerrou_) · (07/12/2026) .1 : trace centrale — notification libre de la page Maintenance (envoyerNotif : destinataires et titre, jamais le message) · (03/12/2026) .1 : traçabilité — trace centrale (TRACE_CENTRALE, _tracerCentral_, aucun secret recopié) ; statut du jour tracé avec l'état d'avant · (01/12/2026) .2 : getPlanningPaie note l'ouverture de la page par les secrétaires (statistiques d'usage) · .1 : « Ce qu'il reste à poser » — les vacances posées sur un jour fixe de temps partiel ne comptent plus, le 24/12 et le 31/12 valent ½ (même décompte que le contrôle « congés ») · (29/11/2026) .4 : jonction de deux années — la veille du premier lundi et le lendemain du dernier dimanche se lisent dans l'onglet voisin (deux gardes de suite refusées : don, échange, garde exceptionnelle, bourse, comité) ; la garde du dernier dimanche refusée avec un motif lisible · (29/11/2026) .3 : un échange du comité entre deux années passe par les deux dons croisés d'echanges.gs · (29/11/2026) .2 : vocabulaire — « garde Mater/Bloc » · (29/11/2026) .1 : contrôles — « De garde un jour posé en indispo » retiré, l'onglet des indisponibilités n'est plus lu par les contrôles · (28/11/2026) .1 : contrôles — « Indispos et planning concordent » retiré (faux par construction : les indisponibilités sont figées après la génération, le planning vit toute l'année) · (27/11/2026) .1 : janvier N+1 en attente compté sur N (compteur du comité, contrôle congés) · (26/11/2026) .3 : heatmap de présence — un MAR hors contrat (avant son arrivée, après son départ) n'est plus listé parmi les absents (il n'était déjà pas compté) · (26/11/2026) .2 : exception « toute l'année » du reliquat dans le compteur du comité et le contrôle « congés » · (26/11/2026) .1 : reliquat de vacances — le compteur du comité et le contrôle « congés » retirent du quota de l'année les vacances de janvier prises sur le reliquat de l'année précédente · (25/11/2026) .2 : Contrôles — les V de week-end et de férié retirés du planning (décision du responsable : « ils ne servent à rien ») : plus d'écart indispos ↔ planning ces jours-là, et le 18 h la veille de vacances regarde le prochain jour ouvré · (25/11/2026) .1 : SALLES / MAR — notes SALLES (nombre de salles corrigé un jour donné, partagé par le comité) et semaine type lue dans l'onglet SALLES_TYPE (getSallesType) · (20/11/2026) .4 : Contrôles — une récupération sur un jour qui n'est pas vert (moins que le seuil de confort) est signalée, comme la règle de pose · (20/11/2026) .3 : notes AIDE — case de bloc aidée par un autre secteur, sans nom · (20/11/2026) .2 : notes CSS — consultation tenue par le secteur, sans nom · (20/11/2026) .1 : generateGardes réservé au responsable · (19/11/2026) .5 : NOTES DU PLANNING (onglet PLANNING_NOTES) — interne en réa (INT, matin / après-midi) et infos du jour (texte libre) : loadPlanningNotes, savePlanningNotesBatch, action savePlanningNotes · (19/11/2026) .4 : le rappel « demande de TP en attente » renvoie à la tuile Temps partiel (bouton Valider) · (19/11/2026) .3 : texte du rappel « demande de TP en attente » : la validation se fait en haut de l'onglet Contrôles (plus l'onglet Équipe) · (19/11/2026) .2 : échange de gardes — un R sur la garde reçue ne bloque plus, il est reposé ailleurs (comme pour un don) · (19/11/2026) .1 : échange de gardes — un 18 h sur la garde reçue ne bloque plus : l'autre MAR, libéré ce jour-là, le reprend (comme pour un don) · (18/11/2026) .1 : PRÉSENCE JOUR PAR JOUR envoyée avec les contrôles (presence : postables, repos de garde et absents par motif, chaque jour ouvré) pour la heatmap de l'onglet Contrôles — même compte que la pose des TP · (17/11/2026) .2 : ONGLET CONTRÔLES — six familles (Réa 1, temps partiel, congés, 18 h, récupérations, gardes), points rouge / orange / info et liste de ce qui est en ordre ; jour tendu = sous le seuil d'alerte de l'onglet SEUILS ; une récup en vacances scolaires n'est plus un point · (17/11/2026) POINTS À VÉRIFIER (onglet Statuts du comité) : semaine Réa 1 occupée, vacances au-delà du droit, temps partiel un jour tendu — recalculés à chaque lecture (getPointsVerif) ; case « Prévenu » gardée dans l'onglet VERIF_PREVENUS (marquerPrevenu) · (12/11/2026) statistiques : V (vendredis), WE = samedis + dimanches et sa part transmis à l'écran d'équité (champsWeStats_) · (12/11/2026) plus aucun nom de personne dans le code : l'exclusion d'une ligne MEDECINS par son nom (rotation des fêtes) est retirée, aucune ligne ne le portait · (12/11/2026) don d'un 18 h (don18Jour) : le receveur doit être libre ce jour-là, rien n'est écrasé · (11/11/2026) échange de gardes refusé : le motif nomme le MAR, le jour et la raison (garde, repos de garde, 18 h, récupération) au lieu de « un des médecins a déjà une garde » · (11/11/2026) don et échange : une absence (V, VM, VA, F, TP, CL, CTP, CP, A) confirmée par le MAR est écrasée par la garde et son repos (mod.ecraserAbsences), tracée dans l'historique · (11/11/2026) applyModification du comité : don et échange passent par appliquerGesteComite_ · (11/11/2026) échange de gardes : le repos d'arrivée n'écrase plus une absence, pas de garde la veille ni le lendemain · (11/11/2026) échange de deux 18 h (echange18Jours) · (11/11/2026) le comité pose un R (statut « R ») et le lien samedi → R se recolle · (10/11/2026) lotRolesVerifier / lotRolesAppliquer (inversion réa / mater par lot, depuis l'éditeur) · (10/11/2026) un échange, un don ou une modification republie et prévient (MAR et paie) pour l'année DE LA GARDE, plus l'année active · (10/11/2026) le suivi des gestes écrit dans son propre onglet TRACES, plus jamais dans HISTORIQUE (archive des gardes par année) · (10/11/2026) onglet de suivi (TP, modifications, échanges, lot de 18 h), jamais effacé · (10/11/2026) lot18hVerifier / lot18hAppliquer (réattribution de 18 h par lot, depuis l'éditeur) · (27/10/2026) VM/VA : bloquent un don/échange, comptent 0,5 jour au reliquat · (18/10/2026) action getPlanningPaie (vue des secrétaires de paie)
 
 // ── Sonde : les positions de STATS que code.gs lit à l'aveugle ──
 function _sondeStatsEntetes_(check, R, annee) {
@@ -2098,7 +2098,29 @@ return _error(e.message);
    un texte vide supprime la ligne. Les notes partent dans planning_{Y}.json
    à la publication (vue des MAR) et dans config_admin (vue du comité). */
 const NOTES_ENTETE_ = ['DATE', 'TYPE', 'DEMI', 'TEXTE'];
-const NOTES_TYPES_ = { INT: true, INFO: true, CSS: true, AIDE: true, SALLES: true };
+const NOTES_TYPES_ = { INT: true, INFO: true, CSS: true, AIDE: true, SALLES: true, CSE: true };
+/* (29/12/2026) CSE = consultation FERMÉE (F) ou ROUVERTE (O) par le comité, partagée entre tous ses
+   membres (avant : gardée sur le seul navigateur qui l'avait fermée). Une ligne par demi-journée,
+   TEXTE = CODE:ÉTAT:INITIALES séparés par des virgules (ex. CS-VIS:F:AL,CS-ORL:O:BE). « O » sert à
+   rouvrir une consultation que la semaine type des vacances ferme.
+   À l'ENREGISTREMENT, l'écran n'envoie que ce qui change (CODE:F, CODE:O, ou CODE:- pour effacer) et
+   le serveur le fusionne avec l'existant : deux membres du comité ne s'effacent pas l'un l'autre. */
+function _notesEtatsCs_(x) {
+  const vus = {};
+  return String(x || '').split(',').map(function (c) { return c.trim(); })
+    .filter(function (c) { const m = /^(CS-[A-Z0-9-]{1,20}):([FO]):([^,:]{0,12})$/.exec(c);
+      if (!m || vus[m[1]]) return false; vus[m[1]] = true; return true; });
+}
+function _notesEtatsFusion_(ancien, change, qui) {
+  const o = {};
+  _notesEtatsCs_(ancien).forEach(function (c) { o[c.split(':')[0]] = c; });
+  const par = String(qui || '').replace(/[,:]/g, '').trim().slice(0, 12);
+  String(change || '').split(',').forEach(function (c) {
+    const m = /^(CS-[A-Z0-9-]{1,20}):([FO-])$/.exec(c.trim()); if (!m) return;
+    if (m[2] === '-') delete o[m[1]]; else o[m[1]] = m[1] + ':' + m[2] + ':' + par;
+  });
+  return Object.keys(o).map(function (k) { return o[k]; }).join(',');
+}
 /* (25/11/2026) SALLES = nombre de salles (ou de MAR attendus) corrigé par le comité pour un jour
    donné, à la place de la semaine type de l'onglet SALLES_TYPE : une ligne par demi-journée,
    TEXTE = paires SECTEUR:NOMBRE séparées par des virgules (ex. VIS:6,ORT:5). Repère d'affichage
@@ -2135,7 +2157,7 @@ function _notesDate_(v) {
   if (v instanceof Date) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0');
   return String(v || '').trim().slice(0, 10);
 }
-/* { 'AAAA-MM-JJ': { info: 'texte', int: ['am','pm'], css: { am: ['CS-VIS'], pm: [] }, aide: { am: [], pm: ['VIS:ORL'] }, salles: { am: { VIS: 6 }, pm: {} } } } — vide s'il n'y a rien. */
+/* { 'AAAA-MM-JJ': { info: 'texte', int: ['am','pm'], css: { am: ['CS-VIS'], pm: [] }, aide: { am: [], pm: ['VIS:ORL'] }, salles: { am: { VIS: 6 }, pm: {} }, cse: { am: {}, pm: { 'CS-VIS': { e: 'F', par: 'AL' } } } } } — vide s'il n'y a rien. */
 function loadPlanningNotes() {
   const sh = _notesOnglet_(false);
   const out = {};
@@ -2150,16 +2172,21 @@ function loadPlanningNotes() {
     if (t === 'AIDE' && (demi === 'am' || demi === 'pm')) { const l = _notesAides_(x); if (l.length) { j.aide = j.aide || { am: [], pm: [] }; j.aide[demi] = l; } }
     if (t === 'SALLES' && (demi === 'am' || demi === 'pm')) { const l = _notesSalles_(x); if (l.length) { j.salles = j.salles || { am: {}, pm: {} };
       l.forEach(function (p) { const q = p.split(':'); j.salles[demi][q[0]] = Number(q[1]); }); } }
+    if (t === 'CSE' && (demi === 'am' || demi === 'pm')) { const l = _notesEtatsCs_(x); if (l.length) { j.cse = j.cse || { am: {}, pm: {} };
+      l.forEach(function (p) { const q = p.split(':'); j.cse[demi][q[0]] = { e: q[1], par: q[2] || '' }; }); } }
   });
   return out;
 }
-/* items : [{date, type:'INT'|'INFO'|'CSS'|'AIDE'|'SALLES', demi:'am'|'pm'|'', texte}] — texte vide = suppression. */
-function savePlanningNotesBatch(items) {
+/* items : [{date, type:'INT'|'INFO'|'CSS'|'AIDE'|'SALLES'|'CSE', demi:'am'|'pm'|'', texte}] — texte vide = suppression
+   (sauf CSE : seulement ce qui change, voir _notesEtatsFusion_). `qui` : initiales du membre du comité. */
+function savePlanningNotesBatch(items, qui) {
   const sh = _notesOnglet_(true);
   const data = sh.getDataRange().getValues();
-  const ligneDe = {};
+  const ligneDe = {}, etatDe = {};
   for (let r = 1; r < data.length; r++) {
-    ligneDe[_notesDate_(data[r][0]) + '|' + String(data[r][1] || '').trim().toUpperCase() + '|' + String(data[r][2] || '').trim().toLowerCase()] = r + 1;
+    const k = _notesDate_(data[r][0]) + '|' + String(data[r][1] || '').trim().toUpperCase() + '|' + String(data[r][2] || '').trim().toLowerCase();
+    ligneDe[k] = r + 1;
+    if (k.indexOf('|CSE|') > 0) etatDe[k] = String(data[r][3] == null ? '' : data[r][3]);
   }
   const aSupprimer = [];
   let ecrits = 0;
@@ -2168,12 +2195,13 @@ function savePlanningNotesBatch(items) {
     let demi = String((it && it.demi) || '').trim().toLowerCase();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !NOTES_TYPES_[t]) return;
     if (t === 'INFO') demi = '';
-    if ((t === 'INT' || t === 'CSS' || t === 'AIDE' || t === 'SALLES') && demi !== 'am' && demi !== 'pm') return;
+    if ((t === 'INT' || t === 'CSS' || t === 'AIDE' || t === 'SALLES' || t === 'CSE') && demi !== 'am' && demi !== 'pm') return;
     let texte = String((it && it.texte) == null ? '' : it.texte).trim().slice(0, 400);
     if (t === 'CSS') texte = _notesCodesCs_(texte).join(',');   // codes de consultation seulement
     if (t === 'AIDE') texte = _notesAides_(texte).join(',');   // paires secteur:secteur seulement
     if (t === 'SALLES') texte = _notesSalles_(texte).join(',');   // paires secteur:nombre seulement
     const cle = d + '|' + t + '|' + demi, ligne = ligneDe[cle];
+    if (t === 'CSE') { if (!texte) return; texte = etatDe[cle] = _notesEtatsFusion_(etatDe[cle], texte, qui); }
     if (!texte) { if (ligne) aSupprimer.push(ligne); ecrits++; return; }
     if (ligne) sh.getRange(ligne, 1, 1, 4).setValues([[d, t, demi, texte]]);
     else { sh.appendRow([d, t, demi, texte]); ligneDe[cle] = sh.getLastRow(); }
@@ -2211,6 +2239,45 @@ function getSallesType() {
   return out;
 }
 
+/* ══ (29/12/2026) SEMAINE TYPE DES CONSULTATIONS PENDANT LES VACANCES SCOLAIRES ═══════
+   Onglet CS_VACANCES, saisi à la main, lu seulement (jamais créé ni écrit par le code).
+   Colonnes, retrouvées par leur titre : CODE | LUN_AM | LUN_PM | … | VEN_PM. Une case donne le
+   nombre de consultations de ce demi-jour pendant les vacances :
+     vide     = comme une semaine normale (CS_TEMPLATE) ;
+     0        = fermée ;
+     « 1 si 2 » = 1 consultation s'il y a au moins 2 MAR dans le secteur ce demi-jour, sinon fermée.
+   Les dates viennent de PERIODES_VAC (bornes comprises).
+   Retour : { semaine: { CODE: { 0: { am: { n, si } | null, pm }, … 4 } }, periodes: [{ nom, debut, fin }] },
+   ou null si l'onglet manque ou est vide : toutes les semaines restent alors normales. */
+function getCsVacances() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('CS_VACANCES');
+  if (!sh || sh.getLastRow() < 2) return null;
+  const rows = sh.getDataRange().getValues();
+  const titres = rows[0].map(function (h) { return String(h || '').trim().toUpperCase(); });
+  const J = ['LUN', 'MAR', 'MER', 'JEU', 'VEN'], semaine = {};
+  for (let r = 1; r < rows.length; r++) {
+    const code = String(rows[r][0] || '').trim().toUpperCase();
+    if (!/^CS-[A-Z0-9-]{1,20}$/.test(code)) continue;
+    const s = {};
+    J.forEach(function (j, d) {
+      s[d] = {};
+      ['am', 'pm'].forEach(function (h) {
+        const c = titres.indexOf(j + '_' + h.toUpperCase());
+        const m = c < 0 ? null : /^(\d{1,2})(?:\s*SI\s*(\d{1,2}))?$/.exec(String(rows[r][c] == null ? '' : rows[r][c]).trim().toUpperCase());
+        s[d][h] = m ? { n: Number(m[1]), si: Number(m[2]) || 0 } : null;
+      });
+    });
+    semaine[code] = s;
+  }
+  if (!Object.keys(semaine).length) return null;
+  const periodes = [], pv = ss.getSheetByName('PERIODES_VAC');
+  if (pv && pv.getLastRow() > 1) pv.getDataRange().getValues().slice(1).forEach(function (l) {
+    const a = _notesDate_(l[1]), b = _notesDate_(l[2]);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(a) && /^\d{4}-\d{2}-\d{2}$/.test(b)) periodes.push({ nom: String(l[0] || '').trim(), debut: a, fin: b });
+  });
+  return { semaine: semaine, periodes: periodes };
+}
+
 /* ── action "savePlanningNotes" (comité) ── */
 function _act_savePlanningNotes(R) {
   const { payload, user } = R;
@@ -2218,7 +2285,7 @@ function _act_savePlanningNotes(R) {
   const items = Array.isArray(payload.items) ? payload.items : [];
   if (!items.length) return _error('items requis');
   try {
-    const res = savePlanningNotesBatch(items);
+    const res = savePlanningNotesBatch(items, user.membre);
     logAction('savePlanningNotes — ' + res.saved + ' note(s)');
     return ContentService.createTextOutput(JSON.stringify({ success: true, saved: res.saved, notes: loadPlanningNotes() }))
       .setMimeType(ContentService.MimeType.JSON);

@@ -823,7 +823,7 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 .cs-sub-row .td-sector, .cs-sub-row .td-day { border-bottom:1px solid #CBD5E1; }
 .cs-cell { display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-height:20px; flex:1; }
 .cs-pair { display:flex; flex-direction:column; height:100%; }
-.cs-half { display:flex; align-items:flex-start; gap:6px; padding:4px 6px; min-height:28px; flex:1; }
+.cs-half { display:flex; align-items:flex-start; gap:6px; padding:4px 6px; min-height:28px; flex:1 0 auto; }
 .cs-half + .cs-half { border-top:1px dashed #F1F4F8; }
 .cs-ampm { flex:none; width:22px; font-size:8.5px; font-weight:800; color:var(--ink-4); letter-spacing:.04em; padding-top:3px; }
 .cs-arr { color:var(--ink-4); font-weight:800; margin-right:1px; }
@@ -903,6 +903,15 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 .cs-fermee { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:500; color:var(--ink-4);
   background:var(--line-light); border:1px solid var(--line); border-radius:8px; padding:3px 10px; line-height:1.3;
   white-space:nowrap; text-decoration:line-through; text-decoration-color:var(--ink-4); }
+/* (29/12/2026) fermée par les vacances scolaires · par qui · MAR sur un créneau fermé */
+.cs-fermee.vac { background:#EFF8FF; border-color:#D1E9FF; color:#175CD3; text-decoration:none; padding:3px 7px; }
+.cs-fermee-par { font-size:10px; font-weight:600; color:var(--ink-4); }
+.cs-entrop { display:inline-flex; align-items:center; font-size:10.5px; font-weight:700; color:#B45309; background:#FFFBEB; border:1px solid #FCD34D; border-radius:7px; padding:2px 6px; white-space:nowrap; cursor:help; }
+.cs-ouvrir.cs-rouvrir { color:var(--green); border-color:rgba(22,101,52,.3); box-shadow:none; padding:3px 7px; }
+.cs-vac { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; background:#EFF8FF; border:1px solid #B2DDFF; border-radius:12px; padding:9px 13px; font-size:12.5px; line-height:1.45; color:#1849A9; }
+.cs-vac b { white-space:nowrap; } .cs-vac span { flex:1; min-width:240px; }
+#mjDay .cs-vac { margin:8px 0; }
+.cs-vac-row td { padding:8px 14px; background:#fff; }
 .cs-fermee + .cs-ouvrir { color:var(--green); border-color:rgba(22,101,52,.3); box-shadow:none; }
 .cs-fermee + .cs-ouvrir:hover { color:var(--green); background:var(--green-soft); border-color:var(--green); }
 
@@ -2159,22 +2168,6 @@ let _pendingChanges = 0;
 let _localVides = {};  // cases flash laissées volontairement vides (session)
 let _localLib = {};    // consult libérale endo affectée à la main (session, persisté) : `${date}` → Set(`${marId}|${slotKey}`)
 let _localOpens = {};  // consultations ouvertes par le comité (session) : `${csCode}|${slotKey}`
-let _localCloses = {}; // consultations FERMÉES par le comité : `${csCode}|${slotKey}` (persiste via localStorage)
-// ── Persistance des fermetures de consultations (page web réelle → localStorage OK) ──
-function _closesKey() { return 'pm_csCloses_' + (selectedYear || (typeof ANNEE_ACTIVE!=='undefined'?ANNEE_ACTIVE:'') || YEAR || ''); }
-function loadCloses() {
-  try {
-    const raw = localStorage.getItem(_closesKey());
-    _localCloses = {};
-    if (raw) { const o = JSON.parse(raw); Object.keys(o).forEach(d => { _localCloses[d] = new Set(o[d]); }); }
-  } catch(e) { _localCloses = {}; }
-}
-function saveCloses() {
-  try {
-    const o = {}; Object.keys(_localCloses).forEach(d => { if (_localCloses[d] && _localCloses[d].size) o[d] = Array.from(_localCloses[d]); });
-    localStorage.setItem(_closesKey(), JSON.stringify(o));
-  } catch(e) {}
-}
 // ── P15 · Persistance des modifications locales (overrides + cases vides) par année ──
 function _editsKey() { return 'pm_localEdits_' + (selectedYear || (typeof ANNEE_ACTIVE!=='undefined'?ANNEE_ACTIVE:'') || YEAR || ''); }
 function loadLocalEdits() {
@@ -2728,6 +2721,7 @@ async function miroirBootAdmin(anneeVoulue, codeAcces) {
     csTemplate: cfg.csTemplate || null, anneeSuivante: cfg.anneeSuivante,
     comite: cfg.comite || [],             // (25/12/2026) membres du comité
     sallesType: cfg.sallesType || null,   // (25/11/2026) semaine type des salles
+    csVacances: cfg.csVacances || null,   // (29/12/2026) semaine type des vacances scolaires
     mailNonLus: _mailN,   // (v1.28.1) nombre du miroir, plus jamais null quand il est connu
     _miroir: true,
   } };
@@ -4362,6 +4356,7 @@ async function initDashboard() {
   // le serveur (loadEquipe(true)).
   try { if (_boot && Array.isArray(_boot.medecins) && _boot.medecins.length) marData = _boot.medecins; } catch (e) {}
   if (_boot && _boot.anneeStatsFiables) ANNEE_STATS_FIABLES = Number(_boot.anneeStatsFiables);
+  CSVAC = (_boot && _boot.csVacances && _boot.csVacances.semaine) ? _boot.csVacances : null;   // (29/12/2026) absent = toutes les semaines normales
   SALLES_CFG = (_boot && _boot.sallesType && _boot.sallesType.secteurs) ? _boot.sallesType : null;   // (25/11/2026) absent = pas de compteur
   await Promise.all([
     loadSecteurs(_boot && _boot.secteurs),
@@ -4642,10 +4637,93 @@ function majSalles(sector, date, half, delta) {
 }
 let CS_OPENABLE = [];
 let CS_REQUIRED = {};
+/* ══ (29/12/2026) CONSULTATIONS FERMÉES OU ROUVERTES, ET SEMAINE TYPE DES VACANCES SCOLAIRES ══
+   1. Fermer / rouvrir est une note du planning (type CSE), partagée par tout le comité : « fermée,
+      par NN » s'affiche chez chacun. Avant, la fermeture restait dans le navigateur qui l'avait faite.
+   2. Pendant les vacances scolaires (CSVAC = onglets CS_VACANCES + PERIODES_VAC, lus par le serveur),
+      les créneaux fermés s'affichent seuls ; « rouvrir » en rouvre un pour tout le comité.
+   Rien ici ne retire un MAR déjà placé, sauf le geste « fermer » (closeConsult), comme avant. */
+let CSVAC = null;           // { semaine:{CODE:{0..4:{am:{n,si}|null,pm}}}, periodes:[{nom,debut,fin}] } — null = semaines normales
+function _csNote(date, half, type) {   // { e:'F'|'O', par } posé par le comité, ou null
+  const c = (_notesPlanning()[date] || {}).cse;
+  return (c && c[half] && c[half][type]) || null;
+}
+function _csPeriode(date) {
+  return (CSVAC && (CSVAC.periodes || []).find(p => date >= p.debut && date <= p.fin)) || null;
+}
+/* Nombre de consultations prévues ce demi-jour : { normal, n, vac, si }. nbSecteur = MAR du secteur
+   ce demi-jour (sert à la case « 1 si 2 »). */
+function _csPrevues(type, date, half, nbSecteur) {
+  const dow = (new Date(date + 'T12:00:00').getDay() + 6) % 7;
+  const normal = Number((((CS_REQUIRED[dow] || {})[half]) || {})[type]) || 0;
+  const r = _csPeriode(date) ? ((((CSVAC.semaine || {})[type] || {})[dow] || {})[half] || null) : null;
+  if (!r) return { normal: normal, n: normal, vac: false, si: 0 };
+  return { normal: normal, n: (r.si && (Number(nbSecteur) || 0) < r.si) ? 0 : r.n, vac: true, si: r.si || 0 };
+}
+/* État d'un créneau : 'comite' (fermé par le comité), 'vac' (fermé par les vacances),
+   'vac2' (il en reste, mais moins que d'habitude), '' (rien à signaler). */
+function _csEtat(type, date, half, nbSecteur) {
+  const k = _csNote(date, half, type);
+  if (k && k.e === 'F') return { etat: 'comite', par: k.par || '' };
+  if (k && k.e === 'O') return { etat: '', n: null };
+  const p = _csPrevues(type, date, half, nbSecteur);
+  if (p.vac && p.n < p.normal) return { etat: p.n ? 'vac2' : 'vac', n: p.n, si: p.si };
+  return { etat: '', n: null };
+}
+/* MAR présents dans le secteur d'une consultation ce demi-jour (au bloc ou en consultation), sans doublon. */
+function _csNbSecteur(type, smap, csTypeMap, dow, half) {
+  const s = CS_SECTOR_MIRROR[type], vus = new Set();
+  ((smap[s] && smap[s][dow][half]) || []).concat((csTypeMap[type] && csTypeMap[type][dow][half]) || [])
+    .forEach(p => { if (p && p.id && !p.absent) vus.add(p.id); });
+  return vus.size;
+}
+/* Le rappel des règles, écrit à partir du classeur : seulement ce qui diffère d'une semaine normale.
+   ouverte(type, dow, half) : le créneau « 1 si 2 » est-il ouvert cette semaine ? */
+function _csTexteVacances(ouverte) {
+  if (!CSVAC) return '';
+  const J = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'], H = { am: 'matin', pm: 'après-midi' }, out = [];
+  CS_TYPES.forEach(t => {
+    const s = (CSVAC.semaine || {})[t.code]; if (!s) return;
+    const nom = _csLibSecteur(t.code), dits = [], reste = [];
+    let moins = [], deplace = false;
+    for (let d = 0; d < 5; d++) ['am', 'pm'].forEach(h => {
+      const r = s[d] && s[d][h], normal = Number((((CS_REQUIRED[d] || {})[h]) || {})[t.code]) || 0, n = r ? r.n : normal;
+      if (r && r.si) dits.push(`${nom} du ${J[d]} ${H[h]} : ${ouverte(t.code, d, h) ? 'ouverte' : 'fermée'} (il faut ${r.si} MAR dans le secteur)`);
+      else if (n > normal) deplace = true;
+      else if (n < normal) moins.push(n ? `${n} seule le ${J[d]} ${H[h]}` : `pas le ${J[d]} ${H[h]}`);
+      if (n && !(r && r.si)) reste.push(`${J[d]} ${H[h]}`);
+    });
+    if (deplace) out.push(`${nom} : ${reste.join(', ')}`);
+    else if (moins.length) out.push(`${nom} : ${moins.join(', ')}`);
+    dits.forEach(x => out.push(x));
+  });
+  return out.join(' · ');
+}
+/* Bandeau de la zone Consultations, seulement si un jour ouvré affiché est en vacances scolaires. */
+function _csBandeauVacances(slots, smap, csTypeMap, dowSeul) {
+  const enVac = slots.map((s, i) => ({ s, i: dowSeul == null ? i : dowSeul })).filter(x => x.s && !x.s.isWeekend && !x.s.isFerie && _csPeriode(x.s.date));
+  if (!enVac.length) return '';
+  const p = _csPeriode(enVac[0].s.date);
+  const txt = _csTexteVacances((type, dow, half) => { const x = enVac.find(e => e.i === dow); if (!x) return false;
+    const e = _csEtat(type, x.s.date, half, _csNbSecteur(type, smap, csTypeMap, dow, half)).etat; return e !== 'vac' && e !== 'comite'; });
+  return txt ? `<div class="cs-vac"><b>Vacances scolaires · ${_escHtml(p.nom)}</b><span>${_escHtml(txt)}</span></div>` : '';
+}
+async function _csNoter(type, date, half, etat, sansSecteur) {   // etat : 'F', 'O' ou '-' (effacer) ; sansSecteur : retire aussi « tenue par le secteur »
+  const avant = JSON.parse(JSON.stringify(_notesPlanning()));
+  const n = JSON.parse(JSON.stringify(avant)), j = n[date] = n[date] || {};
+  const c = j.cse = j.cse || { am: {}, pm: {} }; c[half] = c[half] || {};
+  if (etat === '-') delete c[half][type]; else c[half][type] = { e: etat, par: '' };   // les initiales viennent du serveur
+  const items = [{ date: date, type: 'CSE', demi: half, texte: type + ':' + etat }];
+  if (sansSecteur && _csSecteurs(n, date, half).includes(type)) {
+    j.css[half] = j.css[half].filter(x => x !== type);
+    items.push({ date: date, type: 'CSS', demi: half, texte: j.css[half].join(',') });
+  }
+  window._PLAN_NOTES = n; renderWeek();
+  return _enregistrerNotes(items, avant);
+}
 
 function renderWeek() {
   if (!DATA) return;
-  if (!window._closesLoaded) { loadCloses(); window._closesLoaded = true; }
   if (!window._editsLoaded) { loadLocalEdits(); window._editsLoaded = true; }
   if (DATA) reconcileOverrides();
   pubRecompute();
@@ -4880,9 +4958,9 @@ function renderWeek() {
       const cell = csTypeMap[t.code][dow];
       cell.flash_am = 0; cell.flash_pm = 0;
       if (!slot || slot.isWeekend || slot.isFerie) return;
-      const req = CS_REQUIRED[dow] || {am:{}, pm:{}};
-      const _cAm = _localCloses[slot.date] && _localCloses[slot.date].has(`${t.code}|am`);
-      const _cPm = _localCloses[slot.date] && _localCloses[slot.date].has(`${t.code}|pm`);
+      const _eAm = _csEtat(t.code, slot.date, 'am', _csNbSecteur(t.code, smap, csTypeMap, dow, 'am')), _ePm = _csEtat(t.code, slot.date, 'pm', _csNbSecteur(t.code, smap, csTypeMap, dow, 'pm'));
+      const req = {am: {[t.code]: _csPrevues(t.code, slot.date, 'am', _csNbSecteur(t.code, smap, csTypeMap, dow, 'am')).n}, pm: {[t.code]: _csPrevues(t.code, slot.date, 'pm', _csNbSecteur(t.code, smap, csTypeMap, dow, 'pm')).n}};
+      const _cAm = _eAm.etat === 'comite' || _eAm.etat === 'vac', _cPm = _ePm.etat === 'comite' || _ePm.etat === 'vac';
       /* (20/11/2026) Consultation tenue par le secteur, sans nom : elle compte comme pourvue. */
       const _sAm = _csSecteurs(NOTES, slot.date, 'am').includes(t.code) ? 1 : 0;
       const _sPm = _csSecteurs(NOTES, slot.date, 'pm').includes(t.code) ? 1 : 0;
@@ -5086,7 +5164,9 @@ function renderWeek() {
     return html;
   }
   function makeCsSlot(items, flash, type, label, date, slotKey) {
-    const _closed = !!(_localCloses[date] && _localCloses[date].has(`${type}|${slotKey}`));
+    const _dow = daySlots.findIndex(s => s && s.date === date);
+    const _e = _csEtat(type, date, slotKey, _dow < 0 ? 0 : _csNbSecteur(type, smap, csTypeMap, _dow, slotKey));
+    const _closed = _e.etat === 'comite' || _e.etat === 'vac';
     const _open = !!(_localOpens[date] && _localOpens[date].has(`${type}|${slotKey}`));
     const openable = CS_OPENABLE.includes(type);
     const _lib = (type === 'CS-END' && slotKey === 'pm' && [2,4].includes(new Date(date+'T12:00:00').getDay()));
@@ -5094,8 +5174,16 @@ function renderWeek() {
     // Marqueur "LIB" autonome : le créneau libéral existe mais n'est pas encore attribué → cliquer pour affecter
     const _libTag = (_lib && !_hasLib) ? `<span class="cs-lib" onclick="openSidePanel('${type}','${date}','Consultation libérale endo','${slotKey}',true)" title="Consultation libérale endo — cliquer pour affecter un MAR (restera violette)" style="cursor:pointer">LIB</span>` : '';
 
-    if (_closed) {
-      return `<div class="cs-cell">${_libTag}<span class="cs-fermee" title="Consultation fermée par le comité">fermée</span><span class="cs-ouvrir" onclick="reopenConsult('${type}','${date}','${slotKey}')" title="Rouvrir la consultation">rouvrir</span></div>`;
+    /* (29/12/2026) Fermée par le comité (chez tous ses membres) ou par les vacances scolaires. Un MAR
+       qui la tient malgré tout n'est jamais retiré ni caché : la case le montre et le signale. */
+    const _occ = items.filter(p => p && !p.isMirror).length + (_csSecteurs(NOTES, date, slotKey).includes(type) ? 1 : 0);
+    const _rouvrir = `<span class="cs-ouvrir cs-rouvrir" onclick="reopenConsult('${type}','${date}','${slotKey}')" title="Rouvrir la consultation, pour tout le comité">rouvrir</span>`;
+    const _etiq = !_e.etat ? '' : _e.etat === 'comite'
+      ? `<span class="cs-fermee" title="Consultation fermée par le comité${_e.par ? ' (' + _escHtml(_e.par) + ')' : ''}">fermée</span>${_e.par ? `<span class="cs-fermee-par">${_escHtml(_e.par)}</span>` : ''}`
+      : `<span class="cs-fermee vac" title="Vacances scolaires${_e.si ? ' : ouverte seulement avec ' + _e.si + ' MAR dans le secteur' : ''}">${_e.etat === 'vac2' ? (_e.n + 1) + 'ᵉ fermée' : 'fermée'}</span>`;
+    const _enTrop = _e.etat && _occ > (_e.etat === 'vac2' ? _e.n : 0);
+    if (_closed && !_enTrop) {
+      return `<div class="cs-cell">${_libTag}${_etiq}${_rouvrir}</div>`;
     }
 
     let prim = '';
@@ -5125,13 +5213,15 @@ function renderWeek() {
     if ((flash||0) > 0 && _nOcc < 2) {
       req = `<span class="cs-apourvoir" onclick="openSidePanel('${type}','${date}','${label}','${slotKey}')" title="Consultation requise à pourvoir — cliquer pour affecter">à pourvoir</span>`;
     }
+    if (_enTrop) prim += `<span class="cs-entrop" title="${_e.etat === 'comite' ? 'Cette consultation est fermée par le comité' : 'Vacances scolaires : ' + (_e.n ? _e.n + ' seule consultation prévue ici' : 'consultation fermée')} — retirez le MAR, ou rouvrez">⚠ ${_e.etat === 'vac2' ? 'en trop' : 'fermée'}</span>${_rouvrir}`;
+    else if (_e.etat === 'vac2') prim += _etiq + _rouvrir;
     // Outils au survol : OUVRIR (n'importe quel secteur / jour / AM-PM) tant qu'il reste de la place,
     // FERMER s'il y a du contenu. Plus de "+ ajouter" affiché par défaut : vide = vide.
     let tools = '';
-    if (_nOcc < 2 && !(flash||0)) {
+    if (_nOcc < 2 && !(flash||0) && !(_e.etat && _nOcc >= (_e.n || 0))) {
       tools += `<span class="cs-ouvrir" onclick="openSidePanel('${type}','${date}','${label}','${slotKey}')" title="Ouvrir une consultation ici">+ ouvrir</span>`;
     }
-    if (_nOcc || (flash||0) || _open) {
+    if ((_nOcc || (flash||0) || _open) && !_enTrop) {
       tools += `<span class="cs-fermer" onclick="closeConsult('${type}','${date}','${slotKey}')" title="Fermer la consultation (libère le MAR)">×</span>`;
     }
     return `<div class="cs-cell">${_libTag}${prim}${req}${tools ? `<span class="cs-tools">${tools}</span>` : ''}</div>`;
@@ -5210,6 +5300,8 @@ function renderWeek() {
     const _lg='font-size:10px;color:#cbd5e1;display:inline-flex;align-items:center;gap:4px;text-transform:none;letter-spacing:0;font-weight:600';
     const _sw='width:15px;height:12px;border-radius:4px;display:inline-block';
     tbody += `<tr class="cs-group-row"><td class="cs-group-label cs-repli" colspan="${daySlots.length + 1}" onclick="basculerConsultations()" title="${_csOuv ? 'Replier' : 'Déplier'} les consultations"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span><span class="cs-fl">${_csOuv ? '▾' : '▸'}</span> <i data-lucide="Stethoscope" class="sector-icon-svg"></i> Consultations <span class="cs-etat">${_csN} placée${_csN > 1 ? 's' : ''} cette semaine</span></span><span style="display:inline-flex;gap:13px;align-items:center"><span style="${_lg}"><span style="${_sw};background:#ECFDF5;border:1px solid #99E6D3"></span>affecté</span><span style="${_lg}"><span style="${_sw};background:#fff;border:1px dashed #CBD5E1"></span>secteur</span><span style="${_lg}"><span style="color:#c4b5fd;font-weight:800;font-size:8px;letter-spacing:.3px">lib</span>libéral</span></span></div></td></tr>`;
+    const _pv = _csBandeauVacances(daySlots, smap, csTypeMap);
+    if (_csOuv && _pv) tbody += `<tr class="cs-vac-row"><td colspan="${daySlots.length + 1}">${_pv}</td></tr>`;
     if (_csOuv) activeCsTypes.forEach(t => {
       tbody += `<tr class="sector-row cs-sub-row"><td class="td-sector"><span class="cs-sub-name">${t.label}</span></td>`;
       daySlots.forEach((slot, dow) => {
@@ -5360,10 +5452,11 @@ function _mjConstruire(o) {
     o.activeCsTypes.forEach(t => ['am','pm'].forEach(k => { n += (o.csTypeMap[t.code][d][k] || []).filter(p => p && !p.isMirror).length + (_csSecteurs(o.NOTES, date, k).includes(t.code) ? 1 : 0); }));
     const ouv = !!window._csOuvert;
     h += `<button class="mj-cs" onclick="basculerConsultations()"><span>Consultations <em>· ${n} placée${n > 1 ? 's' : ''}</em></span><span>${ouv ? '▾' : '▸'}</span></button>`;
+    if (ouv) h += _csBandeauVacances([o.daySlots[d]], o.smap, o.csTypeMap, d);
     if (ouv) o.activeCsTypes.forEach(t => {
       const cell = o.csTypeMap[t.code][d];
       h += `<div class="mj-l"><div class="mj-s" style="--sb:#F9FAFB;--sf:#475467">${_mjEsc(t.label)}</div>`
-         + ['am','pm'].map(k => { const fermee = !!(_localCloses[date] && _localCloses[date].has(`${t.code}|${k}`));
+         + ['am','pm'].map(k => { const _x = _csEtat(t.code, date, k, _csNbSecteur(t.code, o.smap, o.csTypeMap, d, k)).etat, fermee = _x === 'comite' || _x === 'vac';
              return caseHtml(t.code, t.label, k, o.makeCsSlot(cell[k], 0, t.code, t.label, date, k), !fermee); }).join('') + '</div>';
     });
   }
@@ -6670,11 +6763,7 @@ function removeOneCs(marId, marInit, type, date, slotKey) {
   placeMAR(marId, marInit, 'move');
 }
 function closeConsult(type, date, slotKey) {
-  // 1) marquer fermée (persiste pour ne plus réafficher "à pourvoir")
   if (_localOpens[date]) _localOpens[date].delete(`${type}|${slotKey}`);
-  if (!_localCloses[date]) _localCloses[date] = new Set();
-  _localCloses[date].add(`${type}|${slotKey}`);
-  saveCloses();
   // 2) libérer le(s) MAR qui faisai(en)t cette consult (override VOLANT, persiste)
   const occ = (window._csOccupants && window._csOccupants[`${date}|${type}|${slotKey}`]) || [];
   occ.forEach(marId => {
@@ -6682,15 +6771,19 @@ function closeConsult(type, date, slotKey) {
     if (!_localOverrides[date][marId]) _localOverrides[date][marId] = {am:null, pm:null};
     _localOverrides[date][marId][slotKey] = 'VOLANT'; _localOverrides[date][marId].h = Date.now();
   });
-  renderWeek();
   occ.forEach(marId => _saveOverrideBg(marId, date, slotKey, 'consult fermée'));
+  /* (29/12/2026) La fermeture est notée au serveur, pour tout le comité. Une consultation tenue par le
+     secteur, sans nom, est retirée avec elle. */
+  _csNoter(type, date, slotKey, 'F', true);
   if (typeof showToast === 'function') showToast(occ.length ? `Consultation fermée — ${occ.length} MAR libéré(s)` : 'Consultation fermée');
 }
 function reopenConsult(type, date, slotKey) {
-  if (_localCloses[date]) { _localCloses[date].delete(`${type}|${slotKey}`); saveCloses(); }
   if (!_localOpens[date]) _localOpens[date] = new Set();
   _localOpens[date].add(`${type}|${slotKey}`);   // rouvre directement en "à pourvoir"
-  renderWeek();
+  /* Hors vacances, rouvrir efface la fermeture ; pendant les vacances, il faut le dire (« O »), sinon la
+     semaine type la refermerait aussitôt. */
+  const _r = _csPeriode(date) && ((((CSVAC.semaine || {})[type] || {})[(new Date(date + 'T12:00:00').getDay() + 6) % 7] || {})[slotKey]);
+  _csNoter(type, date, slotKey, _r ? 'O' : '-');
   if (typeof showToast === 'function') showToast('Consultation rouverte');
 }
 // Sauvegarde d'un override en arrière-plan (sans bloquer le rendu)
@@ -8380,10 +8473,9 @@ async function exportWeekExcel(){
   mc(R_CS,1,R_CS,21);setCell(R_CS,1," CONSULTATIONS D'ANESTHESIE",font(true,10),fill(C.hd),align('center','middle'),bAll);
   // consult (1 ligne, cases colorées par spécialité)
   // Nombre de créneaux prévus pour une ligne CSROWS (qui peut couvrir plusieurs codes).
-  const csReq=(i,dow,half)=>(CSROWS[i].subs||[]).reduce((n,sub)=>{
-    const d=CS_REQUIRED[dow]; if(!d||!d[half]) return n;
-    return n + (d[half]['CS-'+sub]||0);
-  },0);
+  // (29/12/2026) pendant les vacances scolaires, le nombre prévu est celui de la semaine type des vacances.
+  const csReq=(i,dow,half)=>(CSROWS[i].subs||[]).reduce((n,sub)=>
+    n + (daySlots[dow] ? _csPrevues('CS-'+sub,daySlots[dow].date,half,99).n : 0),0);
   CS_V.forEach(({r:cr,i},k)=>{const rr=R_CSR+k;const bg=cr.bg||'FFFFFF';
     setCell(rr,1,cr.label,font(true,10),fill(bg),align('left','middle'),bAll);
     for(let dow=0;dow<5;dow++){const cs=colStart(dow);const cell=csb[i][dow];const am=cell.am,pm=cell.pm;

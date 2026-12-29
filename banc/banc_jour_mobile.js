@@ -32,7 +32,8 @@ function monde(opts) {
   const stock = {};
   const ctx = vm.createContext({
     console, JSON, String, Object, Array, Set,
-    window: {}, _localCloses: opts.closes || {},
+    window: {}, _csEtat: (t, date, k) => ({ etat: (opts.fermees || {})[t + '|' + date + '|' + k] || '' }), _csNbSecteur: () => 0,
+    _csBandeauVacances: (slots, a, b, d) => opts.bandeau ? `<i class="bandeau">${slots[0].date}|${d}</i>` : '',
     SECTOR_COLORS_AFF: { VIS: { bg: '#EFF6FF', fg: '#1D4ED8' } },
     getSectorBg: () => '#F2F4F7', getSectorFg: () => '#344054',
     _csSecteurs: (N, date, k) => (((N[date] || {}).css || {})[k] || []),
@@ -113,7 +114,7 @@ console.log('\n═══ 2. La vue Jour reprend les cases de la grille ═══
 
 console.log('\n═══ 3. Consultations, infos, pied ═══');
 {
-  const W = monde({ closes: { '2026-11-24': new Set(['CS-VIS|am']) } });
+  const W = monde({ fermees: { 'CS-VIS|2026-11-24|am': 'comite' }, bandeau: true });
   W.ctx._csOuvert = true;
   const o = donnees({ NOTES: { '2026-11-24': { info: 'Salle 4 <fermée>' } } });
   o.gardes[1] = { g: 'GG', g2: 'HH' }; o.h18row[1] = 'EE'; o.sortieRow[1] = ['RR'];
@@ -121,6 +122,9 @@ console.log('\n═══ 3. Consultations, infos, pied ═══');
   const h = construire(W, o);
   V('dépliées : la consultation a ses deux cases (makeCsSlot)', h.includes('data-k="CS-VIS|2026-11-24|am"') && h.includes('data-k="CS-VIS|2026-11-24|pm"'));
   V('une consultation fermée ne s\'ouvre pas au toucher (son « rouvrir » reste le seul geste)', !h.includes(`mjCase(event,'CS-VIS','2026-11-24','CS Viscéral','am')`) && h.includes(`mjCase(event,'CS-VIS','2026-11-24','CS Viscéral','pm')`));
+  V('le rappel des vacances est demandé pour le jour affiché seulement', h.includes('<i class="bandeau">2026-11-24|1</i>'));
+  { const Wv = monde({ fermees: { 'CS-VIS|2026-11-24|pm': 'vac' } }); Wv.ctx._csOuvert = true; const hv = construire(Wv, donnees());
+    V('fermée par les vacances : pas de toucher non plus', !hv.includes(`mjCase(event,'CS-VIS','2026-11-24','CS Viscéral','pm')`)); }
   V('info du jour : un dépliant, texte échappé', h.includes('<details class="mj-info"><summary>ℹ Info du jour</summary><p>Salle 4 &lt;fermée&gt;</p>'));
   V('pied : gardes, 18 h, sortie de garde, absents groupés par motif', h.includes('<b>GG · HH</b>') && h.includes('<b>EE</b>') && h.includes('<b>RR</b>') && h.includes('<b>V1 V2 (V) · F1 (F)</b>'));
 }

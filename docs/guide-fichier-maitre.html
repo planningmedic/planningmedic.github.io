@@ -152,6 +152,7 @@ TRACES et les trois compteurs STATS_*.</p>
     <li><span class="n">1.3</span><a href="#secteurs">SECTEURS</a></li>
     <li><span class="n">1.4</span><a href="#cstemplate">CS_TEMPLATE</a></li>
     <li><span class="n">1.4 b</span><a href="#sallestype">SALLES_TYPE</a></li>
+    <li><span class="n">1.4 c</span><a href="#csvacances">CS_VACANCES</a></li>
     <li><span class="n">1.5</span><a href="#seuils">SEUILS</a></li>
     <li><span class="n">1.6</span><a href="#annuaire">ANNUAIRE</a></li>
     <li><span class="n">1.7</span><a href="#etablissement">ETABLISSEMENT</a></li>
@@ -252,7 +253,7 @@ des versions de code.</p>
 </div>
 <table>
 <tr><th>Famille</th><th>Onglets</th><th>Dans le classeur</th></tr>
-<tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#1D4ED8;margin-right:7px;vertical-align:-1px"></span><a href="#p1">1. Réglages permanents</a></td><td>CONFIG · MEDECINS · SECTEURS · CS_TEMPLATE · SALLES_TYPE · SEUILS · ANNUAIRE · ETABLISSEMENT</td><td>visibles</td></tr>
+<tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#1D4ED8;margin-right:7px;vertical-align:-1px"></span><a href="#p1">1. Réglages permanents</a></td><td>CONFIG · MEDECINS · SECTEURS · CS_TEMPLATE · CS_VACANCES · SALLES_TYPE · SEUILS · ANNUAIRE · ETABLISSEMENT</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#60A5FA;margin-right:7px;vertical-align:-1px"></span><a href="#p1b">2. Préparation de l'année</a></td><td>GROUPES_VAC · PERIODES_VAC · CONFIG_CONGES · RELIQUATS · JANVIER_SUIVANT · CONFIG_TRANSITION</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#166534;margin-right:7px;vertical-align:-1px"></span><a href="#p2">3. Les années</a></td><td>INDISPOS_{année} · REA1_{année} · FETES_{année} · GARDES_{année} · LIENS_R_{année} · STATS_GARDES_{année} · AFFECTATIONS_{année}</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#C2410C;margin-right:7px;vertical-align:-1px"></span><a href="#p3">4. Écrits par l'interface</a></td><td>PLANNING_OVERRIDES · TP_DEMANDES et TP_FERMES · ECHANGES · ABSENCES_LONGUES · VERIF_PREVENUS · PLANNING_NOTES · PATIENTS_LIB · CPA_EXPORT et CPA_SALLES · CONSULT_SECTEURS · FORMATIONS_GARDE</td><td>visibles</td></tr>
@@ -442,6 +443,26 @@ la correction vaut pour tout le comité.</p>
 </div>
 </section>
 
+<section id="csvacances">
+<h2><span class="n">1.4 c</span>CS_VACANCES</h2>
+<p>La <strong>semaine type des consultations pendant les vacances scolaires</strong>. Elle remplace les chiffres de
+CS_TEMPLATE les jours compris dans une période de <span class="tag">PERIODES_VAC</span>. L'onglet Planning du comité
+affiche alors les consultations fermées, et le comité peut toujours en rouvrir une.</p>
+
+<table class="sig">
+<tr><th>Col.</th><th>Titre</th><th>Contenu</th></tr>
+<tr><td>A</td><td>CODE</td><td>Le code de CS_TEMPLATE, ex. <span class="tag">CS-VIS</span></td></tr>
+<tr><td>B → K</td><td>LUN_AM … VEN_PM</td><td>Dix colonnes, une par demi-journée. <strong>Vide = comme une semaine normale</strong> ; <span class="tag">0</span> = fermée ; <span class="tag">1</span> = une seule ; <span class="tag">1 si 2</span> = une, à condition d'avoir 2 MAR dans le secteur ce demi-jour.</td></tr>
+</table>
+
+<div class="callout rule">
+  <div class="ct">Saisi à la main, jamais par l'interface</div>
+  <p>L'onglet n'est ni créé ni réécrit par le portail. Absent ou vide : toutes les semaines sont normales.
+  Une consultation sans ligne ici ne change pas pendant les vacances. Les fermetures et réouvertures faites
+  par le comité vont dans PLANNING_NOTES (type <span class="tag">CSE</span>).</p>
+</div>
+</section>
+
 <section id="seuils">
 <h2><span class="n">1.5</span>SEUILS</h2>
 <p><strong>Trois colonnes : clé, valeur, description.</strong> Les bornes d'affichage réglables par le
@@ -521,11 +542,10 @@ des gardes. Quatre colonnes : <span class="tag">NOM</span>, <span class="tag">DE
 défaut 8).</p>
 
 <div class="callout rule">
-  <div class="ct">L'onglet ne contient qu'UNE année — celle qu'on prépare</div>
-  <p>L'enregistrement depuis le wizard <strong>efface tout l'onglet</strong> et réécrit les périodes envoyées.
-  Ce n'est pas un bug : les deux seuls consommateurs travaillent toujours sur l'année préparée,
-  jamais sur l'année en cours. Rien à sauvegarder, et il ne faut pas s'étonner de ne pas y trouver
-  l'année écoulée.</p>
+  <div class="ct">Préparer une année ne touche pas aux autres</div>
+  <p>L'enregistrement depuis le wizard remplace seulement les périodes de l'année préparée. Celles de l'année
+  en cours restent : elles servent aussi aux récupérations de samedi et aux consultations des vacances
+  (<span class="tag">CS_VACANCES</span>).</p>
 </div>
 
 <p><strong>Si l'onglet est vide :</strong> la génération tourne avec un calendrier de vacances vide — aucune

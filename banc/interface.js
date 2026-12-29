@@ -254,6 +254,35 @@ const dstr = v => v instanceof Date
     V('replier à nouveau : un clic referme la zone', (() => { const b = d.querySelector('#planTable .cs-repli'); if (!b) return true; b.click(); const n1 = d.querySelectorAll('#planTable .cs-sub-row').length; d.querySelector('#planTable .cs-repli').click(); return n1 > 0 && d.querySelectorAll('#planTable .cs-sub-row').length === 0; })());
   }
 
+  console.log('\n═══ 18 quater bis. (29/12/2026) Consultations pendant les vacances scolaires ═══');
+  {
+    const ligne = nom => [...d.querySelectorAll('#planTable .cs-sub-row')].find(r => r.textContent.includes(nom));
+    const demi = (nom, col, k) => ligne(nom).querySelectorAll('td')[col].querySelectorAll('.cs-half')[k];
+    const semaine = w.eval(`getWeekDays(getAllWeeks()[currentWeekIdx].lundi).map(s => s && s.date)`);
+    const idA = medecins[0].id, idB = medecins[1].id;
+    w.eval(`window.__csSauve = { t: CS_TYPES, r: CS_REQUIRED, o: JSON.stringify(_localOverrides), n: window._PLAN_NOTES }; window._PLAN_NOTES = {}; window._csOuvert = true;
+      CS_TYPES = [{ code:'CS-VIS', label:'CS Viscéral' }, { code:'CS-ORL', label:'CS ORL' }];
+      CS_REQUIRED = { 0:{am:{},pm:{'CS-VIS':2}}, 1:{am:{'CS-ORL':1},pm:{'CS-VIS':1}}, 2:{am:{'CS-ORL':1},pm:{}}, 3:{am:{},pm:{}}, 4:{am:{},pm:{}} };
+      CSVAC = null; renderWeek();`);
+    V('semaine normale : ni bandeau, ni « fermée »', !d.querySelector('#planTable .cs-vac') && !d.querySelector('#planTable .cs-fermee'));
+    w.eval(`CSVAC = { periodes: [{ nom:'Hiver', debut:'${semaine[0]}', fin:'${semaine[6] || semaine[4]}' }],
+      semaine: { 'CS-VIS': { 0:{am:null,pm:{n:1,si:0}} }, 'CS-ORL': { 1:{am:{n:0,si:0},pm:{n:1,si:0}}, 2:{am:{n:0,si:0},pm:null} } } }; renderWeek();`);
+    const b = d.querySelector('#planTable .cs-vac');
+    V('le bandeau rappelle les règles de la semaine', b && b.textContent.includes('Vacances scolaires · Hiver') && b.textContent.includes('ORL : mardi après-midi'), b && b.textContent);
+    V('ORL du mardi matin : fermée, avec « rouvrir », sans « + ouvrir »', /fermée/.test(demi('ORL', 2, 0).textContent) && /rouvrir/.test(demi('ORL', 2, 0).textContent) && !/\+ ouvrir/.test(demi('ORL', 2, 0).textContent), demi('ORL', 2, 0).textContent);
+    V('viscéral du lundi : la 2ᵉ seulement est fermée, la 1re se pose', /2ᵉ fermée/.test(demi('Viscéral', 1, 1).textContent) && /\+ ouvrir/.test(demi('Viscéral', 1, 1).textContent), demi('Viscéral', 1, 1).textContent);
+    w.eval(`_localOverrides['${semaine[0]}'] = Object.assign({}, _localOverrides['${semaine[0]}'], { '${idA}': { am:null, pm:'CS-VIS' } }); renderWeek();`);
+    V('un MAR posé : la 2ᵉ reste fermée, plus de « + ouvrir »', /2ᵉ fermée/.test(demi('Viscéral', 1, 1).textContent) && !/\+ ouvrir/.test(demi('Viscéral', 1, 1).textContent), demi('Viscéral', 1, 1).textContent);
+    w.eval(`_localOverrides['${semaine[0]}']['${idB}'] = { am:null, pm:'CS-VIS' }; _localOverrides['${semaine[2]}'] = Object.assign({}, _localOverrides['${semaine[2]}'], { '${idA}': { am:'CS-ORL', pm:null } }); renderWeek();`);
+    V('un 2ᵉ MAR déjà placé : jamais retiré, la case signale « en trop »', demi('Viscéral', 1, 1).querySelectorAll('.cs-chip').length === 2 && /en trop/.test(demi('Viscéral', 1, 1).textContent), demi('Viscéral', 1, 1).textContent);
+    V('un MAR sur une consultation fermée : visible et signalé', demi('ORL', 3, 0).querySelectorAll('.cs-chip').length === 1 && !!demi('ORL', 3, 0).querySelector('.cs-entrop'), demi('ORL', 3, 0).textContent);
+    w.eval(`window._PLAN_NOTES = { '${semaine[1]}': { cse: { am: { 'CS-ORL': { e:'O', par:'ZZ' } }, pm: { 'CS-VIS': { e:'F', par:'ZZ' } } } } }; renderWeek();`);
+    V('rouverte par le comité : plus « fermée », « + ouvrir » revient', !/fermée/.test(demi('ORL', 2, 0).textContent) && /\+ ouvrir/.test(demi('ORL', 2, 0).textContent), demi('ORL', 2, 0).textContent);
+    V('fermée par un autre membre : ses initiales s\'affichent', /fermée/.test(demi('Viscéral', 2, 1).textContent) && /ZZ/.test(demi('Viscéral', 2, 1).textContent), demi('Viscéral', 2, 1).textContent);
+    if (process.env.CAPTURE) { w.eval(`window._mjDow = 1; renderWeek();`); fs.writeFileSync(process.env.CAPTURE, JSON.stringify({ g: d.querySelector('#planGridWrap').outerHTML, j: d.querySelector('#mjDay').outerHTML })); }
+    w.eval(`CS_TYPES = window.__csSauve.t; CS_REQUIRED = window.__csSauve.r; _localOverrides = JSON.parse(window.__csSauve.o); window._PLAN_NOTES = window.__csSauve.n; CSVAC = null; window._csOuvert = false; renderWeek();`);
+  }
+
   console.log('\n═══ 18 quinquies. (20/11/2026) Case de bloc aidée par un autre secteur, sans nom ═══');
   {
     /* Comme « ORL » dans la ligne viscéral de l'Excel papier : depuis le panneau d'une case de bloc,
