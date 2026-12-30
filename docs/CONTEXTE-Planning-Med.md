@@ -183,6 +183,7 @@ valide. Réponds en **français**, court, avec des chiffres concrets.
   `JOURNEE_MOBILE` (`getJoursFeries`, `code.gs`). 2027 : lundi 7 juin.
 - **VM / VA** (demi-journée de vacances) : tapées à la main par le responsable, dans INDISPOS avant la
   génération, dans GARDES après ; aucun écran ne les efface.
+- **`LIB_HORS_SECTEUR`** (30/12/2026, créé au premier signalement) : patients lib hors secteur signalés au comité, sans nom.
 - **`PATIENTS_LIB`, `CPA_EXPORT`, `CPA_SALLES`** (créés au premier usage) : jamais de nom de patient.
   Vider `PATIENTS_LIB` à la main ne casse rien (saisies et décisions perdues, lignes CPA intactes).
   Le fichier d'export du CPA lui-même ne va jamais dans le dépôt.

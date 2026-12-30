@@ -242,6 +242,19 @@ button.mc-c:active{background:var(--line-light)}
 .mc-toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,160%);background:#0F172A;color:#fff;border-radius:12px;padding:11px 14px;font-size:13.5px;display:flex;align-items:center;gap:14px;transition:transform .25s;z-index:950;max-width:92vw}
 .mc-toast.open{transform:translate(-50%,0)}
 .mc-toast button{background:none;border:0;color:#93C5FD;font:inherit;font-weight:700;font-size:13.5px;padding:0;cursor:pointer}
+/* (30/12/2026) Patients lib hors secteur, signalés au comité */
+.lh-p{font-size:12.5px;color:var(--ink-3);padding:12px 13px 0;line-height:1.45}
+.lh-w{padding:10px 13px 13px}
+.mc-e.lib{background:#F3E8FF;color:#5B21B6;border-color:#D8B4FE}
+.lh-lab{display:block;font-size:12px;color:var(--ink-3);font-weight:600;margin:14px 0 6px}
+.lh-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.lh-b{min-height:44px;border:1.5px solid var(--line);border-radius:11px;background:var(--white);font:inherit;font-weight:600;font-size:13px;color:var(--ink-2);padding:4px}
+.lh-b.on{background:#F3E8FF;border-color:#7C3AED;color:#5B21B6;font-weight:700}
+.lh-v{border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.45;margin-top:14px;background:var(--ok-soft);border:1px solid var(--ok-line);color:var(--ok)}
+.lh-v.amb{background:#FEF3C7;border-color:#FDE68A;color:#92400E}
+.lh-go{width:100%;margin-top:14px;min-height:48px;border:0;border-radius:12px;background:var(--me);color:#fff;font:inherit;font-weight:700;font-size:15px}
+.lh-go:disabled{background:var(--line);color:var(--ink-4)}
+.lh-del{width:100%;margin-top:8px;min-height:44px;border:1px solid #FCA5A5;border-radius:12px;background:#FEF2F2;color:#B91C1C;font:inherit;font-weight:700;font-size:13.5px}
 body.mc-occupe{cursor:progress}
 body.mc-occupe .mc button,body.mc-occupe .mc-feuille button{pointer-events:none;opacity:.6}
 .tagcpa{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;background:#EEF2FF;color:#4338CA;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:2px}
@@ -766,11 +779,11 @@ function mcFeuille(){
 }
 function mcOuvrir(k){ if(!DATA.patlib || !mcCons(k)) return; MC_OUVERTE = k; MC_FORM = false; MC_NB = 1; MC_SUPPR = null; MC_SUPCONF = ''; mcFeuille();
   document.getElementById('mcVoile').classList.add('open'); document.getElementById('mcFeuille').classList.add('open'); }
-function mcFermer(){ MC_OUVERTE = null; MC_SUPPR = null; MC_SUPCONF = ''; document.getElementById('mcVoile').classList.remove('open'); document.getElementById('mcFeuille').classList.remove('open'); }
+function mcFermer(){ LH = null; MC_OUVERTE = null; MC_SUPPR = null; MC_SUPCONF = ''; document.getElementById('mcVoile').classList.remove('open'); document.getElementById('mcFeuille').classList.remove('open'); }
 
 function rendreMar(){
   document.getElementById('zone').innerHTML = '<div class="mc">'+mcAFaire()
-    + '<div class="mc-k">Mes consultations</div><div class="card">'+mcListe()+'</div>'+mcAbs()+mcCal()+'</div>';
+    + '<div class="mc-k">Mes consultations</div><div class="card">'+mcListe()+'</div>'+lhBloc()+mcAbs()+mcCal()+'</div>';
   if(MC_OUVERTE) mcFeuille();
 }
 function mcToast(txt, annuler){
@@ -880,7 +893,86 @@ document.addEventListener('click', function(ev){
     case 'annuler':  { const f = MC_ANNULER; MC_ANNULER = null; document.getElementById('mcToast').classList.remove('open'); if(f) f(); } break;
   }
 });
-document.addEventListener('keydown', e => { if(e.key === 'Escape' && MC_OUVERTE) mcFermer(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && (MC_OUVERTE || LH)) mcFermer(); });
+
+/* ══ PATIENTS LIB HORS SECTEUR (30/12/2026) ═══════════════════════════════
+   Volant, ou affecté ailleurs : le MAR signale au comité un patient lib vu en consultation
+   (jour, secteur, nombre ; aucun nom). Le comité le lit en plaçant ce jour-là. Refusé ici avec
+   la raison : absent ce jour-là (un confrère doit le prendre), ou déjà son secteur du mois. */
+const LH_SECTEURS = [['VIS','Viscéral'],['ORT','Orthopédie'],['ORL','ORL'],['END','Endoscopies'],['CI','Interventionnel'],['MAT','Maternité']];
+let LH = null;          // le signalement en cours de saisie
+const lhNom = c => (LH_SECTEURS.find(x => x[0] === c) || [])[1] || c;
+const lhPer = p => p === 'am' ? 'matin' : p === 'pm' ? 'après-midi' : 'moment non précisé';
+const lhMien = ds => String(((DATA && DATA.monSecteur) || {})[ds.slice(0,7)] || '').split(/[+\/,\s]+/).filter(Boolean);
+function lhListe(){ const auj = iso(new Date()); return ((DATA && DATA.horsSecteur) || []).filter(x => x.date >= auj).sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0); }
+function lhBloc(){
+  if(!DATA.patlib || !DATA.horsSecteur) return '';      // serveur pas encore à jour : rien à montrer
+  return '<div class="mc-k">Patients lib hors secteur</div><div class="card">'
+    + lhListe().map(x => { const a = absentLeJour(MOI, x.date), e = a ? ['amb','vous êtes absent'] : x.place ? ['ok','✓ vous y êtes placé'] : ['lib','signalé'];
+        return '<button type="button" class="mc-c" data-lh="ouvrir" data-i="'+mcEsc(x.id)+'">'+mcJour(x.date)+'<div class="mc-m"><b>'+mcEsc(lhNom(x.secteur))+'</b><span>'+mcPl(x.nb,'patient')+' · '+lhPer(x.per)+'</span></div><span class="mc-e '+e[0]+'">'+e[1]+'</span></button>'; }).join('')
+    + '<p class="lh-p">Vous êtes volant, ou vous avez vu un patient lib d\'un autre secteur que le vôtre ? Signalez-le : le comité le verra en vous plaçant.</p>'
+    + '<div class="lh-w"><button type="button" class="mc-aj" style="margin-top:0" data-lh="ouvrir">＋ Signaler un patient lib</button></div></div>';
+}
+function lhVerdict(){
+  const f = LH; if(!f || !f.date) return null;
+  const w = dt(f.date).getDay(), a = absentLeJour(MOI, f.date);
+  if(w === 0 || w === 6) return { ko:1, t:'Cette date tombe un week-end.' };
+  if(f.date < iso(new Date())) return { ko:1, t:'Cette date est passée.' };
+  if(f.date > JOURS_ALL[JOURS_ALL.length-1]) return { ko:1, t:'Cette date est trop lointaine : 8 semaines au plus.' };
+  if(a) return { ko:1, t:'Vous serez '+mcSera(a)+' ce jour-là : rien à signaler au comité. Un confrère doit prendre ce patient, appelez-le.' };
+  if(!f.secteur) return null;
+  if(lhMien(f.date).indexOf(f.secteur) >= 0) return { ko:1, t:lhNom(f.secteur)+' est votre secteur ce mois-là : rien à signaler.' };
+  if(lhListe().some(x => x.id !== f.id && x.date === f.date && x.secteur === f.secteur && x.per === f.per)) return { ko:1, t:'Déjà signalé pour ce jour et ce secteur. Ouvrez la ligne pour changer le nombre.' };
+  return { t:'✓ Vous êtes là le '+mcDate(f.date)+' : le comité le verra en plaçant ce jour-là.' };
+}
+/* La date change sans redessiner la feuille : le calendrier de l'iPhone resterait sinon sans champ. */
+function lhEtat(){
+  const v = lhVerdict(), e = document.getElementById('lhV'), b = document.getElementById('lhGo'); if(!e || !b) return;
+  e.style.display = v ? 'block' : 'none'; e.className = 'lh-v'+(v && v.ko ? ' amb' : ''); e.textContent = v ? v.t : '';
+  b.disabled = !(v && !v.ko && LH.secteur);
+}
+function lhFeuille(){
+  const f = LH, B = (cle, val, txt) => '<button type="button" class="lh-b'+(f[cle] === val ? ' on' : '')+'" aria-pressed="'+(f[cle] === val)+'" data-lh="'+cle+'" data-v="'+val+'">'+txt+'</button>';
+  document.getElementById('mcTitre').textContent = f.id ? 'Modifier le signalement' : 'Signaler un patient lib';
+  document.getElementById('mcCtx').textContent = 'Visible du comité planning';
+  document.getElementById('mcCorps').innerHTML = '<div class="mc-form" style="background:none;border:0;padding:0;margin:0"><div class="rg"><div style="flex:1"><label for="lhDate">Date opératoire</label><input type="date" id="lhDate" value="'+mcEsc(f.date)+'" min="'+iso(new Date())+'" max="'+JOURS_ALL[JOURS_ALL.length-1]+'"></div>'
+    + '<div><label>Patients</label><div class="mc-nb"><button type="button" data-lh="nb" data-v="-1" aria-label="Moins">−</button><span>'+f.nb+'</span><button type="button" data-lh="nb" data-v="1" aria-label="Plus">+</button></div></div></div></div>'
+    + '<span class="lh-lab">Secteur de l\'intervention</span><div class="lh-g">'+LH_SECTEURS.map(s => B('secteur', s[0], s[1])).join('')+'</div>'
+    + '<span class="lh-lab">Moment</span><div class="lh-g">'+B('per','am','Matin')+B('per','pm','Après-midi')+B('per','','Je ne sais pas')+'</div>'
+    + '<div class="lh-v" id="lhV" style="display:none"></div><div class="mc-err" id="mcErr"></div>'
+    + '<button type="button" class="lh-go" id="lhGo" data-lh="envoyer">'+(f.id ? 'Enregistrer' : 'Signaler au comité')+'</button>'
+    + (f.id ? '<button type="button" class="lh-del" data-lh="suppr">'+(f.conf ? 'Confirmer la suppression' : 'Supprimer (patient annulé ou confié)')+'</button>' : '')
+    + '<p class="mc-mention">Aucun nom de patient n\'est enregistré.</p>';
+  lhEtat();
+}
+async function lhEnvoyer(op){
+  if(MC_OCCUPE || !LH) return;
+  const f = LH;
+  MC_OCCUPE = true; document.body.classList.add('mc-occupe');
+  try{
+    const r = await apiPost({ action:'libHorsSecteur', op:op, id:f.id || '', date:f.date, per:f.per, secteur:f.secteur, nb:f.nb });
+    if(!(r && r.success)){ mcErr((r && r.error) || 'Le serveur n\'a pas répondu — réessayez.'); return; }
+    const avant = {}; DATA.horsSecteur.forEach(x => { avant[[x.date,x.per,x.secteur].join('|')] = x.place; });
+    DATA.horsSecteur = (r.horsSecteur || []).map(x => Object.assign({ place: !!avant[[x.date,x.per,x.secteur].join('|')] }, x));
+    mcFermer(); rendreMar();
+    mcToast(op === 'ajouter' ? 'Signalé au comité.' : op === 'modifier' ? 'Signalement modifié.' : 'Signalement supprimé.');
+  }catch(e){ mcErr('Erreur réseau — réessayez.'); }
+  finally{ MC_OCCUPE = false; document.body.classList.remove('mc-occupe'); }
+}
+['change','input'].forEach(t => document.addEventListener(t, e => { if(LH && e.target && e.target.id === 'lhDate'){ LH.date = e.target.value; lhEtat(); } }));
+document.addEventListener('click', ev => {
+  const b = ev.target && ev.target.closest && ev.target.closest('[data-lh]'); if(!b || ROLE !== 'mar' || !DATA) return;
+  const g = b.dataset.lh, v = b.dataset.v;
+  if(g === 'ouvrir'){ const x = lhListe().find(l => l.id === b.dataset.i);
+    LH = x ? { id:x.id, date:x.date, per:x.per, secteur:x.secteur, nb:x.nb } : { id:'', date:'', per:'', secteur:'', nb:1 };
+    lhFeuille(); document.getElementById('mcVoile').classList.add('open'); document.getElementById('mcFeuille').classList.add('open'); return; }
+  if(!LH) return;
+  if(g === 'envoyer'){ lhEnvoyer(LH.id ? 'modifier' : 'ajouter'); return; }
+  if(g === 'suppr'){ if(LH.conf){ lhEnvoyer('supprimer'); return; } LH.conf = true; lhFeuille(); return; }
+  LH.conf = false;
+  if(g === 'nb') LH.nb = Math.max(1, Math.min(9, LH.nb + Number(v))); else LH[g] = v;
+  lhFeuille();
+});
 
 /* ══ RENDU ═════════════════════════════════════════════════════════════ */
 /* (20/12/2026) Une seule vue : celle du MAR. L'ancienne vue du secrétariat (deux colonnes, panneau

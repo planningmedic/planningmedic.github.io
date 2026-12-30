@@ -763,6 +763,11 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 #liberalCard .lib-head { padding:12px 14px 10px; background:#F5EDFF; border-bottom:1px solid #E9D5FF; }
 #liberalCard .lib-t { font-size:12px; font-weight:800; color:#6D28D9; letter-spacing:.03em; text-transform:uppercase; }
 #liberalCard .lib-s { font-size:11px; color:#7C3AED; opacity:.85; margin-top:2px; }
+#liberalCard .lib-x { float:right; border:0; background:none; color:#7C3AED; font-size:15px; line-height:1; padding:4px; cursor:pointer; }
+#liberalCard.dans { position:static; width:auto; max-width:none; max-height:none; margin:12px 16px 0; border-radius:14px; box-shadow:none; overflow:hidden; flex:none; }
+#liberalCard.dans .lib-x { display:none; }
+.jlib { display:inline-block; margin-top:6px; margin-right:6px; font-size:11px; font-weight:700; color:#6D28D9; background:#F5EDFF; border:1px solid #E9D5FF; border-radius:999px; padding:1px 8px; cursor:pointer; white-space:nowrap; }
+.jlib:empty { display:none; }
 #liberalCard .lib-body { padding:6px 14px 12px; }
 #liberalCard .lib-row { padding:8px 0; border-bottom:1px solid var(--line); }
 #liberalCard .lib-row:last-child { border-bottom:none; }
@@ -1748,7 +1753,8 @@ if (sessionStorage.getItem('adminCode')) {
        Masqué s'il n'y en a aucune : pas de toast, pas de bruit visuel. -->
   <div id="liberalCard">
     <div class="lib-head">
-      <div class="lib-t">◆ Libéral déclaré</div>
+      <button class="lib-x" onclick="fermerVoletLib()" aria-label="Fermer">✕</button>
+      <div class="lib-t">◆ Patients lib signalés</div>
       <div class="lib-s" id="libSub">—</div>
     </div>
     <div class="lib-body" id="libBody"></div>
@@ -5101,7 +5107,7 @@ function renderWeek() {
     thead += `<th class="${cls}">
       <div class="day-name">${JOURS_ABR[i]}</div>
       <div class="day-num">${slot.day}${jf}</div>
-      <div class="jst">${npBadge}</div>${_pr}${_inf}
+      <div class="jst">${npBadge}</div>${_pr}${isWe ? '' : _pucelib(slot.date)}${_inf}
       ${ampm}
     </th>`;
   });
@@ -5486,6 +5492,10 @@ function _mjConstruire(o) {
   const info = (o.NOTES[date] || {}).info;
   h += info ? `<details class="mj-info"><summary>ℹ Info du jour</summary><p>${_mjEsc(info)}</p><button class="mj-lien" onclick="editerInfo('${date}')">✎ Modifier</button></details>`
             : `<button class="mj-lien" onclick="editerInfo('${date}')">✎ Ajouter une info du jour</button>`;
+  const lib = typeof _libGroupes === 'function' ? _libGroupes(_libJourCache[date]) : [];   // (30/12/2026) patients lib signalés
+  if (lib.length) { const nl = _nbLib(date);
+    h += `<details class="mj-info"><summary>◆ ${nl} patient${nl > 1 ? 's' : ''} lib signalé${nl > 1 ? 's' : ''}</summary>`
+      + lib.map(g => `<p><b>${_mjEsc(_nm(g.marId))}</b> · ${_mjEsc(_libSecteurLabel(g.secteur))} · ${_mjEsc(_libDetail(g))}</p>`).join('') + '</details>'; }
   const caseHtml = (code, label, half, contenu, cliquable) =>
     `<div class="mj-c${arme && cliquable ? ' arme' : ''}"${cliquable ? ` onclick="mjCase(event,'${_mjJs(code)}','${date}','${_mjJs(label)}','${half}')"` : ''}><div class="slot">${contenu}</div></div>`;
   h += '<div class="mj-tete"><span>BLOC</span><span>MATIN</span><span>APRÈS-MIDI</span></div>';
@@ -6167,6 +6177,7 @@ function _appliquerReponsePanneau_(res, demandees) {
     if (j && !j.absent && Array.isArray(j.dispo)) _dispoCache[d] = j.dispo;
   });
   Object.keys(res.liberal || {}).forEach(d => { _libJourCache[d] = res.liberal[d] || []; });
+  _majPucesLib();
 }
 
 /* (04/08/2026, lot A-bis) SEMAINES VOISINES — la navigation reelle du comite
@@ -6947,9 +6958,42 @@ function _libSecteurLabel(code) {
   const x = (typeof SECTEURS_CFG !== 'undefined' ? SECTEURS_CFG : []).find(s => s.code === code);
   return x ? (x.court || x.label || code) : code;
 }
-function renderLiberalCard(items, date) {
+/* (30/12/2026) Groupes MAR + secteur + demi-journée d'un jour, nombre de patients additionné
+   (une déclaration de la page de cotation = un patient). Sert au volet et à la vue Jour. */
+function _libGroupes(items) {
+  const groupes = [], index = {};
+  (items || []).forEach(function (it) {
+    const cle = String(it.marId) + '|' + String(it.secteur) + '|' + (it.per || '');
+    if (!index[cle]) { index[cle] = { marId: it.marId, secteur: it.secteur, per: it.per || '', n: 0, chirs: [] }; groupes.push(index[cle]); }
+    const g = index[cle];
+    g.n += Number(it.nb) || 1;
+    const ch = String(it.chirurgie || '').trim();          // libellés distincts seulement
+    if (ch && g.chirs.indexOf(ch) === -1) g.chirs.push(ch);
+  });
+  return groupes.sort(function (a, b) { return String(_nm(a.marId)).localeCompare(String(_nm(b.marId))); });
+}
+function _libDetail(g) {
+  const suite = g.chirs.length > 3 ? (g.chirs.slice(0, 3).join(', ') + '…') : g.chirs.join(', ');
+  return g.n + (g.n > 1 ? ' patients' : ' patient') + (g.per === 'am' ? ' · matin' : g.per === 'pm' ? ' · après-midi' : '') + (suite ? ' — ' + suite : '');
+}
+/* « ◆ 2 lib » sous la date : un signalement fait après le placement se voit sans ouvrir une case. */
+function _nbLib(date) { return (_libJourCache[date] || []).reduce((n, x) => n + (Number(x.nb) || 1), 0); }
+function _pucelib(date) {
+  const n = _nbLib(date);
+  return `<span class="jlib" data-lib="${date}" title="Patients lib signalés par les MAR : cliquer pour voir qui et dans quel secteur" onclick="ouvrirVoletLib('${date}')">${n ? '◆ ' + n + ' lib' : ''}</span>`;
+}
+function _majPucesLib() { document.querySelectorAll('.jlib[data-lib]').forEach(e => { const n = _nbLib(e.dataset.lib); e.textContent = n ? '◆ ' + n + ' lib' : ''; }); }
+function ouvrirVoletLib(date) { closeSidePanel(); renderLiberalCard(_libJourCache[date] || [], date, true); }
+function fermerVoletLib() { const c = document.getElementById('liberalCard'); if (c) c.style.display = 'none'; }
+function renderLiberalCard(items, date, seul) {
   const card = document.getElementById('liberalCard');
   if (!card) return;
+  /* Téléphone : le tiroir des disponibles couvrait le volet. Ouvert avec lui, il se range en tête du tiroir. */
+  const tiroir = document.getElementById('dispoCard'), contenu = document.getElementById('pspContent');
+  const dans = !seul && window.innerWidth <= 720 && !!tiroir && !!contenu;
+  if (dans) contenu.parentNode.insertBefore(card, contenu);
+  else if (tiroir && tiroir.contains(card)) tiroir.parentNode.insertBefore(card, tiroir);
+  card.classList.toggle('dans', dans);
   // Aucune déclaration ce jour → tiroir masqué, silence complet (choix acté).
   if (!items || !items.length) { card.style.display = 'none'; return; }
   document.getElementById('libSub').textContent =
@@ -6964,27 +7008,11 @@ function renderLiberalCard(items, date) {
   // ligne = un patient. Une journee de cataractes remonterait donc 8 lignes identiques.
   // Le comite place un MAR dans un SECTEUR, pas patient par patient : on regroupe par
   // MAR + secteur et on affiche le COMPTE. Le detail patient reste au MAR, dans sa page.
-  const groupes = [];
-  const index = {};
-  items.forEach(function (it) {
-    const cle = String(it.marId) + '|' + String(it.secteur);
-    if (!index[cle]) { index[cle] = { marId: it.marId, secteur: it.secteur, n: 0, chirs: [] }; groupes.push(index[cle]); }
-    const g = index[cle];
-    g.n++;
-    // Libelles distincts seulement : « cataracte » huit fois n'apprend rien.
-    const ch = String(it.chirurgie || '').trim();
-    if (ch && g.chirs.indexOf(ch) === -1) g.chirs.push(ch);
-  });
-  groupes.sort(function (a, b) { return String(_nm(a.marId)).localeCompare(String(_nm(b.marId))); });
-
-  document.getElementById('libBody').innerHTML = groupes.map(function (g) {
-    // Au-dela de 3 libelles la ligne devient illisible : on tronque a l'affichage.
-    const suite = g.chirs.length > 3 ? (g.chirs.slice(0, 3).join(', ') + '…') : g.chirs.join(', ');
+  document.getElementById('libBody').innerHTML = _libGroupes(items).map(function (g) {
     return '<div class="lib-row">'
       + '<div class="lib-n">' + _escHtml(_nm(g.marId)) + '</div>'
       + '<div class="lib-m"><span class="lib-sec">' + _escHtml(_libSecteurLabel(g.secteur)) + '</span>'
-      + '<span class="lib-ch">' + g.n + (g.n > 1 ? ' interventions' : ' intervention')
-      + (suite ? ' — ' + _escHtml(suite) : '') + '</span></div>'
+      + '<span class="lib-ch">' + _escHtml(_libDetail(g)) + '</span></div>'
       + '</div>';
   }).join('');
   card.style.display = 'block';
@@ -7010,6 +7038,7 @@ function liberalJourCharger(date) {
     .then(res => {
       const items = (res && res.success && Array.isArray(res.items)) ? res.items : [];
       _libJourCache[date] = items;
+      _majPucesLib();
       renderLiberalCard(items, date);
       return items;
     })

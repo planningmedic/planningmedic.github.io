@@ -601,6 +601,13 @@ d'actions, jamais `getPlanningJson`.
 - Onglets écrits par l'interface : `PATIENTS_LIB` (saisies à la main et décisions sur les lignes CPA,
   vidable sans risque), `CPA_EXPORT`, `CPA_SALLES`. **Jamais de nom de patient.**
 
+### Patients lib hors secteur, signalés au comité (v2.61.0, 30/12/2026)
+- Un volant ou un MAR d'un autre secteur signale (jour, secteur, demi-journée si connue, nombre ; aucun nom) dans
+  « Mes consultations » ; onglet `LIB_HORS_SECTEUR`, action `libHorsSecteur`, ouvert à tout le groupement libéral.
+- Côté comité : le volet de gauche existant, plus « ◆ N lib » sous la date. **Décision du responsable : aucune
+  étiquette LIB dans les cases** (confusion avec la vacation lib d'endo). Aucun placement automatique.
+- Servi par la clé `liberal_{année}` (année du jour opératoire), avec les déclarations de la page de cotation.
+
 ### Pilotage des consultations — onglet Consultations du comité (v2.30.0, 09/12/2026)
 - But (responsable, 09/12) : éviter l'« appel à un ami » en posant d'avance les consultations
   nominatives, **en attendant** un système qui oriente le patient lib d'emblée vers le bon praticien.

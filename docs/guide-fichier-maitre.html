@@ -256,7 +256,7 @@ des versions de code.</p>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#1D4ED8;margin-right:7px;vertical-align:-1px"></span><a href="#p1">1. Réglages permanents</a></td><td>CONFIG · MEDECINS · SECTEURS · CS_TEMPLATE · CS_VACANCES · SALLES_TYPE · SEUILS · ANNUAIRE · ETABLISSEMENT</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#60A5FA;margin-right:7px;vertical-align:-1px"></span><a href="#p1b">2. Préparation de l'année</a></td><td>GROUPES_VAC · PERIODES_VAC · CONFIG_CONGES · RELIQUATS · JANVIER_SUIVANT · CONFIG_TRANSITION</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#166534;margin-right:7px;vertical-align:-1px"></span><a href="#p2">3. Les années</a></td><td>INDISPOS_{année} · REA1_{année} · FETES_{année} · GARDES_{année} · LIENS_R_{année} · STATS_GARDES_{année} · AFFECTATIONS_{année}</td><td>visibles</td></tr>
-<tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#C2410C;margin-right:7px;vertical-align:-1px"></span><a href="#p3">4. Écrits par l'interface</a></td><td>PLANNING_OVERRIDES · TP_DEMANDES et TP_FERMES · ECHANGES · ABSENCES_LONGUES · VERIF_PREVENUS · PLANNING_NOTES · PATIENTS_LIB · CPA_EXPORT et CPA_SALLES · CONSULT_SECTEURS · FORMATIONS_GARDE</td><td>visibles</td></tr>
+<tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#C2410C;margin-right:7px;vertical-align:-1px"></span><a href="#p3">4. Écrits par l'interface</a></td><td>PLANNING_OVERRIDES · TP_DEMANDES et TP_FERMES · ECHANGES · ABSENCES_LONGUES · VERIF_PREVENUS · PLANNING_NOTES · PATIENTS_LIB · CPA_EXPORT et CPA_SALLES · CONSULT_SECTEURS · FORMATIONS_GARDE · LIB_HORS_SECTEUR</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#0D9488;margin-right:7px;vertical-align:-1px"></span><a href="#p4">5. Libéral</a></td><td>SPECIALITES · COTATIONS_TYPE · LIBERAL_{année} · LIBERAL_CA_{année}</td><td>visibles</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#7E22CE;margin-right:7px;vertical-align:-1px"></span><a href="#p5">6. Contenu du portail</a></td><td>VEILLE_CFG · STAFFS · VEILLE · VEILLE_MARQUES · VEILLE_ARCHIVE · VEILLE_ABONNES</td><td>en partie masqués</td></tr>
 <tr><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#9CA3AF;margin-right:7px;vertical-align:-1px"></span><a href="#p6">7. Mémoires et journaux</a></td><td>HISTORIQUE · TRACES · CONNEXIONS et LOGS · NOTIFS_JOURNAL · STATS_HEURES, STATS_ACTIONS et STATS_SEMAINE</td><td>masqués</td></tr>
@@ -973,6 +973,13 @@ qu'une, le rattachement est automatique et rien n'est écrit ici.</td></tr>
 <tr><td>PAR · HORODATAGE</td><td>Qui l'a posé, et quand.</td></tr>
 </table>
 <p>Écrit par l'onglet Statuts (case 18, G ou G2 → « En formation la journée »), jamais à la main. GARDES garde son 18, G ou G2 : cette ligne ajoute seulement la formation de la journée. Archivé à la clôture de l'année.</p>
+<table class="sig">
+<tr><th>LIB_HORS_SECTEUR</th><th>Contenu (30/12/2026)</th></tr>
+<tr><td>MAR · DATE · PER</td><td>Le MAR qui signale un patient lib hors de son secteur, le jour opératoire, am ou pm (vide : il ne sait pas).</td></tr>
+<tr><td>SECTEUR · NB</td><td>Le secteur de l'intervention et le nombre de patients. Jamais de nom.</td></tr>
+<tr><td>ID · MAJ</td><td>L'identifiant de la ligne et le moment de la saisie.</td></tr>
+</table>
+<p>Créé au premier signalement et écrit par « Mes consultations », jamais à la main. Le comité le lit dans le volet « Patients lib signalés ». Archivé à la clôture de l'année.</p>
 </section>
 
 <section id="p4">

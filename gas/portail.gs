@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_PORTAIL = '2026-12-20.1';   // (20/12/2026) .1 fiches mémo de réanimation ouvertes à tout utilisateur connecté (choix « Situations cliniques de réa » de la tuile Fiches pratiques) · (19/12/2026) .1 getFichesMemo, fichier lu dans un dossier Drive à part
+const GAS_VERSION_PORTAIL = '2026-12-30.2';   // (30/12/2026) .2 : listLiberalJour rend aussi les patients lib signalés · (20/12/2026) .1 fiches mémo de réanimation ouvertes à tout utilisateur connecté (choix « Situations cliniques de réa » de la tuile Fiches pratiques) · (19/12/2026) .1 getFichesMemo, fichier lu dans un dossier Drive à part
 
 /**
  * portail.gs — actions du PORTAIL équipe (index.html).
@@ -1699,10 +1699,9 @@ function listLiberalJour(payload, user) {
   const year = _libYearOf(date);
   const _ssL = _ssWithSheet(_libSheetName(year));   // (15/11/2026, lot C) une année close est lue dans l'archive
   const sh = _ssL ? _ssL.getSheetByName(_libSheetName(year)) : null;
-  if (!sh) return { success: true, date: date, items: [] };   // année sans déclaration : liste vide, pas une erreur
-
-  const data = sh.getDataRange().getValues();
-  const items = [];
+  // (30/12/2026) Les patients lib signalés par les MAR, puis les déclarations (année sans onglet : aucune, pas une erreur)
+  const items = typeof _libhsItems_ === 'function' ? (_libhsItems_(function (d) { return d === date; })[date] || []) : [];
+  const data = sh ? sh.getDataRange().getValues() : [];
   for (let r = 1; r < data.length; r++) {
     if (_isoDate(data[r][2]) !== date) continue;
     /* (2026-08-05.2) RÉPONSE ALLÉGÉE — récit : docs/JOURNAL-Planning-Med.md §152 */
