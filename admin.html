@@ -8443,22 +8443,26 @@ async function exportWeekExcel(){
      consultation LIB ce jour-là = pas de vacation lib, personne en vert. Jour hors du planning chargé
      (première semaine de l'année) : on ne nomme quelqu'un que s'il est seul aux endos. */
   const LIB_BG = '2E7D32', _VAC_LIB = { 0: 6, 1: 5 };   // lundi : 6 jours avant ; mardi : 5
-  const _vacLib = (dow, pm) => {
-    const slot = daySlots[dow]; if (!slot || !_VAC_LIB[dow]) return '';
-    const v = new Date(slot.date + 'T12:00:00'); v.setDate(v.getDate() - _VAC_LIB[dow]);
-    const ds = v.getFullYear() + '-' + String(v.getMonth()+1).padStart(2,'0') + '-' + String(v.getDate()).padStart(2,'0');
-    const consult = new Set(); let lu = false;
+  // Initiales de la consultation LIB d'endo de l'après-midi du jour ds ; null = jour hors du planning chargé.
+  const _consultLib = ds => {
+    const noms = new Set(); let lu = false;
     ((DATA && DATA.months) || []).forEach(mo => {
       const k = (mo.days || []).findIndex(d => d && d.date === ds); if (k < 0) return;
       lu = true;
       (mo.doctors || []).forEach(doc => {
         const e = (doc.days || [])[k] || {}, o = ((_localOverrides[ds] || {})[doc.id] || {}).pm;
         const poste = o != null ? o : e.afternoon, lib = o != null ? !!(_localLib[ds] && _localLib[ds].has(doc.id + '|pm')) : !!e.lib;
-        if (lib && String(poste || '').split('+').includes('CS-END')) consult.add(doc.initials);
+        if (lib && String(poste || '').split('+').includes('CS-END')) noms.add(doc.initials);
       });
     });
-    const mars = pm.filter(x => _marsInit.has(x));
-    return mars.find(x => consult.has(x)) || (!lu && mars.length === 1 ? mars[0] : '');
+    return lu ? noms : null;
+  };
+  const _vacLib = (dow, pm) => {
+    const slot = daySlots[dow]; if (!slot || !_VAC_LIB[dow]) return '';
+    const v = new Date(slot.date + 'T12:00:00'); v.setDate(v.getDate() - _VAC_LIB[dow]);
+    const ds = v.getFullYear() + '-' + String(v.getMonth()+1).padStart(2,'0') + '-' + String(v.getDate()).padStart(2,'0');
+    const consult = _consultLib(ds), mars = pm.filter(x => _marsInit.has(x));
+    return consult ? (mars.find(x => consult.has(x)) || '') : (mars.length === 1 ? mars[0] : '');
   };
   // L8-21 blocs (Cardio/Radio séparés sur 2 lignes adjacentes)
   let row=8;
@@ -8503,7 +8507,10 @@ async function exportWeekExcel(){
     n + (daySlots[dow] ? _csPrevues('CS-'+sub,daySlots[dow].date,half,99).n : 0),0);
   CS_V.forEach(({r:cr,i},k)=>{const rr=R_CSR+k;const bg=cr.bg||'FFFFFF';
     setCell(rr,1,cr.label,font(true,10),fill(bg),align('left','middle'),bAll);
-    for(let dow=0;dow<5;dow++){const cs=colStart(dow);const cell=csb[i][dow];const am=cell.am,pm=cell.pm;
+    for(let dow=0;dow<5;dow++){const cs=colStart(dow);const cell=csb[i][dow];const am=cell.am;
+      /* (30/12/2026) Consultation LIB d'endo : son MAR en premier, sur le même vert foncé que sa vacation. */
+      const libs=(cr.subs.includes('END')&&daySlots[dow]&&_consultLib(daySlots[dow].date))||new Set();
+      const pm=cell.pm.filter(x=>libs.has(x)).concat(cell.pm.filter(x=>!libs.has(x)));
       // Un seul créneau prévu -> les 2 colonnes de la demi-journée sont FUSIONNÉES
       // (une case large, comme le tableau manuel). Deux créneaux -> deux cases.
       // Sécurité : si plus de MAR que de créneaux prévus, on ne fusionne pas, sinon
@@ -8514,8 +8521,9 @@ async function exportWeekExcel(){
         // fusionner. Dans ExcelJS, écrire dans une cellule ESCLAVE d'une fusion écrit
         // en réalité dans la MAÎTRE : mettre '' à droite après un mergeCells effaçait
         // le nom (bug 07/2026 — toutes les consultations fusionnées sont sorties vides).
-        setCell(rr,c0,list[0]||'',font(!!list[0],10),fill(bg),align('center','middle'),bAll);
-        setCell(rr,c0+1,fusion?'':(list[1]||''),font(!fusion&&!!list[1],10),fill(bg),align('center','middle'),bAll);
+        const estLib = x => half==='pm' && !!x && libs.has(x), teinte = x => estLib(x) ? LIB_BG : bg, encre = x => estLib(x) ? 'FFFFFF' : undefined;
+        setCell(rr,c0,list[0]||'',font(!!list[0],10,encre(list[0])),fill(teinte(list[0])),align('center','middle'),bAll);
+        setCell(rr,c0+1,fusion?'':(list[1]||''),font(!fusion&&!!list[1],10,fusion?undefined:encre(list[1])),fill(teinte(fusion?list[0]:list[1])),align('center','middle'),bAll);
         if(fusion) mc(rr,c0,rr,c0+1);
       });
     }
