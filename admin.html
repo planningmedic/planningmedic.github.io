@@ -8437,6 +8437,29 @@ async function exportWeekExcel(){
   /* Réa 1 de la semaine : première case de la réanimation, en bleu foncé. */
   const _r1Init = dow => { const s = daySlots[dow], id = s && DATA && DATA.rea1 && DATA.rea1[s.date]; const d = id && ((s.sourceMonth || s.month).doctors || []).find(x => x.id === id); return d ? d.initials : ''; };
   const R1_BG = '1F4E9E';
+  /* (30/12/2026) VACATIONS LIB D'ENDO, lundi et mardi après-midi : le MAR qui endort est celui de la
+     consultation lib d'avant (mardi → lundi suivant, jeudi → mardi suivant). Première case de
+     l'après-midi des endos, en vert foncé, écrit même s'il y était déjà le matin. Pas de
+     consultation LIB ce jour-là = pas de vacation lib, personne en vert. Jour hors du planning chargé
+     (première semaine de l'année) : on ne nomme quelqu'un que s'il est seul aux endos. */
+  const LIB_BG = '2E7D32', _VAC_LIB = { 0: 6, 1: 5 };   // lundi : 6 jours avant ; mardi : 5
+  const _vacLib = (dow, pm) => {
+    const slot = daySlots[dow]; if (!slot || !_VAC_LIB[dow]) return '';
+    const v = new Date(slot.date + 'T12:00:00'); v.setDate(v.getDate() - _VAC_LIB[dow]);
+    const ds = v.getFullYear() + '-' + String(v.getMonth()+1).padStart(2,'0') + '-' + String(v.getDate()).padStart(2,'0');
+    const consult = new Set(); let lu = false;
+    ((DATA && DATA.months) || []).forEach(mo => {
+      const k = (mo.days || []).findIndex(d => d && d.date === ds); if (k < 0) return;
+      lu = true;
+      (mo.doctors || []).forEach(doc => {
+        const e = (doc.days || [])[k] || {}, o = ((_localOverrides[ds] || {})[doc.id] || {}).pm;
+        const poste = o != null ? o : e.afternoon, lib = o != null ? !!(_localLib[ds] && _localLib[ds].has(doc.id + '|pm')) : !!e.lib;
+        if (lib && String(poste || '').split('+').includes('CS-END')) consult.add(doc.initials);
+      });
+    });
+    const mars = pm.filter(x => _marsInit.has(x));
+    return mars.find(x => consult.has(x)) || (!lu && mars.length === 1 ? mars[0] : '');
+  };
   // L8-21 blocs (Cardio/Radio séparés sur 2 lignes adjacentes)
   let row=8;
   BLOCS_V.forEach(b=>{
@@ -8446,11 +8469,13 @@ async function exportWeekExcel(){
       const am=[],pm=[];b.codes.forEach(code=>{if(smap[code]){am.push(...smap[code][dow].am);pm.push(...smap[code][dow].pm);}});
       const r1=b.codes.includes('REA')?_r1Init(dow):'';
       if(r1&&am.includes(r1))am.unshift(am.splice(am.indexOf(r1),1)[0]);
-      const pmVu=_apremChange(am,pm,dow);
+      let pmVu=_apremChange(am,pm,dow);
+      const lib=b.codes.includes('END')?_vacLib(dow,pm):'';
+      if(lib)pmVu=[lib].concat(pmVu.filter(x=>x!==lib));
       const amC=[],pmC=[];
       for(let j=0;j<2;j++)for(let k=0;k<nr;k++){amC.push([row+k,cs+j]);pmC.push([row+k,cs+2+j]);}   // (29/12/2026) à la verticale d'abord
-      [[amC,am],[pmC,pmVu]].forEach(([cases,liste])=>cases.forEach(([l,c],i)=>{const x=liste[i]||'',est1=!!r1&&x===r1;
-        setCell(l,c,x,font(!!x,10,est1?'FFFFFF':undefined),fill(est1?R1_BG:b.bg),align('center','middle'),bAll);}));
+      [[amC,am],[pmC,pmVu]].forEach(([cases,liste])=>cases.forEach(([l,c],i)=>{const x=liste[i]||'',est1=!!r1&&x===r1,estLib=!!lib&&x===lib&&cases===pmC;
+        setCell(l,c,x,font(!!x,10,est1||estLib?'FFFFFF':undefined),fill(est1?R1_BG:estLib?LIB_BG:b.bg),align('center','middle'),bAll);}));
     }
     row+=nr;
   });

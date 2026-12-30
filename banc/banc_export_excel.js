@@ -384,6 +384,57 @@ const colJour = dow => (dow < 5 ? 2 + dow * 4 : 22 + (dow - 5) * 4);
     V('écran : consultation de son secteur → toujours montré au bloc le matin', montre('ALPHA', 'am'));
   }
 
+  /* ── (30/12/2026) VACATIONS LIB D'ENDO, LUNDI ET MARDI APRÈS-MIDI ──
+     Demande du responsable : savoir qui les fait, comme le Réa 1 (initiales sur fond foncé).
+     Lundi 31/08 ← consultation LIB du mardi 25/08 ; mardi 01/09 ← celle du jeudi 27/08.
+     CONTRE-ÉPREUVE : sur la version d'avant, aucune case foncée et l'après-midi reste vide. */
+  {
+    console.log('\n═══ Vacations lib d\'endo : qui les fait ═══');
+    const essai = async (postes, local) => {
+      w.eval(`(function () {
+        const P = ${JSON.stringify(postes)};
+        DATA.months.forEach(m => m.days.forEach((d, k) => { if (d.date < '2026-08-24' || d.date > '2026-09-04') return;
+          m.doctors.forEach(x => { const p = (P[d.date] || {})[x.id] || []; x.days[k] = { status: '', morning: p[0] || '', afternoon: p[1] || '', cs: '', lib: !!p[2] }; }); }));
+        _localOverrides = ${JSON.stringify((local || {}).ov || {})}; _localLib = {};
+        ${((local || {}).lib || []).map(([d, c]) => `_localLib['${d}'] = new Set(['${c}']);`).join('')}
+      })()`);
+      await w.exportWeekExcel();
+      const f = sortie.ws, r = ligneDe(f, 'ENDOSCOPIES');
+      const lire = dow => { const J = colJour(dow);
+        const c = [[0, 2], [1, 2], [0, 3], [1, 3]].map(([l, k]) => ({ x: val(f, r + l, J + k), vert: ((f._cases.get((r + l) + ':' + (J + k)) || {}).fill || { fgColor: {} }).fgColor.argb === 'FF2E7D32' }));
+        return { t: c.map(z => z.x || '').join(','), v: c.filter(z => z.vert).map(z => z.x).join(','), am: [0, 1].some(l => [0, 1].some(k => ((f._cases.get((r + l) + ':' + (J + k)) || {}).fill || { fgColor: {} }).fgColor.argb === 'FF2E7D32')) }; };
+      return { r, lun: lire(0), mar: lire(1), mer: lire(2) };
+    };
+    w.eval(`SECTEURS_CFG = SECTEURS_CFG.concat([{ code:'END', label:'Endoscopies', court:'END', aff:'Endoscopies', icon:'', bg:null, fg:null, cs:'CS-END', actif:true, xlLabel:'ENDOSCOPIES', xlBg:'C6E0B4', xlRows:2, ordre:5 }]);
+      rebuildSecteursDerivations();
+      CS_TYPES = CS_TYPES.concat([{ code:'CS-END', label:'CS Endoscopies', xlLabel:' ENDO', xlBg:'C6E0B4', ouvrable:true }]);`);
+    const E = ['END', 'END'], LIB = ['END', 'CS-END', 1], CS = ['END', 'CS-END'];
+    let x = await essai({ '2026-08-25': { BRAVO: LIB, DELTA: CS }, '2026-08-27': { ALPHA: LIB }, '2026-08-31': { ALPHA: E, BRAVO: E }, '2026-09-01': { ALPHA: E, BRAVO: E }, '2026-09-02': { ALPHA: E, BRAVO: E } });
+    V('la ligne ENDOSCOPIES existe', x.r > 0);
+    V('lundi : le MAR de la consultation LIB du mardi, première case, en vert foncé', x.lun.t === 'BR,,,' && x.lun.v === 'BR', x.lun);
+    V('mardi : celui de la consultation LIB du jeudi', x.mar.t === 'AL,,,' && x.mar.v === 'AL', x.mar);
+    V('mercredi : rien, l\'après-midi reste allégé', x.mer.t === ',,,' && x.mer.v === '', x.mer);
+    V('le matin n\'est jamais en vert foncé', !x.lun.am && !x.mar.am);
+    x = await essai({ '2026-08-25': { BRAVO: LIB }, '2026-08-31': { ALPHA: E, BRAVO: ['VIS', 'END'], CHARLI: ['VIS', 'END'] } });
+    V('avec d\'autres arrivants : lui d\'abord, sans doublon', x.lun.t === 'BR,CH,,' && x.lun.v === 'BR', x.lun);
+    x = await essai({ '2026-08-25': { DELTA: LIB }, '2026-08-31': { ALPHA: E, BRAVO: E } });
+    V('son MAR n\'est pas aux endos et ils sont deux : personne n\'est désigné au hasard', x.lun.v === '', x.lun);
+    x = await essai({ '2026-08-31': { ALPHA: E } });
+    V('pas de consultation LIB ce mardi-là : pas de vacation lib, même s\'il est seul aux endos', x.lun.v === '' && x.lun.t === ',,,', x.lun);
+    // Première semaine de l'année : le jour de la consultation n'est pas dans le planning chargé
+    w.eval(`window._jourCache = DATA.months[0].days.find(d => d.date === '2026-08-25'); _jourCache.date = '2026-08-26';`);   // même semaine : la liste des semaines ne bouge pas
+    x = await essai({ '2026-08-31': { ALPHA: E } });
+    V('jour de consultation hors du planning chargé, un seul MAR aux endos : c\'est lui', x.lun.v === 'AL', x.lun);
+    x = await essai({ '2026-08-31': { ALPHA: E, BRAVO: E } });
+    V('…à deux : personne', x.lun.v === '', x.lun);
+    w.eval(`_jourCache.date = '2026-08-25';`);
+    x = await essai({ '2026-08-25': { BRAVO: CS }, '2026-08-31': { ALPHA: E, BRAVO: E } });
+    V('consultation sans étiquette LIB : pas désigné', x.lun.v === '', x.lun);
+    x = await essai({ '2026-08-25': { BRAVO: LIB }, '2026-08-31': { ALPHA: E, BRAVO: E } }, { ov: { '2026-08-25': { BRAVO: { am: null, pm: 'VOLANT' }, ALPHA: { am: null, pm: 'CS-END' } } }, lib: [['2026-08-25', 'ALPHA|pm']] });
+    V('consultation LIB qui vient de changer de MAR (pas encore publiée) : le nouveau', x.lun.v === 'AL', x.lun);
+    w.eval('_localOverrides = {}; _localLib = {};');
+  }
+
   console.log('\n  ' + ok + ' v\u00e9rifications OK, ' + ko + ' en \u00e9chec');
   if (ko) process.exit(1);
 })();
