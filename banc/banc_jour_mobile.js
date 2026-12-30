@@ -32,7 +32,7 @@ function monde(opts) {
   const stock = {};
   const ctx = vm.createContext({
     console, JSON, String, Object, Array, Set,
-    window: {}, _csEtat: (t, date, k) => ({ etat: (opts.fermees || {})[t + '|' + date + '|' + k] || '' }), _csNbSecteur: () => 0,
+    window: {}, _csEtat: (t, date, k) => ({ etat: (opts.fermees || {})[t + '|' + date + '|' + k] || '' }), _csNbSecteur: () => 0, _csPeriode: () => null,
     _csBandeauVacances: (slots, a, b, d) => opts.bandeau ? `<i class="bandeau">${slots[0].date}|${d}</i>` : '',
     SECTOR_COLORS_AFF: { VIS: { bg: '#EFF6FF', fg: '#1D4ED8' } },
     getSectorBg: () => '#F2F4F7', getSectorFg: () => '#344054',

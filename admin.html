@@ -1391,6 +1391,13 @@ if (sessionStorage.getItem('adminCode')) {
 #panel-planning .th-day { text-align:left; padding:14px 12px 10px; border-right:1px solid var(--pk-line2); border-bottom:1px solid var(--pk-line); }
 #panel-planning .th-day.weekend { width:72px; }
 #panel-planning .th-day.today { background:#FCFCFD; box-shadow:inset 0 3px 0 var(--pk-ink); }
+/* (30/12/2026) Vacances scolaires : même bleu que la bande de présence */
+#panel-planning .th-day.vacsc { background:#EFF8FF; box-shadow:inset 0 4px 0 #2E90FA; }
+#panel-planning .th-day.vacsc.today { box-shadow:inset 0 3px 0 var(--pk-ink), inset 0 7px 0 #2E90FA; }
+.vs-puce { display:inline-flex; flex-direction:column; background:#EFF8FF; border:1px solid #B2DDFF; border-radius:12px; padding:6px 12px; color:#1849A9; line-height:1.25; }
+.vs-puce b { font-size:13px; font-weight:700; } .vs-puce small { font-size:11.5px; font-weight:500; }
+@media (max-width:720px){ .vs-puce { flex-basis:100%; } }
+.mj-j.vacsc { background-image:linear-gradient(#2E90FA,#2E90FA); background-size:26px 3px; background-position:center 3px; background-repeat:no-repeat; }
 #panel-planning .day-name { display:inline; font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--pk-ink3); }
 #panel-planning .day-num { display:inline; font-size:20px; font-weight:700; color:var(--pk-ink); letter-spacing:-.4px; margin-left:4px; }
 #panel-planning .jst { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:8px; }
@@ -1521,7 +1528,7 @@ if (sessionStorage.getItem('adminCode')) {
 .mj-j { height:62px; border:1px solid #EAECF0; background:#fff; border-radius:14px; color:#067647; font-family:'DM Sans',sans-serif; padding:4px 0; }
 .mj-j span, .mj-j b, .mj-j small { display:block; } .mj-j span { font-size:11px; font-weight:600; letter-spacing:.04em; }
 .mj-j b { font-size:19px; line-height:1.15; } .mj-j small { font-size:10.5px; font-weight:600; }
-.mj-j.np { color:#B42318; } .mj-j.on { background:#101828; border-color:#101828; color:#fff; } .mj-j:disabled { color:#C0C5CD; }
+.mj-j.np { color:#B42318; } .mj-j.on { background-color:#101828; border-color:#101828; color:#fff; } .mj-j:disabled { color:#C0C5CD; }
 .mj-np { background:#FEF3F2; border:1px solid #FECDCA; border-radius:16px; padding:12px 14px; margin-bottom:10px; }
 .mj-np-t { font-size:13px; font-weight:700; color:#B42318; } .mj-np-s { font-size:11.5px; color:#912018; margin:2px 0 8px; }
 .mj-np-l { display:flex; flex-wrap:wrap; gap:8px; }
@@ -1692,6 +1699,7 @@ if (sessionStorage.getItem('adminCode')) {
       <span class="week-label" id="weekLabel">Chargement…</span>
       <button class="week-nav-btn" onclick="nextWeek()">→</button>
       <button class="week-nav-btn" onclick="gotoToday()" title="Revenir à la semaine en cours" style="width:auto;padding:0 12px;font-size:11px;font-weight:700;white-space:nowrap;">Aujourd'hui</button>
+      <span class="vs-puce" id="weekVac" style="display:none"></span>
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
       <button class="week-export-btn" onclick="exportWeekExcel()">↓ Excel</button>
@@ -4707,6 +4715,24 @@ function _csTexteVacances(ouverte) {
   });
   return out.join(' · ');
 }
+/* (30/12/2026) VACANCES SCOLAIRES VISIBLES dans l'onglet Planning : étiquette à côté de la semaine et jours
+   en bleu (la couleur qu'elles ont déjà dans la bande de présence). Dates : PERIODES_VAC, les mêmes que
+   pour les consultations. Renvoie { nom, detail } ou null ; se calcule sur la semaine, pas sur les jours chargés. */
+function _vacScolaires(lundi) {
+  const plus = (ds, n) => { const d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() + n);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const dit = ds => { const d = new Date(ds + 'T12:00:00'); return d.toLocaleDateString('fr-FR', { weekday: 'long' }) + ' ' + d.getDate() + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const p = [0, 1, 2, 3, 4, 5, 6].map(i => _csPeriode(plus(lundi, i))).find(Boolean); if (!p) return null;
+  const pleine = l => l >= p.debut && plus(l, 4) <= p.fin;
+  let detail;
+  if (pleine(lundi)) {
+    let n = 1, tot = 1;
+    for (let l = plus(lundi, -7); pleine(l); l = plus(l, -7)) { n++; tot++; }
+    for (let l = plus(lundi, 7); pleine(l); l = plus(l, 7)) tot++;
+    detail = tot > 1 ? `semaine ${n} sur ${tot}` : 'toute la semaine';
+  } else detail = p.debut > lundi ? 'à partir du ' + dit(p.debut) : 'jusqu\'au ' + dit(p.fin);
+  return { nom: p.nom, detail };
+}
 /* Bandeau de la zone Consultations, seulement si un jour ouvré affiché est en vacances scolaires. */
 function _csBandeauVacances(slots, smap, csTypeMap, dowSeul) {
   const enVac = slots.map((s, i) => ({ s, i: dowSeul == null ? i : dowSeul })).filter(x => x.s && !x.s.isWeekend && !x.s.isFerie && _csPeriode(x.s.date));
@@ -4749,6 +4775,8 @@ function renderWeek() {
     const _d1 = new Date(first.date+'T12:00:00'), _d2 = new Date(last.date+'T12:00:00');
     const _per = (_d1.getMonth() === _d2.getMonth() ? _d1.getDate() : _mL(first.date)) + ' – ' + _mL(last.date) + ' ' + _d2.getFullYear();
     document.getElementById('weekLabel').innerHTML = `<b>Semaine ${wk.weekNum}</b><small>${_per}</small>`;
+    const _vs = _vacScolaires(wk.lundi), _vsEl = document.getElementById('weekVac');
+    if (_vsEl) { _vsEl.innerHTML = _vs ? `<b>Vacances scolaires · ${_escHtml(_vs.nom)}</b><small>${_escHtml(_vs.detail)}</small>` : ''; _vsEl.style.display = _vs ? '' : 'none'; }
     const swEl = document.getElementById('statusWeek'); if (swEl) swEl.textContent = `S${wk.weekNum}`;
   }
 
@@ -5038,7 +5066,7 @@ function renderWeek() {
     if (!slot) { thead += `<th class="th-day weekend"></th>`; return; }
     const isWe = slot.isWeekend||slot.isFerie;
     const isTd = slot.date === today;
-    const cls  = ['th-day', isWe?'weekend':'', isTd?'today':''].filter(Boolean).join(' ');
+    const cls  = ['th-day', isWe?'weekend':'', isTd?'today':'', _csPeriode(slot.date)?'vacsc':''].filter(Boolean).join(' ');
     const jf   = slot.isFerie ? '<span style="font-size:8px;color:#CE1126;font-weight:700;margin-left:2px;vertical-align:super">JF</span>' : '';
     const ampm = !isWe
       ? '<div class="am-pm-labels"><div class="am-pm-label">Matin</div><div class="am-pm-label pm">Après-midi</div></div>'
@@ -5443,7 +5471,7 @@ function _mjConstruire(o) {
   for (let i = 0; i < 5; i++) {
     const s = o.daySlots[i], n = (o.npJour[i] || []).length;
     const sub = ouvre(i) ? (n ? n + ' à placer' : '✓') : (s && s.isFerie ? 'férié' : '—');
-    h += `<button class="mj-j${i === d ? ' on' : ''}${n ? ' np' : ''}"${ouvre(i) ? '' : ' disabled'} onclick="mjJour(${i})"><span>${J[i]}</span><b>${s ? s.day : ''}</b><small>${sub}</small></button>`;
+    h += `<button class="mj-j${i === d ? ' on' : ''}${n ? ' np' : ''}${s && _csPeriode(s.date) ? ' vacsc' : ''}"${ouvre(i) ? '' : ' disabled'} onclick="mjJour(${i})"><span>${J[i]}</span><b>${s ? s.day : ''}</b><small>${sub}</small></button>`;
   }
   h += '</div>';
   if (arme) {
