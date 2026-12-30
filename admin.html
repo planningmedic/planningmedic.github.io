@@ -1703,6 +1703,7 @@ if (sessionStorage.getItem('adminCode')) {
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
       <button class="week-export-btn" onclick="exportWeekExcel()">↓ Excel</button>
+      <button class="week-export-btn" onclick="exportReferentsExcel()" title="Excel des MAR référents de la semaine affichée, pour les services de l'hôpital">↓ Référents</button>
       <button class="week-validate-btn" id="btnPublier" onclick="publishPlanning()">⬆️ Publier</button>
 <span onclick="resetLocalEdits()" title="Réinitialiser les modifications locales de cette année (si l'affichage semble figé sur d'anciennes modifs)" style="font-size:11px;color:var(--ink-4,#94A3B8);cursor:pointer;margin-left:10px;white-space:nowrap">↺ réinit.</span>
     </div>
@@ -8739,6 +8740,126 @@ async function exportWeekExcel(){
   const url=URL.createObjectURL(blob);const a=document.createElement('a');
   a.href=url;a.download=`Planning_S${wk.weekNum}_PlanningMed.xlsx`;a.click();URL.revokeObjectURL(url);
   toast('✅ Export Excel téléchargé','success');
+}
+
+// ── EXCEL « MAR RÉFÉRENTS » ────────────────────────────────────────────
+/* (30/12/2026) Un nom par secteur et par jour : qui les services de l'hôpital appellent. Il doit pouvoir
+   se déplacer, d'où l'ordre décidé par le responsable :
+     0  au bloc du secteur toute la journée, sans consultation ni vacation lib d'endo
+     1  sinon, au bloc du secteur l'après-midi (il ne consulte que le matin)
+     2  sinon, au bloc le matin et sans consultation l'après-midi
+     3  sinon, un MAR du secteur quand même (il consulte ou fait la vacation lib l'après-midi)
+     4  en dernier : seulement en consultation du secteur, ou absent l'après-midi
+   À égalité : le Réa 1 en réanimation, l'affecté du mois, celui de la veille, le plus présent dans la semaine. */
+const REF_LIGNES = [
+  { label: 'Viscéral / Urologie / Gynéco',   codes: ['VIS'] },
+  { label: 'Orthopédie',                     codes: ['ORT'] },
+  { label: 'ORL / Ophtalmo',                 codes: ['ORL'] },
+  { label: 'Endoscopie',                     codes: ['END'] },
+  { label: 'Cardio / Rx interventionnelle',  codes: ['CI', 'RI'] },
+  { label: 'Maternité',                      codes: ['MAT'] },
+  { label: 'Réanimation',                    codes: ['REA'] },
+];
+const REF_SANS_LIGNE = ['DVI', 'PED'];
+const REF_CATEGORIE = "service d'anesthésie";   // onglet ANNUAIRE : numéros du service écrits sous les MAR
+function _refLignes() {   // un secteur créé plus tard dans l'onglet SECTEURS a sa ligne sans toucher au code
+  const actifs = (SECTEURS_ACTIFS || []).filter(x => !x.optionnel && !REF_SANS_LIGNE.includes(x.code));
+  const connus = REF_LIGNES.flatMap(l => l.codes);
+  return REF_LIGNES.filter(l => l.codes.some(c => actifs.some(x => x.code === c)))
+    .concat(actifs.filter(x => !connus.includes(x.code)).map(x => ({ label: x.label || x.code, codes: [x.code] })));
+}
+/* Référents de la semaine : une liste de 5 ids par ligne ('' = personne dans le secteur, null = jour férié ou hors planning). */
+function referentsSemaine(daySlots) {
+  const ABS = ['RG','V','F','CTP','CP','R','A','TP','CL'], postes = v => String(v || '').split('+').map(x => x.trim()).filter(Boolean);
+  const jours = [0,1,2,3,4].map(dow => {
+    const slot = daySlots[dow]; if (!slot || slot.isFerie) return null;
+    const ov = _localOverrides[slot.date] || {}, du = _vacLibConsultDu(slot.date);
+    const rempl = _libsEndo(slot.date, 'END') || [], lib = new Set((du ? (rempl.length ? rempl : (_libsEndo(du, 'CS-END') || [])) : []).map(x => x.id));
+    const mars = ((slot.sourceMonth || slot.month).doctors || []).map(doc => {
+      const e = (doc.days || [])[slot.dayIdx] || {}, o = ov[doc.id] || {};
+      return { id: doc.id, abs: ABS.includes(e.form ? 'F' : (e.status || '')), am: postes(o.am != null ? o.am : e.morning), pm: postes(o.pm != null ? o.pm : e.afternoon) };
+    }).filter(x => !x.abs);
+    return { mars, lib, mois: +slot.date.slice(5, 7), rea1: (DATA && DATA.rea1 && DATA.rea1[slot.date]) || '' };
+  });
+  const AFF = window.AFFM || {};
+  return _refLignes().map(l => {
+    const la = p => p.some(x => l.codes.includes(x)), cs = p => p.some(x => x.startsWith('CS-')), csIci = p => p.some(x => l.codes.includes(CS_SECTOR_MIRROR[x]));
+    const fait = {}; let veille = '';
+    const ids = jours.map(j => {
+      if (!j) return null;
+      let mieux = null;
+      j.mars.forEach(x => {
+        const am = la(x.am), pm = la(x.pm); if (!am && !pm && !csIci(x.am) && !csIci(x.pm)) return;
+        const pris = cs(x.pm) || (l.codes.includes('END') && j.lib.has(x.id));
+        const rang = (!am && !pm) || x.pm.some(c => ABS.includes(c)) ? 4 : pris ? 3 : am && pm && !cs(x.am) ? 0 : pm ? 1 : 2;
+        const affecte = String((AFF[x.id] && AFF[x.id][j.mois]) || '').trim().toUpperCase();
+        const note = [rang, l.codes.includes('REA') && x.id === j.rea1 ? 0 : 1, l.codes.includes(affecte) ? 0 : 1, x.id === veille ? 0 : 1, -(fait[x.id] || 0)];
+        const k = mieux ? note.findIndex((n, i) => n !== mieux.note[i]) : 0;
+        if (!mieux || (k >= 0 && note[k] < mieux.note[k])) mieux = { id: x.id, note };
+      });
+      veille = mieux ? mieux.id : ''; if (veille) fait[veille] = (fait[veille] || 0) + 1;
+      return veille;
+    });
+    return { label: l.label, ids };
+  });
+}
+async function exportReferentsExcel() {
+  if (!DATA) { toast('Planning non chargé', 'error'); return; }
+  if (CONFIG_KO.secteurs || CONFIG_KO.cs) { toast('Configuration non lue — rechargez la page avant d\'exporter', 'error'); return; }
+  if (!Array.isArray(marsData) || !marsData.length) { toast('Liste des MAR pas encore chargée — réessayez dans quelques secondes', 'error'); return; }
+  const wk = getAllWeeks()[currentWeekIdx]; if (!wk) return;
+  try { toast('📊 Préparation des référents…'); await _chargerExcelJS(); }
+  catch (e) { toast('Export Excel indisponible : ' + e.message, 'error'); return; }
+  const daySlots = getWeekDays(wk.lundi);
+  const libs = [0, 1].filter(d => daySlots[d] && !daySlots[d].isFerie).map(d => _vacLibConsultDu(daySlots[d].date));
+  if (libs.some(ds => !_jourLu(ds))) await _chargerMoisAvant(ADMIN_YEAR - 1, true);
+  let service = null;
+  const _ann = r => { const c = r && r.success && (r.categories || []).filter(x => String(x.categorie || '').trim().toLowerCase().replace(/’/g, "'") === REF_CATEGORIE); return c ? c.flatMap(x => x.entries || []) : null; };
+  try { const m = await miroirRead(['annuaire'], ADMIN_CODE); service = _ann(m && m.success && m.data && m.data.annuaire); } catch (e) {}
+  if (!service || !service.length) { try { service = _ann(await api({ action: 'listAnnuaire' })) || service; } catch (e) {} }
+
+  const lignes = referentsSemaine(daySlots);
+  const nomDe = m => { const t = String(m.nom || m.id || ''); return { titre: /^\s*PR\s/i.test(t) ? 'Pr' : 'Dr', nom: t.replace(/^\s*(DR|PR)\s+/i, '').trim() }; };
+  const affiche = id => { const m = marsData.find(x => x.id === id), n = nomDe(m || { id }); return n.titre + ' ' + n.nom; };
+
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Référents S' + wk.weekNum, { pageSetup: { orientation: 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 1, horizontalCentered: true, margins: { left: 0.3, right: 0.3, top: 0.35, bottom: 0.35, header: 0, footer: 0 } } });
+  ws.views = [{ showGridLines: false }];
+  ws.getColumn(1).width = 19; for (let c = 2; c <= 6; c++) ws.getColumn(c).width = 17;
+  const thin = { style: 'thin', color: { argb: 'FF000000' } }, cadre = { top: thin, bottom: thin, left: thin, right: thin };
+  const ecrire = (r, c, v, o) => { o = o || {}; const x = ws.getCell(r, c); x.value = v; x.font = { name: 'Calibri', size: o.t || 11, bold: !!o.g, italic: !!o.i };
+    x.alignment = { horizontal: o.h || 'center', vertical: 'middle', wrapText: true }; x.border = cadre; if (o.gris) x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9D9D9' } }; };
+  const d2 = n => String(n).padStart(2, '0'), jourLe = i => { const d = new Date(wk.lundi + 'T12:00:00'); d.setDate(d.getDate() + i); return d; };
+  const court = d => d2(d.getDate()) + '/' + d2(d.getMonth() + 1);
+  ws.mergeCells(1, 1, 1, 6); ecrire(1, 1, `Semaine du ${court(jourLe(0))} au ${court(jourLe(4))}/${jourLe(4).getFullYear()}`, { t: 12, g: 1 }); ws.getRow(1).height = 24;
+  ecrire(3, 1, 'MAR référents', { g: 1, gris: 1 }); ws.getRow(3).height = 23;
+  ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'].forEach((j, i) => ecrire(3, 2 + i, j + ' ' + court(jourLe(i)), { g: 1, gris: 1 }));
+  const vides = [];
+  lignes.forEach((l, k) => {
+    ecrire(4 + k, 1, l.label, { g: 1, gris: 1 }); ws.getRow(4 + k).height = 45;
+    l.ids.forEach((id, i) => {
+      if (id === '') vides.push(l.label + ' ' + ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'][i]);
+      ecrire(4 + k, 2 + i, id ? affiche(id) : (daySlots[i] && daySlots[i].isFerie ? 'Férié' : ''));
+    });
+  });
+  // Numéros de postes : MAR en poste au moins un jour de la semaine, chef de service en tête, puis le service.
+  let r = 4 + lignes.length + 1;
+  ws.mergeCells(r, 2, r, 4); ecrire(r, 2, 'ANESTHESISTES ET N° DE POSTES', { t: 10, g: 1, gris: 1 }); ws.getRow(r).height = 18; r++;
+  const dates = daySlots.filter(Boolean).map(s => s.date);
+  marsData.filter(m => m.actif && dates.some(d => statActive(m, d))).map(m => Object.assign({ m }, nomDe(m)))
+    .sort((a, b) => (a.titre === 'Pr' ? 0 : 1) - (b.titre === 'Pr' ? 0 : 1) || a.nom.localeCompare(b.nom, 'fr'))
+    .forEach(x => { ecrire(r, 2, x.titre.toUpperCase() + ' ' + x.nom, { t: 10, g: 1, gris: 1, h: 'left' }); ecrire(r, 3, x.m.initiales || '', { t: 10, i: 1 }); ecrire(r, 4, x.m.dect || '', { t: 10, g: 1 }); ws.getRow(r).height = 18; r++; });
+  (service || []).forEach(e => { ecrire(r, 2, String(e.libelle || '').toUpperCase(), { t: 10, g: 1, gris: 1, h: 'left' }); ecrire(r, 3, '', { gris: 1 }); ws.mergeCells(r, 2, r, 3); ecrire(r, 4, e.numero || '', { t: 10, g: 1 }); ws.getRow(r).height = 18; r++; });
+  ws.pageSetup.printArea = 'A1:F' + (r - 1);
+
+  const buf = await wb.xlsx.writeBuffer();
+  const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = document.createElement('a'); a.href = url; a.download = `MAR_Référents_Semaine_${wk.weekNum}.xlsx`; a.click(); URL.revokeObjectURL(url);
+  const alertes = [];
+  if (vides.length) alertes.push('personne au planning : ' + vides.join(', '));
+  if (libs.some(ds => !_jourLu(ds))) alertes.push('vacation lib d\'endo non lue, vérifiez l\'endoscopie de lundi et mardi');
+  if (!service || !service.length) alertes.push('numéros du service non lus');
+  toast(alertes.length ? '⚠️ Fichier téléchargé, à vérifier — ' + alertes.join(' · ') : '✅ Référents téléchargés', alertes.length ? 'error' : 'success');
 }
 
 // ── WIZARD DÉMARRER ANNÉE N+1 ──────────────────────────────────────────
