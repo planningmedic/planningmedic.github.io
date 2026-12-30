@@ -193,5 +193,26 @@ console.log('\n═══ 6. Bascule Jour / Semaine ═══');
   V('au chargement : vue Jour par défaut, sinon le dernier choix', /let v = 'jour'; try \{ v = localStorage\.getItem\('mjVue'\) \|\| 'jour'; \} catch \(e\) \{\}/.test(adm));
 }
 
+console.log('\n═══ 7. Grille semaine : les jours se distinguent de midi (30/12/2026) ═══');
+{
+  /* Le trait du jour et celui de midi faisaient tous deux 1 px, presque du même gris : illisible.
+     On lit les styles que le navigateur applique vraiment, sur une grille à deux jours. */
+  const { JSDOM } = require('jsdom');
+  const css = adm.slice(0, adm.indexOf('<!-- AUTH -->')).match(/<style>[\s\S]*?<\/style>/g).join('\n');
+  const paire = '<div class="slot-pair"><div class="slot"></div><div class="slot"></div></div>';
+  const page = c => new JSDOM(`${c}<div id="panel-planning"><table class="planning-table"><tr><th class="th-sector"></th><th class="th-day"></th><th class="th-day weekend"></th></tr>
+    <tr><td class="td-sector"></td><td class="td-day">${paire}</td><td class="td-day weekend"></td></tr></table>
+    <table class="bt-table"><tr><td class="bt-label"></td><td class="bt-cell"></td><td class="bt-cell weekend"></td></tr></table></div>`).window;
+  const lit = (w, sel, i, prop) => w.getComputedStyle(w.document.querySelectorAll(sel)[i || 0])[prop];
+  const jours = w => ['.th-sector', '.td-sector', '.bt-label', '.th-day', '.td-day', '.bt-cell'].map(s => parseFloat(lit(w, s, 0, 'borderRightWidth')));
+  const w = page(css);
+  V('entre les jours : 3 px partout (en-tête, cases, gardes & fonctions)', jours(w).every(x => x === 3), jours(w));
+  V('à midi : le pointillé fin reste', lit(w, '.slot', 0, 'borderRightStyle') === 'dashed' && parseFloat(lit(w, '.slot', 0, 'borderRightWidth')) === 1);
+  V('fin d\'après-midi : plus de pointillé collé à la barre du jour', !(parseFloat(lit(w, '.slot', 1, 'borderRightWidth')) > 0), lit(w, '.slot', 1, 'borderRightWidth'));
+  V('week-end : même largeur en haut et en bas', lit(w, '.bt-cell', 1, 'width') === '72px' && lit(w, '.th-day', 1, 'width') === '72px', [lit(w, '.bt-cell', 1, 'width'), lit(w, '.th-day', 1, 'width')]);
+  const avant = page(css.replace(/#panel-planning [^{}]*\{ border-right:3px solid #98A2B3; \}/, ''));
+  V('contre-épreuve : sans la règle, le jour n\'est pas plus épais que midi', jours(avant).every(x => x <= 1), jours(avant));
+}
+
 console.log(`\n  ${ok} ✓  ${ko} ✗`);
 process.exit(ko ? 1 : 0);

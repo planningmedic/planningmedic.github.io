@@ -1467,6 +1467,13 @@ if (sessionStorage.getItem('adminCode')) {
 #panel-planning .bt-label { background:#fff; font-size:13px; font-weight:600; color:var(--pk-ink); border-right:1px solid var(--pk-line2); padding:10px 16px; }
 #panel-planning .bt-cell { border-right:1px solid var(--pk-line2); border-top:1px solid var(--pk-line2); padding:8px 6px; }
 #panel-planning .bt-cell.weekend { background:#FAFAFB; }
+/* (30/12/2026) Barre épaisse entre les jours : le trait du jour et celui de midi se confondaient.
+   Midi garde son pointillé fin, sans doublon en fin d'après-midi. Mêmes largeurs en haut et en bas. */
+#panel-planning .th-sector, #panel-planning .td-sector, #panel-planning .bt-label,
+#panel-planning .th-day:not(:last-child), #panel-planning .td-day:not(:last-child), #panel-planning .bt-cell:not(:last-child) { border-right:3px solid #98A2B3; }
+#panel-planning .slot-pair .slot:last-child { border-right:0; }
+#panel-planning .bt-table { border-collapse:separate; border-spacing:0; }
+#panel-planning .bt-cell.weekend { width:72px; }
 #panel-planning .name-tag { font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600; letter-spacing:.02em; padding:4px 8px; border-radius:8px; }
 #panel-planning .name-tag.guard { background:var(--st-g); color:var(--st-plein); } #panel-planning .name-tag.guard2 { background:var(--st-g2); color:var(--st-plein); }
 #panel-planning .name-tag.h18 { background:var(--st-18); color:var(--st-plein); }
