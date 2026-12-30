@@ -231,7 +231,12 @@ button.mc-c:active{background:var(--line-light)}
 .mc-form{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);margin-top:4px}
 .mc-form .rg{display:flex;gap:10px}
 .mc-form label{display:block;font-size:12px;color:var(--ink-3);font-weight:600;margin-bottom:5px}
-.mc-form input[type=date]{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:10px;font:inherit;font-size:16px;background:var(--white);color:var(--ink);min-height:44px}
+/* (30/12/2026) iPhone : un champ date débordait de sa marge intérieure et passait sous le nombre de patients.
+   Le cadre et la marge sont sur .mc-date ; le champ, sans bord ni marge, ne peut plus en sortir. */
+.mc-date{display:flex;align-items:center;box-sizing:border-box;width:100%;height:44px;border:1.5px solid var(--line);border-radius:11px;padding:0 10px;background:var(--white);overflow:hidden}
+.mc-date:focus-within{border-color:var(--me)}
+.mc-date input{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:block;flex:1 1 0;width:100%;min-width:0;height:41px;margin:0;border:0;padding:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
+.mc-date input::-webkit-date-and-time-value{text-align:left}
 .mc-nb{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:11px;background:var(--white);min-height:44px}
 .mc-nb button{width:42px;height:42px;border:0;background:none;font-size:20px;color:var(--me);font-weight:700}
 .mc-nb span{width:26px;text-align:center;font-weight:700;font-size:16px}
@@ -772,7 +777,7 @@ function mcFeuille(){
   });
   if(!MC_FORM) h += '<button type="button" class="mc-aj" data-g="form">＋ Ajouter un patient lib</button>';
   else { const B = _bornes(c);
-    h += '<div class="mc-form"><div class="rg"><div style="flex:1"><label for="mcDate">Date opératoire</label><input type="date" id="mcDate" min="'+B[0]+'" max="'+B[1]+'"></div>'
+    h += '<div class="mc-form"><div class="rg"><div style="flex:1;min-width:0"><label for="mcDate">Date opératoire</label><div class="mc-date"><input type="date" id="mcDate" min="'+B[0]+'" max="'+B[1]+'"></div></div>'
       + '<div><label>Nombre</label><div class="mc-nb"><button type="button" data-g="nb" data-v="-1" aria-label="Moins">−</button><span id="mcNb">'+MC_NB+'</span><button type="button" data-g="nb" data-v="1" aria-label="Plus">+</button></div></div></div>'
       + '<div class="mc-err" id="mcErr"></div><div class="mc-btns"><button type="button" class="mc-b bleu" data-g="ajouter">Ajouter</button></div></div>'; }
   document.getElementById('mcCorps').innerHTML = h+'<p class="mc-mention">Aucun nom de patient n\'est enregistré.</p>';
@@ -935,7 +940,7 @@ function lhFeuille(){
   const f = LH, B = (cle, val, txt) => '<button type="button" class="lh-b'+(f[cle] === val ? ' on' : '')+'" aria-pressed="'+(f[cle] === val)+'" data-lh="'+cle+'" data-v="'+val+'">'+txt+'</button>';
   document.getElementById('mcTitre').textContent = f.id ? 'Modifier le signalement' : 'Signaler un patient lib';
   document.getElementById('mcCtx').textContent = 'Visible du comité planning';
-  document.getElementById('mcCorps').innerHTML = '<div class="mc-form" style="background:none;border:0;padding:0;margin:0"><div class="rg"><div style="flex:1"><label for="lhDate">Date opératoire</label><input type="date" id="lhDate" value="'+mcEsc(f.date)+'" min="'+iso(new Date())+'" max="'+JOURS_ALL[JOURS_ALL.length-1]+'"></div>'
+  document.getElementById('mcCorps').innerHTML = '<div class="mc-form" style="background:none;border:0;padding:0;margin:0"><div class="rg"><div style="flex:1;min-width:0"><label for="lhDate">Date opératoire</label><div class="mc-date"><input type="date" id="lhDate" value="'+mcEsc(f.date)+'" min="'+iso(new Date())+'" max="'+JOURS_ALL[JOURS_ALL.length-1]+'"></div></div>'
     + '<div><label>Patients</label><div class="mc-nb"><button type="button" data-lh="nb" data-v="-1" aria-label="Moins">−</button><span>'+f.nb+'</span><button type="button" data-lh="nb" data-v="1" aria-label="Plus">+</button></div></div></div></div>'
     + '<span class="lh-lab">Secteur de l\'intervention</span><div class="lh-g">'+LH_SECTEURS.map(s => B('secteur', s[0], s[1])).join('')+'</div>'
     + '<span class="lh-lab">Moment</span><div class="lh-g">'+B('per','am','Matin')+B('per','pm','Après-midi')+B('per','','Je ne sais pas')+'</div>'

@@ -149,6 +149,8 @@ console.log('\n═══ 1. Serveur ═══');
   P = await page({ ancien: true }); V('serveur pas encore mis à jour : le bloc ne s\'affiche pas, la page marche', !/hors secteur/.test(P.zone()) && /Mes consultations/.test(P.zone()));
   P = await page({ patlib: false }); V('hors groupement libéral : pas de bloc', !/hors secteur/.test(P.zone()));
   V('aucune erreur JavaScript', !erreurs.length, erreurs);
+  { const ab = lire('absences.html'), champs = ab.match(/<input type="date"/g) || [], cadres = ab.match(/<div class="mc-date"><input type="date"/g) || [];   // vu sur iPhone le 30/12/2026
+    V('iPhone : chaque champ date est dans son cadre, sans bord ni marge à lui (il passait sous le nombre de patients)', champs.length === 2 && cadres.length === 2 && /\.mc-date\{[^}]*overflow:hidden/.test(ab) && /\.mc-date input\{[^}]*min-width:0[^}]*border:0;padding:0/.test(ab), [champs.length, cadres.length]); }
 
   /* ══ 3. PAGE DU COMITÉ ══ */
   console.log('\n═══ 3. Comité ═══');
