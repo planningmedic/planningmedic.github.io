@@ -25,7 +25,11 @@
      activé avec un code du portail, le pense-bête CHIFFRE ici même la liste des
      7 prochains jours et la dépose sur le serveur du portail ; le widget
      Scriptable (widget-scriptable.js) la relit et la déchiffre. La clé ne quitte
-     que vers le widget, par copier-coller. Widget éteint : aucun envoi. -->
+     que vers le widget, par copier-coller. Widget éteint : aucun envoi.
+     (30/12/2026) MON PLANNING (Réglages, facultatif, éteint par défaut) : avec un
+     code du portail, la page LIT le planning publié et n'en garde que les jours du
+     MAR connecté ; la fiche dit alors, sous la date opératoire, s'il est là et dans
+     quel secteur. Seul le code part : jamais un patient, une date ni un secteur. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mes patients lib</title>
@@ -289,6 +293,11 @@ button.jr{font:inherit;color:inherit;background:none;border:0;border-bottom:1px 
 .sv .note{font-size:14px;color:var(--mute);margin:0 0 12px}
 .svOk{background:var(--acc-soft);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:15px}
 @media (prefers-reduced-motion:no-preference){ .fresh{animation:f .6s ease-out} @keyframes f{from{background:var(--acc-soft)}to{background:transparent}} }
+/* (30/12/2026) Ma présence le jour opératoire, sous la date de la fiche. */
+.pl{display:block;width:100%;margin:8px 0 12px;padding:10px 12px;border:0;border-radius:10px;background:var(--seg);color:var(--ink);font:600 15px/1.35 inherit;font-family:inherit;text-align:left}
+.pl[hidden]{display:none}
+.pl.ok{background:var(--ok-soft);color:var(--ok)} .pl.ko{background:var(--acc-soft);color:var(--acc)} .pl.att{color:var(--warn)}
+.pl.lien{background:none;color:var(--acc);padding:4px 0;font-weight:500}
 </style>
 </head>
 <body>
@@ -417,6 +426,23 @@ button.jr{font:inherit;color:inherit;background:none;border:0;border-bottom:1px 
     </div>
     <p class="msg" id="wMsg" role="status"></p>
   </section>
+  <!-- (30/12/2026) MON PLANNING : dit, à la saisie, si le MAR est là le jour opératoire. -->
+  <section class="reg wg" id="plBox">
+    <h3>Mon planning</h3>
+    <div id="plOff">
+      <p class="note">Quand vous entrez une date opératoire, la fiche indique si vous êtes là et dans quel secteur. Vos patients ne sont pas envoyés.</p>
+      <div class="f"><label for="plCode">Votre code du portail</label><input id="plCode" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+      <button type="button" class="svb" id="plOn" style="width:100%">Connecter mon planning</button>
+    </div>
+    <div id="plOnB" hidden>
+      <p class="wetat" id="plEtat"></p>
+      <div class="row2">
+        <button type="button" class="svb non" id="plMaj">Actualiser</button>
+        <button type="button" class="svb non" id="plOffB">Déconnecter</button>
+      </div>
+    </div>
+    <p class="msg" id="plMsg" role="status"></p>
+  </section>
   <!-- (30/10/2026) Réglages du Compteur : venus de l'onglet Compteur, mêmes champs. -->
   <details class="reg" id="cReg">
       <summary>Compteur : point de départ et valeurs</summary>
@@ -470,6 +496,7 @@ button.jr{font:inherit;color:inherit;background:none;border:0;border-bottom:1px 
   <div class="shd"><button type="button" id="pAnn">Annuler</button><b id="pTit">Nouveau patient</b><button type="button" id="pOk">OK</button></div>
   <form id="frm" autocomplete="off">
     <div class="f"><label for="dt">Date opératoire</label><input type="date" id="dt" required></div>
+    <button type="button" class="pl" id="plJour" hidden></button>
     <div class="f"><span class="lbl" id="secLbl">Secteur</span>
       <div class="chips" id="chips" role="radiogroup" aria-labelledby="secLbl"></div></div>
     <div class="f" style="margin-top:12px"><span class="lbl" id="assLbl">Assuré</span>
@@ -528,6 +555,7 @@ function renderAss(){
 }
 function renderChips(){
   $('chips').innerHTML=SECTEURS.map(s=>'<button type="button" role="radio" class="chip" aria-checked="'+(s===SEC)+'" data-s="'+esc(s)+'">'+esc(s)+'</button>').join('');
+  plAfficher();
 }
 /* (30/10/2026) Titre d'un jour : « Aujourd'hui · lundi 2 novembre », « Demain · … »,
    sinon « Mercredi 14 octobre » ; le nombre de patients à droite. */
@@ -594,6 +622,7 @@ function ouvrirFiche(p){
   $('pDel').hidden=!p;
   $('pAnn').style.visibility=p?'visible':'hidden'; $('pOk').style.visibility=p?'hidden':'visible';
   renderChips(); renderAss();
+  plRafraichir();                                // (30/12/2026) planning relu s'il date
   $('pDim').classList.add('on'); $('pSheet').classList.add('on'); $('pSheet').setAttribute('aria-hidden','false');
 }
 function fermerFiche(){
@@ -1361,7 +1390,7 @@ async function wEnvoyer(){
 function wAfficher(){
   const W=wLire();
   $('wOff').hidden=!!W; $('wOnB').hidden=!W;
-  $('pFoot').textContent = W ? 'Widget activé : il reçoit une copie chiffrée des '+W_JOURS+' prochains jours. Le reste ne quitte pas cet appareil.'
+  $('pFoot').textContent = !W && plLire() ? 'Vos patients sont gardés sur cet appareil uniquement. Seul votre code est envoyé, pour lire votre planning.' : W ? 'Widget activé : il reçoit une copie chiffrée des '+W_JOURS+' prochains jours. Le reste ne quitte pas cet appareil.'
     : 'Tout est gardé sur cet appareil uniquement, rien n\'est envoyé.';
   if(!W) return;
   $('wCle').textContent=wCleTexte(W);
@@ -1407,7 +1436,93 @@ $('wOffB').addEventListener('click',async()=>{
   if(W){ try{ await wPoster('/pb-fermer',{id:W.id, jeton:W.jeton}); }catch(e){} }
 });
 
-load(); $('dt').value=isoToday(); render();
+/* ══ MON PLANNING (30/12/2026) ═════════════════════════════════════════════
+   Lit le planning publié (année en cours et suivante) sur le serveur du portail et ne
+   garde ici que les jours du MAR connecté : {jour:[statut, matin, après-midi, formation,
+   férié]}. Relu à l'ouverture d'une fiche s'il a plus de 10 min. Sans réseau, la dernière
+   lecture sert et sa date est dite. Rien de la saisie ne part : ni date, ni secteur, ni nom. */
+const KEY_PL='pense-bete-planning-v1', PL_FRAIS=10*60000;
+const PL_SECT={END:'endos',VIS:'viscéral',ORT:'ortho',ORL:'ORL',CI:'cardio',RI:'radio interventionnelle',MAT:'mater',REA:'réa',PED:'pédiatrie',DVI:'DVI'};
+const PL_CS={END:"d'endos",VIS:'de viscéral',ORT:"d'ortho",ORL:"d'ORL",INTER:"d'interventionnel",MAT:'de mater',POLY:'polyvalente',PED:'de pédiatrie'};
+const PL_BOUTON={'Endos':['END'],'Viscéral':['VIS'],'Ortho':['ORT'],'ORL':['ORL'],'Cardio':['CI','RI'],'Mater':['MAT']};
+const PL_ABS={V:'en vacances',CP:'en congé',CL:'en congé',RG:'en repos de garde',F:'en formation',TP:'en temps partiel',CTP:'en temps partiel',R:'en récupération',A:'', 'F*':'en formation'};
+let plVol=null;
+function plLire(){ try{ const o=JSON.parse(localStorage.getItem(KEY_PL)||'null'); return o && o.code && o.jours ? o : null; }catch(e){ return null; } }
+function plEcrire(o){ try{ if(o) localStorage.setItem(KEY_PL, JSON.stringify(o)); else localStorage.removeItem(KEY_PL); }catch(e){} }
+/* Renvoie '' si tout va bien, sinon la raison. Un code refusé garde la dernière lecture. */
+async function plCharger(code){
+  const y=Number(isoToday().slice(0,4)), cles=['planning_'+y,'planning_'+(y+1)];
+  let j;
+  try{ const r=await fetch(MIROIR+'/read',{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({code, keys:cles})}); j=await r.json(); }
+  catch(e){ return 'Serveur injoignable (réseau ?).'; }
+  if(!j || !j.success) return j && /code invalide/i.test(j.error||'') ? 'Code refusé.' : 'Planning indisponible pour le moment.';
+  const id=j.identite && j.identite.id, jours={};
+  cles.forEach(k=>{ const pl=j.data && j.data[k], an=k.slice(-4);
+    ((pl && pl.months)||[]).forEach(m=>{ const moi=(m.doctors||[]).find(x=>x.id===id); if(!moi) return;
+      (m.days||[]).forEach((d,i)=>{ if(!d || !d.date || d.date.slice(0,4)!==an) return; const e=(moi.days||[])[i]||{};
+        jours[d.date]=[e.status||'', e.morning||'', e.afternoon||'', e.form?1:0, d.isFerie?1:0]; }); }); });
+  if(!Object.keys(jours).length) return 'Aucun planning à votre nom avec ce code.';
+  plEcrire({code, id, le:Date.now(), jours}); return '';
+}
+function plRafraichir(){
+  const P=plLire(); if(!P || plVol || Date.now()-P.le<PL_FRAIS) return;
+  plVol=plCharger(P.code).then(err=>{ plVol=null;
+    if(err){ const Q=plLire(); if(Q){ Q.err=err; plEcrire(Q); } }
+    plAfficher(); plReglages(); });
+}
+// Une demi-journée en clair : « END+CS-PED » → « endos + consultation de pédiatrie »
+function plDemi(v){
+  if(v==='V') return 'absent';
+  if(!v) return 'secteur pas encore fixé';
+  const t=String(v||'').split('+').map(x=>x.trim()).filter(x=>x && x!=='VOLANT' && x!=='VIDE');
+  return t.length ? t.map(x=>x.startsWith('CS-') ? 'consultation '+(PL_CS[x.slice(3)]||x.slice(3)) : (PL_SECT[x]||x)).join(' + ') : 'volant';
+}
+// Au-delà de la semaine en cours + 4, un poste peut encore changer (même limite que planning.html).
+function plHorizon(){ const t=isoToday(), j=(new Date(t+'T12:00:00').getDay()+6)%7; return isoPlus(t, 34-j); }
+/* {c:'ok'|'att'|'ko'|'', t:texte} — att = présent mais ailleurs que dans le secteur choisi, ou une demi-journée seulement */
+function plVerdict(date, secteur, P){
+  const e=P.jours[date], jd=new Date(date+'T12:00:00').getDay();
+  if(!e) return {c:'', t:'Planning pas encore disponible pour cette date'};
+  const st=String(e[0]).toUpperCase(), garde=st==='G'||st==='G2' ? ' · de garde' : st==='18' ? ' · 18 h' : '';
+  if(PL_ABS.hasOwnProperty(st)) return {c:'ko', t:'Absent'+(PL_ABS[st] ? ' : '+PL_ABS[st] : '')};
+  if(e[3]) return {c:'ko', t:'Absent : en formation'+garde};
+  if(jd===0||jd===6||e[4]) return {c:'att', t:(e[4]?'Jour férié':'Week-end')+garde};
+  const am=plDemi(e[1]), pm=plDemi(e[2]), demi=am==='absent'||pm==='absent';
+  const lieu=am===pm ? am : 'matin '+am+', après-midi '+pm;
+  /* Sans secteur de bloc ce jour-là (volant, pas encore placé) : présent, mais rien à comparer. */
+  const blocs=(e[1]+'+'+e[2]).split('+').filter(x=>PL_SECT[x]), voulu=PL_BOUTON[secteur];
+  const ailleurs=!!voulu && blocs.length>0 && !blocs.some(x=>voulu.includes(x));
+  return {c: demi||ailleurs ? 'att' : blocs.length ? 'ok' : '', t:'Présent : '+lieu+garde+(ailleurs ? ' (pas en '+secteur+')' : '')
+    +(date>plHorizon() ? ' · provisoire' : '')};
+}
+function plAfficher(){
+  const b=$('plJour'), P=plLire(), d=$('dt').value;
+  if(!P){ b.hidden=false; b.className='pl lien'; b.textContent='Connecter mon planning ›'; return; }
+  if(!d){ b.hidden=true; return; }
+  const v=plVerdict(d, SEC, P);
+  b.hidden=false; b.className='pl '+v.c; b.textContent=(v.c==='ok'?'✓ ':v.c==='ko'?'✕ ':v.c==='att'?'⚠ ':'')+v.t
+    +(P.err ? ' — planning du '+plQuand(P.le) : '');
+}
+function plQuand(t){ const d=new Date(t); return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' à '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function plReglages(){
+  const P=plLire(); $('plOff').hidden=!!P; $('plOnB').hidden=!P;
+  if(P){ $('plEtat').className='wetat'+(P.err?' ko':''); $('plEtat').textContent='Planning connecté · lu le '+plQuand(P.le)+(P.err?' · '+P.err:''); }
+  wAfficher();
+}
+$('dt').addEventListener('input',plAfficher); $('dt').addEventListener('change',plAfficher);
+$('plJour').addEventListener('click',()=>{ if(plLire()) return; fermerFiche(); onglet('R'); const r=$('plBox'); if(r.scrollIntoView) r.scrollIntoView({block:'start'}); });
+$('plOn').addEventListener('click',async()=>{
+  const code=$('plCode').value.trim(); if(!code){ $('plMsg').textContent='Tapez votre code du portail.'; return; }
+  $('plMsg').textContent='Connexion…';
+  const err=await plCharger(code); $('plMsg').textContent=err||'Planning connecté.';
+  if(!err) $('plCode').value='';
+  plReglages(); plAfficher();
+});
+$('plMaj').addEventListener('click',async()=>{ const P=plLire(); if(!P) return; $('plMsg').textContent='Lecture…';
+  $('plMsg').textContent=(await plCharger(P.code))||'À jour.'; plReglages(); plAfficher(); });
+$('plOffB').addEventListener('click',()=>{ plEcrire(null); $('plMsg').textContent='Planning déconnecté.'; plReglages(); plAfficher(); });
+
+load(); $('dt').value=isoToday(); render(); plReglages(); plRafraichir();
 cLoad(); lierAnciens(); try{ if(localStorage.getItem(KEY_AXE)==='ngap') cAxe='ngap'; }catch(e){}
 $('cDt').value=isoToday(); cReglagesAfficher(); cRender();
 try{ const t=localStorage.getItem(KEY_TAB); if(t==='C'||t==='R') onglet(t); }catch(e){}

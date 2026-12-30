@@ -66,12 +66,13 @@ const script = (PAGE.match(/<script>([\s\S]*?)<\/script>/) || ['', ''])[1];
 // portail seulement ; le seul contenu envoyé de toute la page passe par lui (wPoster).
 // Ce qu'il envoie est vérifié plus bas, section 20 (rien en clair).
 const fetchs = script.match(/fetch\(/g) || [];
-V('deux fetch seulement : la liste CCAM du site (GET, sans contenu) et le widget (serveur du portail)',
-  fetchs.length === 2 && /fetch\(CCAM_URL,\{method:'GET',credentials:'omit'/.test(script)
+// (30/12/2026) + un troisième : lire son planning (éteint par défaut), section 23.
+V('trois fetch seulement : la liste CCAM du site (GET, sans contenu), le widget et la lecture du planning (serveur du portail)',
+  fetchs.length === 3 && script.includes("fetch(MIROIR+'/read',{method:'POST',credentials:'omit',") && script.includes('body:JSON.stringify({code, keys:cles})})') && /fetch\(CCAM_URL,\{method:'GET',credentials:'omit'/.test(script)
   && /const CCAM_URL='\/docs\/module-liberal\/ccam_actes\.json\?v=\d+';/.test(script)
   && /fetch\(MIROIR\+route,\{method:'POST',credentials:'omit'/.test(script)
   && /MIROIR='https:\/\/miroir\.planningmedic\.workers\.dev'/.test(script)
-  && (script.match(/\bbody\s*:/g) || []).length === 1 && /body:JSON\.stringify\(corps\)\}\);/.test(script));
+  && (script.match(/\bbody\s*:/g) || []).length === 2 && /body:JSON\.stringify\(corps\)\}\);/.test(script));
 for (const api of ['XMLHttpRequest', 'sendBeacon', 'WebSocket', 'EventSource', 'document.cookie', 'indexedDB', 'serviceWorker', 'import(']) {
   V(api + ' absent du code', !script.includes(api));
 }
@@ -930,6 +931,73 @@ V('compteur abîmé : la page s\'ouvre, réglages demandés', o5.window.document
   V('couleurs de carte en clair et en sombre', (PAGE.match(/--c-verte:#[0-9A-F]{6}; --c-rose:#[0-9A-F]{6}; --c-bulle:#[0-9A-F]{6}; --c-nas:#[0-9A-F]{6};/g) || []).length === 3);
   V('carte : aucun appel réseau, aucune erreur JavaScript', K.reseau.length + KX.reseau.length + KR.reseau.length === 0
     && K.erreurs.length + KX.erreurs.length + KR.erreurs.length === 0, [K.erreurs, KX.erreurs, KR.erreurs]);
+  }
+  /* ── 23. (30/12/2026) MON PLANNING : suis-je là le jour opératoire ? ── */
+  console.log('\n[23] Mon planning : présence et secteur sous la date opératoire');
+  {
+    const jours = {   // T0 = mercredi 30/09/2026 ; horizon = dimanche 01/11/2026
+      '2026-10-01': { morning: 'END', afternoon: 'END' }, '2026-10-02': { status: 'V' },
+      '2026-10-03': {}, '2026-10-05': { morning: 'VIS', afternoon: 'VIS', status: 'G' },
+      '2026-10-06': { status: 'VA', morning: 'END', afternoon: 'V' }, '2026-10-07': { status: 'RG' },
+      '2026-10-08': { morning: 'VOLANT', afternoon: 'VOLANT' }, '2026-10-09': { morning: 'END+CS-PED', afternoon: 'CS-END' },
+      '2026-10-12': { morning: 'ORT', afternoon: 'ORT' }, '2026-10-13': { status: '18', form: true, morning: '', afternoon: '' },
+      '2026-10-14': { status: 'A' }, '2026-10-30': { morning: 'END', afternoon: 'END' }, '2026-11-02': { morning: 'END', afternoon: 'END' }, '2026-10-15': {} };
+    const dates = Object.keys(jours);
+    const planning = { months: [{ days: dates.map(d => ({ date: d, isFerie: d === '2026-10-12' })),
+      doctors: [{ id: 'COLLEGUE', days: dates.map(() => ({ morning: 'SECRETCOLLEGUE' })) }, { id: 'MOI', days: dates.map(d => jours[d]) }] }] };
+    const envois = []; let mode = 'ok';
+    const P = ouvrir(JSON.stringify([{ id: 'q1', d: '2026-10-02', s: 'Endos', i: TEMOIN, a: 'mc', t: 1 }]));
+    P.w.fetch = (u, o) => { envois.push({ u: String(u), c: JSON.parse(o.body) });
+      if (mode === 'coupe') return Promise.reject(new Error('réseau'));
+      const code = JSON.parse(o.body).code;
+      return Promise.resolve({ ok: true, json: async () => code === 'BON' ? { success: true, identite: { id: 'MOI' }, data: { planning_2026: planning }, manquants: ['planning_2027'] } : { success: false, error: 'Code invalide' } }); };
+    const souffle = async () => { for (let i = 0; i < 8; i++) await new Promise(z => setTimeout(z, 0)); };
+    const lu = () => P.$('plJour').textContent, cl = () => P.$('plJour').className;
+    const dater = d => { P.$('dt').value = d; P.$('dt').dispatchEvent(new P.w.Event('input')); return lu(); };
+    P.$('pPlus').click(); await souffle();
+    V('pas connecté : une invitation, aucun appel réseau', /Connecter mon planning/.test(lu()) && envois.length === 0, [lu(), envois]);
+    P.$('plJour').click();
+    V('la toucher mène aux Réglages', !P.$('vR').hidden && !P.$('pSheet').classList.contains('on'));
+    P.$('plCode').value = 'FAUX'; P.$('plOn').click(); await souffle();
+    V('code refusé : dit, et rien n\'est gardé', P.$('plMsg').textContent === 'Code refusé.' && !P.w.localStorage.getItem('pense-bete-planning-v1'), P.$('plMsg').textContent);
+    P.$('plCode').value = 'BON'; P.$('plOn').click(); await souffle();
+    V('code accepté : planning connecté, champ vidé', !P.$('plOnB').hidden && P.$('plOff').hidden && P.$('plCode').value === '', P.$('plMsg').textContent);
+    const garde = P.w.localStorage.getItem('pense-bete-planning-v1');
+    V('seuls MES jours sont gardés : rien des collègues', !/COLLEGUE/.test(garde) && JSON.parse(garde).id === 'MOI');
+    P.$('pPlus').click(); P.secteur('Endos');
+    V('présent dans le secteur choisi : vert', dater('2026-10-01') === '✓ Présent : endos' && /\bok\b/.test(cl()), [lu(), cl()]);
+    V('vacances : absent, rouge', dater('2026-10-02') === '✕ Absent : en vacances' && /\bko\b/.test(cl()), lu());
+    V('week-end : dit', /Week-end/.test(dater('2026-10-03')), lu());
+    V('présent dans un autre secteur, et de garde : signalé', dater('2026-10-05') === '⚠ Présent : viscéral · de garde (pas en Endos)', lu());
+    P.secteur('Viscéral');
+    V('changer de secteur met la ligne à jour', lu() === '✓ Présent : viscéral · de garde', lu());
+    P.secteur('Endos');
+    V('absent l\'après-midi seulement : les deux moitiés sont dites', dater('2026-10-06') === '⚠ Présent : matin endos, après-midi absent', lu());
+    V('repos de garde : absent', dater('2026-10-07') === '✕ Absent : en repos de garde', lu());
+    V('volant : présent, sans fausse alerte de secteur', dater('2026-10-08') === 'Présent : volant', lu());
+    V('bloc + consultations en clair', dater('2026-10-09') === '✓ Présent : matin endos + consultation de pédiatrie, après-midi consultation d\'endos', lu());
+    V('jour férié : dit', dater('2026-10-12') === '⚠ Jour férié', lu());
+    V('formation la journée avec 18 h gardé : absent', dater('2026-10-13') === '✕ Absent : en formation · 18 h', lu());
+    V('statut A : « Absent », sans doublon', dater('2026-10-14') === '✕ Absent', lu());
+    V('pas encore placé : présent, secteur non fixé', dater('2026-10-15') === 'Présent : secteur pas encore fixé', lu());
+    V('dans le mois visible : pas de réserve', dater('2026-10-30') === '✓ Présent : endos', lu());
+    V('au-delà des 4 semaines : « provisoire »', dater('2026-11-02') === '✓ Présent : endos · provisoire', lu());
+    V('date hors planning : dit, sans inventer', /pas encore disponible/.test(dater('2027-05-03')), lu());
+    P.$('dt').value = '2026-10-02'; P.assure('mc'); P.$('ini').value = TEMOIN + ' Absente'; P.$('frm').dispatchEvent(new P.w.Event('submit', { cancelable: true }));
+    V('l\'indication n\'empêche jamais d\'ajouter le patient', P.liste().length === 2);
+    await souffle();
+    V('le réseau ne reçoit que le code et le nom des plannings', envois.length >= 2 && envois.every(e => /\/read$/.test(e.u) && Object.keys(e.c).join() === 'code,keys' && e.c.keys.join() === 'planning_2026,planning_2027')
+      && !JSON.stringify(envois).includes(TEMOIN), envois);
+    const avant = envois.length; P.$('pOk').click(); P.$('pPlus').click(); await souffle();
+    V('planning lu il y a moins de 10 min : pas relu', envois.length === avant);
+    const vieux = JSON.parse(P.w.localStorage.getItem('pense-bete-planning-v1')); vieux.le -= 3600e3; P.w.localStorage.setItem('pense-bete-planning-v1', JSON.stringify(vieux));
+    mode = 'coupe'; P.$('pOk').click(); P.$('pPlus').click(); await souffle();
+    V('plus vieux : relu à l\'ouverture de la fiche', envois.length === avant + 1);
+    V('sans réseau : la dernière lecture sert, avec sa date', /^✓ Présent : endos — planning du 30\/09 à 09:00$/.test(dater('2026-10-01')), lu());
+    V('la sauvegarde n\'emporte ni le code ni le planning', !/BON|jours/.test(JSON.stringify(P.w.svContenu())));
+    P.$('plOffB').click();
+    V('déconnecter efface tout', !P.w.localStorage.getItem('pense-bete-planning-v1') && P.$('plOnB').hidden && /Connecter/.test(lu()));
+    V('aucune erreur JavaScript', P.erreurs.length === 0, P.erreurs);
   }
   console.log(`\n${ok} ✓  ${ko} ✗`);
   process.exit(ko ? 1 : 0);
