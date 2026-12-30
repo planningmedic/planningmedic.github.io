@@ -1668,7 +1668,7 @@ async function _refreshYearSilently(year, avecAff){
       const keep = DATA.months.find(m => m.id === currentMonthId);
       if (!keep) {
         const now = new Date();
-        const found = DATA.months.find(m => m.year === now.getFullYear() && m.month === now.getMonth() + 1);
+        const found = _moisAuMenu(DATA.months.find(m => m.year === now.getFullYear() && m.month === now.getMonth() + 1));
         currentMonthId = found ? found.id : DATA.months[0].id;
       }
       buildMonthSelect(); buildWeekNav(); render();
@@ -1766,7 +1766,7 @@ async function loadYear(year) {
 
   // Aller au mois actuel si disponible dans cette année, sinon premier mois
   const now = new Date();
-  const found = DATA.months.find(m => m.year === now.getFullYear() && m.month === now.getMonth() + 1);
+  const found = _moisAuMenu(DATA.months.find(m => m.year === now.getFullYear() && m.month === now.getMonth() + 1));
   currentMonthId = found ? found.id : DATA.months[0].id;
   currentWeekIdx = 0;
   window._weekInitialized = false;
@@ -1801,7 +1801,7 @@ function goToToday(){
 
 function _goToTodayInCurrentData(){
   const now = new Date();
-  const found = DATA.months.find(m => m.year === now.getFullYear() && m.month === now.getMonth() + 1);
+  const found = _moisAuMenu(DATA.months.find(m => m.year === now.getFullYear() && m.month === now.getMonth() + 1));
   if(!found) return;
   currentMonthId = found.id;
   currentWeekIdx = 0;
@@ -1933,17 +1933,26 @@ function setMainView(v){
   else if(v==='annee') renderAnnee();
 }
 
+/* (30/12/2026) LES 1er, 2 ET 3 JANVIER 2027 ÉTAIENT INTROUVABLES SUR TÉLÉPHONE (vu par le responsable).
+   L'année de planning finit le dimanche qui précède le premier lundi de janvier : ces jours forment un
+   petit mois à part. Trois jours au plus : leur semaine est celle du 31 décembre, ce mois n'est pas au
+   menu et ses jours se lisent À LA SUITE de décembre (jour par jour compris). Quatre jours ou plus : leur
+   semaine est à eux, « Janvier » est au menu. */
+function _moisCache(){
+  const M=(DATA&&DATA.months)||[], n=M.length;
+  return (n>1 && M[n-1].year!==M[n-2].year && M[n-1].days.length<=3) ? M[n-1] : null;
+}
+function _moisAuMenu(m){ return (m && m===_moisCache()) ? DATA.months[DATA.months.length-2] : m; }
+
 // ── MONTH SELECT ───────────────────────────────────────────────────────
 function buildMonthSelect(){
   const sel=document.getElementById('monthSelect');
   sel.innerHTML='';
   DATA.months.forEach((m, idx)=>{
-    // Masquer le dernier mois s'il a moins de 7 jours (janvier N+1 — déjà visible dans déc.)
-    const isLast = idx === DATA.months.length - 1;
-    if(isLast && m.days.length < 7) return;
+    if(m === _moisCache()) return;   // ses jours sont à la suite de décembre
     const opt=document.createElement('option');
     // Mobile : « Juillet » (l'année a son propre sélecteur — pas deux fois 2026)
-    opt.value=m.id; opt.textContent=isMobile ? m.label.replace(/\s+\d{4}$/,'') : m.label;
+    opt.value=m.id; opt.textContent=(isMobile && m.year===DATA.months[0].year) ? m.label.replace(/\s+\d{4}$/,'') : m.label;
     if(m.id===currentMonthId) opt.selected=true;
     sel.appendChild(opt);
   });
@@ -1989,7 +1998,7 @@ function stepWeek(dir){
   if(ni>=0 && ni<weeks.length){ currentWeekIdx=ni; }
   else{
     const nm=DATA.months[idx+dir];
-    if(!nm) return; // borne de l'année
+    if(!nm || nm===_moisCache()) return; // borne de l'année
     currentMonthId=nm.id;
     const nw=getWeeksInMonth(nm);
     // Une semaine à cheval sur deux mois apparaît dans les deux : on la saute
@@ -3148,12 +3157,33 @@ function buildMobileDayList() {
   const month = DATA.months.find(m => m.id === currentMonthId);
   if (!month) return;
   allDaysFlat = month.days.map((day, idx) => ({...day, dayIdx: idx, month}));
+  const suite = _moisCache();   // (30/12/2026) les tout premiers jours de janvier, à la suite du 31 décembre
+  if (suite && _moisAuMenu(suite) === month) suite.days.forEach((day, idx) => allDaysFlat.push({...day, dayIdx: idx, month: suite}));
   const today = todayStr();
   const todayIdx = allDaysFlat.findIndex(d => d.date === today);
   currentDayIdx = todayIdx >= 0 ? todayIdx : 0;
 }
 
+/* (30/12/2026) Du dernier jour d'une année au premier de la suivante, et retour : la flèche s'arrêtait net. */
+let _anneeEnRoute = false;
+async function _mobileAutreAnnee(dir) {
+  const ys = document.getElementById('yearSelect'); if (!ys || _anneeEnRoute) return;
+  const i = [...ys.options].findIndex(o => +o.value === +currentYear) + dir;
+  if (i < 0 || i >= ys.options.length || +ys.options[i].value !== +currentYear + dir) return;
+  _anneeEnRoute = true;
+  try {
+    ys.value = ys.options[i].value;
+    await ys.onchange();
+    const ms = document.getElementById('monthSelect'); if (!ms || !ms.options.length) return;
+    ms.value = ms.options[dir > 0 ? 0 : ms.options.length - 1].value;
+    ms.onchange();
+    currentDayIdx = dir > 0 ? 0 : allDaysFlat.length - 1;
+    renderMobileDay();
+  } finally { _anneeEnRoute = false; }
+}
+
 function mobilePrevDay() {
+  if (_anneeEnRoute) return;
   if (currentDayIdx > 0) { currentDayIdx--; renderMobileDay(); return; }
   const sel = document.getElementById('monthSelect');
   if (sel.selectedIndex > 0) {
@@ -3165,10 +3195,11 @@ function mobilePrevDay() {
     currentDayIdx = allDaysFlat.length - 1;
     renderMobileDay();
     if (!isMobile) render();
-  }
+  } else _mobileAutreAnnee(-1);
 }
 
 function mobileNextDay() {
+  if (_anneeEnRoute) return;
   if (currentDayIdx < allDaysFlat.length - 1) { currentDayIdx++; renderMobileDay(); return; }
   const sel = document.getElementById('monthSelect');
   if (sel.selectedIndex < sel.options.length - 1) {
@@ -3180,7 +3211,7 @@ function mobileNextDay() {
     currentDayIdx = 0;
     renderMobileDay();
     if (!isMobile) render();
-  }
+  } else _mobileAutreAnnee(1);
 }
 
 let touchStartX = 0, touchStartY = 0;
@@ -3573,7 +3604,8 @@ document.addEventListener('visibilitychange', async () => {
 function mobileGoToday(){
   const today=todayStr();
   // Se replacer sur le mois d'aujourd'hui si besoin
-  const m=DATA.months.find(mm=>mm.days.some(d=>d.date===today));
+  const m=_moisAuMenu(DATA.months.find(mm=>mm.days.some(d=>d.date===today)));
+  if(!m){ goToToday(); return; }   // (30/12/2026) on regarde une autre année : le bouton ne faisait rien
   if(m && m.id!==currentMonthId){ currentMonthId=m.id; buildMonthSelect(); buildMobileDayList(); }
   const i=allDaysFlat.findIndex(d=>d.date===today);
   if(i>=0){ currentDayIdx=i; renderMobileDay(); }
