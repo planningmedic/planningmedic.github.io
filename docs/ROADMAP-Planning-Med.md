@@ -606,6 +606,7 @@ d'actions, jamais `getPlanningJson`.
   « Mes consultations » ; onglet `LIB_HORS_SECTEUR`, action `libHorsSecteur`, ouvert à tout le groupement libéral.
 - Côté comité : le volet de gauche existant, plus « ◆ N lib » sous la date. **Décision du responsable : aucune
   étiquette LIB dans les cases** (confusion avec la vacation lib d'endo). Aucun placement automatique.
+- Secteurs proposés : VIS, ORT, ORL, END, puis Interventionnel → CI ou RI (pas au même endroit). Pas de maternité (décision du responsable).
 - Servi par la clé `liberal_{année}` (année du jour opératoire), avec les déclarations de la page de cotation.
 
 ### Pilotage des consultations — onglet Consultations du comité (v2.30.0, 09/12/2026)

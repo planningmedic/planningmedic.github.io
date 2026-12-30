@@ -42,7 +42,7 @@ console.log('\n═══ 1. Serveur ═══');
   V('code du comité : refusé', appel('X', A(), { role: 'admin' }).error === 'Accès refusé');
   V('… et rien n\'est créé dans le classeur', !f());
   [['week-end', { date: samedi }, /week-end/], ['date passée', { date: '2026-01-05' }, /passée/], ['date trop lointaine', { date: '2099-01-05' }, /lointaine/], ['date inventée', { date: '2027-02-31' }, /illisible/],
-    ['réanimation', { secteur: 'REA' }, /Secteur/], ['texte à la place du secteur', { secteur: '<b>' }, /Secteur/], ['nombre nul', { nb: 0 }, /Nombre/], ['nombre 10', { nb: 10 }, /Nombre/]]
+    ['réanimation', { secteur: 'REA' }, /Secteur/], ['maternité', { secteur: 'MAT' }, /Secteur/], ['interventionnel sans dire cardio ou radio', { secteur: 'INTER' }, /Secteur/], ['texte à la place du secteur', { secteur: '<b>' }, /Secteur/], ['nombre nul', { nb: 0 }, /Nombre/], ['nombre 10', { nb: 10 }, /Nombre/]]
     .forEach(([t, o, re]) => { const r = appel('ALPHA', A(o)); V('refusé : ' + t, !r.success && re.test(r.error), r); });
   V('… toujours rien de créé', !f());
   let r = appel('ALPHA', A({ mar: 'BRAVO', nom: 'Dupont' }));
@@ -52,6 +52,7 @@ console.log('\n═══ 1. Serveur ═══');
   V('même jour, autre secteur : accepté', appel('ALPHA', A({ secteur: 'VIS', per: 'zzz', nb: 2 })).horsSecteur.length === 2);
   V('demi-journée inconnue : notée vide', f().lignes[2][3] === '');
   const id = r.horsSecteur[0].id;
+  { const c = serveur(); V('cardio et radio interventionnelles : deux secteurs distincts, même jour accepté', c.appel('ALPHA', A({ secteur: 'CI' })).success && c.appel('ALPHA', A({ secteur: 'RI' })).horsSecteur.map(x => x.secteur).join() === 'CI,RI'); }
   V('un autre MAR ne voit rien, ne modifie rien, ne supprime rien', ctx._libhsMiens_('BRAVO').length === 0 && !appel('BRAVO', A({ op: 'modifier', id })).success && !appel('BRAVO', { op: 'supprimer', id }).success && f().lignes.length === 3);
   r = appel('ALPHA', A({ op: 'modifier', id, date: J2, nb: 3 }));
   V('modifier : même ligne, nouvelle date et nombre', r.success && f().lignes.length === 3 && r.horsSecteur.some(x => x.id === id && x.date === J2 && x.nb === 3), r);
@@ -139,6 +140,16 @@ console.log('\n═══ 1. Serveur ═══');
   P.t('[data-i="n1"]'); let n = P.envois.length; P.t('[data-lh="suppr"]'); await dodo(30);
   V('supprimer demande confirmation', P.envois.length === n && /Confirmer/.test(P.q('.lh-del').textContent));
   P.t('[data-lh="suppr"]'); await dodo(60); V('… puis supprime', P.envois[P.envois.length - 1].op === 'supprimer' && !/signalé$/.test(P.zone()) && !P.q('[data-i="n1"]'));
+
+  P.t('[data-lh="ouvrir"]'); P.date(J1);
+  V('cinq boutons de secteur, pas de maternité ; cardio / radio pas encore demandé', !P.q('[data-v="MAT"]') && !P.q('[data-v="RI"]') && P.w.document.querySelectorAll('[data-lh="secteur"]').length === 5);
+  P.t('[data-v="INTER"]'); V('Interventionnel : demande cardio ou radio, bouton fermé tant que ce n\'est pas dit', !!P.q('[data-v="CI"]') && !!P.q('[data-v="RI"]') && P.q('#lhGo').disabled);
+  P.t('[data-v="RI"]'); V('Radio choisi : Interventionnel reste allumé, on peut envoyer', P.q('[data-v="INTER"]').classList.contains('on') && P.q('[data-v="RI"]').classList.contains('on') && !P.q('#lhGo').disabled);
+  P.t('#lhGo'); await dodo(60); V('envoyé en radio, ligne « Radio interventionnelle »', P.envois[P.envois.length - 1].secteur === 'RI' && /Radio interventionnelle/.test(P.zone()));
+  P.t('[data-i="n1"]'); V('rouvert : radio est retrouvé', P.q('[data-v="RI"]').classList.contains('on'));
+  P.t('[data-lh="secteur"][data-v="ORT"]'); V('autre secteur : la question cardio / radio disparaît', !P.q('[data-v="RI"]') && !P.q('[data-v="INTER"]').classList.contains('on'));
+  P = await page({ secteur: 'CI' }); P.t('[data-lh="ouvrir"]'); P.date(J1); P.t('[data-v="INTER"]'); P.t('[data-v="CI"]'); const siCardio = P.q('#lhGo').disabled; P.t('[data-v="RI"]');
+  V('affecté en cardio : cardio refusé (son secteur), radio accepté', siCardio && !P.q('#lhGo').disabled);
 
   P = await page({ secteur: 'ORL' }); P.t('[data-lh="ouvrir"]'); P.date(J1); P.t('[data-lh="secteur"][data-v="ORL"]');
   V('son propre secteur du mois : rien à signaler', /est votre secteur/.test(P.q('#lhV').textContent) && P.q('#lhGo').disabled);

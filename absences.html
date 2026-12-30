@@ -253,6 +253,8 @@ button.mc-c:active{background:var(--line-light)}
 .mc-e.lib{background:#F3E8FF;color:#5B21B6;border-color:#D8B4FE}
 .lh-lab{display:block;font-size:12px;color:var(--ink-3);font-weight:600;margin:14px 0 6px}
 .lh-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.lh-g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lh-2{grid-column:span 2}
 .lh-b{min-height:44px;border:1.5px solid var(--line);border-radius:11px;background:var(--white);font:inherit;font-weight:600;font-size:13px;color:var(--ink-2);padding:4px}
 .lh-b.on{background:#F3E8FF;border-color:#7C3AED;color:#5B21B6;font-weight:700}
 .lh-v{border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.45;margin-top:14px;background:var(--ok-soft);border:1px solid var(--ok-line);color:var(--ok)}
@@ -904,7 +906,8 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && (MC_OUVERTE
    Volant, ou affecté ailleurs : le MAR signale au comité un patient lib vu en consultation
    (jour, secteur, nombre ; aucun nom). Le comité le lit en plaçant ce jour-là. Refusé ici avec
    la raison : absent ce jour-là (un confrère doit le prendre), ou déjà son secteur du mois. */
-const LH_SECTEURS = [['VIS','Viscéral'],['ORT','Orthopédie'],['ORL','ORL'],['END','Endoscopies'],['CI','Interventionnel'],['MAT','Maternité']];
+const LH_SECTEURS = [['VIS','Viscéral'],['ORT','Orthopédie'],['ORL','ORL'],['END','Endoscopies'],['CI','Cardio interventionnelle'],['RI','Radio interventionnelle']];
+const LH_INTER = ['CI','RI'];      // un seul bouton « Interventionnel », puis cardio ou radio : ce n'est pas au même endroit
 let LH = null;          // le signalement en cours de saisie
 const lhNom = c => (LH_SECTEURS.find(x => x[0] === c) || [])[1] || c;
 const lhPer = p => p === 'am' ? 'matin' : p === 'pm' ? 'après-midi' : 'moment non précisé';
@@ -925,7 +928,7 @@ function lhVerdict(){
   if(f.date < iso(new Date())) return { ko:1, t:'Cette date est passée.' };
   if(f.date > JOURS_ALL[JOURS_ALL.length-1]) return { ko:1, t:'Cette date est trop lointaine : 8 semaines au plus.' };
   if(a) return { ko:1, t:'Vous serez '+mcSera(a)+' ce jour-là : rien à signaler au comité. Un confrère doit prendre ce patient, appelez-le.' };
-  if(!f.secteur) return null;
+  if(!f.secteur || f.secteur === 'INTER') return null;      // INTER : reste à dire cardio ou radio
   if(lhMien(f.date).indexOf(f.secteur) >= 0) return { ko:1, t:lhNom(f.secteur)+' est votre secteur ce mois-là : rien à signaler.' };
   if(lhListe().some(x => x.id !== f.id && x.date === f.date && x.secteur === f.secteur && x.per === f.per)) return { ko:1, t:'Déjà signalé pour ce jour et ce secteur. Ouvrez la ligne pour changer le nombre.' };
   return { t:'✓ Vous êtes là le '+mcDate(f.date)+' : le comité le verra en plaçant ce jour-là.' };
@@ -937,12 +940,14 @@ function lhEtat(){
   b.disabled = !(v && !v.ko && LH.secteur);
 }
 function lhFeuille(){
-  const f = LH, B = (cle, val, txt) => '<button type="button" class="lh-b'+(f[cle] === val ? ' on' : '')+'" aria-pressed="'+(f[cle] === val)+'" data-lh="'+cle+'" data-v="'+val+'">'+txt+'</button>';
+  const f = LH, inter = f.secteur === 'INTER' || LH_INTER.indexOf(f.secteur) >= 0, B = (cle, val, txt) => '<button type="button" class="lh-b'+(f[cle] === val ? ' on' : '')+'" aria-pressed="'+(f[cle] === val)+'" data-lh="'+cle+'" data-v="'+val+'">'+txt+'</button>';
   document.getElementById('mcTitre').textContent = f.id ? 'Modifier le signalement' : 'Signaler un patient lib';
   document.getElementById('mcCtx').textContent = 'Visible du comité planning';
   document.getElementById('mcCorps').innerHTML = '<div class="mc-form" style="background:none;border:0;padding:0;margin:0"><div class="rg"><div style="flex:1;min-width:0"><label for="lhDate">Date opératoire</label><div class="mc-date"><input type="date" id="lhDate" value="'+mcEsc(f.date)+'" min="'+iso(new Date())+'" max="'+JOURS_ALL[JOURS_ALL.length-1]+'"></div></div>'
     + '<div><label>Patients</label><div class="mc-nb"><button type="button" data-lh="nb" data-v="-1" aria-label="Moins">−</button><span>'+f.nb+'</span><button type="button" data-lh="nb" data-v="1" aria-label="Plus">+</button></div></div></div></div>'
-    + '<span class="lh-lab">Secteur de l\'intervention</span><div class="lh-g">'+LH_SECTEURS.map(s => B('secteur', s[0], s[1])).join('')+'</div>'
+    + '<span class="lh-lab">Secteur de l\'intervention</span><div class="lh-g">'+LH_SECTEURS.filter(s => LH_INTER.indexOf(s[0]) < 0).map(s => B('secteur', s[0], s[1])).join('')
+      + '<button type="button" class="lh-b lh-2'+(inter ? ' on' : '')+'" aria-pressed="'+inter+'" data-lh="secteur" data-v="INTER">Interventionnel</button></div>'
+    + (inter ? '<span class="lh-lab">Cardio ou radio ?</span><div class="lh-g lh-g2">'+B('secteur','CI','Cardio')+B('secteur','RI','Radio')+'</div>' : '')
     + '<span class="lh-lab">Moment</span><div class="lh-g">'+B('per','am','Matin')+B('per','pm','Après-midi')+B('per','','Je ne sais pas')+'</div>'
     + '<div class="lh-v" id="lhV" style="display:none"></div><div class="mc-err" id="mcErr"></div>'
     + '<button type="button" class="lh-go" id="lhGo" data-lh="envoyer">'+(f.id ? 'Enregistrer' : 'Signaler au comité')+'</button>'
