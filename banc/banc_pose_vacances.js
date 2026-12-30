@@ -747,6 +747,60 @@ async function ouvrir(cle, repondre) {
     const { w: wS } = await ouvrir(vm.runInContext('JSON.parse(JSON.stringify(_construirePoseTp_(2027)))', monde({}).ctx), () => ({ success: false }));
     V('sans reliquat, la ligne reste cachée', wS.document.getElementById('vcxJr').style.display === 'none');
   }
+  console.log('\n═══ PV · SEMAINE RÉA 1 (30/12/2026) : jamais bloquant, mais lu, confirmé et gardé ═══');
+  {
+    const avecRea1 = b => {
+      b.cl.ajouter('REA1_2027', [['Semaine n°', 'Du', 'Au', 'REA 1 (1re semaine)', 'REA 2 (2e semaine)'], ['10', '08/03/2027', '12/03/2027', 'PLEIN01', 'ZORRO']]);
+      ['_echangesTexteDate_', '_recupsDecale_', '_recupsDow_', '_rea1Jours_'].forEach(n => vm.runInContext(extraireFonction('../gas/echanges.gs', n), b.ctx));
+      return b;
+    };
+    const histo = b => { const h = b.cl.getSheetByName(vm.runInContext('HISTORIQUE_ONGLET', b.ctx)); return h ? h.getDataRange().getValues().map(l => l.map(c => c && c.getFullYear ? c.getFullYear() + '-' + String(c.getMonth() + 1).padStart(2, '0') + '-' + String(c.getDate()).padStart(2, '0') : c).join(' | ')) : []; };
+    // Serveur
+    let bS = avecRea1(monde({}));
+    let r = bS.appel({ vac: true, year: 2027, vacances: { '2027-03-09': 'V', '2027-03-10': 'VM', '2027-03-16': 'V' }, confirmesRea1: ['2027-03-09'] }, MAR);
+    V('serveur : les jours en semaine Réa 1 passent (rien de bloquant)', r.resultat['2027-03-09'] === 'V' && r.resultat['2027-03-10'] === 'VM' && bS.lireGarde('PLEIN01', '2027-03-09') === 'V', r.resultat);
+    V('serveur : signalés (alertesRea1), pas le jour hors semaine', JSON.stringify(r.alertesRea1) === '["2027-03-09","2027-03-10"]', r.alertesRea1);
+    const H = histo(bS), ligne = ds => H.find(l => l.indexOf(ds) !== -1) || '';
+    V('HISTORIQUE : le jour confirmé porte « prévenu, a confirmé à l\'écran »', /semaine Réa 1 : prévenu, a confirmé à l'écran/.test(ligne('2027-03-09')), H);
+    V('HISTORIQUE : sans confirmation reçue, on n\'écrit PAS qu\'il a confirmé', /semaine Réa 1 : signalée au récapitulatif/.test(ligne('2027-03-10')) && !/a confirmé/.test(ligne('2027-03-10')), H);
+    V('HISTORIQUE : rien sur un jour hors semaine Réa 1', ligne('2027-03-16') && !/Réa 1/.test(ligne('2027-03-16')), H);
+    r = bS.appel({ vac: true, year: 2027, vacances: { '2027-03-09': 'VM', '2027-03-10': 'VM', '2027-03-16': 'V' } }, MAR);
+    V('journée → demi-journée : pas de nouvelle alerte', r.resultat['2027-03-09'] === 'VM' && r.alertesRea1.length === 0, r);
+    bS = avecRea1(monde({}));
+    r = bS.appel({ vac: true, year: 2027, doctorId: 'PLEIN01', vacances: { '2027-03-09': 'V' }, confirmesRea1: ['2027-03-09'] }, { role: 'admin', id: 'ADMIN' });
+    V('posé par le comité : l\'historique ne dit jamais que le MAR a confirmé', r.resultat['2027-03-09'] === 'V' && !histo(bS).some(l => /a confirmé/.test(l)), histo(bS));
+    r = avecRea1(monde({})).appel({ vac: true, year: 2027, vacances: { '2027-03-09': 'V' } }, { role: 'mar', id: 'PLEIN02' });
+    V('un autre MAR : aucune alerte', r.resultat['2027-03-09'] === 'V' && r.alertesRea1.length === 0, r);
+    r = monde({}).appel({ vac: true, year: 2027, vacances: { '2027-03-09': 'V' } }, MAR);
+    V('contre-épreuve — sans onglet REA1 : rien ne change', r.resultat['2027-03-09'] === 'V' && r.alertesRea1.length === 0, r);
+    // Écran, relié au vrai serveur
+    const bE = avecRea1(monde({ gardes: tendu('2027-03-11', 2) }));
+    const { w: wE, erreurs: eE } = await ouvrir(vm.runInContext('JSON.parse(JSON.stringify(_construirePoseTp_(2027)))', bE.ctx), p => p.vac ? bE.appel(p, MAR) : { success: false });
+    const dE = wE.document, cE = ds => dE.querySelector('#vcxGrid [data-ds="' + ds + '"]'), pend = ds => wE.eval('VCX.pend["' + ds + '"]');
+    const ouverte = () => dE.getElementById('vcxR1').classList.contains('show');
+    wE.eval('VCX.mois = 2; vcxRendre();');
+    V('écran : la semaine Réa 1 est grisée avec le badge « RÉA 1 », pas la suivante',
+      cE('2027-03-09').classList.contains('rea1') && /RÉA 1/.test(cE('2027-03-09').textContent) && !/RÉA 1/.test(cE('2027-03-16').textContent) && dE.getElementById('vcxLegR1').style.display === '', cE('2027-03-09').outerHTML);
+    cE('2027-03-11').click();
+    V('jour non vert de cette semaine : le refus habituel, sans question inutile', !ouverte() && /demandez au comité/i.test(dE.getElementById('vcxHint').textContent));
+    cE('2027-03-09').click();
+    const txt = dE.getElementById('vcxR1Txt').textContent;
+    V('un clic ouvre le message, rien n\'est posé', ouverte() && !pend('2027-03-09'), txt);
+    V('le message cite le jour, la semaine et l\'équipe réa', /mardi 9 mars tombe dans votre semaine Réa 1, du 8 mars au 12 mars 2027/.test(txt) && /prévenez l'équipe réa/.test(txt) && /gardée dans l'historique/.test(txt), txt);
+    wE.eval('vcxRea1Fermer();');
+    V('« Annuler » : rien en attente', !ouverte() && !pend('2027-03-09'));
+    cE('2027-03-09').click(); dE.getElementById('vcxR1Oui').click();
+    V('« J\'ai compris, poser quand même » : le jour est en attente', !ouverte() && pend('2027-03-09') === 'V');
+    cE('2027-03-10').click();
+    V('la réponse vaut pour la semaine : pas de 2e message', !ouverte() && pend('2027-03-10') === 'V');
+    cE('2027-03-16').click();
+    V('hors semaine Réa 1 : aucun message', !ouverte() && pend('2027-03-16') === 'V');
+    await wE.vcxEnregistrer(); await new Promise(x => setTimeout(x, 50));
+    V('l\'enregistrement transmet les deux jours confirmés', JSON.stringify(wE.__envois.filter(p => p.vac).pop().confirmesRea1) === '["2027-03-09","2027-03-10"]', wE.__envois.slice(-1));
+    V('le récapitulatif le redit', /2 jour\(s\) dans votre semaine Réa 1/.test(dE.getElementById('vcxRecap').textContent), dE.getElementById('vcxRecap').textContent);
+    V('…et les deux confirmations sont dans HISTORIQUE', histo(bE).filter(l => /a confirmé à l'écran/.test(l)).length === 2, histo(bE));
+    V('aucune erreur JavaScript', eE.length === 0, eE.slice(0, 3));
+  }
   console.log(`\n  ${ok} ✓  ${ko} ✗`);
   process.exit(ko ? 1 : 0);
 })();

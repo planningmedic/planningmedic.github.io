@@ -281,6 +281,11 @@ async function ouvrirAdmin(M, codeAdmin) {
     V('« Confirmer ce jour » : le jour est posé (à enregistrer)', caseDu(19).classList.contains('pose') && /1 changement/.test(d.getElementById('tpxSaveTxt').textContent), caseDu(19).className);
     rr.w.tpxClic('2027-01-25');
     V('un jour hors semaine Réa 1 se pose sans question', caseDu(25).classList.contains('pose') && !d.getElementById('tpxOuiRea1'));
+    { let envoi = null;   // (30/12/2026) la confirmation part avec l'enregistrement (gardée dans HISTORIQUE)
+      rr.w.apiCall = async (act, p) => { if (act === 'saveIndispos') envoi = p; return { success: false, error: 'non simulé' }; };
+      await rr.w.tpxEnregistrer();
+      V('l\'enregistrement transmet le seul jour confirmé en semaine Réa 1', envoi && JSON.stringify(envoi.confirmesRea1) === '["2027-01-19"]' && envoi.indispos['2027-01-25'] === 'TP', envoi);
+      V('la question annonce que la réponse est gardée', /Prévenez l'équipe réa\..*gardée dans l'historique/.test(hint), hint); }
     const M0 = new Map(M);
     const r0 = await ouvrirLaPage(M0, CODE);
     const c0 = [...r0.w.document.querySelectorAll('#tpxGrid .tpx-day')].find(c => (c.querySelector('.tpx-num') || {}).textContent === '19');

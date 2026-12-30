@@ -601,6 +601,8 @@ html[data-theme="dark"]{ --vcx:#7BAAF7; --vcx-pale:#152341; }
 .vcx-d.va{background:linear-gradient(var(--tpx-libre) 50%,var(--vcx) 50%);border-color:var(--vcx)}.vcx-d.va .vcx-n{color:var(--vcx)}
 .vcx-d.pend::after{content:'';position:absolute;inset:-1px;border:2px dashed #F59E0B;border-radius:8px}
 .vcx-d.retire{background:var(--white);border:2px dashed var(--vcx)}.vcx-d.retire .vcx-n{color:var(--vcx);text-decoration:line-through}
+.vcx-d.rea1{background:var(--line-light);border-color:#93C5FD}.vcx-d.rea1 .vcx-n{color:var(--ink-3)}   /* (30/12/2026) ma semaine Réa 1 : posable, sur confirmation */
+.vcx-b.r1{background:#DBEAFE;color:#1D4ED8}
 .vcx-d.fige{opacity:.4;cursor:not-allowed}
 .vcx-d.auj{box-shadow:0 0 0 2px var(--ink)}
 .vcx-leg{display:flex;flex-wrap:wrap;gap:6px 12px;padding:12px 16px;font-size:11px;color:var(--ink-3)}
@@ -845,6 +847,7 @@ html[data-theme="dark"] .rcx-alerte b{color:#FDE68A}
     <span><i style="background:var(--tpx-libre);border:1px solid var(--tpx-libre-border)"></i>Libre (chiffre : présents si vous posez)</span>
     <span><i style="background:var(--tpx-ferme)"></i>Moins de <span class="vcx-seuil">15</span> : demandez au comité</span>
     <span><i style="background:var(--tpx-garde)"></i>Garde · 18 h · repos</span>
+    <span id="vcxLegR1" style="display:none"><i style="background:var(--line-light);border:1px solid #93C5FD"></i>Votre semaine Réa 1 : à confirmer</span>
     <span><i style="background:var(--white);border:1px solid var(--line);opacity:.4"></i>Moins de <span class="vcx-preavis">7</span> jours</span>
   </div>
   <div class="vcx-hint" id="vcxHint">Outil actif : <b>Journée</b> — touchez un jour vert.</div>
@@ -867,6 +870,15 @@ html[data-theme="dark"] .rcx-alerte b{color:#FDE68A}
   <h2>Vos vacances sont à jour</h2>
   <div id="vcxRecap"></div>
   <button class="tpx-sheet-btn" style="background:var(--vcx);border-color:var(--vcx)" onclick="vcxFermerRecap()">Fermer</button>
+</div>
+
+<!-- (30/12/2026) Vacances dans ma semaine Réa 1 : rien ne se pose sans avoir lu et confirmé -->
+<div class="tpx-sheet-bg" id="vcxR1Bg" onclick="vcxRea1Fermer()"></div>
+<div class="tpx-sheet" id="vcxR1">
+  <h2>⚠️ Vous êtes Réa 1 cette semaine-là</h2>
+  <div id="vcxR1Txt" style="font-size:14px;color:var(--ink-2);line-height:1.55;margin:6px 0 14px"></div>
+  <button class="tpx-sheet-btn" id="vcxR1Oui" style="background:var(--vcx);border-color:var(--vcx)">J'ai compris, poser quand même</button>
+  <button class="tpx-sheet-btn" style="background:var(--white);color:var(--ink-2);border:1px solid var(--line);margin-top:8px" onclick="vcxRea1Fermer()">Annuler</button>
 </div>
 
 <!-- ══ (07/12/2026) MES RÉCUPS DE SAMEDI — ?recup=1 — maquette validée ══ -->
@@ -2613,7 +2625,7 @@ function tpxConfirmerRea1(ds) {
   const h = document.getElementById('tpxHint');
   const dt = new Date(ds + 'T12:00:00');
   const nom = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][dt.getDay()] + ' ' + dt.getDate() + ' ' + MONTHS_FR[dt.getMonth()].toLowerCase();
-  h.innerHTML = '<span style="color:#1D4ED8"><b>Attention, le ' + nom + ' tombe dans votre semaine Réa 1</b> : le Réa 1 est présent du lundi au vendredi. Vous confirmez ce jour de temps partiel ?</span>'
+  h.innerHTML = '<span style="color:#1D4ED8"><b>Attention, le ' + nom + ' tombe dans votre semaine Réa 1</b> : le Réa 1 est présent du lundi au vendredi. Prévenez l\'équipe réa. Vous confirmez ce jour de temps partiel ? Votre réponse sera gardée dans l\'historique du planning.</span>'
     + '<div class="tpx-confirm"><button class="oui" id="tpxOuiRea1">Confirmer ce jour</button><button class="non" id="tpxNonRea1">Annuler</button></div>';
   document.getElementById('tpxOuiRea1').onclick = function () { TPX.okRea1.add(ds); tpxOutil(TPX.outil); tpxClic(ds); };
   document.getElementById('tpxNonRea1').onclick = function () { tpxOutil(TPX.outil); };
@@ -2695,7 +2707,8 @@ async function tpxEnregistrer() {
        posé il y a quelques minutes, que la copie rapide n'affiche pas encore, n'est pas
        dans la photo — sans cette liste il était retiré sans que personne l'ait demandé. */
     const connus = Object.keys(TPX.jours).filter(function (ds) { const v = String(TPX.jours[ds]).toUpperCase(); return v === 'TP' || v === 'TPA'; });
-    const res = await apiCall('saveIndispos', { tp: true, year: TPX.annee, indispos: map, connus: connus });
+    const res = await apiCall('saveIndispos', { tp: true, year: TPX.annee, indispos: map, connus: connus,
+      confirmesRea1: Object.keys(TPX.pend).filter(function (ds) { return TPX.okRea1.has(ds); }) });   // (30/12/2026) gardé dans l'historique
     /* Les verdicts sont appliqués localement plus bas : l'écran reste juste
        sans relire quoi que ce soit. C'est voulu — la copie rapide met ~1 min 45
        à se rafraîchir (trace du 23/08), la relire ici afficherait l'état
@@ -2922,7 +2935,10 @@ function vcxRendre() {
   for (let d = 1; d <= nb; d++) {
     const ds = vcxIso(an, mo, d), e = vcxEtat(ds);
     let cls = 'vcx-d ' + e.s + (e.fige && e.s !== 'we' && e.s !== 'bloque' ? ' fige' : '') + (VCX.pend[ds] && VCX.pend[ds] !== 'X' ? ' pend' : '') + (ds === auj ? ' auj' : '');
+    const r1 = VCX.rea1.has(ds) && e.s !== 'bloque' && e.s !== 'we' && ds >= auj;   // (30/12/2026) ma semaine Réa 1
+    if (r1 && e.s === 'libre') cls += ' rea1';
     let inner = '<span class="vcx-n">' + d + '</span>';
+    if (r1) inner += '<span class="vcx-b r1">RÉA 1</span>';
     if (e.b) inner += '<span class="vcx-b ' + e.b[1] + '">' + e.b[0] + '</span>';
     /* (17/12/2026) Le petit chiffre = présents s'il pose (comme la récup) : il dit ce qui fait la couleur. */
     if (e.p !== undefined) inner += '<span class="vcx-e">' + (e.p - 1) + '</span>';
@@ -2947,6 +2963,24 @@ function vcxRendre() {
 }
 function vcxDire(t, err) { const h = document.getElementById('vcxHint'); h.innerHTML = t; h.className = 'vcx-hint' + (err ? ' err' : ''); }
 function vcxLisible(ds) { return new Date(ds + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); }
+/* (30/12/2026 — décision du responsable) VACANCES DANS MA SEMAINE RÉA 1 : rien n'est
+   bloqué, mais rien ne se pose sans que je l'aie lu et confirmé. Une réponse vaut pour
+   la semaine entière ; elle part avec l'enregistrement et reste dans l'historique. */
+function vcxLundi(ds) { return vcxPlusJours(ds, -((new Date(ds + 'T12:00:00').getDay() + 6) % 7)); }
+function vcxRea1Demander(ds) {
+  const lun = vcxLundi(ds), d = function (x, o) { return new Date(x + 'T12:00:00').toLocaleDateString('fr-FR', o).replace(/^1 /, '1er ').replace(/ 1 /, ' 1er '); };
+  document.getElementById('vcxR1Txt').innerHTML = 'Le <b>' + d(ds, { weekday: 'long', day: 'numeric', month: 'long' }) + '</b> tombe dans votre semaine Réa 1, du '
+    + d(lun, { day: 'numeric', month: 'long' }) + ' au ' + d(vcxPlusJours(lun, 4), { day: 'numeric', month: 'long', year: 'numeric' })
+    + '.<br><br>Le Réa 1 est présent du lundi au vendredi. Si vous posez ces vacances, <b>prévenez l\'équipe réa</b> pour organiser votre remplacement.'
+    + '<br><br><span style="font-size:12.5px;color:var(--ink-3)">Votre réponse vaut pour toute cette semaine et sera gardée dans l\'historique du planning.</span>';
+  document.getElementById('vcxR1Oui').onclick = function () { VCX.okRea1.add(lun); vcxRea1Fermer(); vcxClic(ds); };
+  document.getElementById('vcxR1Bg').classList.add('show');
+  document.getElementById('vcxR1').classList.add('show');
+}
+function vcxRea1Fermer() {
+  document.getElementById('vcxR1Bg').classList.remove('show');
+  document.getElementById('vcxR1').classList.remove('show');
+}
 function vcxClic(ds) {
   const e = vcxEtat(ds); if (e.s === 'we') return;
   const j = 'Le ' + vcxLisible(ds);
@@ -2973,6 +3007,7 @@ function vcxClic(ds) {
   if (!base && e.s === 'ferme') return vcxDire(j + ', il ne resterait que ' + (e.p - 1) + ' présents (moins de ' + VCX.seuils.confort + ') : ce jour ne se pose pas ici. Demandez au comité.', true);
   if (vcxCompteSi(ds, VCX.outil).total > VCX.quota)
     return vcxDire('Quota atteint (' + vcxFr(VCX.quota) + ' jours). Pour déplacer un jour, retirez-en d\'abord un autre.', true);
+  if (!base && VCX.rea1.has(ds) && !VCX.okRea1.has(vcxLundi(ds))) return vcxRea1Demander(ds);   // (30/12/2026) le geste passerait : on demande d'abord
   if (base === VCX.outil) delete VCX.pend[ds]; else VCX.pend[ds] = VCX.outil;
   vcxDire(j + ' : ' + (VCX.outil === 'V' ? 'journée de vacances' : 'demi-journée (' + (VCX.outil === 'VM' ? 'matin' : 'après-midi') + ')') + ' — touchez Enregistrer pour valider.');
   vcxRendre();
@@ -3012,10 +3047,13 @@ function vcxInit(cle, identite) {
     reliquat: { annee: Number(cle.year) - 1, droit: Number((mien.reliquatVac || {}).droit) || 0, touteAnnee: !!(mien.reliquatVac || {}).touteAnnee },
     preavis: 7, limite: vcxPlusJours(auj, 7),
     pend: {}, outil: 'V',
+    rea1: new Set(Array.isArray(mien.rea1) ? mien.rea1 : []),   // (30/12/2026) ma semaine Réa 1 (lundi → vendredi)
+    okRea1: new Set(),                                          // lundis des semaines confirmées sur cet écran
     mois: (Number(cle.year) === new Date().getFullYear()) ? new Date().getMonth() : 0,
   };
   document.querySelectorAll('.vcx-seuil').forEach(function (x) { x.textContent = VCX.seuils.confort; });
   document.getElementById('vcxTitre').textContent = 'Pose libre ouverte · ' + VCX.annee;
+  document.getElementById('vcxLegR1').style.display = VCX.rea1.size ? '' : 'none';
   document.getElementById('vacApp').style.display = 'block';
   vcxOutil('V');
   vcxRendre();
@@ -3088,7 +3126,8 @@ async function vcxEnregistrer() {
     /* (07/12/2026) Les jours de vacances que CET écran connaît : le serveur ne retire qu'eux
        (copie rapide en retard après une pose : le jour posé juste avant n'est plus retiré). */
     const connus = Object.keys(VCX.jours).filter(function (ds) { return vcxBase(ds); });
-    const res = await apiCall('saveIndispos', { vac: true, year: VCX.annee, vacances: map, connus: connus });
+    const res = await apiCall('saveIndispos', { vac: true, year: VCX.annee, vacances: map, connus: connus,
+      confirmesRea1: Object.keys(VCX.pend).filter(function (ds) { return VCX.pend[ds] !== 'X' && VCX.rea1.has(ds) && VCX.okRea1.has(vcxLundi(ds)); }) });
     if (!res || res.success === false) { showToast('❌ ' + ((res && res.error) || 'Erreur lors de l\'enregistrement')); return; }
     /* Les VERDICTS du serveur font foi : l'écran se recale dessus, l'effectif suit. */
     const fin = res.jours || {}, r = res.resultat || {};
@@ -3118,6 +3157,9 @@ async function vcxEnregistrer() {
     });
     let h = '';
     if (poses.length) h += '<div class="tpx-recap-bloc tpx-recap-ok"><div class="tpx-recap-titre">✓ ' + poses.length + ' jour(s) posé(s)</div><div class="tpx-recap-jours">' + poses.join('<br>') + '</div></div>';
+    const r1A = (Array.isArray(res.alertesRea1) ? res.alertesRea1 : []).slice().sort();   // (30/12/2026)
+    if (r1A.length) h += '<div class="tpx-recap-bloc tpx-recap-res"><div class="tpx-recap-titre">⚠️ ' + r1A.length + ' jour(s) dans votre semaine Réa 1</div>'
+      + '<div class="tpx-recap-txt">Posé(s). Prévenez l\'équipe réa pour organiser votre remplacement.</div><div class="tpx-recap-jours">' + r1A.map(court).join('<br>') + '</div></div>';
     if (retires.length) h += '<div class="tpx-recap-bloc tpx-recap-ok"><div class="tpx-recap-titre">✓ ' + retires.length + ' jour(s) retiré(s)</div><div class="tpx-recap-jours">' + retires.join('<br>') + '</div></div>';
     if (refus.length) h += '<div class="tpx-recap-bloc tpx-recap-ko"><div class="tpx-recap-titre">✗ ' + refus.length + ' jour(s) non posé(s)</div><div class="tpx-recap-jours">' + refus.join('') + '</div></div>';
     const gardes = (Array.isArray(res.conserves) ? res.conserves : []).slice().sort();   // (07/12/2026)

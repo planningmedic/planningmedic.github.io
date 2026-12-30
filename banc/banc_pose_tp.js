@@ -1521,6 +1521,18 @@ console.log('\n═══ PT-R1 · semaine Réa 1 (16/11/2026) : TP NON bloquant 
   let rep = b.appel({ tp: true, indispos: { '2027-03-08': 'TP', '2027-03-16': 'TP' } }, MAR);
   V('MAR : un jour de sa semaine Réa 1 PASSE (pas bloquant)', rep.resultat['2027-03-08'] === 'TP' && b.lireGarde('POSEUR', '2027-03-08') === 'TP', rep.resultat);
   V('MAR : …et il est signalé (alertesRea1), le jour hors semaine non', JSON.stringify(rep.alertesRea1) === '["2027-03-08"]', rep.alertesRea1);
+  /* (30/12/2026) La confirmation du MAR est gardée dans HISTORIQUE — jamais affirmée sans avoir été reçue. */
+  const histoTp = x => { const h = x.cl.getSheetByName(vm.runInContext('HISTORIQUE_ONGLET', x.ctx)); return h ? h.getDataRange().getValues().slice(1).map(l => String(l[8])) : []; };
+  V('HISTORIQUE : sans confirmation reçue, « signalée au récapitulatif », jamais « a confirmé »',
+    histoTp(b).filter(d => /semaine Réa 1 : signalée au récapitulatif/.test(d)).length === 1 && !histoTp(b).some(d => /a confirmé/.test(d)), histoTp(b));
+  b = avecRea1(monde());
+  b.appel({ tp: true, indispos: { '2027-03-08': 'TP', '2027-03-16': 'TP' }, confirmesRea1: ['2027-03-08'] }, MAR);
+  V('HISTORIQUE : TP confirmé → « prévenu, a confirmé à l\'écran », sur ce jour seulement', histoTp(b).filter(d => /semaine Réa 1 : prévenu, a confirmé à l'écran/.test(d)).length === 1 && histoTp(b).filter(d => /Réa 1/.test(d)).length === 1, histoTp(b));
+  b.appel({ tp: true, indispos: { '2027-03-16': 'TP' } }, MAR);
+  V('…retirer le jour n\'ajoute aucune mention Réa 1', histoTp(b).filter(d => /Réa 1/.test(d)).length === 1, histoTp(b));
+  b = avecRea1(monde());
+  b.appel({ tp: true, doctorId: 'POSEUR', indispos: { '2027-03-09': 'TP' }, confirmesRea1: ['2027-03-09'] }, ADMIN);
+  V('HISTORIQUE : posé par le comité → jamais « a confirmé »', histoTp(b).length === 1 && !histoTp(b).some(d => /a confirmé/.test(d)), histoTp(b));
   b = avecRea1(monde());
   rep = b.appel({ tp: true, doctorId: 'POSEUR', indispos: { '2027-03-09': 'TP' } }, ADMIN);
   V('COMITÉ : le jour passe, signalé aussi', rep.resultat['2027-03-09'] === 'TP' && JSON.stringify(rep.alertesRea1) === '["2027-03-09"]', rep);
@@ -1728,8 +1740,8 @@ console.log('\n═══ PT43 · copie rapide en retard : un TP inconnu de l\'é
   V('contre-épreuve — sans `connus` (page d\'avant) : le 08/03 et la demande du 15/03 sont retirés, comme avant',
     r3.resultat['2027-03-08'] === 'retiré' && r3.resultat['2027-03-15'] === 'retiré' && b3.lireGarde('POSEUR', '2027-03-08') === '', r3.resultat);
   const pg = fs.readFileSync('../indispos.html', 'utf8');
-  V('l\'écran des TP envoie `connus` avec sa photo', /apiCall\('saveIndispos', \{ tp: true, year: TPX\.annee, indispos: map, connus: connus \}\)/.test(pg));
-  V('…et le routeur le passe aux deux poses', /_poserTp_\(user, targetId, payload\.indispos, anneeTp, payload\.connus\)/.test(SRC_IND) && /_poserVac_\(user, targetId, payload\.vacances, anneeV, payload\.connus\)/.test(SRC_IND));
+  V('l\'écran des TP envoie `connus` avec sa photo', /apiCall\('saveIndispos', \{ tp: true, year: TPX\.annee, indispos: map, connus: connus,\s+confirmesRea1: /.test(pg));
+  V('…et le routeur le passe aux deux poses', /_poserTp_\(user, targetId, payload\.indispos, anneeTp, payload\.connus, payload\.confirmesRea1\)/.test(SRC_IND) && /_poserVac_\(user, targetId, payload\.vacances, anneeV, payload\.connus, payload\.confirmesRea1\)/.test(SRC_IND));
 }
 
 console.log('\n═══ PT44 · même préavis de 7 jours que les vacances, pour poser comme pour retirer (19/12/2026) ═══');
