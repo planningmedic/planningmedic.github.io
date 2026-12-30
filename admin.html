@@ -1254,6 +1254,7 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); col
 .pc-avoir b{color:var(--ink-2)}
 .pc-qui{display:inline-block;font-weight:700;font-size:11px;border-radius:6px;padding:1px 6px;margin:2px 2px 0 0;background:var(--line-light);color:var(--ink-3)}
 .pc-qui.sect{background:var(--green-soft);color:var(--green);border:1px solid #BBF7D0}
+.pc-propo{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}.pc-propo b{color:var(--ink-2)}
 .pc-qui-leg{font-size:10.5px;color:var(--ink-4);margin-top:2px}
 .pc-badge{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
 .pc-badge.same{background:var(--green-soft);color:var(--green)}.pc-badge.hors{background:var(--blue-soft);color:var(--blue)}
@@ -5802,10 +5803,17 @@ function _pcCalculer() {
 }
 /* (10/12/2026) Patients que le MAR retenu ne pourra pas endormir : qui peut venir faire la consultation. */
 function _pcAVoir(l) {
-  if (l.propre || !(l.aVoir || []).length) return '';
-  return '<div class="pc-avoir">' + l.aVoir.map(g => '<div><span class="pc-bloc ko">' + _pcJ(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span> '
+  if (l.propre || !(l.actuelAVoir || []).length) return '';
+  return '<div class="pc-avoir">' + l.actuelAVoir.map(g => '<div><span class="pc-bloc ko">' + _pcJ(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span> '
     + (g.qui.length ? 'peut venir : ' + g.qui.map(id => '<span class="pc-qui' + ((g.duSecteur || []).indexOf(id) > -1 ? ' sect' : '') + '">' + _escHtml(_pcInit(id)) + '</span>').join(' ') : '<i>personne aux deux jours</i>') + '</div>').join('')
-    + (l.aVoir.some(g => (g.duSecteur || []).length) ? '<div class="pc-qui-leg"><span class="pc-qui sect">AB</span> du secteur, à privilégier</div>' : '') + '</div>';
+    + (l.actuelAVoir.some(g => (g.duSecteur || []).length) ? '<div class="pc-qui-leg"><span class="pc-qui sect">AB</span> du secteur, à privilégier</div>' : '') + '</div>';
+}
+/* (30/12/2026, décision du responsable) D'abord la situation du planning TEL QU'IL EST (le MAR placé, qui
+   appeler s'il manque un jour) ; la proposition vient après, à part, avec ce qu'elle couvrirait. */
+function _pcSituation(l, raison, badge, extra) {
+  if (l.propre || !(l.aAppliquer || l.force || l.forceRefus)) return (l.actuelManque.length && !l.propre ? _escHtml(l.constat) + ' ' : '') + raison + badge + (extra || '') + _pcAVoir(l);
+  const autre = l.propose && (l.actuel.type !== 'mar' || l.actuel.id !== l.propose);
+  return _escHtml(l.constat) + (extra || '') + _pcAVoir(l) + '<div class="pc-propo"><b>' + (l.force ? 'Votre choix' : 'Proposition') + (autre ? ' : ' + _escHtml(_pcInit(l.propose)) + ' couvrirait ' + l.couv + '/' + l.nb : '') + '.</b> ' + raison + badge + '</div>';
 }
 function _pcInit(id) { return (_pc.L.mars.find(m => m.id === id) || {}).init || id; }
 function pcRendre() {
@@ -5826,15 +5834,15 @@ function pcRendre() {
   if (_pc.filtre) h += '<div class="pc-filtre">Secteur : ' + _escHtml(_PC_SECL[_pc.filtre] || _pc.filtre) + ' — seules ses lignes seront appliquées <button type="button" onclick="_pc.filtre=\'\';pcRendre()" title="Tous les secteurs">✕</button></div>';
   h += '<div class="pc-tuiles">'
     + '<div class="pc-tuile"><b>' + K.patients + '</b><span>patients lib à venir</span><small>dans ' + K.consultations + ' consultation' + (K.consultations > 1 ? 's' : '') + '</small></div>'
-    + '<div class="pc-tuile ok"><b>' + K.couv + '</b><span>couverts par la proposition</span><small>' + pct(K.couv) + ' % · aujourd\'hui ' + K.couvActuel + ' (' + pct(K.couvActuel) + ' %)</small></div>'
-    + '<div class="pc-tuile ok"><b>' + K.sect + '</b><span>dont MAR du secteur le jour du bloc</span><small>' + (K.couv === K.sect ? 'tous dans leur secteur' : K.couv - K.sect === 1 ? 'l\'autre : MAR présent, autre secteur' : 'les ' + (K.couv - K.sect) + ' autres : MAR présent, autre secteur') + '</small></div>'
-    + '<div class="pc-tuile' + (K.sans ? ' warn' : ' ok') + '"><b>' + K.sans + '</b><span>à faire voir par un confrère</span><small>' + (K.personne ? 'dont ' + K.personne + ' sans personne aux deux jours' : 'un confrère est proposé pour chacun') + '</small></div></div>';
+    + '<div class="pc-tuile ok"><b>' + K.couvActuel + '</b><span>couverts aujourd\'hui</span><small>' + pct(K.couvActuel) + ' % · avec les propositions ' + K.couv + ' (' + pct(K.couv) + ' %)</small></div>'
+    + '<div class="pc-tuile ok"><b>' + K.sectActuel + '</b><span>dont MAR du secteur le jour du bloc</span><small>' + (K.couvActuel === K.sectActuel ? 'tous dans leur secteur' : K.couvActuel - K.sectActuel === 1 ? 'l\'autre : MAR présent, autre secteur' : 'les ' + (K.couvActuel - K.sectActuel) + ' autres : MAR présent, autre secteur') + '</small></div>'
+    + '<div class="pc-tuile' + (K.sans ? ' warn' : ' ok') + '"><b>' + K.sans + '</b><span>à faire voir par un confrère</span><small>' + (K.personne ? 'dont ' + K.personne + ' sans personne aux deux jours' : 'voir « peut venir » sur chaque ligne') + '</small></div></div>';
   // Semaine choisie (et secteur, quand le comité arbitre ou reprend un secteur)
   const ls = lig.filter(l => l.semaine === _pc.semaine && (!_pc.filtre || l.secteur === _pc.filtre)), x = _pcD(_pc.semaine), v = new Date(x); v.setDate(v.getDate() + 4);
   h += '<div class="pc-grille"><div class="pc-carte"><h2>Semaine du ' + x.getDate() + (x.getMonth() !== v.getMonth() ? ' ' + _PC_MOIS[x.getMonth()] : '') + ' au ' + v.getDate() + ' ' + _PC_MOIS[v.getMonth()] + '<small>coché = sera posé dans le planning</small></h2>';
   const horsAnnee = ls.some(l => l.aAppliquer && !l.modifiable);
   if (horsAnnee) h += '<div class="pc-reste" style="margin-top:12px;background:var(--blue-soft);border-color:#BFDBFE;color:var(--blue)">Ces jours font partie du planning ' + _pcAnnee(ls[0].date) + ' : choisissez cette année en haut de la page pour pouvoir appliquer.</div>';
-  h += '<table class="pc-t"><thead><tr><th></th><th>Consultation</th><th>Patients lib · jours de bloc</th><th>Planning → Proposé</th><th>Couverts</th><th>Pourquoi</th></tr></thead><tbody>';
+  h += '<table class="pc-t"><thead><tr><th></th><th>Consultation</th><th>Patients lib · jours de bloc</th><th>Planning → Proposé</th><th>Couverts aujourd\'hui</th><th>Situation et proposition</th></tr></thead><tbody>';
   let jourPrec = '';
   ls.forEach(l => {
     const gi = R.lignes.indexOf(l);
@@ -5846,21 +5854,21 @@ function pcRendre() {
     const dedans = autre ? act + '<span class="pc-fl">→</span>' + pI : (l.force ? pI : act);
     const prop = !l.fixe && l.modifiable && Array.isArray(l.choix) ? '<button type="button" class="pc-chg" onclick="_pcChoix(' + gi + ')" title="Choisir un autre MAR du secteur">' + dedans + '<i>✎</i></button>' : dedans;
     const blocs = l.groupes.map(g => {
-      const ok = (l.manque || []).indexOf(g.bloc) < 0;   // jour de bloc où le MAR retenu n'est pas là : orange
+      const ok = (l.actuelManque || []).indexOf(g.bloc) < 0;   // jour de bloc où le MAR retenu n'est pas là : orange
       return '<span class="pc-bloc' + (ok ? '' : ' ko') + '">' + _pcJ(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span>';
     }).join('');
     const badge = l.force ? '<span class="pc-badge main">choix manuel</span>' : !autre || l.fixe ? '' : (l.sect === l.couv ? '<span class="pc-badge same">secteur</span>' : l.sect === 0 ? '<span class="pc-badge hors">autre secteur</span>' : '');
     const p0 = l.force ? (_pc.res0.lignes.find(y => y.secteur === l.secteur && y.date === l.date && y.per === l.per && y.salle === l.salle) || {}).propose : null;
-    const raison = l.force && p0 && p0 !== l.propose ? l.raison.replace('Choisi à la main.', 'Choisi à la main (le calcul proposait ' + _pcInit(p0) + ').') : l.raison;
+    const raison = l.force && p0 && p0 !== l.propose ? l.raisonProposition.replace('Choisi à la main.', 'Choisi à la main (le calcul proposait ' + _pcInit(p0) + ').') : l.raisonProposition || l.raison;
     h += '<tr' + (l.fixe || !l.aAppliquer ? ' class="pc-fixe"' : '') + '><td>' + (l.aAppliquer ? '<input type="checkbox"' + (l.coche ? ' checked' : '') + (l.modifiable ? '' : ' disabled') + ' onchange="_pc.res.lignes[' + gi + '].coche=this.checked;pcRendre()">' : '') + '</td>'
       + '<td class="pc-dj">' + (l.per === 'am' ? 'Matin' : 'Après-midi') + '<small>' + (l.secteur === 'MAT' ? 'mater' : 'salle ' + _escHtml(l.salle)) + '</small><span class="pc-sec">' + _PC_SEC[l.secteur] + '</span>' + (l.lib ? ' <span class="pc-sec" style="background:#F5EDFF;color:#6D28D9">LIB</span>' : '') + '</td>'
       + '<td><b>' + l.nb + ' lib</b><br>' + blocs + '</td><td style="white-space:nowrap">' + prop + '</td>'
-      + '<td class="pc-cov ' + (l.couv === l.nb ? 'ok' : 'mid') + '">' + l.couv + '/' + l.nb + '</td>'
-      + '<td class="pc-why">' + _escHtml(raison) + badge + _pcAVoir(l) + '</td></tr>';
+      + '<td class="pc-cov ' + (l.couvActuel === l.nb ? 'ok' : 'mid') + '">' + l.couvActuel + '/' + l.nb + '</td>'
+      + '<td class="pc-why">' + _pcSituation(l, _escHtml(raison), badge) + '</td></tr>';
   });
   h += '</tbody></table>';
-  const sansSem = ls.reduce((t, l) => t + (l.nb - l.couv), 0);
-  if (sansSem) h += '<div class="pc-reste">⚠️ <b>' + sansSem + ' patient' + (sansSem > 1 ? 's' : '') + ' à faire voir par un confrère cette semaine.</b> Le confrère qui peut venir est proposé sur la ligne ; le MAR le retrouve aussi dans « Mes consultations », avec son DECT.</div>';
+  const sansSem = ls.reduce((t, l) => t + (l.nb - l.couvActuel), 0);
+  if (sansSem) h += '<div class="pc-reste">⚠️ <b>' + sansSem + ' patient' + (sansSem > 1 ? 's' : '') + ' à faire voir par un confrère cette semaine, avec le planning actuel.</b> Le confrère qui peut venir est proposé sur la ligne ; le MAR le retrouve aussi dans « Mes consultations », avec son DECT.</div>';
   h += '</div>';
   // Équité du trimestre
   const tris = Object.keys(R.equite);
@@ -5880,7 +5888,7 @@ function pcRendre() {
     + 'La cible suit les demi-journées de présence du trimestre (vacances, TP, quotité pris en compte). L\'écart est compté <b>après</b> application de la sélection.</div></div></div>';
   h += '<details class="pc-regles"><summary>Comment la proposition est choisie</summary><ol>'
     + '<li><b>Règles fixes, jamais touchées :</b> consultation de mater = MAR de mater du jour ; consultation de viscéral = un MAR du viscéral ce jour-là ; une consultation avec du lib = un membre du groupement libéral ; jamais un MAR absent, ni un MAR placé en réa ou en mater.</li>'
-    + '<li><b>Le MAR du secteur d\'abord</b> (placé dans le secteur ce jour-là, ou affecté ce mois-là), même s\'il laisse plus de patients à faire voir par un confrère.</li>'
+    + '<li><b>Le MAR du secteur d\'abord</b> (placé dans le secteur ce jour-là, ou affecté ce mois-là ; l\'équipe réa compte aussi pour les endoscopies), même s\'il laisse plus de patients à faire voir par un confrère.</li>'
     + '<li><b>Puis couvrir le plus de patients lib :</b> le MAR doit être présent le jour de la consultation et le jour du bloc de chacun de ses patients (garde comptée comme présent).</li>'
     + '<li><b>Pour chaque patient qu\'il ne pourra pas endormir,</b> les confrères qui peuvent venir faire la consultation (présents les deux jours, ceux du secteur d\'abord, puis la règle des 30 %).</li>'
     + '<li><b>À égalité :</b> l\'équité du trimestre d\'abord, puis la règle des 30 % (ordre seul, aucun montant).</li>'

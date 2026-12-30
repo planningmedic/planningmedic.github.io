@@ -93,7 +93,7 @@ l = K.l(MER, 'am');
 V('viscéral : seul un MAR du viscéral (B absent le jour du bloc → A, pas C ni D pourtant présents)', l.change && l.propose === 'A', l);
 V('bloc passé : la ligne n\'apparaît pas', !K.res.lignes.some(x => x.groupes.some(g => g.bloc < '2027-03-01')));
 V('synthèse : 12 patients, couverture actuelle et proposée comptées',
-  K.res.kpi.patients === 12 && K.res.kpi.couv >= K.res.kpi.couvActuel && K.res.kpi.sans === K.res.kpi.patients - K.res.kpi.couv, K.res.kpi);
+  K.res.kpi.patients === 12 && K.res.kpi.couv >= K.res.kpi.couvActuel && K.res.kpi.sans === K.res.kpi.patients - K.res.kpi.couvActuel, K.res.kpi);
 
 // Équité : C a déjà beaucoup de consultations ce trimestre.
 const surplus = n => Array.from({ length: n }, (_, i) => [plus(LUN, -6 + i), 'C', 'pm', 'CS-ORT']);
@@ -144,7 +144,7 @@ V('le MAR placé en double poste garde son autre poste',
   V('deux salles : la meilleure répartition est trouvée (B salle 2, A salle 3), 3 patients sur 3',
     s2.propose === 'B' && s3.propose === 'A' && r.kpi.couv === 3, r.lignes.map(x => [x.salle, x.propose, x.couv]));
   V('… sans toucher au planning (mêmes MAR), seulement les salles à enregistrer',
-    !s2.change && !s3.change && s2.salleAPoser && s3.salleAPoser && /Salle 2 enregistrée pour BB/.test(s2.raison), [s2.raison, s3.raison]);
+    !s2.change && !s3.change && s2.salleAPoser && s3.salleAPoser && /Salle 2 à enregistrer pour BB/.test(s2.raison), [s2.raison, s3.raison]);
   r.lignes.forEach(x => { x.coche = true; });
   const o = P.operationsPilotage(r.lignes, S.L);
   V('appliquer : aucune pose, deux salles écrites', o.poses.length === 0 && o.salles.length === 2
@@ -213,8 +213,23 @@ V('jour hors de l\'année affichée : proposé mais rien n\'est posé', K.res.li
   const r = P.calculerPilotage({ lignes: [{ consult: LUN, per: 'pm', salle: '4', secteur: 'ORT', bloc: B1, nb: 2 }], aujourdhui: '2027-03-01', lecture: S.L, groupement: S.groupement });
   // (10/12/2026) Priorité au MAR du secteur : la consultation (vide) est tenue par C, du secteur, même sans patient couvert.
   V('personne présent aux deux jours : le MAR du secteur tient la consultation, 2 patients sans personne',
-    r.lignes[0].propose === 'C' && r.kpi.sans === 2 && r.kpi.personne === 2 && /aucun confrère n'est présent aux deux jours/.test(r.lignes[0].raison)
+    r.lignes[0].propose === 'C' && r.kpi.sans === 2 && r.kpi.personne === 0 && /aucun confrère n'est présent aux deux jours/.test(r.lignes[0].raison)
     && r.lignes[0].aVoir.length === 1 && r.lignes[0].aVoir[0].qui.length === 0, r.lignes[0]);
+}
+// (30/12/2026) Cas vu en production : l'écran montre le MAR PLACÉ, pas la situation après proposition.
+{
+  // E aux endoscopies le matin, en consultation d'endoscopie l'après-midi, secteur du mois : réa. N aux endoscopies toute la journée.
+  const cas3 = (matin, base) => { const S = service(LUN, { poses: [[JEU, 'E', 'am', matin], [JEU, 'E', 'pm', 'CS-END']], absents: [[B4, 'E', 'TP'], [B3, 'N', 'V']] });
+    S.L.baseAff = (d, id) => id === 'E' ? base : ({ A: 'VIS', B: 'VIS', C: 'ORT', D: 'ORT', N: 'END', R: 'REA', M: 'MAT' })[id];
+    return P.calculerPilotage({ lignes: [{ consult: JEU, per: 'pm', salle: '2', secteur: 'END', bloc: B2, nb: 15 }, { consult: JEU, per: 'pm', salle: '2', secteur: 'END', bloc: B3, nb: 3 }, { consult: JEU, per: 'pm', salle: '2', secteur: 'END', bloc: B4, nb: 2 }],
+      aujourdhui: '2027-03-01', lecture: S.L, groupement: { A: true, C: true, E: true, N: true } }).lignes[0]; };
+  const a = cas3('END', 'VOLANT'), b = cas3('VOLANT', 'REA'), c = cas3('VOLANT', 'VOLANT');
+  V('aux endoscopies le matin, en consultation l\'après-midi : il est du secteur, il garde sa consultation (18/20)', a.propose === 'E' && !a.change && a.couvActuel === 18, a);
+  V('équipe réa non placée ailleurs : du secteur des endoscopies, elle garde aussi la consultation', b.propose === 'E' && !b.change, b);
+  V('contre-épreuve : volant toute la journée, hors équipe réa → la priorité au MAR du secteur joue (N, 17/20)', c.propose === 'N' && c.change && c.couv === 17, c);
+  V('… mais l\'écran montre E, le MAR placé : 18/20, orange le seul jour où E manque', c.couvActuel === 18 && JSON.stringify(c.actuelManque) === JSON.stringify([B4]) && /^EE est absent le 18\/03 : 2 patients à faire voir par un confrère\.$/.test(c.constat), c);
+  V('… et « qui peut venir » ne propose jamais le MAR déjà en consultation', c.actuelAVoir.length === 1 && c.actuelAVoir[0].qui.indexOf('E') < 0 && c.actuelAVoir[0].qui.indexOf('N') > -1, c.actuelAVoir);
+  V('… la phrase de la proposition ne parle plus des patients qu\'elle laisserait', !/à faire voir/.test(c.raisonProposition), c.raisonProposition);
 }
 // Équité du trimestre : toutes les consultations, publiques comprises, et le miroir mater.
 {
@@ -349,12 +364,21 @@ console.log('\n[3] Page : admin.html, onglet Consultations');
   V('… et partis dans la file des placements, comme un placement à la main', lot[lun + '|BRAVO'] && lot[lun + '|BRAVO'].morning === 'CS-VIS' && lot[lun + '|ALPHA'].morning === 'VIS', lot);
   V('la ligne décochée n\'est pas posée (DE intact, consultation du secteur gardée)', !ov[plus(lun, 1)] && !envois.some(e => e.action === 'savePlanningNotes'));
   V('puis le planning est publié', w.eval('window.__publie') === 1);
+  // (30/12/2026) La ligne montre le MAR placé (AL, absent le jour du bloc), la proposition vient après, à part.
+  w.eval(`_localOverrides = {}; _batchPending = {}; _pc.donnees.lignes = ${JSON.stringify([{ consult: lun, per: 'am', salle: '3', secteur: 'VIS', bloc: plus(lun, 8), nb: 2 }])}; _pc.res = null; _pcCalculer();`);
+  {
+    const why = w.document.querySelector('#pcCorps .pc-why'), t = why ? why.textContent : '';
+    V('la ligne : couverts d\'aujourd\'hui (0/2), jour de bloc en orange', w.document.querySelector('#pcCorps td.pc-cov').textContent === '0/2' && !!w.document.querySelector('#pcCorps td .pc-bloc.ko'), t);
+    V('… AL absent, puis « peut venir » (BR), puis la proposition (BR couvrirait 2/2)',
+      /^AL est absent le .*2 patients à faire voir par un confrère\..*peut venir : .*BR.*Proposition : BR couvrirait 2\/2\./.test(t), t);
+    if (process.env.VUE) fs.writeFileSync(process.env.VUE, '<meta charset=utf8>' + [...w.document.querySelectorAll('style')].map(x => x.outerHTML).join('') + '<div style="padding:20px">' + w.document.getElementById('pcCorps').innerHTML.replace(/<details class="pc-prop"/, '<details open class="pc-prop"') + '</div>');
+  }
   // (09/12/2026) Deux salles de viscéral le même matin : la salle est choisie ET enregistrée.
   w.eval(`_localOverrides = {}; _batchPending = {}; _pc.donnees.lignes = ${JSON.stringify([
     { consult: lun, per: 'am', salle: '3', secteur: 'VIS', bloc: plus(lun, 8), nb: 2 },
     { consult: lun, per: 'am', salle: '4', secteur: 'VIS', bloc: plus(lun, 3), nb: 1 }])}; _pc.res = null; _pcCalculer();`);
   V('deux salles : BR (présent le 2e jour de bloc) en salle 3, AL garde la sienne en salle 4',
-    /BR/.test(w.document.querySelector('#pcCorps .pc-t').textContent) && /Salle 4 enregistrée pour AL/.test(txt()) && /Salle 3 enregistrée pour BR/.test(txt()), txt());
+    /BR/.test(w.document.querySelector('#pcCorps .pc-t').textContent) && /Salle 4 à enregistrer pour AL/.test(txt()) && /Salle 3 à enregistrer pour BR/.test(txt()), txt());
   w.pcAppliquer();
   w.document.getElementById('pcOui').click();
   await new Promise(r => setTimeout(r, 200));

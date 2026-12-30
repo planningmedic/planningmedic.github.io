@@ -88,6 +88,7 @@ body{background:var(--bg);font-family:'DM Sans',system-ui,sans-serif;color:var(-
 .pc-avoir{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:3px}
 .pc-qui{display:inline-block;font-weight:700;font-size:11px;border-radius:6px;padding:1px 6px;margin:2px 2px 0 0;background:var(--line-light);color:var(--ink-3)}
 .pc-qui.sect{background:#F0FDF4;color:#166534;border:1px solid #BBF7D0}
+.pc-propo{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}.pc-propo b{color:var(--ink-2)}
 .pc-qui-leg{font-size:10.5px;color:var(--ink-4);margin-top:2px}
 .pc-badge{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
 .pc-badge.same{background:#F0FDF4;color:#166534}.pc-badge.hors{background:#EFF6FF;color:#1D4ED8}
@@ -396,12 +397,12 @@ function rendre() {
   src.innerHTML = imp + 'consultations ' + NOM_DE[SEC] + ' du <b>' + jl(lig[0].date) + '</b> au <b>' + jl(lig[lig.length - 1].date) + '</b> (' + sems.length + ' semaine' + (sems.length > 1 ? 's' : '') + ') · seuls les patients lib comptent';
   if (sems.indexOf(SEMAINE) < 0) SEMAINE = sems[0];
   const pat = lig.reduce((t, l) => t + l.nb, 0), couv = lig.reduce((t, l) => t + l.couv, 0), couvA = lig.reduce((t, l) => t + l.couvActuel, 0);
-  const pct = n => pat ? Math.round(100 * n / pat) : 0, sans = pat - couv;
-  const personne = lig.reduce((t, l) => t + (l.aVoir || []).filter(g => !g.qui.length).reduce((u, g) => u + g.nb, 0), 0);
+  const pct = n => pat ? Math.round(100 * n / pat) : 0, sans = pat - couvA;
+  const personne = lig.reduce((t, l) => t + (l.actuelAVoir || []).filter(g => !g.qui.length).reduce((u, g) => u + g.nb, 0), 0);
   let h = '<div class="pc-tuiles">'
     + '<div class="pc-tuile"><b>' + pat + '</b><span>patients lib ' + NOM_DE[SEC] + ' à venir</span><small>dans ' + lig.length + ' consultation' + (lig.length > 1 ? 's' : '') + '</small></div>'
-    + '<div class="pc-tuile ok"><b>' + couv + '</b><span>couverts par la proposition</span><small>' + pct(couv) + ' % · aujourd\'hui ' + couvA + ' (' + pct(couvA) + ' %)</small></div>'
-    + '<div class="pc-tuile' + (sans ? ' warn' : ' ok') + '"><b>' + sans + '</b><span>à faire voir par un confrère</span><small>' + (personne ? 'dont ' + personne + ' sans personne aux deux jours' : sans ? 'un confrère est proposé pour chacun' : 'tous couverts') + '</small></div></div>';
+    + '<div class="pc-tuile ok"><b>' + couvA + '</b><span>couverts aujourd\'hui</span><small>' + pct(couvA) + ' % · avec les propositions ' + couv + ' (' + pct(couv) + ' %)</small></div>'
+    + '<div class="pc-tuile' + (sans ? ' warn' : ' ok') + '"><b>' + sans + '</b><span>à faire voir par un confrère</span><small>' + (personne ? 'dont ' + personne + ' sans personne aux deux jours' : sans ? 'voir « peut venir » sur chaque ligne' : 'tous couverts') + '</small></div></div>';
   h += '<div class="pc-sems">' + sems.map(s => {
     const n = lig.filter(l => l.semaine === s && l.aAppliquer && l.modifiable && !verrou(l, SEC)).length, x = dt(s), v = new Date(x); v.setDate(v.getDate() + 4);
     const lab = x.getDate() + (x.getMonth() !== v.getMonth() ? ' ' + MOIS[x.getMonth()].slice(0, 4) + '.' : '') + '–' + v.getDate() + ' ' + MOIS[v.getMonth()].slice(0, 4) + '.';
@@ -411,7 +412,7 @@ function rendre() {
   const ls = lig.filter(l => l.semaine === SEMAINE), x = dt(SEMAINE), v = new Date(x); v.setDate(v.getDate() + 4);
   h += echeance();
   h += '<div class="pc-grille"><div class="pc-carte"><h2>Semaine du ' + x.getDate() + (x.getMonth() !== v.getMonth() ? ' ' + MOIS[x.getMonth()] : '') + ' au ' + v.getDate() + ' ' + MOIS[v.getMonth()] + '<small>coché = sera posé dans le planning</small></h2>';
-  let tab = '<div class="defil"><table class="pc-t"><thead><tr><th></th><th>Consultation</th><th>Patients lib · jours de bloc</th><th>Planning → Proposé</th><th>Couverts</th><th>Pourquoi</th></tr></thead><tbody>';
+  let tab = '<div class="defil"><table class="pc-t"><thead><tr><th></th><th>Consultation</th><th>Patients lib · jours de bloc</th><th>Planning → Proposé</th><th>Couverts aujourd\'hui</th><th>Situation et proposition</th></tr></thead><tbody>';
   let cartes = '<div class="cm-liste">';
   let jourPrec = '';
   ls.forEach(l => {
@@ -420,12 +421,12 @@ function rendre() {
       tab += '<tr class="pc-jour"><td colspan="6">' + lib + '</td></tr>'; cartes += '<div class="cm-jour">' + lib + '</div>'; jourPrec = l.date;
     }
     const vr = verrou(l, SEC), k = cleL(l), coche = cochee(l);
-    const blocs = l.groupes.map(g => '<span class="pc-bloc' + ((l.manque || []).indexOf(g.bloc) < 0 ? '' : ' ko') + '">' + jc(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span>').join('');
+    const blocs = l.groupes.map(g => '<span class="pc-bloc' + ((l.actuelManque || []).indexOf(g.bloc) < 0 ? '' : ' ko') + '">' + jc(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span>').join('');
     let caseC = '';
     if (l.aAppliquer && vr) caseC = '<span class="cadenas" title="Réservé au comité">🔒</span>';
     else if (l.aAppliquer) caseC = '<input type="checkbox" data-k="' + esc(k) + '"' + (coche ? ' checked' : '') + (l.modifiable ? '' : ' disabled') + '>';
     const why = pourquoi(l, vr), dj = (l.per === 'am' ? 'Matin' : 'Après-midi'), libB = l.lib ? ' <span class="pc-badge" style="background:#F5EDFF;color:#6D28D9">LIB</span>' : '';
-    const cov = '<span class="pc-cov ' + (l.couv === l.nb ? 'ok' : 'mid') + '">' + l.couv + '/' + l.nb + '</span>';
+    const cov = '<span class="pc-cov ' + (l.couvActuel === l.nb ? 'ok' : 'mid') + '">' + l.couvActuel + '/' + l.nb + '</span>';
     const fixe = l.fixe || (!l.aAppliquer && !l.force) || vr;
     tab += '<tr' + (fixe ? ' class="pc-fixe"' : '') + '><td>' + caseC + '</td>'
       + '<td class="pc-dj">' + dj + '<small>salle ' + esc(l.salle) + '</small>' + libB + '</td>'
@@ -436,8 +437,8 @@ function rendre() {
   });
   tab += '</tbody></table></div>';
   h += tab + cartes + '</div>';
-  const sansSem = ls.reduce((t, l) => t + (l.nb - l.couv), 0);
-  if (sansSem) h += '<div class="pc-reste">⚠️ <b>' + sansSem + ' patient' + (sansSem > 1 ? 's' : '') + ' à faire voir par un confrère cette semaine.</b> Le confrère qui peut venir est proposé sur la ligne ; le MAR le retrouve aussi dans « Mes consultations », avec son DECT.</div>';
+  const sansSem = ls.reduce((t, l) => t + (l.nb - l.couvActuel), 0);
+  if (sansSem) h += '<div class="pc-reste">⚠️ <b>' + sansSem + ' patient' + (sansSem > 1 ? 's' : '') + ' à faire voir par un confrère cette semaine, avec le planning actuel.</b> Le confrère qui peut venir est proposé sur la ligne ; le MAR le retrouve aussi dans « Mes consultations », avec son DECT.</div>';
   h += '</div>' + equite(ls) + '</div>' + traces();
   h += '<details class="pc-carte" style="margin-top:16px;padding:0 16px"><summary style="padding:12px 0;font-weight:700;cursor:pointer">Comment la proposition est choisie</summary><ol style="padding:0 0 14px 18px;line-height:1.55;color:var(--ink-2)">'
     + '<li>Le même calcul que l\'onglet Consultations du comité, fait sur toutes les consultations puis limité à votre secteur.</li>'
@@ -536,9 +537,9 @@ function pourquoi(l, vr) {
   const autre = l.propose && (l.actuel.type !== 'mar' || l.actuel.id !== l.propose);
   const badge = l.force ? '<span class="pc-badge main">choix manuel</span>'
     : (!autre || l.fixe ? '' : (l.sect === l.couv ? '<span class="pc-badge same">secteur</span>' : l.sect === 0 ? '<span class="pc-badge hors">autre secteur</span>' : ''));
-  let r = esc(l.raison);
+  let r = esc(l.raisonProposition || l.raison);
   if (l.force) { const p0 = proposition0(l); if (p0 && p0 !== l.propose) r = r.replace('Choisi à la main.', 'Choisi à la main (le calcul proposait ' + esc(init(p0)) + ').'); }
-  return r + badge + dejaPose(l) + aVoir(l)
+  return situation(l, r, badge, dejaPose(l))
     + (l.aAppliquer && vr ? '<div class="verrou">🔒 ' + esc(vr) + ' : seul le comité peut le retirer de son secteur. Demandez-le-lui, ou choisissez un autre MAR du secteur (touchez les initiales).</div>' : '')
     + blocArbitrage(l, l.aAppliquer ? vr : '')
     + (l.aAppliquer && !l.modifiable ? '<div class="verrou">Ce jour ne se modifie pas ici (année pas encore ouverte, ou jour passé) : voyez avec le comité.</div>' : '');
@@ -585,11 +586,18 @@ function ouvrirChoix(k) {
   ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
   dessiner(); document.body.appendChild(ov);
 }
+/* (30/12/2026, décision du responsable) D'abord la situation du planning TEL QU'IL EST (le MAR placé, qui
+   appeler s'il manque un jour) ; la proposition vient après, à part, avec ce qu'elle couvrirait. */
+function situation(l, raison, badge, extra) {
+  if (l.propre || !(l.aAppliquer || l.force || l.forceRefus)) return (l.actuelManque.length && !l.propre ? esc(l.constat) + ' ' : '') + raison + badge + (extra || '') + aVoir(l);
+  const autre = l.propose && (l.actuel.type !== 'mar' || l.actuel.id !== l.propose);
+  return esc(l.constat) + (extra || '') + aVoir(l) + '<div class="pc-propo"><b>' + (l.force ? 'Votre choix' : 'Proposition') + (autre ? ' : ' + esc(init(l.propose)) + ' couvrirait ' + l.couv + '/' + l.nb : '') + '.</b> ' + raison + badge + '</div>';
+}
 function aVoir(l) {
-  if (l.propre || !(l.aVoir || []).length) return '';
-  return '<div class="pc-avoir">' + l.aVoir.map(g => '<div><span class="pc-bloc ko">' + jc(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span> '
+  if (l.propre || !(l.actuelAVoir || []).length) return '';
+  return '<div class="pc-avoir">' + l.actuelAVoir.map(g => '<div><span class="pc-bloc ko">' + jc(g.bloc) + (g.nb > 1 ? ' ×' + g.nb : '') + '</span> '
     + (g.qui.length ? 'peut venir : ' + g.qui.map(id => '<span class="pc-qui' + ((g.duSecteur || []).indexOf(id) > -1 ? ' sect' : '') + '">' + esc(init(id)) + '</span>').join(' ') : '<i>personne aux deux jours</i>') + '</div>').join('')
-    + (l.aVoir.some(g => (g.duSecteur || []).length) ? '<div class="pc-qui-leg"><span class="pc-qui sect">AB</span> du secteur, à privilégier</div>' : '') + '</div>';
+    + (l.actuelAVoir.some(g => (g.duSecteur || []).length) ? '<div class="pc-qui-leg"><span class="pc-qui sect">AB</span> du secteur, à privilégier</div>' : '') + '</div>';
 }
 /* La consultation telle qu'elle est a été posée par un secteur : qui, quand. */
 function dejaPose(l) {
@@ -616,7 +624,7 @@ function equite(ls) {
   lignesDe(SEC).filter(l => l.trimestre === TRIM).forEach(l => {
     if (l.actuel.type === 'mar') vus.add(l.actuel.id); if (l.propose) vus.add(l.propose);
     if (l.remplace && l.remplace.id) vus.add(l.remplace.id);
-    (l.aVoir || []).forEach(g => (g.duSecteur || []).forEach(id => vus.add(id)));
+    (l.actuelAVoir || []).forEach(g => (g.duSecteur || []).forEach(id => vus.add(id)));
   });
   const E = base.filter(e => vus.has(e.id)).sort((a, b) => b.ecart - a.ecart || (a.id < b.id ? -1 : 1));
   const mx = Math.max(1, ...E.map(e => Math.max(e.apres, e.avant, e.cible)));

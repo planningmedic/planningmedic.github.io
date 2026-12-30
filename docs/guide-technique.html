@@ -1810,6 +1810,10 @@ retire la consultation sans nom des notes, enregistre la salle, note chaque case
 Le comité lit les poses dans <code>config_admin.posesSecteurs</code> (miroir.gs) : étiquette
 <code>_poseSecteurTag</code>, priorité sur une modification non publiée <code>chargerPosesSecteurs</code>
 (admin.html). Banc : <code>banc_consult_secteurs.js</code>.</p>
+<p><b>(30/12/2026) Le planning tel qu'il est.</b> Les deux pages affichent <code>couvActuel</code>, <code>constat</code>,
+<code>actuelManque</code> et <code>actuelAVoir</code> (MAR placé), puis <code>raisonProposition</code> à part. <code>manque</code> et
+<code>aVoir</code> restent ceux de la proposition. <code>secteursDemi</code> : en consultation, le secteur de l'autre demi-journée
+compte ; affectation du mois <code>REA</code> non placée ailleurs → aussi <code>END</code>.</p>
 <p><b>(12/12/2026) Choix à la main.</b> <code>calculerPilotage</code> reçoit <code>forces</code>
 (<code>'date|per|salle'</code> → MAR) : l'option de la salle est réduite au MAR imposé, la recherche refait le
 reste (autres salles, remplacé, équité, « qui peut venir ») ; un choix impossible est ignoré

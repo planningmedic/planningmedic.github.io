@@ -71,8 +71,15 @@
     function secteursDemi(d, per, id) {
       const c = cel(d, id), t = c ? toks(c[per]).filter(x => x.indexOf('CS-') !== 0 && x !== 'VOLANT' && !ABSENTS.has(x)) : [];
       if (t.length) return t;
-      const b = String(L.baseAff(d, id) || '').toUpperCase();
-      return b && b !== 'VOLANT' ? [b] : [];
+      const b = String(L.baseAff(d, id) || '').toUpperCase(), s = b && b !== 'VOLANT' ? [b] : [];
+      /* (30/12/2026, responsable) L'ÉQUIPE RÉA TOURNE AVEC LES ENDOS : un MAR de l'équipe réa qui
+         n'est placé nulle part ailleurs est aussi du secteur des endoscopies. */
+      if (b === 'REA') s.push('END');
+      /* (30/12/2026) EN CONSULTATION, il reste du secteur où il est placé l'autre demi-journée
+         (aux endoscopies le matin, consultation d'endoscopie l'après-midi). */
+      if (c && toks(c[per]).some(x => x.indexOf('CS-') === 0))
+        toks(c[per === 'am' ? 'pm' : 'am']).forEach(x => { if (x.indexOf('CS-') !== 0 && x !== 'VOLANT' && !ABSENTS.has(x) && s.indexOf(x) < 0) s.push(x); });
+      return s;
     }
     function secteursJour(d, id) { return secteursDemi(d, 'am', id).concat(secteursDemi(d, 'pm', id)); }
     function libre(d, per, id) { const c = cel(d, id); const t = c ? toks(c[per]) : []; return !t.length || (t.length === 1 && t[0] === 'VOLANT'); }
@@ -171,9 +178,23 @@
     }
     function phraseAVoir(av) {
       const n = av.reduce((t, g) => t + g.nb, 0), sans = av.filter(g => !g.qui.length).reduce((t, g) => t + g.nb, 0);
-      if (!sans) return plur(n, 'patient') + ' à faire voir par un confrère (proposé ci-dessous).';
+      if (!sans) return plur(n, 'patient') + ' à faire voir par un confrère.';
       if (sans === n) return plur(n, 'patient') + ' sans solution : aucun confrère n\'est présent aux deux jours.';
       return plur(n - sans, 'patient') + ' à faire voir par un confrère, ' + plur(sans, 'patient') + ' sans personne aux deux jours.';
+    }
+    /* (30/12/2026, décision du responsable) L'ÉCRAN MONTRE LE PLANNING TEL QU'IL EST : couverts, jours
+       en orange et « qui peut venir » sont ceux du MAR placé AUJOURD'HUI, jamais ceux qu'on aurait si
+       la proposition était appliquée. constat : la phrase ; actuelManque, actuelAVoir : le détail. */
+    function etatActuel(G, r, a, cv) {
+      const n = r.nb - cv.couv, id = a.type === 'mar' ? a.id : null, qui = id ? init[id] : '';
+      const reste = plur(n, 'patient') + ' à faire voir par un confrère.', jours = liste(cv.manque.map(g => jj(g.bloc)));
+      const constat = a.type === 'vide' ? 'Aucune consultation posée dans le planning.'
+        : a.type === 'secteur' ? (n ? 'Aucun MAR du secteur ne couvre tout : ' + reste : 'Le secteur peut couvrir tous les patients.')
+        : !n ? qui + ' couvre tous les patients.'
+        : !grp[id] && !propre[id] ? qui + ' n\'est pas dans le groupement libéral : ' + reste
+        : !presentDemi(G.date, G.per, id) ? qui + ' est absent ce jour-là : ' + reste
+        : qui + ' est absent le ' + jours + ' : ' + reste;
+      return { constat, actuelManque: cv.manque.map(g => g.bloc), actuelAVoir: a.type === 'vide' ? [] : aVoirDe(G, r, cv.manque, id) };
     }
     const lignes = [], prisDemi = {};
     const arr = x => Math.round(x * 2) / 2;
@@ -208,7 +229,7 @@
         });
         Object.keys(prises).forEach(j => {
           const r = R[j], id = prises[j], cv = presentDemi(G.date, G.per, id) ? couverture(r, id) : { couv: 0, sect: 0, manque: r.groupes };
-          lignes.push({ date: G.date, per: G.per, salle: r.salle, secteur: G.secteur, code: G.code, nb: r.nb, groupes: r.groupes,
+          lignes.push({ constat: '', actuelManque: cv.manque.map(g => g.bloc), actuelAVoir: [], date: G.date, per: G.per, salle: r.salle, secteur: G.secteur, code: G.code, nb: r.nb, groupes: r.groupes,
             actuel: { type: 'mar', id }, couvActuel: cv.couv, sectActuel: cv.sect, propose: id, couv: cv.couv, sect: cv.sect,
             manque: cv.manque.map(g => g.bloc), change: false, salleAPoser: false, remplace: null, fixe: true, propre: true, lib,
             modifiable: !!L.modifiable(G.date), trimestre: T, semaine: lundi(G.date),
@@ -241,9 +262,9 @@
         }
         return { couv: 0, sect: 0, manque: r.groupes };
       });
-      const base = (r, i) => ({ date: G.date, per: G.per, salle: r.salle, secteur: G.secteur, code: G.code, nb: r.nb, groupes: r.groupes,
+      const base = (r, i) => Object.assign(etatActuel(G, r, actuels[i], cA[i]), { date: G.date, per: G.per, salle: r.salle, secteur: G.secteur, code: G.code, nb: r.nb, groupes: r.groupes,
         actuel: actuels[i], couvActuel: cA[i].couv, sectActuel: cA[i].sect, propose: null, change: false, salleAPoser: false, remplace: null,
-        fixe: false, lib, modifiable: !!L.modifiable(G.date), trimestre: T, semaine: lundi(G.date), raison: '' });
+        fixe: false, lib, modifiable: !!L.modifiable(G.date), trimestre: T, semaine: lundi(G.date), raison: '', raisonProposition: '' });
 
       if (mater) {
         R.forEach((r, i) => {
@@ -374,6 +395,7 @@
         l.choix = choixListe.map(c => ({ id: c.id, couv: c.cov[i].couv, sect: c.cov[i].sect, manque: c.cov[i].manque.map(g => g.bloc), titulaire: c.titulaire }));
         l.exclus = exclus;
         const morceaux = [];
+        let redite = '';                                           // déjà dit par le constat
         if (l.force) {
           morceaux.push('Choisi à la main.');
           if (l.couv === r.nb) morceaux.push(n + (l.sect === l.couv ? ' couvre tous les patients, dans le secteur.' : ' couvre tous les patients.'));
@@ -397,6 +419,7 @@
             } else if (a.type === 'mar') morceaux.push(nomH + ' n\'est pas dans le secteur le jour du bloc.');
             else if (a.type === 'secteur') morceaux.push('Consultation tenue par le secteur : elle devient nominative.');
             else morceaux.push('Aucune consultation posée dans le planning.');
+            if (a.type === 'vide' || (a.type === 'mar' && (!grp[a.id] || !presentDemi(G.date, G.per, a.id) || / serai(en)?t à appeler\.$/.test(morceaux[0])))) redite = morceaux[0];
             const jours = r.groupes.length - cv.manque.length;
             if (l.sect === l.couv) morceaux.push(n + ' est en ' + NOM_SEC[BLOC[G.secteur]] + ' ' + (jours > 1 ? 'les ' + jours + ' jours' : 'le jour') + ' de bloc.');
             else if (l.sect === 0) morceaux.push('Aucun MAR du secteur n\'est présent aux deux jours. ' + n + ' est présent ces jours-là, dans un autre secteur.');
@@ -406,20 +429,22 @@
           }
         }
         l.aVoir = aVoirDe(G, r, cv.manque, id);
-        if (id && l.couv < r.nb) morceaux.push(phraseAVoir(l.aVoir));
-        if (plusieurs && id && (l.change || l.salleAPoser)) morceaux.push('Salle ' + r.salle + ' enregistrée pour ' + n + '.');
+        const suite = id && l.couv < r.nb ? phraseAVoir(l.aVoir) : '';
+        if (suite) morceaux.push(suite);
+        if (plusieurs && id && (l.change || l.salleAPoser)) morceaux.push('Salle ' + r.salle + ' à enregistrer pour ' + n + '.');
         if (l.forceRefus) morceaux.unshift('Votre choix (' + (init[fd] || fd) + ') n\'est pas possible ici : proposition du calcul.');
         l.raison = morceaux.join(' ');
+        l.raisonProposition = morceaux.filter(x => x !== redite && x !== suite).join(' ');   // la proposition seule, à côté du constat
         lignes.push(l);
       });
     });
 
     // ── Synthèse ──
-    const kpi = { patients: 0, consultations: lignes.length, couvActuel: 0, couv: 0, sect: 0, changements: 0 };
+    const kpi = { patients: 0, consultations: lignes.length, couvActuel: 0, sectActuel: 0, couv: 0, sect: 0, changements: 0 };
     lignes.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.per < b.per ? -1 : a.per > b.per ? 1 : b.nb - a.nb || (a.salle < b.salle ? -1 : 1));
-    lignes.forEach(l => { l.aAppliquer = l.change || l.salleAPoser; kpi.patients += l.nb; kpi.couvActuel += l.couvActuel; kpi.couv += l.couv; kpi.sect += l.sect; if (l.aAppliquer) kpi.changements++; });
-    kpi.sans = kpi.patients - kpi.couv;
-    kpi.personne = lignes.reduce((t, l) => t + (l.aVoir || []).filter(g => !g.qui.length).reduce((u, g) => u + g.nb, 0), 0);
+    lignes.forEach(l => { l.aAppliquer = l.change || l.salleAPoser; kpi.patients += l.nb; kpi.couvActuel += l.couvActuel; kpi.sectActuel += l.sectActuel; kpi.couv += l.couv; kpi.sect += l.sect; if (l.aAppliquer) kpi.changements++; });
+    kpi.sans = kpi.patients - kpi.couvActuel;                    // planning tel qu'il est (30/12/2026)
+    kpi.personne = lignes.reduce((t, l) => t + (l.actuelAVoir || []).filter(g => !g.qui.length).reduce((u, g) => u + g.nb, 0), 0);
     const equite = {};
     Object.keys(eq).sort().forEach(cle => {
       const e = eq[cle], P = ids.reduce((t, x) => t + e.pres[x], 0), N = ids.reduce((t, x) => t + e.compte[x], 0);
