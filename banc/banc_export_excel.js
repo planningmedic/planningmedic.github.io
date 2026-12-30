@@ -433,6 +433,24 @@ const colJour = dow => (dow < 5 ? 2 + dow * 4 : 22 + (dow - 5) * 4);
     V('jour de consultation hors du planning chargé, un seul MAR aux endos : c\'est lui', x.lun.v === 'AL', x.lun);
     x = await essai({ '2026-08-31': { ALPHA: E, BRAVO: E } });
     V('…à deux : personne', x.lun.v === '', x.lun);
+    /* (30/12/2026) Constaté en production : lundi 04/01 à deux aux endos, consultation LIB du 29/12 dans
+       le planning de l'année d'avant → personne en vert. L'export relit maintenant cette année-là. */
+    w.eval(`window._mrVrai = miroirRead; window._luAn = []; window._ANT = { months: [{ days: [{ date: '2026-08-25' }], doctors: [{ id: 'BRAVO', initials: 'BR', days: [{ afternoon: 'CS-END', lib: true }] }] }] };
+      miroirRead = async cles => { _luAn.push(cles[0]); return { success: true, data: { [cles[0]]: _ANT } }; };`);
+    x = await essai({ '2026-08-31': { ALPHA: E, BRAVO: E } });
+    V('première semaine, à deux : le MAR de la consultation LIB de l\'année d\'avant', x.lun.v === 'BR' && x.lun.t === 'BR,,,', x.lun);
+    V('c\'est bien le planning de l\'année d\'avant qui est relu, une fois', w.eval(`_luAn.join() === 'planning_' + (ADMIN_YEAR - 1)`));
+    w.eval(`_ANT.months[0].doctors[0].days[0].lib = false;`);
+    x = await essai({ '2026-08-31': { ALPHA: E } });
+    V('année d\'avant lue, sans consultation LIB : personne, même seul aux endos', x.lun.v === '', x.lun);
+    w.eval(`_ANT.months[0].doctors[0].days[0].lib = true; miroirRead = async () => { throw new Error('muet'); }; window._apiVrai = api;
+      api = async p => p.action === 'getPlanningJson' ? { success: true, planning: _ANT } : { staffs: [] };`);
+    x = await essai({ '2026-08-31': { ALPHA: E, BRAVO: E } });
+    V('copie rapide muette : l\'autre lecture prend le relais', x.lun.v === 'BR', x.lun);
+    w.eval(`api = _apiVrai; _luAn = []; miroirRead = async c => { _luAn.push(c[0]); return null; }; _jourCache.date = '2026-08-25';`);
+    x = await essai({ '2026-08-25': { BRAVO: LIB }, '2026-08-31': { ALPHA: E, BRAVO: E } });
+    V('autres semaines : aucune lecture en plus', x.lun.v === 'BR' && w.eval('_luAn.length') === 0, x.lun);
+    w.eval(`miroirRead = _mrVrai;`);
     w.eval(`_jourCache.date = '2026-08-25';`);
     x = await essai({ '2026-08-25': { BRAVO: CS }, '2026-08-31': { ALPHA: E, BRAVO: E } });
     V('consultation sans étiquette LIB : pas désigné', x.lun.v === '', x.lun);

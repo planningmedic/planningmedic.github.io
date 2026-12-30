@@ -95,7 +95,7 @@ console.log('\n═══ 1. L\'ordinateur ne change pas ═══');
 console.log('\n═══ 2. La vue Jour reprend les cases de la grille ═══');
 {
   V('renderWeek lui passe SES fonctions de case (makeSlot, makeCsSlot) et ses « à placer »',
-    /_mjConstruire\(\{ wk: wk\.lundi, daySlots, today, smap, csTypeMap, activeSectors, activeCsTypes,\s*cachees: SECTORS\.filter\(s => s\.optionnel && !activeSectors\.includes\(s\)\), makeSlot, makeCsSlot, npJour: _npJour, presDe: _presDe,/.test(adm));
+    /_mjConstruire\(\{ wk: wk\.lundi, daySlots, today, smap, csTypeMap, activeSectors, activeCsTypes,\s*cachees: SECTORS\.filter\(s => s\.optionnel && !activeSectors\.includes\(s\)\),\s*csCachees: CS_TYPES\.filter\(t => t\.optionnel && !activeCsTypes\.includes\(t\)\), makeSlot, makeCsSlot, npJour: _npJour, presDe: _presDe,/.test(adm));
   V('une erreur de la vue Jour ne casse pas la grille (try/catch)', /try \{\s*const _mj = document\.getElementById\('mjDay'\);[\s\S]{0,600}\} catch \(e\) \{ console\.error\('Vue Jour \(téléphone\) ignorée :', e\); \}/.test(adm));
   const W = monde(); const h = construire(W, donnees());
   V('5 jours ouvrés dans la barre, le mardi (aujourd\'hui) sélectionné', compte(h, /<button class="mj-j/g) === 5 && /class="mj-j on np"[^>]*onclick="mjJour\(1\)"/.test(h), h.slice(0, 400));
@@ -123,6 +123,12 @@ console.log('\n═══ 3. Consultations, infos, pied ═══');
   V('dépliées : la consultation a ses deux cases (makeCsSlot)', h.includes('data-k="CS-VIS|2026-11-24|am"') && h.includes('data-k="CS-VIS|2026-11-24|pm"'));
   V('une consultation fermée ne s\'ouvre pas au toucher (son « rouvrir » reste le seul geste)', !h.includes(`mjCase(event,'CS-VIS','2026-11-24','CS Viscéral','am')`) && h.includes(`mjCase(event,'CS-VIS','2026-11-24','CS Viscéral','pm')`));
   V('le rappel des vacances est demandé pour le jour affiché seulement', h.includes('<i class="bandeau">2026-11-24|1</i>'));
+  { const cs = { csCachees: [{ code: 'CS-PED', label: 'CS Pédiatrie' }] }, btn = `onclick="afficherLigne('CS-PED')">＋ CS Pédiatrie ce jour</button>`;
+    const Wo = monde(); Wo.ctx._csOuvert = true;
+    const ho = construire(Wo, donnees(cs));
+    V('consultation optionnelle cachée : son bouton est sous les consultations dépliées', ho.includes(btn) && ho.indexOf(btn) > ho.indexOf('data-k="CS-VIS|2026-11-24|pm"'));
+    V('consultations repliées : pas de bouton (comme sur ordinateur)', !construire(monde(), donnees(cs)).includes('CS-PED'));
+    V('consultation optionnelle déjà affichée : plus de bouton', !construire(Wo, donnees({ csCachees: [] })).includes('afficherLigne(\'CS-')); }
   { const Wv = monde({ fermees: { 'CS-VIS|2026-11-24|pm': 'vac' } }); Wv.ctx._csOuvert = true; const hv = construire(Wv, donnees());
     V('fermée par les vacances : pas de toucher non plus', !hv.includes(`mjCase(event,'CS-VIS','2026-11-24','CS Viscéral','pm')`)); }
   V('info du jour : un dépliant, texte échappé', h.includes('<details class="mj-info"><summary>ℹ Info du jour</summary><p>Salle 4 &lt;fermée&gt;</p>'));

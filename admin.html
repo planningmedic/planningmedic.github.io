@@ -5378,7 +5378,8 @@ function renderWeek() {
   try {
     const _mj = document.getElementById('mjDay');
     if (_mj) _mj.innerHTML = _mjConstruire({ wk: wk.lundi, daySlots, today, smap, csTypeMap, activeSectors, activeCsTypes,
-      cachees: SECTORS.filter(s => s.optionnel && !activeSectors.includes(s)), makeSlot, makeCsSlot, npJour: _npJour, presDe: _presDe,
+      cachees: SECTORS.filter(s => s.optionnel && !activeSectors.includes(s)),
+      csCachees: CS_TYPES.filter(t => t.optionnel && !activeCsTypes.includes(t)), makeSlot, makeCsSlot, npJour: _npJour, presDe: _presDe,
       gardes, h18row, sortieRow, absentRow, NOTES });
   } catch (e) { console.error('Vue Jour (téléphone) ignorée :', e); }
 
@@ -5459,6 +5460,8 @@ function _mjConstruire(o) {
          + ['am','pm'].map(k => { const _x = _csEtat(t.code, date, k, _csNbSecteur(t.code, o.smap, o.csTypeMap, d, k)).etat, fermee = _x === 'comite' || _x === 'vac';
              return caseHtml(t.code, t.label, k, o.makeCsSlot(cell[k], 0, t.code, t.label, date, k), !fermee); }).join('') + '</div>';
     });
+    /* (30/12/2026) Consultation optionnelle (ex. CS Pédiatrie) : même bouton que sur ordinateur, sous les consultations dépliées. */
+    if (ouv) (o.csCachees || []).forEach(t => { h += `<button class="mj-opt" onclick="afficherLigne('${_mjJs(t.code)}')">＋ ${_mjEsc(t.label)} ce jour</button>`; });
   }
   const g = o.gardes[d] || {}, abs = {};
   (o.absentRow[d] || []).forEach(a => { (abs[a.reason] = abs[a.reason] || []).push(a.init); });
@@ -8440,13 +8443,25 @@ async function exportWeekExcel(){
   /* (30/12/2026) VACATIONS LIB D'ENDO, lundi et mardi après-midi : le MAR qui endort est celui de la
      consultation lib d'avant (mardi → lundi suivant, jeudi → mardi suivant). Première case de
      l'après-midi des endos, en vert foncé, écrit même s'il y était déjà le matin. Pas de
-     consultation LIB ce jour-là = pas de vacation lib, personne en vert. Jour hors du planning chargé
-     (première semaine de l'année) : on ne nomme quelqu'un que s'il est seul aux endos. */
+     consultation LIB ce jour-là = pas de vacation lib, personne en vert. Première semaine de
+     l'année : la consultation est dans le planning de l'année d'avant, relu ici. S'il est illisible,
+     on ne nomme quelqu'un que s'il est seul aux endos. */
   const LIB_BG = '2E7D32', _VAC_LIB = { 0: 6, 1: 5 };   // lundi : 6 jours avant ; mardi : 5
-  // Initiales de la consultation LIB d'endo de l'après-midi du jour ds ; null = jour hors du planning chargé.
+  const _dateConsult = dow => {
+    const v = new Date(daySlots[dow].date + 'T12:00:00'); v.setDate(v.getDate() - _VAC_LIB[dow]);
+    return v.getFullYear() + '-' + String(v.getMonth()+1).padStart(2,'0') + '-' + String(v.getDate()).padStart(2,'0');
+  };
+  let _moisAvant = [];
+  if ([0, 1].some(dow => daySlots[dow] && !(DATA.months || []).some(mo => (mo.days || []).some(d => d && d.date === _dateConsult(dow))))) {
+    const an = ADMIN_YEAR - 1; let p = null;
+    try { const m = await miroirRead(['planning_' + an], ADMIN_CODE); p = m && m.success && m.data && m.data['planning_' + an]; } catch (e) {}
+    if (!p) { try { const r = await api({ action: 'getPlanningJson', year: an }); p = r && r.success && r.planning; } catch (e) {} }
+    _moisAvant = (p && p.months) || [];
+  }
+  // Initiales de la consultation LIB d'endo de l'après-midi du jour ds ; null = jour introuvable.
   const _consultLib = ds => {
     const noms = new Set(); let lu = false;
-    ((DATA && DATA.months) || []).forEach(mo => {
+    ((DATA && DATA.months) || []).concat(_moisAvant).forEach(mo => {
       const k = (mo.days || []).findIndex(d => d && d.date === ds); if (k < 0) return;
       lu = true;
       (mo.doctors || []).forEach(doc => {
@@ -8459,9 +8474,7 @@ async function exportWeekExcel(){
   };
   const _vacLib = (dow, pm) => {
     const slot = daySlots[dow]; if (!slot || !_VAC_LIB[dow]) return '';
-    const v = new Date(slot.date + 'T12:00:00'); v.setDate(v.getDate() - _VAC_LIB[dow]);
-    const ds = v.getFullYear() + '-' + String(v.getMonth()+1).padStart(2,'0') + '-' + String(v.getDate()).padStart(2,'0');
-    const consult = _consultLib(ds), mars = pm.filter(x => _marsInit.has(x));
+    const consult = _consultLib(_dateConsult(dow)), mars = pm.filter(x => _marsInit.has(x));
     return consult ? (mars.find(x => consult.has(x)) || '') : (mars.length === 1 ? mars[0] : '');
   };
   // L8-21 blocs (Cardio/Radio séparés sur 2 lignes adjacentes)
