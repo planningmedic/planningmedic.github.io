@@ -1,5 +1,5 @@
 // ⚠️ RÈGLE : incrémenter à CHAQUE push. Fichier Apps Script : `journal`.
-const GAS_VERSION_JOURNAL = '2026-12-25.1';   // (25/12/2026) .1 : les fiches du comité portent le membre annoncé — placements, statut et publication notés à son nom · (08/12/2026) .1 : l'appel de la page transmet au relais les noms des fiches déposées (lues par leur nom, sans attendre drapeau ni listage) · (03/12/2026) .1 : traçabilité — la publication par le relais a sa ligne TRACES · (24/10/2026) application déclenchée par la page admin + filet toutes les 5 min
+const GAS_VERSION_JOURNAL = '2026-12-30.1';   // (30/12/2026) .1 : une fiche appliquée mais que le relais n'a pas pu ranger (limite d'écritures du jour atteinte) n'est plus rejouée — elle remettait l'ancien choix par-dessus un geste plus récent · (25/12/2026) .1 : les fiches du comité portent le membre annoncé — placements, statut et publication notés à son nom · (08/12/2026) .1 : l'appel de la page transmet au relais les noms des fiches déposées (lues par leur nom, sans attendre drapeau ni listage) · (03/12/2026) .1 : traçabilité — la publication par le relais a sa ligne TRACES · (24/10/2026) application déclenchée par la page admin + filet toutes les 5 min
 
 /* ═══════════════════════════════════════════════════════════════════════
    JOURNAL D'INTENTIONS — L'APPLICATEUR (05/08/2026)
@@ -41,6 +41,12 @@ const GAS_VERSION_JOURNAL = '2026-12-25.1';   // (25/12/2026) .1 : les fiches du
      passage suivant → idempotentes (placements visés par (date, MAR) ;
      statuts : re-poser la même valeur ; publier : régénérer est sans effet
      de bord).
+   - (30/12/2026) SAUF qu'un rejeu n'est inoffensif que si rien n'a changé entre-temps.
+     Constaté le 29/12 : limite d'écritures du relais atteinte, 18 fiches appliquées
+     mais impossibles à ranger, rejouées toute la soirée ; une de ces cases modifiée
+     ensuite serait revenue à l'ancien choix. Quand /purger est refusé, les noms des
+     fiches déjà appliquées sont donc notés (propriété JOURNAL_DEJA_FAITES) : aux
+     passages suivants on ne retente que le rangement. Rien n'est noté en temps normal.
    - Une fiche qui ÉCHOUE (ex. MAR introuvable) est purgée avec son erreur
      au registre — elle ne bloque JAMAIS la file derrière elle ; le
      diagnostic Maintenance signale les échecs récents.
@@ -131,6 +137,13 @@ function journalAppliquer(opts) {
     // Ordre STRICT des horodatages Worker (la clé commence par j_{ts}_).
     fiches.sort(function (a, b) { return a.cle < b.cle ? -1 : 1; });
 
+    /* (30/12/2026) Fiches déjà appliquées à un passage précédent, que le relais n'a pas pu ranger.
+       Note illisible : on applique, comme avant — la file ne se bloque jamais pour ça. */
+    const CLE_FAITES = 'JOURNAL_DEJA_FAITES';
+    let props = null, faites = {};   // faites : {cle: '' si réussie, sinon son erreur}
+    try { props = PropertiesService.getScriptProperties(); faites = JSON.parse(props.getProperty(CLE_FAITES) || '{}') || {}; } catch (e) { faites = {}; }
+    let nouvelles = 0;
+
     const resultats = [];          // {cle, ok, detail} → /purger
     const famillesTouchees = {};   // familles miroir réellement modifiées
     const anneesTouchees = {};
@@ -138,6 +151,11 @@ function journalAppliquer(opts) {
 
     fiches.forEach(function (f) {
       const it = f.valeur || {};
+      if (Object.prototype.hasOwnProperty.call(faites, f.cle)) {   // rangement à retenter, rien à réappliquer
+        resultats.push({ cle: f.cle, ok: !faites[f.cle], detail: faites[f.cle] || 'appliquée plus tôt, rangée après coup' });
+        return;
+      }
+      nouvelles++;
       try {
         if (it.type === 'placements' && Array.isArray(it.items) && it.items.length) {
           const y = Number(it.year) || getActiveYear();
@@ -176,12 +194,24 @@ function journalAppliquer(opts) {
     _journalEcrireLots_(lotsPlacements, resultats, famillesTouchees, anneesTouchees, null);
 
     // Purge + registre d'audit chez Cloudflare
-    UrlFetchApp.fetch(MIROIR_URL + '/purger', {
-      method: 'post', contentType: 'application/json',
-      payload: JSON.stringify({ token: _journalJeton_(), resultats: resultats }),
-      muteHttpExceptions: true,
-    });
-    // Si /purger échoue : fiches re-tirées au prochain passage, idempotentes.
+    let rangees = false;
+    try {
+      rangees = UrlFetchApp.fetch(MIROIR_URL + '/purger', {
+        method: 'post', contentType: 'application/json',
+        payload: JSON.stringify({ token: _journalJeton_(), resultats: resultats }),
+        muteHttpExceptions: true,
+      }).getResponseCode() === 200;
+    } catch (e) {}
+    /* Si /purger échoue : les fiches seront re-tirées au prochain passage. On note qu'elles sont
+       appliquées, pour ne pas les rejouer. Rangées : la note n'a plus d'objet. */
+    try {
+      if (rangees) { if (Object.keys(faites).length) props.deleteProperty(CLE_FAITES); }
+      else if (nouvelles) {
+        const note = {};
+        resultats.forEach(function (r) { note[r.cle] = r.ok ? '' : String(r.detail || 'échec').slice(0, 40); });
+        props.setProperty(CLE_FAITES, JSON.stringify(note));
+      }
+    } catch (e) { Logger.log('journalAppliquer : note des fiches appliquées impossible : ' + e.message); }
 
     // Note miroir (accroche différée, miroir.gs .6) — familles réelles.
     const familles = Object.keys(famillesTouchees);
@@ -190,7 +220,7 @@ function journalAppliquer(opts) {
         try { _miroirNoterPoussee_(familles, Number(y)); } catch (e) {}
       });
     }
-    logAction('journalAppliquer' + (direct ? ' (page admin)' : '') + ' — ' + resultats.length + ' fiche(s), ' +
+    if (nouvelles || rangees) logAction('journalAppliquer' + (direct ? ' (page admin)' : '') + ' — ' + resultats.length + ' fiche(s), ' +
               resultats.filter(function (r) { return !r.ok; }).length + ' échec(s)');
     return resultats.length;
   } catch (e) {

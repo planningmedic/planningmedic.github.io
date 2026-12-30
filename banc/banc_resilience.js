@@ -94,6 +94,46 @@ console.log('\n═══ 9. Panne entre l\'application et la purge (le crash) �
   V('le rejeu ne crée PAS de doublon (idempotence)', l1 === l2, { l1, l2 });
 }
 
+console.log('\n═══ 9 bis. Limite d\'écritures du relais atteinte : pas de rejeu (constaté le 29/12) ═══');
+{
+  let plein = true;
+  const tr = (url, opt, KV) => (plein && url.endsWith('/purger')) ? { getResponseCode: () => 500, getContentText: () => 'error' } : transportNormal(url, opt, KV);
+  const b = monter(tr), jour = b.dates[3];
+  const lire = () => b.cl.getSheetByName('PLANNING_OVERRIDES').lignes.find(l => dstr(l[0]) === jour && l[1] === 'ALPHA')[2];
+  const direct = v => vm.runInContext(`savePlanningOverridesBatch([{ date: '${jour}', marId: 'ALPHA', morning: '${v}', comment: 'Comité' }])`, b.ctx);
+  const file = () => [...b.KV.keys()].filter(k => k.startsWith('j_')).length;
+  deposer(b.KV, { type: 'placements', year: 2027, items: [{ date: jour, marId: 'ALPHA', morning: 'REA' }] });
+  deposer(b.KV, { type: 'publier', year: 2027 });
+  deposer(b.KV, { type: 'inconnu' });
+  b.appliquer();
+  V('geste appliqué, fiches coincées dans la file', lire() === 'REA' && file() === 3);
+  direct('MAT');                                 // la page, relais refusé, écrit droit au classeur
+  const nNotes = b.notes.length;
+  b.appliquer(); b.appliquer();
+  V('le choix plus récent TIENT (avant : l\'ancien revenait)', lire() === 'MAT', lire());
+  V('la publication n\'est pas relancée à chaque passage', b.trace.filter(x => x === 'publier:2027').length === 1, b.trace);
+  V('ni la copie du portail', b.notes.length === nNotes);
+  deposer(b.KV, { type: 'placements', year: 2027, items: [{ date: jour, marId: 'ALPHA', morning: 'ORT' }] });
+  b.appliquer(); direct('VIS'); b.appliquer();
+  V('une fiche nouvelle, elle, est appliquée une fois et une seule', lire() === 'VIS', lire());
+  plein = false; let vus = null;
+  b.ctx.UrlFetchApp.fetch = (url, opt) => { if (url.endsWith('/purger')) vus = JSON.parse(opt.payload).resultats; return tr(url, opt, b.KV); };
+  b.appliquer();
+  V('limite levée : tout est rangé, rien n\'est rejoué, la note disparaît', file() === 0 && lire() === 'VIS' && !('JOURNAL_DEJA_FAITES' in b.PROPS), b.PROPS);
+  V('le registre garde le verdict d\'origine de chaque fiche', vus.filter(r => r.ok).length === 3 && vus.filter(r => !r.ok && /inconnu/.test(r.detail)).length === 1, vus);
+  // Note maximale : 200 fiches, sous les 9 Ko d'une propriété Google
+  const c = monter((u, o, KV) => u.endsWith('/purger') ? { getResponseCode: () => 500, getContentText: () => '' } : transportNormal(u, o, KV));
+  for (let i = 0; i < 200; i++) deposer(c.KV, { type: 'placements', year: 2027, items: [{ date: c.dates[i % 60], marId: MARS[i % MARS.length], morning: 'REA' }] });
+  c.appliquer();
+  V('200 fiches coincées : la note tient dans une propriété (9 Ko)', Object.keys(JSON.parse(c.PROPS.JOURNAL_DEJA_FAITES)).length === 200 && c.PROPS.JOURNAL_DEJA_FAITES.length < 9000, c.PROPS.JOURNAL_DEJA_FAITES.length);
+  const p = monter(); p.ctx.__vrai = p.ctx.PropertiesService; let lectures = 0;
+  p.ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: k => { if (k === 'JOURNAL_DEJA_FAITES') { lectures++; throw new Error('stockage en panne'); } return p.ctx.__vrai.getScriptProperties().getProperty(k); }, setProperty: () => { throw new Error('stockage en panne'); }, deleteProperty: () => { throw new Error('stockage en panne'); } }) };
+  deposer(p.KV, { type: 'placements', year: 2027, items: [{ date: jour, marId: 'ALPHA', morning: 'ORL' }] }); p.appliquer();
+  V('note illisible : la file avance quand même', lectures === 1 && [...p.KV.keys()].length === 0 && p.cl.getSheetByName('PLANNING_OVERRIDES').lignes.some(l => dstr(l[0]) === jour && l[1] === 'ALPHA' && l[2] === 'ORL'));
+  const d = monter(); deposer(d.KV, { type: 'placements', year: 2027, items: [{ date: jour, marId: 'ALPHA', morning: 'REA' }] }); d.appliquer();
+  V('en temps normal : aucune note, rien de changé', !('JOURNAL_DEJA_FAITES' in d.PROPS) && [...d.KV.keys()].length === 0);
+}
+
 console.log('\n═══ 10. Worker injoignable (Cloudflare tombe) ═══');
 {
   const b = monter(() => { throw new Error('réseau injoignable'); });
