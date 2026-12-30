@@ -1415,6 +1415,12 @@ if (sessionStorage.getItem('adminCode')) {
 #panel-planning .slot { display:flex; flex-wrap:wrap; gap:4px; align-content:flex-start; padding:8px; border-right:1px dashed #EEF0F3; min-height:48px; }
 #panel-planning .slot-name { font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600; letter-spacing:.02em; padding:5px 8px; border-radius:8px; line-height:1; max-width:none; background:var(--sb, #F2F4F7); color:var(--sf, #344054); }
 #panel-planning .slot-name.slot-clickable:hover { outline:2px solid var(--pk-ink); outline-offset:1px; }
+/* (30/12/2026) Vacation lib d'endo : violet comme la consultation LIB ; pointillés = à placer ; rouge = à remplacer */
+#panel-planning .slot-name.vac-lib { display:inline-flex; align-items:center; flex-wrap:wrap; background:#F3E8FF !important; color:#5B21B6 !important; border:1px solid #D8B4FE; font-weight:700; padding:4px 7px; }
+#panel-planning .slot-name.vac-lib i { font-style:normal; font-size:10.5px; font-weight:600; margin-left:4px; }
+#panel-planning .slot-name.vac-lib.prop { background:#fff !important; border:1.5px dashed #7C3AED; }
+#panel-planning .slot-name.vac-lib.non { background:#FEF3F2 !important; color:#B42318 !important; border:1.5px solid #F04438; }
+#panel-planning .slot-name.vac-lib.non .cs-lib-inline { background:#B42318; }
 /* (25/11/2026) Adéquation salles / MAR : petit compteur en tête de case (salles du jour · MAR placés / attendus). */
 #panel-planning .sb { flex:0 0 100%; display:flex; align-items:center; gap:5px; font-family:'DM Sans',sans-serif; font-size:10px; line-height:1; cursor:pointer; margin-bottom:1px; }
 #panel-planning .sb-n { color:#667085; font-weight:500; }
@@ -2260,7 +2266,8 @@ function reconcileOverrides() {
         const _libLoc = !!(_localLib[date] && _localLib[date].has(marId + '|' + half));
         const _libPub = !!(loc && (() => { const dc = loc.mo.doctors.find(d => d.id === marId); return dc && (dc.days[loc.i] || {}).lib; })());
         if (removal) { if (dvN==='' || dvN==='VOLANT') { ov[half]=null; changed=true; } }
-        else if (ovN && ovN===dvN && (!_cs || _libLoc === _libPub)) { ov[half]=null; changed=true; }
+        else if (ovN && ovN===dvN && (!(_cs || (half === 'pm' && ovN.split('+').includes('END'))) || _libLoc === _libPub))   // (30/12/2026) END : vacation lib confiée à un remplaçant
+          { ov[half]=null; changed=true; }
       });
       if (ov.am==null && ov.pm==null) { delete dd[marId]; changed=true; }
     });
@@ -2300,7 +2307,7 @@ function _ecartsPublication() {
     const e = _casePubliee(idx[date], id); if (_placementCaduc(e)) return;
     const pub = String((k ? e.afternoon : e.morning) || ''); if (pub === 'V') return;   // demi-journée de vacances
     const v = _normPoste(val), p = _normPoste(pub);
-    const libChange = v === p && v.split('+').some(x => x.startsWith('CS-')) && !!lib !== !!e.lib;   // consultation passée en libérale, ou l'inverse
+    const libChange = v === p && v.split('+').some(x => x.startsWith('CS-') || (k && x === 'END')) && !!lib !== !!e.lib;   // consultation passée en libérale, ou l'inverse
     if ((v === p && !libChange) || ((v === 'VOLANT' || v === 'VIDE') && (p === '' || p === 'VOLANT'))) return;
     const c = date + '|' + id; (out[c] = out[c] || { date, id, am: null, pm: null })[k ? 'pm' : 'am'] = v;
   };
@@ -3343,6 +3350,7 @@ function queueOverride(date, marId, slotKey, value, comment) {
   const key = date + '|' + marId;
   if (!_batchPending[key]) _batchPending[key] = {date: date, marId: marId, morning: null, afternoon: null, comment: ''};
   _batchPending[key][slotKey === 'am' ? 'morning' : 'afternoon'] = value;
+  if (comment && slotKey === 'am' && _libApresMidi(date, marId)) comment = 'LIB';   // (30/12/2026) ne pas effacer l'étiquette de l'après-midi
   if (comment) _batchPending[key].comment = comment;
   _batchPersist();
   _batchBadge();
@@ -4810,7 +4818,7 @@ function renderWeek() {
       const _pmToks = pm.split('+').map(x => x.trim()).filter(Boolean);
       _amToks.forEach(tok => {
         if (tok.startsWith('CS-') && csTypeMap[tok]) {
-          csTypeMap[tok][dow].am.push({init:doc.initials, id:doc.id, status:st, lib:!!entry.lib});
+          csTypeMap[tok][dow].am.push({init:doc.initials, id:doc.id, status:st, lib:!!entry.lib && (!_pmToks.includes('END') || _pmToks.includes('CS-END'))});   // (30/12/2026) LIB d'une vacation d'endo : pas la consultation du matin
         }
       });
       // consult du matin → aussi visible dans son secteur d'après-midi (miroir d'affichage)
@@ -5111,6 +5119,11 @@ function renderWeek() {
   function makeSlot(items, flash, sector, sectorLabel, date, slotKey) {
     /* (25/11/2026) Compteur salles / MAR en tête de case : MAR placés (hors consultation du matin) + aides sans nom. */
     let html = _badgeSalles(sector, date, slotKey, items.filter(p => !p.mir).length + _aidesCase(NOTES, date, slotKey, sector).length);
+    /* (30/12/2026) Vacation lib d'endo (lundi, mardi après-midi) : son MAR en premier, en violet. */
+    const vl = sector === 'END' && slotKey === 'pm' ? _vacLibCase(date, items) : null;
+    if (vl && vl.etat === 'ok') items = items.filter(p => p.id === vl.id).concat(items.filter(p => p.id !== vl.id));
+    if (vl && vl.etat === 'proposer') html += `<span class="slot-name slot-clickable vac-lib prop" title="Il a fait la consultation LIB : cliquer pour le placer aux endoscopies l'après-midi" onclick="placerVacLib('${vl.id}','${vl.init}','${date}','${sectorLabel}')"><span class="cs-lib-inline">LIB</span>${vl.init}<i>à placer</i></span>`;
+    if (vl && vl.etat === 'non') html += `<span class="slot-name slot-clickable vac-lib non" title="Il a fait la consultation LIB mais il est ${_escHtml(vl.motif)} : cliquer pour choisir qui fera la vacation" onclick="openSidePanel('END','${date}','${sectorLabel}','pm',true)"><span class="cs-lib-inline">LIB</span>${vl.init}<i>${_escHtml(vl.motif)}</i></span>`;
     items.forEach(p => {
       const dup = dupSet[date] && dupSet[date].has(`${p.id}|${slotKey}`);
       let cls = p.isNew ? 'slot-name slot-new slot-clickable' : 'slot-name slot-clickable';
@@ -5119,9 +5132,11 @@ function renderWeek() {
       /* (14/12/2026) Réa 1 de la semaine (publié avec le planning) : pastille « R1 » dans la case Réanimation. */
       const r1 = sector === 'REA' && !!p.id && !!(DATA && DATA.rea1 && DATA.rea1[date] === p.id);
       if (r1) cls += ' chip-r1';
+      const vac = !!vl && vl.etat === 'ok' && p.id === vl.id;
+      if (vac) cls += ' vac-lib';
       const tt = p.absent ? `${p.id||''} — ABSENT ce jour (${p.absent}) : ne sera pas publié ici — cliquer pour le retirer`
-               : dup ? `${p.id||''} — aussi placé dans un autre secteur ce demi-jour` : ((p.id||'') + (r1 ? ' — Réa 1 de la semaine' : ''));
-      html += `<span class="${cls}" title="${tt}" onclick="openMarMenu('${p.id}','${p.init}','${sector}','${date}','${slotKey}')">${p.init}${r1 ? '<span class="r1-tag">R1</span>' : ''}</span>`;
+               : dup ? `${p.id||''} — aussi placé dans un autre secteur ce demi-jour` : ((p.id||'') + (r1 ? ' — Réa 1 de la semaine' : '') + (vac ? (vl.remplace ? ' — fait la vacation lib (choisi par le comité)' : ' — fait la vacation lib : il a fait la consultation LIB') : ''));
+      html += `<span class="${cls}" title="${tt}" onclick="openMarMenu('${p.id}','${p.init}','${sector}','${date}','${slotKey}')">${vac ? '<span class="cs-lib-inline">LIB</span>' : ''}${p.init}${r1 ? '<span class="r1-tag">R1</span>' : ''}</span>`;
     });
     /* (20/11/2026) Aide d'un autre secteur, sans nom : étiquette en pointillés (× pour retirer). */
     const _aides = _aidesCase(NOTES, date, slotKey, sector);
@@ -5373,6 +5388,10 @@ function renderWeek() {
   });
 
   bottomHtml += '</tbody></table></div></div>';
+
+  /* (30/12/2026) Première semaine de l'année : les consultations LIB sont dans l'année d'avant, lue une fois. */
+  if ([0, 1].some(i => daySlots[i] && !_jourLu(_vacLibConsultDu(daySlots[i].date))) && !_MOIS_AVANT_LECT[ADMIN_YEAR - 1])
+    _chargerMoisAvant(ADMIN_YEAR - 1).then(() => { if ((_MOIS_AVANT[ADMIN_YEAR - 1] || []).length) renderWeek(); });
 
   // ── TÉLÉPHONE : vue Jour (24/11/2026) — mêmes cases, mêmes gestes que la grille ──
   try {
@@ -6473,6 +6492,77 @@ function consultCountsForMonth(ym) {
 // motif : 'volant' (affectation de base VOLANT) ou 'retiré de X' (sectorisé sans poste).
 // Exclus : les profils à souhaits garantis ; les absences posées sur la demi-journée elle-même.
 // Week-ends et fériés : gérés par l'appelant (jamais contrôlés).
+/* (30/12/2026) VACATION LIB D'ENDO — qui la fait ? Le MAR de la consultation LIB d'avant : lundi après-midi
+   ← mardi précédent (6 jours), mardi après-midi ← jeudi précédent (5 jours). Une seule règle pour la grille,
+   le téléphone et l'export Excel. Si un autre la fait, le comité le choisit depuis la case rouge : il porte
+   alors lui-même l'étiquette LIB, sur son poste aux endos. */
+const VAC_LIB_ECART = { 1: 6, 2: 5 };
+function _vacLibConsultDu(ds) {   // date de la consultation ; '' si ce jour n'a pas de vacation lib
+  const v = new Date(ds + 'T12:00:00'), n = VAC_LIB_ECART[v.getDay()]; if (!n) return '';
+  v.setDate(v.getDate() - n);
+  return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0');
+}
+/* Première semaine de l'année : la consultation est dans le planning de l'année d'avant, lu à part.
+   À l'écran, copie rapide seulement ; l'export (relire) insiste et passe par le serveur si elle est muette. */
+const _MOIS_AVANT = {}, _MOIS_AVANT_LECT = {};
+function _moisConnus() { return ((DATA && DATA.months) || []).concat(_MOIS_AVANT[ADMIN_YEAR - 1] || []); }
+function _jourLu(ds) { return !ds || _moisConnus().some(mo => (mo.days || []).some(d => d && d.date === ds)); }
+function _chargerMoisAvant(an, relire) {
+  if (_MOIS_AVANT[an] && _MOIS_AVANT[an].length) return Promise.resolve();
+  if (_MOIS_AVANT_LECT[an] && !(relire && _MOIS_AVANT[an])) return _MOIS_AVANT_LECT[an];   // déjà en cours, ou déjà tentée
+  return _MOIS_AVANT_LECT[an] = (async () => {
+    let p = null;
+    try { const m = await miroirRead(['planning_' + an], ADMIN_CODE); p = m && m.success && m.data && m.data['planning_' + an]; } catch (e) {}
+    if (!p && relire) { try { const r = await api({ action: 'getPlanningJson', year: an }); p = r && r.success && r.planning; } catch (e) {} }
+    _MOIS_AVANT[an] = (p && p.months) || [];
+  })();
+}
+/* MAR qui portent l'étiquette LIB l'après-midi du jour ds : code 'CS-END' (la consultation) ou 'END'
+   (vacation confiée à un remplaçant). null = jour introuvable. */
+function _libsEndo(ds, code) {
+  const out = []; let lu = false;
+  _moisConnus().forEach(mo => {
+    const k = (mo.days || []).findIndex(d => d && d.date === ds); if (k < 0) return;
+    lu = true;
+    (mo.doctors || []).forEach(doc => {
+      const e = (doc.days || [])[k] || {}, o = ((_localOverrides[ds] || {})[doc.id] || {}).pm;
+      const poste = String((o != null ? o : e.afternoon) || '').split('+').map(x => x.trim());
+      const lib = o != null ? !!(_localLib[ds] && _localLib[ds].has(doc.id + '|pm')) : !!e.lib;
+      if (lib && poste.includes(code) && (code === 'CS-END' || !poste.includes('CS-END')) && !out.some(x => x.id === doc.id)) out.push({ id: doc.id, init: doc.initials });
+    });
+  });
+  return lu ? out : null;
+}
+/* La vacation lib du jour ds, pour la case des endos. places = MAR de la case. null = rien à montrer.
+   etat : 'ok' (il y est) · 'proposer' (présent, sans poste) · 'non' (absent ou ailleurs, dit par motif). */
+function _vacLibCase(ds, places) {
+  const du = _vacLibConsultDu(ds); if (!du) return null;
+  const la = l => (l || []).find(x => places.some(p => p && p.id === x.id));
+  const r = la(_libsEndo(ds, 'END')); if (r) return { id: r.id, init: r.init, etat: 'ok', remplace: true };
+  const consult = _libsEndo(du, 'CS-END'); if (!consult || !consult.length) return null;
+  const c = la(consult); if (c) return { id: c.id, init: c.init, etat: 'ok' };
+  if (ds < todayStr()) return null;   // passé : plus rien à placer
+  const x = consult[0]; let e = null;
+  ((DATA && DATA.months) || []).forEach(mo => {
+    const k = (mo.days || []).findIndex(d => d && d.date === ds), doc = k >= 0 && (mo.doctors || []).find(d => d.id === x.id);
+    if (doc) e = (doc.days || [])[k] || {};
+  });
+  const ABS = ['RG','V','F','CTP','CP','R','A','TP','CL'], o = ((_localOverrides[ds] || {})[x.id] || {}).pm;
+  const poste = String((o != null ? o : (e && e.afternoon)) || '').trim();
+  if (!e || ABS.includes(e.form ? 'F' : (e.status || '')) || ABS.includes(poste)) return { id: x.id, init: x.init, etat: 'non', motif: 'absent' };
+  if (!poste || poste === 'VOLANT' || poste === 'VIDE') return { id: x.id, init: x.init, etat: 'proposer' };
+  return { id: x.id, init: x.init, etat: 'non', motif: 'en ' + poste.split('+').join(' + ') };
+}
+function placerVacLib(marId, marInit, date, label) {
+  window._sideCtx = { sector: 'END', date, sectorLabel: label, slotKey: 'pm', lib: false };
+  placeMAR(marId, marInit);
+}
+/* L'étiquette LIB vaut pour l'après-midi, mais matin et après-midi partagent une seule ligne du classeur :
+   poser le matin d'un MAR en lib ne doit pas l'effacer. */
+function _libApresMidi(date, marId) {
+  if (((_localOverrides[date] || {})[marId] || {}).pm != null) return !!(_localLib[date] && _localLib[date].has(marId + '|pm'));
+  return ['CS-END', 'END'].some(c => (_libsEndo(date, c) || []).some(x => x.id === marId));
+}
 function nonPlacesJour(date) {
   const out = {am: [], pm: []};
   if (!DATA || !DATA.months || !date) return out;
@@ -8446,35 +8536,15 @@ async function exportWeekExcel(){
      consultation LIB ce jour-là = pas de vacation lib, personne en vert. Première semaine de
      l'année : la consultation est dans le planning de l'année d'avant, relu ici. S'il est illisible,
      on ne nomme quelqu'un que s'il est seul aux endos. */
-  const LIB_BG = '2E7D32', _VAC_LIB = { 0: 6, 1: 5 };   // lundi : 6 jours avant ; mardi : 5
-  const _dateConsult = dow => {
-    const v = new Date(daySlots[dow].date + 'T12:00:00'); v.setDate(v.getDate() - _VAC_LIB[dow]);
-    return v.getFullYear() + '-' + String(v.getMonth()+1).padStart(2,'0') + '-' + String(v.getDate()).padStart(2,'0');
-  };
-  let _moisAvant = [];
-  if ([0, 1].some(dow => daySlots[dow] && !(DATA.months || []).some(mo => (mo.days || []).some(d => d && d.date === _dateConsult(dow))))) {
-    const an = ADMIN_YEAR - 1; let p = null;
-    try { const m = await miroirRead(['planning_' + an], ADMIN_CODE); p = m && m.success && m.data && m.data['planning_' + an]; } catch (e) {}
-    if (!p) { try { const r = await api({ action: 'getPlanningJson', year: an }); p = r && r.success && r.planning; } catch (e) {} }
-    _moisAvant = (p && p.months) || [];
-  }
-  // Initiales de la consultation LIB d'endo de l'après-midi du jour ds ; null = jour introuvable.
-  const _consultLib = ds => {
-    const noms = new Set(); let lu = false;
-    ((DATA && DATA.months) || []).concat(_moisAvant).forEach(mo => {
-      const k = (mo.days || []).findIndex(d => d && d.date === ds); if (k < 0) return;
-      lu = true;
-      (mo.doctors || []).forEach(doc => {
-        const e = (doc.days || [])[k] || {}, o = ((_localOverrides[ds] || {})[doc.id] || {}).pm;
-        const poste = o != null ? o : e.afternoon, lib = o != null ? !!(_localLib[ds] && _localLib[ds].has(doc.id + '|pm')) : !!e.lib;
-        if (lib && String(poste || '').split('+').includes('CS-END')) noms.add(doc.initials);
-      });
-    });
-    return lu ? noms : null;
-  };
+  const LIB_BG = '2E7D32';
+  if ([0, 1].some(dow => daySlots[dow] && !_jourLu(_vacLibConsultDu(daySlots[dow].date)))) await _chargerMoisAvant(ADMIN_YEAR - 1, true);
+  const _inits = l => l && new Set(l.map(x => x.init));   // null = jour introuvable
+  const _consultLib = ds => _inits(_libsEndo(ds, 'CS-END'));
   const _vacLib = (dow, pm) => {
-    const slot = daySlots[dow]; if (!slot || !_VAC_LIB[dow]) return '';
-    const consult = _consultLib(_dateConsult(dow)), mars = pm.filter(x => _marsInit.has(x));
+    const slot = daySlots[dow], du = slot && _vacLibConsultDu(slot.date); if (!du) return '';
+    const mars = pm.filter(x => _marsInit.has(x)), remplace = _inits(_libsEndo(slot.date, 'END')) || new Set();
+    const choisi = mars.find(x => remplace.has(x)); if (choisi) return choisi;   // remplaçant désigné par le comité
+    const consult = _consultLib(du);
     return consult ? (mars.find(x => consult.has(x)) || '') : (mars.length === 1 ? mars[0] : '');
   };
   // L8-21 blocs (Cardio/Radio séparés sur 2 lignes adjacentes)

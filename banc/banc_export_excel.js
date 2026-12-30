@@ -398,6 +398,7 @@ const colJour = dow => (dow < 5 ? 2 + dow * 4 : 22 + (dow - 5) * 4);
         _localOverrides = ${JSON.stringify((local || {}).ov || {})}; _localLib = {};
         ${((local || {}).lib || []).map(([d, c]) => `_localLib['${d}'] = new Set(['${c}']);`).join('')}
       })()`);
+      w.eval('delete _MOIS_AVANT[ADMIN_YEAR - 1]; delete _MOIS_AVANT_LECT[ADMIN_YEAR - 1];');   // chaque essai relit l'année d'avant
       await w.exportWeekExcel();
       const f = sortie.ws, r = ligneDe(f, 'ENDOSCOPIES');
       const lire = dow => { const J = colJour(dow);
@@ -425,6 +426,8 @@ const colJour = dow => (dow < 5 ? 2 + dow * 4 : 22 + (dow - 5) * 4);
     V('avec d\'autres arrivants : lui d\'abord, sans doublon', x.lun.t === 'BR,CH,,' && x.lun.v === 'BR', x.lun);
     x = await essai({ '2026-08-25': { DELTA: LIB }, '2026-08-31': { ALPHA: E, BRAVO: E } });
     V('son MAR n\'est pas aux endos et ils sont deux : personne n\'est désigné au hasard', x.lun.v === '', x.lun);
+    x = await essai({ '2026-08-25': { BRAVO: LIB }, '2026-08-31': { ALPHA: E, BRAVO: E, DELTA: ['END', 'END', 1] } });
+    V('vacation confiée à un remplaçant (étiquette LIB sur son poste aux endos) : c\'est lui, seul', x.lun.v === 'DE', x.lun);
     x = await essai({ '2026-08-31': { ALPHA: E } });
     V('pas de consultation LIB ce mardi-là : pas de vacation lib, même s\'il est seul aux endos', x.lun.v === '' && x.lun.t === ',,,', x.lun);
     // Première semaine de l'année : le jour de la consultation n'est pas dans le planning chargé
@@ -456,7 +459,7 @@ const colJour = dow => (dow < 5 ? 2 + dow * 4 : 22 + (dow - 5) * 4);
     V('consultation sans étiquette LIB : pas désigné', x.lun.v === '', x.lun);
     x = await essai({ '2026-08-25': { BRAVO: LIB }, '2026-08-31': { ALPHA: E, BRAVO: E } }, { ov: { '2026-08-25': { BRAVO: { am: null, pm: 'VOLANT' }, ALPHA: { am: null, pm: 'CS-END' } } }, lib: [['2026-08-25', 'ALPHA|pm']] });
     V('consultation LIB qui vient de changer de MAR (pas encore publiée) : le nouveau', x.lun.v === 'AL', x.lun);
-    w.eval('_localOverrides = {}; _localLib = {};');
+    w.eval('_localOverrides = {}; _localLib = {}; delete _MOIS_AVANT[ADMIN_YEAR - 1]; delete _MOIS_AVANT_LECT[ADMIN_YEAR - 1];');
   }
 
   console.log('\n  ' + ok + ' v\u00e9rifications OK, ' + ko + ' en \u00e9chec');
