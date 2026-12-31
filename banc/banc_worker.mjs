@@ -164,6 +164,22 @@ console.log('\n═══ Agenda d\'abonnement : gardes et 18h d\'un MAR, qui sui
   V('agenda : après un don, la garde quitte l\'agenda du donneur', !/20261128/.test(a.txt.replace(/DTSTAMP:\S+/g, '')) && /SUMMARY:18h/.test(a.txt));
   V('agenda : … et arrive dans celui du receveur', /DTSTART;VALUE=DATE:20261128/.test((await getIcs(chL)).txt));
 
+  // (31/12/2026) Temps partiels, récups de samedi et formations, demandés par les MAR — jamais les vacances ni le reste.
+  {
+    const js = ['2026-11-19', '2026-11-20', '2026-11-21', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-30', '2026-12-01'];
+    const codes = ['TP', 'TP', 'TP', 'R', 'V', 'VA', 'F', 'A', 'RG'];
+    M.set('planning_2026', JSON.stringify({ months: [{ days: js.map(date => ({ date, isFerie: date === '2026-11-19', isWeekend: date === '2026-11-21' })),
+      doctors: [{ id: 'BOISSY', days: codes.map(status => ({ status })).concat([{ status: '18', form: true }]) }] }] }));
+    const t = (await getIcs(ch1)).txt;
+    V('agenda : le jour de temps partiel du 20/11 y est', /DTSTART;VALUE=DATE:20261120\r\nDTEND;VALUE=DATE:20261121\r\nSUMMARY:Temps partiel/.test(t), t);
+    V('agenda : la récup de samedi du 23/11 y est', /DTSTART;VALUE=DATE:20261123\r\nDTEND;VALUE=DATE:20261124\r\nSUMMARY:Récup de samedi/.test(t), t);
+    V('agenda : pas de temps partiel un férié ni un week-end', !/DATE:20261119\r/.test(t) && !/DTSTART;VALUE=DATE:20261121/.test(t), t);
+    V('agenda : la formation du 26/11 y est', /DTSTART;VALUE=DATE:20261126\r\nDTEND;VALUE=DATE:20261127\r\nSUMMARY:Formation/.test(t), t);
+    V('agenda : formation la journée puis 18 h le soir (01/12) → les deux', /UID:2026-12-01-f@[\s\S]*SUMMARY:Formation/.test(t) && /UID:2026-12-01-h18@[\s\S]*SUMMARY:18h/.test(t), t);
+    V('agenda : ni vacances, ni absence, ni repos de garde', (t.match(/BEGIN:VEVENT/g) || []).length === 5, t);
+    M.set('planning_2026', plan(['', 'V', '18'], ['G', 'G2', 'G']));
+  }
+
   // NOUVEAU LIEN : l'ancien devient muet.
   r = await appel('/agenda-lien', { code: CODE_MAR, nouveau: true });
   V('agenda : « nouveau lien » en tire un autre', r.j.success && r.j.chemin !== ch1);

@@ -108,6 +108,7 @@ const dodo = ms => new Promise(r => setTimeout(r, ms));
   V('la feuille est fermée au départ', d.getElementById('agFeuille').style.display === 'none');
   carte.click(); await dodo(300);
   V('un appui ouvre la feuille', d.getElementById('agFeuille').style.display === 'block' && d.getElementById('agVoile').style.display === 'block');
+  V('la feuille annonce temps partiels, récups et formations, pas les vacances (31/12)', /Temps partiels, récups de samedi et formations \(pas les vacances\)/.test(d.getElementById('agFeuille').textContent));
   V('le lien est demandé avec le code du MAR, sans « nouveau »', appelsAgenda.length === 1 && appelsAgenda[0].code === CODE && !appelsAgenda[0].nouveau, appelsAgenda);
   const jeton1 = M.get('agu_ALPHA');
   V('le relais a bien créé SON lien', /^[A-Za-z0-9_-]{32}$/.test(jeton1 || ''));

@@ -78,7 +78,7 @@
    poussée : le client se replie sur le circuit GAS.
    ═══════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'miroir 2026-12-21.2';   // (21/12/2026) .2 : planning des IADE montré aux MAR — le relais relit une fois par heure le flux du portail des IADE (secret IADE_FLUX_URL), n'en garde que les initiales des IADE par secteur, le soir, la nuit et l'astreinte, et le sert aux MAR connectés (POST /iade) ; une écriture seulement quand leur planning change · (21/12/2026) flux du planning des MAR pour un portail voisin : GET /flux-mar/<clé>.json — semaine en cours et suivante, secteurs de bloc et de réa (matin, après-midi), gardes et 18 h, INITIALES seulement ; ni consultations, ni absences, ni noms ; fermé tant que le secret FLUX_MAR_CLE n'est pas posé ; aucune écriture · (08/12/2026) /tirer accepte les NOMS des fiches que la page vient de déposer : lues par leur nom, sans attendre le drapeau ni le listage (placement appliqué en quelques secondes au lieu du filet de 5 min) ; aucune écriture en plus · (07/12/2026) pastille de l'icône comptée par le téléphone : /notif-envoyer n'écrit plus de compteur (2 écritures de moins par notification) ; /notif-vu reste pour les pages d'avant · (27/11/2026) bourse : une offre RÉSERVÉE à un collègue (receveur renseigné) n'est servie qu'au donneur et à ce collègue · (25/11/2026) bourse aux gardes : les offres en vitrine sont servies à tous les MAR (filtreEchanges) · (18/11/2026) fin du dépôt : deux notifications À LA MINUTE (1 h avant l'heure des réponses, puis à l'heure) par la tâche planifiée du Worker (scheduled) · (15/11/2026) dépôt sans course : heure des réponses (notif_config.reponses) servie à la page · (15/11/2026) annonce sans date (« prochainement ») · (14/11/2026) ouverture programmée des échanges (notif_config.ouverture), instant servi à la page
+const VERSION = 'miroir 2026-12-31.1';   // (31/12/2026) agenda d'abonnement : les jours de temps partiel, les récups de samedi et les formations en plus des gardes et des 18 h (jamais les vacances) ; aucune écriture en plus · (21/12/2026) .2 : planning des IADE montré aux MAR — le relais relit une fois par heure le flux du portail des IADE (secret IADE_FLUX_URL), n'en garde que les initiales des IADE par secteur, le soir, la nuit et l'astreinte, et le sert aux MAR connectés (POST /iade) ; une écriture seulement quand leur planning change · (21/12/2026) flux du planning des MAR pour un portail voisin : GET /flux-mar/<clé>.json — semaine en cours et suivante, secteurs de bloc et de réa (matin, après-midi), gardes et 18 h, INITIALES seulement ; ni consultations, ni absences, ni noms ; fermé tant que le secret FLUX_MAR_CLE n'est pas posé ; aucune écriture · (08/12/2026) /tirer accepte les NOMS des fiches que la page vient de déposer : lues par leur nom, sans attendre le drapeau ni le listage (placement appliqué en quelques secondes au lieu du filet de 5 min) ; aucune écriture en plus · (07/12/2026) pastille de l'icône comptée par le téléphone : /notif-envoyer n'écrit plus de compteur (2 écritures de moins par notification) ; /notif-vu reste pour les pages d'avant · (27/11/2026) bourse : une offre RÉSERVÉE à un collègue (receveur renseigné) n'est servie qu'au donneur et à ce collègue · (25/11/2026) bourse aux gardes : les offres en vitrine sont servies à tous les MAR (filtreEchanges) · (18/11/2026) fin du dépôt : deux notifications À LA MINUTE (1 h avant l'heure des réponses, puis à l'heure) par la tâche planifiée du Worker (scheduled) · (15/11/2026) dépôt sans course : heure des réponses (notif_config.reponses) servie à la page · (15/11/2026) annonce sans date (« prochainement ») · (14/11/2026) ouverture programmée des échanges (notif_config.ouverture), instant servi à la page
 
 // Clés admissibles — tout le reste est refusé à l'écriture comme à la
 // lecture. Garde-fou contre une faute de frappe côté GAS qui créerait
@@ -986,13 +986,14 @@ async function pbFermer(corps, env) {
 
 /* ═══ AGENDA D'ABONNEMENT (11/11/2026) ════════════════════════════════
    POURQUOI. Chaque MAR s'abonne une fois, depuis « Mes gardes », à un
-   agenda qui ne contient que SES gardes (réa, mater) et ses 18h, en
-   journée entière. Le calendrier du téléphone relit l'adresse tout seul :
+   agenda qui ne contient que SES gardes (réa, mater), ses 18h et, depuis
+   le 31/12/2026 (demande des MAR), ses jours de temps partiel, ses
+   récups de samedi et ses formations, en journée entière. Jamais les vacances. Le calendrier du téléphone relit l'adresse tout seul :
    un don ou un échange accepté republie le planning ici, l'agenda suit.
 
    LE LIEN. Le calendrier ne tape pas de code : il lit une adresse. La
    suite tirée au hasard au bout (32 caractères, 192 bits) tient lieu de
-   mot de passe. Qui détient le lien voit les gardes de ce MAR, rien
+   mot de passe. Qui détient le lien voit ces jours-là de ce MAR, rien
    d'autre, et ne peut rien modifier. « Nouveau lien » rend l'ancien muet.
 
    CLÉS (jamais déposées par le GAS : hors CLE_VALIDE, le /push les refuse)
@@ -1002,7 +1003,7 @@ async function pbFermer(corps, env) {
    AUCUNE donnée inventée : l'agenda est lu dans planning_{année}, tel que
    publié. Années servies : celles de `annees`, à partir de l'an dernier. */
 const AGENDA_CHEMIN = /^\/agenda\/([A-Za-z0-9_-]{32})\.ics$/;
-const AGENDA_LIB = { G: 'Garde réa', G2: 'Garde mater', '18': '18h' };
+const AGENDA_LIB = { G: 'Garde réa', G2: 'Garde mater', '18': '18h', TP: 'Temps partiel', CTP: 'Temps partiel', R: 'Récup de samedi', F: 'Formation' };
 
 function agendaJetonNeuf() {
   const o = new Uint8Array(24); crypto.getRandomValues(o);
@@ -1054,8 +1055,13 @@ async function agendaIcs(jeton, env) {
       const doc = (m.doctors || []).find(d => d && String(d.id).toUpperCase() === id);
       if (!doc || !doc.days) return;
       doc.days.forEach((j, i) => {
-        const st = String((j && j.status) || ''), date = m.days && m.days[i] && m.days[i].date;
-        if (AGENDA_LIB[st] && /^\d{4}-\d{2}-\d{2}$/.test(String(date))) evts.push({ date, st });
+        const jr = (m.days && m.days[i]) || {}, st = String((j && j.status) || ''), date = jr.date;
+        // Un temps partiel ne se compte qu'un jour ouvré (même règle que la vue paie).
+        if ((st === 'TP' || st === 'CTP') && (jr.isWeekend || jr.isFerie)) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) return;
+        // Formation la journée PUIS garde ou 18 h le soir (`form`) : les deux événements.
+        if (j && j.form && st !== 'F') evts.push({ date, st: 'F' });
+        if (AGENDA_LIB[st]) evts.push({ date, st });
       });
     });
   }
