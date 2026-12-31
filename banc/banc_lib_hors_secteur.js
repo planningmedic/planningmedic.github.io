@@ -204,6 +204,21 @@ console.log('\n═══ 1. Serveur ═══');
   V('rien d\'exécutable n\'entre dans la page', !carte.querySelector('img,script,b') && !w.document.querySelector('#mjDay img, #mjDay script'));
   w.eval(`_appliquerReponsePanneau_({ success: true, jours: {}, liberal: { '2027-01-13': [{ marId: 'ALPHA', secteur: 'ORL', nb: 1 }] } }, ['2027-01-13'])`);
   V('la réponse du serveur met la mention à jour sans redessiner', puce('2027-01-13').textContent === '◆ 1 lib');
+  /* (31/12/2026) DÉFAUT DE PRODUCTION — passer sur l'année suivante laissait les mentions vides jusqu'au clic sur une case. */
+  { const copie = { success: true, identite: { role: 'admin' }, data: { annees: { active: 2026 }, config_admin: {}, planning_2027: { months: [mo] }, liberal_2027: { success: true, jours: S } } };
+    const remettre = `Object.keys(_libJourCache).forEach(k => { delete _libJourCache[k]; }); window.__cles = []; ADMIN_CODE = 'C'; _etage2ChargerGardes_ = () => {};
+      miroirRead = async c => { window.__cles.push(c); const s = ${JSON.stringify(copie)}, d = {}; c.forEach(k => { if (s.data[k]) d[k] = s.data[k]; }); return Object.assign({}, s, { data: d }); };`;
+    w.eval(remettre + `renderWeek();`);
+    V('contre-épreuve : avant le changement d\'année, aucune mention', puce('2027-01-12').textContent === '');
+    await w.eval(`reloadForYear(2027)`); await dodo(80);
+    V('changement d\'année : la mention est là d\'emblée, sans ouvrir de case', puce('2027-01-12') && puce('2027-01-12').textContent === '◆ 4 lib', w.eval('JSON.stringify(window.__cles)'));
+    w.eval('mjJour(1)'); V('… et sur téléphone, en vue Jour', /◆ 4 patients lib signalés/.test(w.document.getElementById('mjDay').textContent));
+    w.eval(remettre + `ADMIN_YEAR = 2027; DATA = null;`); await w.eval(`loadPlanningData()`); await dodo(80);
+    V('rechargement du planning : mention là aussi', puce('2027-01-12') && puce('2027-01-12').textContent === '◆ 4 lib');
+    /* du 1er janvier à la clôture : l'année civile a tourné, l'année active est encore la précédente */
+    w.eval(remettre.replace('active":2026', 'active":2025').replace('planning_2027":', 'planning_2025":').replace('liberal_2027":', 'liberal_2025":'));
+    await w.eval(`miroirBootAdmin(null, 'C')`);
+    V('ouverture quand l\'année active n\'est pas l\'année civile : signalements de l\'année active lus', w.eval(`_nbLib('2027-01-12')`) === 4, w.eval('JSON.stringify(window.__cles)')); }
   V('aucune erreur JavaScript', !errA.length, errA.slice(0, 2));
 
   console.log('\n═══ 4. Guides ═══');

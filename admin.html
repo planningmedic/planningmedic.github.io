@@ -2699,6 +2699,12 @@ let _MIROIR_SECTEURS = null; // (v1.21.2) referentiel secteurs du boot
    cles miroir (champ a champ : voir Indispos.gs, action getAdminBootstrap).
    mailNonLus:null est un etat PREVU du bootstrap (echec Gmail tolere) : le
    code appelant recharge le badge a +6 s — comportement existant reutilise. */
+/* (31/12/2026) Patients lib signalés d'une année, lus avec son planning. Avant : lus à l'ouverture
+   seulement — passer à l'année suivante laissait les « ◆ N lib » vides jusqu'au premier clic sur une case. */
+function _libPoser(m, annee) {
+  const l = m && m.data && m.data['liberal_' + annee];
+  if (l && l.success && l.jours) Object.keys(l.jours).forEach(function (d) { _libJourCache[d] = l.jours[d]; });
+}
 async function miroirBootAdmin(anneeVoulue, codeAcces) {
   const devine = anneeVoulue || new Date().getFullYear();
   const m = await miroirRead(['annees', 'secteurs', 'config_admin',
@@ -2709,7 +2715,8 @@ async function miroirBootAdmin(anneeVoulue, codeAcces) {
   const active = anneeVoulue || (m.data && m.data.annees && Number(m.data.annees.active)) || devine;
   let plan = m.data['planning_' + active], aff = m.data['affectations_' + active];
   if (!plan && active !== devine) {
-    const m2 = await miroirRead(['planning_' + active, 'affectations_' + active], codeAcces);
+    const m2 = await miroirRead(['planning_' + active, 'affectations_' + active, 'liberal_' + active], codeAcces);
+    _libPoser(m2, active);
     if (m2 && m2.success && m2.data) { plan = m2.data['planning_' + active]; aff = m2.data['affectations_' + active]; }
   }
   const cfg = m.data && m.data.config_admin;
@@ -2720,10 +2727,7 @@ async function miroirBootAdmin(anneeVoulue, codeAcces) {
        instantanément, sans réveiller Apps Script (mesure du 05/08 : 3,8 s
        puis 9,6 s d'occupation de la file). La clé ne contient QUE ce que
        l'écran montre — qui opère, quel secteur, quelle chirurgie. */
-    const _lib = m.data['liberal_' + active];
-    if (_lib && _lib.success && _lib.jours) {
-      Object.keys(_lib.jours).forEach(function (d) { _libJourCache[d] = _lib.jours[d]; });
-    }
+    _libPoser(m, active);
   } catch (e) {}
   let _mailN = null;                                  // (v1.28.1) transmis au boot : le repli à 6 s ne cache plus la pastille
   try {
@@ -4258,7 +4262,8 @@ async function reloadForYear(year) {
        ecriture planning (l'accroche miroir est DIFFEREE depuis miroir.gs .6),
        la bascule repasse par le circuit direct — jamais d'annee perimee. */
     if (_ecritureRecentePour_(year)) throw new Error('ecriture recente sur cette annee');
-    const m = await miroirRead(['planning_' + year, 'affectations_' + year], ADMIN_CODE);
+    const m = await miroirRead(['planning_' + year, 'affectations_' + year, 'liberal_' + year], ADMIN_CODE);
+    _libPoser(m, year);
     const p = m && m.success && m.data && m.data['planning_' + year];
     const af = m && m.success && m.data && m.data['affectations_' + year];
     /* (v1.22.1, CORRECTIF) La valeur KV EST le planning brut — comme dans
@@ -4466,7 +4471,8 @@ async function loadPlanningData(pre) {
     let _plM = null, _affM = null;
     if (ADMIN_CODE && !_ecritureRecentePour_(ADMIN_YEAR)) {
       try {
-        const _m = await miroirRead(['planning_' + ADMIN_YEAR, 'affectations_' + ADMIN_YEAR], ADMIN_CODE);
+        const _m = await miroirRead(['planning_' + ADMIN_YEAR, 'affectations_' + ADMIN_YEAR, 'liberal_' + ADMIN_YEAR], ADMIN_CODE);
+        _libPoser(_m, ADMIN_YEAR);
         if (_m && _m.success && _m.data && _m.data['planning_' + ADMIN_YEAR]) {
           _plM  = _m.data['planning_' + ADMIN_YEAR];
           _affM = _m.data['affectations_' + ADMIN_YEAR] || null;
