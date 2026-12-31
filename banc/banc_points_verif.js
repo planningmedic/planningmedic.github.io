@@ -94,7 +94,7 @@ function monde(opts) {
   ['getOrCreateSeuilsTab', 'getSeuils'].forEach(n => vm.runInContext(extraireFonction('../gas/portail.gs', n), ctx));
   if (opts.seuils) cl.ajouter('SEUILS', [['CLE', 'VALEUR', 'DESCRIPTION']].concat(opts.seuils));
   vm.runInContext(extraireFonction('../gas/generateur_gardes.gs', 'estSemaineOff'), ctx);
-  ['_loadQuotasConges', 'getQuotasConges', '_tpMondePresence_', '_tpDemandesSheet_', '_tpDemandes_',
+  ['_loadQuotasConges', 'getQuotasConges', '_quotiteDe_', '_quotiteDatee_', '_quotaTpDe_', '_tpMondePresence_', '_tpDemandesSheet_', '_tpDemandes_',
    '_echangesTz_', '_echangesTexteDate_', '_recupsDecale_', '_recupsDow_', '_rea1Jours_',
    '_verifPrevenusSheet_', '_verifPrevenus_', '_verifJjMm_', '_verifDecale_', '_pl_', 'computePointsVerif', '_verifPourquoi_',
    '_act_getPointsVerif', '_act_marquerPrevenu', '_deny', '_error'].forEach(n =>

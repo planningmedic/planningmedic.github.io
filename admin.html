@@ -10904,6 +10904,13 @@ function setTpDays(str) {
   const set = new Set(String(str || '').toUpperCase().split(/[,;\s]+/).filter(Boolean));
   document.querySelectorAll('#marTpDays input').forEach(c => { c.checked = set.has(c.value); });
 }
+/* (31/12/2026) Quotité qui change en cours d'année : celle du jour, et la suivante avec sa date. */
+function quotiteTxt(m, jour) {
+  const q = m.quotiteDatee, d = new Date();
+  const auj = jour || d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  if (!q || !q.depuis || auj >= q.depuis) return (m.quotite || 100) + '%';
+  return q.avant + '% <span style="font-size:11px;color:var(--ink-3)">puis ' + (m.quotite || 100) + '% le ' + q.depuis.split('-').reverse().join('/') + '</span>';
+}
 function marFlagsSummary(m) {
   const chips = [];
   const chip = (txt, title) => `<span class="badge badge-grey" title="${title}" style="font-size:10px">${txt}</span>`;
@@ -10924,7 +10931,7 @@ function renderEquipe() {
       <td><span style="font-family:var(--mono);font-size:11px">${m.id}</span></td>
       <td style="font-weight:600">${m.nom}</td>
       <td><span class="badge badge-grey">${m.initiales}</span></td>
-      <td>${m.quotite}%</td>
+      <td>${quotiteTxt(m)}</td>
       <td>${m.pctGardes}%</td>
       <td style="color:var(--ink-3);font-size:11px">${m.email || '—'}</td>
       <td style="font-family:var(--mono);font-size:11px;color:var(--ink-3)">${m.dect || '—'}</td>
@@ -11496,7 +11503,7 @@ async function renderWizDStep() {
       const sel = wizDMarId === m.id ? 'background:#fee2e2;border-color:var(--red);' : '';
       html += '<div style="padding:12px 14px;border:2px solid var(--line);border-radius:10px;cursor:pointer;' + sel + '" onclick="wizDSelectMAR(\''+m.id+'\')">'
         + '<span style="font-weight:700">' + m.nom + '</span>'
-        + '<span style="font-size:12px;color:var(--ink-3);margin-left:8px">' + m.initiales + ' · ' + (m.quotite||100) + '%</span>'
+        + '<span style="font-size:12px;color:var(--ink-3);margin-left:8px">' + m.initiales + ' · ' + quotiteTxt(m) + '</span>'
         + '</div>';
     });
     html += '</div>';

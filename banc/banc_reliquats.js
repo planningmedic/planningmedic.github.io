@@ -65,7 +65,7 @@ console.log('\n═══ 2. Un jour de congé se compte en jours TRAVAILLÉS ═
   /* Un temps plein, un rythme 2/2 ou des jours fixes convenus n'ont pas de
      temps partiel à poser : leur afficher un quota inventerait des jours. */
   V('un profil sans temps partiel affiche un quota nul, pas un faux compteur',
-    /const tpQuota = \(FLAGS\.rythme2sur2\.has\(id\) \|\| FLAGS\.tpJoursFixes\[id\]\) \? 0 : q\.ctp;/.test(IND));
+    /const tpQuota = \(FLAGS\.rythme2sur2\.has\(id\) \|\| FLAGS\.tpJoursFixes\[id\]\) \? 0 : _quotaTpDe_\(id, year\);/.test(IND));
   /* Le filtre et le push sont séparés par le calcul des quotas : on cherche
      les deux dans le corps de computeReliquats, pas dans une fenêtre fixe. */
   const corps = IND.slice(IND.indexOf('function computeReliquats'),

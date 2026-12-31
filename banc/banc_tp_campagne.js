@@ -42,7 +42,7 @@ console.log('\n═══ 1. Indispos.gs · le refus systématique des TP a bien 
   V('le rejet « TP ignorés » du 23/08 n\'est plus dans le code',
     !src.includes('TP ignorés'));
   V('le circuit de campagne calcule désormais le quota de temps partiel',
-    src.includes('const quotaTpC = getQuotasConges(_quotiteDe_(targetId)).ctp'));
+    src.includes('const quotaTpC = _quotaTpDe_(targetId, anneeInd)'));
   V('un profil sans temps partiel est écarté côté serveur',
     src.includes('const sansTpProfil = _tpFixeDe_(targetId) || quotaTpC <= 0'));
   V('les refus sont tracés dans LOGS, jamais silencieux',

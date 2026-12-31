@@ -178,7 +178,7 @@ function monde(opts) {
   vm.runInContext(extraireConst('VAC_PREAVIS_JOURS'), ctx);   // (19/12/2026) le temps partiel a le préavis des vacances
   if (opts.campagne && !opts.gardes && !opts.seuilsReels) vm.runInContext('function getSeuils(){ return { SEUIL_PRESENCE_ALERTE: 8, SEUIL_PRESENCE_CONFORT: 10 }; }', ctx);
   ['_indisposOuverte_', '_indisposFigees_', '_staffVacancesFait_', '_finSaisieIndispos_', '_saisieClose_', '_libelleFinSaisie_', 'getIndisposYear', '_phaseTp_', 'getIndisposForDoctor', 'saveIndisposForDoctor',
-   '_fusionIndispos_', '_loadQuotasConges', 'getQuotasConges', '_tpFixeDe_', '_quotiteDe_',
+   '_fusionIndispos_', '_loadQuotasConges', 'getQuotasConges', '_tpFixeDe_', '_quotiteDe_', '_quotiteDatee_', '_quotaTpDe_', '_tpDepuisDe_',
    '_tpFermesEntete_', '_tpFermesSheet_', '_tpFermes_', '_tpFermerJour_', '_tpRouvrirJour_', '_tpRouvrirSiLibere_', '_tpJourLisible_', '_tpNotifier_',
   '_tpGrilleEcrire_', '_tpGrilleLire_', '_tpRetirerDIndispos_', '_tpRepublier_', 'tpRepublicationDifferee',
    '_tpDemandesSheet_', '_tpDemandes_', '_tpDemandeAjouter_', '_tpDemandeRetirer_',
@@ -1797,6 +1797,62 @@ console.log('\n═══ PT44 · même préavis de 7 jours que les vacances, pou
   const pg = fs.readFileSync('../indispos.html', 'utf8');
   V('écran : la légende et la consigne annoncent le délai et le renvoi au comité', /Moins de <span class="tpx-preavis">7<\/span> jours : demandez au comité/.test(pg) && /Pour un jour plus proche : demandez au comité\./.test(pg));
   V('écran : un retrait refusé par le serveur est dit dans le récapitulatif', /\(res\.figes \|\| \[\]\)\.forEach\(function \(ds\) \{ refus\.push/.test(pg));
+}
+
+console.log('\n═══ (31/12/2026) quotité qui change en cours d\'année ═══');
+{
+  /* ZORRO : 100 % puis 90 % au 01/07/2027. Droit d'une année pleine à 90 % : 26 (monté pour ce test). */
+  const daté = (avant, depuis, opts) => {
+    const b = monde(opts);
+    const m = b.cl.getSheetByName('MEDECINS');
+    m.lignes[0].push('QUOTITE_AVANT', 'QUOTITE_DEPUIS');
+    m.lignes.slice(1).forEach(l => { while (l.length < m.lignes[0].length) l.push(''); });
+    const z = m.lignes.find(l => l[0] === 'ZORRO'); z[z.length - 2] = avant; z[z.length - 1] = depuis;
+    b.cl.getSheetByName('CONFIG_CONGES').lignes.find(l => l[0] === 90)[3] = 26;
+    vm.runInContext('_medecinsInvalider_(); _quotasCache = null;', b.ctx);
+    b.droit = (id, y) => vm.runInContext(`_quotaTpDe_('${id}', ${y})`, b.ctx);
+    return b;
+  };
+  let b = daté(100, '2027-07-01');
+  V('année du changement : prorata (26 × 184/365 → 13)', b.droit('ZORRO', 2027) === 13, b.droit('ZORRO', 2027));
+  V('année d\'après : droit plein (26) ; année d\'avant : aucun', b.droit('ZORRO', 2028) === 26 && b.droit('ZORRO', 2026) === 0);
+  V('les autres MAR ne bougent pas', b.droit('POSEUR', 2027) === 3 && b.droit('PLEIN01', 2027) === 0);
+  b = daté(100, '01/03/2027'); V('date écrite en jj/mm/aaaa, au 1er mars : 22', b.droit('ZORRO', 2027) === 22, b.droit('ZORRO', 2027));
+  b = daté(100, new Date(2027, 2, 1)); V('vraie date du classeur : 22', b.droit('ZORRO', 2027) === 22, b.droit('ZORRO', 2027));
+  b = daté(80, '2027-07-01'); V('80 % puis 90 % : les deux droits se partagent l\'année (3 et 26 → 15)', b.droit('ZORRO', 2027) === 15, b.droit('ZORRO', 2027));
+  b = daté('', ''); V('colonnes vides : rien ne change (26)', b.droit('ZORRO', 2027) === 26);
+  b = daté(100, 'mars'); V('date illisible : rien ne change (26)', b.droit('ZORRO', 2027) === 26);
+  b = monde(); V('colonnes absentes : rien ne change', vm.runInContext("_quotaTpDe_('ZORRO', 2027)", b.ctx) === 2 && vm.runInContext("_quotiteDatee_('ZORRO')", b.ctx) === null);
+
+  const Z = { role: 'mar', id: 'ZORRO' };
+  b = daté(100, '2027-07-01');
+  const jours = {}; let d = new Date(Date.UTC(2027, 6, 6)), n = 0;
+  while (n < 14) { const w = d.getUTCDay(), ds = d.toISOString().slice(0, 10); if (w === 2 || w === 3) { jours[ds] = 'TP'; n++; } d.setUTCDate(d.getUTCDate() + 1); }
+  let r = b.appel({ tp: true, year: 2027, indispos: Object.assign({ '2027-06-30': 'TP' }, jours), connus: [] }, Z);
+  V('pose : le jour d\'avant le changement est refusé, avec sa raison', /encore à temps plein avant le 01\/07/.test(r.resultat['2027-06-30']) && b.lireGarde('ZORRO', '2027-06-30') === '', r.resultat['2027-06-30']);
+  V('pose : 13 jours accordés, le 14e refusé pour quota', Object.keys(jours).filter(x => r.resultat[x] === 'TP').length === 13 && /quota atteint \(13/.test(r.resultat[Object.keys(jours)[13]]), r);
+  r = b.appel({ tp: true, doctorId: 'ZORRO', year: 2027, indispos: { '2027-06-29': 'TP' }, connus: [] }, ADMIN);
+  V('le comité ne pose pas non plus de TP à un temps plein', /encore à temps plein/.test(r.resultat['2027-06-29']), r.resultat);
+  b = daté(100, '2027-07-01', { campagne: true });
+  b.appel({ indispos: { '2027-06-29': 'TP', '2027-07-06': 'TP' }, connus: [] }, Z);
+  V('campagne : même règle (juin refusé, juillet pris)', !b.lireInd('ZORRO', 2027)['2027-06-29'] && b.lireInd('ZORRO', 2027)['2027-07-06'] === 'TP', b.lireInd('ZORRO', 2027));
+
+  /* L'écran du MAR */
+  const cx = vm.createContext({ console });
+  vm.runInContext("function tpxAujourdhui(){ return '2027-01-04'; } var dits=[]; function showToast(t){dits.push(t);} function tpxRefus(t){dits.push(t);} function tpxRendre(){} function tpxCompte(){return{poses:0,reserves:0};} function tpxConfirmerRea1(){}"
+    + " var MONTHS_FR=[]; var TPX={annee:2027,depuis:'2027-07-01',presents:{'2027-06-30':18,'2027-07-01':18},seuils:{alerte:13,confort:15},feries:new Set(),fermes:new Set(),jours:{},quota:13,pend:{},rea1:new Set(),okRea1:new Set(),retire:new Set(),outil:'TP',preavis:7,limite:'2027-01-11'};", cx);
+  ['tpxBadge', 'tpxEtat', 'tpxFige', 'tpxClic'].forEach(f => vm.runInContext(extraireFonction('../indispos.html', f), cx));
+  vm.runInContext("tpxClic('2027-06-30'); tpxClic('2027-07-01')", cx);
+  V('écran : le jour d\'avant est marqué « 100 % », ne se pose pas et dit pourquoi', vm.runInContext("tpxEtat('2027-06-30').badge.b", cx) === '100 %' && !vm.runInContext("TPX.pend['2027-06-30']", cx) && /temps partiels commencent le 01\/07/.test(vm.runInContext('dits[0]', cx)), vm.runInContext('dits', cx));
+  V('écran : le jour du changement se pose', vm.runInContext("TPX.pend['2027-07-01']", cx) === 'TP');
+
+  /* L'admin */
+  const ca = vm.createContext({});
+  vm.runInContext(extraireFonction('../admin.html', 'quotiteTxt'), ca);
+  const q = (m, j) => vm.runInContext(`quotiteTxt(${JSON.stringify(m)}, '${j}')`, ca).replace(/<[^>]+>/g, '');
+  const mz = { quotite: 90, quotiteDatee: { avant: 100, depuis: '2027-07-01' } };
+  V('admin : « 100% puis 90% le 01/07/2027 » jusqu\'à la veille, « 90% » le jour même', q(mz, '2027-06-30') === '100% puis 90% le 01/07/2027' && q(mz, '2027-07-01') === '90%', [q(mz, '2027-06-30'), q(mz, '2027-07-01')]);
+  V('admin : un MAR sans changement garde sa quotité', q({ quotite: 80, quotiteDatee: null }, '2027-02-01') === '80%' && q({}, '2027-02-01') === '100%');
 }
 
 Promise.all(__attentes).then(() => {

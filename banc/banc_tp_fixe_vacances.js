@@ -51,7 +51,7 @@ console.log('\n═══ F1 · « Ce qu\'il reste à poser » ne compte pas les 
     vm.runInContext('let _medFlagsCache = null; let _quotasCache = null; function _cacheLire_(){ return null; } function _cacheEcrire_(){}', ctx);
     ['getActiveYear', 'getPremierJourPlanning', 'reconstruireDatesHeaders', 'buildDateToCol', 'getJoursFeries', 'getMedecinFlags'].forEach(n =>
       vm.runInContext(extraireFonction('../gas/code.gs', n), ctx));
-    ['_loadQuotasConges', 'getQuotasConges', '_tpDemandesSheet_', '_tpDemandes_'].forEach(n => vm.runInContext(extraireFonction('../gas/Indispos.gs', n), ctx));
+    ['_loadQuotasConges', 'getQuotasConges', '_quotiteDe_', '_quotiteDatee_', '_quotaTpDe_', '_tpDemandesSheet_', '_tpDemandes_'].forEach(n => vm.runInContext(extraireFonction('../gas/Indispos.gs', n), ctx));
     vm.runInContext(srcGardes || extraireFonction('../gas/Indispos.gs', 'computeReliquats'), ctx);
     return l => JSON.parse(JSON.stringify(vm.runInContext('computeReliquats(2027)', ctx))).lignes.find(x => x.id === l).vac;
   }

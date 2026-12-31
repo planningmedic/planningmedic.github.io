@@ -80,7 +80,7 @@ function construireCle(cl, annee) {
   vm.runInContext(extraireFonction('../gas/code.gs', 'getMedecinFlags'), ctx);
   vm.runInContext(extraireFonction('../gas/generateur_gardes.gs', 'estSemaineOff'), ctx);
   vm.runInContext('let _quotasCache = null;', ctx);
-  ['_phaseTp_', 'getIndisposForDoctor', '_loadQuotasConges', 'getQuotasConges', '_tpFixeDe_', '_quotiteDe_',
+  ['_phaseTp_', 'getIndisposForDoctor', '_loadQuotasConges', 'getQuotasConges', '_tpFixeDe_', '_quotiteDe_', '_quotiteDatee_', '_quotaTpDe_', '_tpDepuisDe_',
    '_tpFermesEntete_', '_tpFermesSheet_', '_tpFermes_', '_tpDemandesSheet_', '_tpDemandes_',
    '_tpMondePresence_', '_tpRouvrirSiLibere_', '_vacJoursFixes_', '_construirePoseTp_']
     .forEach(function (n) { vm.runInContext(extraireFonction('../gas/Indispos.gs', n), ctx); });

@@ -2424,6 +2424,7 @@ function tpxInit(cle, identite) {
     fermes: new Set(Array.isArray(cle.fermes) ? cle.fermes : []),
     jours: Object.assign({}, mien.jours || {}),   // MES codes serveur : blocages + TP/TPA
     quota: Number(mien.quota) || 0,
+    depuis: String(mien.tpDepuis || ''),          // (31/12/2026) à temps plein avant ce jour
     pend: {},                                     // date -> 'TP' | 'TPA' (posés localement)
     /* (16/11/2026) Ma semaine Réa 1 (lundi → vendredi) : grisée, pose sur confirmation. */
     rea1: new Set(Array.isArray(mien.rea1) ? mien.rea1 : []),
@@ -2487,6 +2488,7 @@ function tpxEtat(ds) {
   if (base === 'TP' && !TPX.retire.has(ds)) return { s: 'pose' };
   if (base === 'TPA' && !TPX.retire.has(ds)) return { s: 'reserve' };
   if (base && base !== 'TP' && base !== 'TPA') return { s: 'bloque', badge: tpxBadge(base) };
+  if (TPX.depuis && ds < TPX.depuis) return { s: 'bloque', badge: { b: '100 %', k: 'b-tpx-vac' } };   // (31/12/2026)
   if (TPX.fermes.has(ds)) return { s: 'ferme', p: TPX.presents[ds] };   // (LOT 4) refus comité : même noir que l'effectif
   if (TPX.pend[ds] === 'TP') return { s: 'pose', pend: true };
   if (TPX.pend[ds] === 'TPA') return { s: 'reserve', pend: true };
@@ -2652,6 +2654,7 @@ function tpxClic(ds) {
   if (e.s === 'bloque') {
     const b = e.badge.b;
     showToast(b === 'VAC.' || b === '½ VAC.' || b === 'FORM.' ? 'Vous êtes absent ce jour-là'
+      : b === '100 %' ? 'Vous êtes encore à temps plein ce jour-là : vos temps partiels commencent le ' + TPX.depuis.slice(8) + '/' + TPX.depuis.slice(5, 7)
       : b === 'RÉCUP' ? 'C\'est votre récupération de samedi'
       : b === '18 h' ? 'Vous assurez le 18 h ce jour-là — un temps partiel est un congé'
       : b === 'GARDE' || b === 'REPOS' ? 'Garde ou repos de garde — ce jour n\'est pas disponible'
