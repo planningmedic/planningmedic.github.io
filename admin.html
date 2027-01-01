@@ -2761,6 +2761,23 @@ async function miroirBootAdmin(anneeVoulue, codeAcces) {
   } };
 }
 
+/* (01/01/2027) STATISTIQUES D'USAGE : QUI, AU COMITÉ, A OUVERT LA PAGE. Le journal part 20 s après
+   l'ouverture, avec les initiales si elles sont choisies. Choisies plus tard, ou en changeant de
+   personne : comiteAnnonce les ajoute. Envoi à fond perdu : ni file, ni attente, ni erreur. */
+let _cnxNotee = '';   // '' : pas encore notée · 'sans' : notée sans initiales · 'avec'
+function _envoiPerdu(p) {
+  try {
+    const b = new Blob([JSON.stringify(p)], {type:'text/plain;charset=utf-8'});
+    if (!navigator.sendBeacon(API_URL, b)) api(p).catch(function(){});
+  } catch (e) { try { api(p).catch(function(){}); } catch (e2) {} }
+}
+function _annoncerMembre(change) {
+  const q = ComiteQui.actuel();
+  if (!q || !_cnxNotee || (_cnxNotee === 'avec' && !change)) return;
+  _cnxNotee = 'avec';
+  _envoiPerdu({action:'comiteAnnonce', code:ADMIN_CODE, membre:q});
+}
+
 let _sessionEnCours = false;   // verrou : interdit deux ouvertures simultanees
 async function ouvrirSession(code) {
   if (_sessionEnCours) return null;          // une seconde ouverture ne part jamais
@@ -2783,9 +2800,10 @@ async function ouvrirSession(code) {
         try {
           setTimeout(function () {
             try {
-              const _b = new Blob([JSON.stringify({action:'login', code:code})], {type:'text/plain;charset=utf-8'});
-              if (!navigator.sendBeacon(API_URL, _b)) api({action:'login', code}).catch(function(){});
-            } catch (e) { try { api({action:'login', code}).catch(function(){}); } catch (e2) {} }
+              const _q = ComiteQui.actuel();          // (01/01/2027) les initiales partent avec, si déjà choisies
+              _cnxNotee = _q ? 'avec' : 'sans';
+              _envoiPerdu({action:'login', code:code, membre:_q || undefined});
+            } catch (e) {}
           }, 20000);
         } catch (e) {}
         return { ident: _mb.boot, boot: _mb.boot };
@@ -2799,11 +2817,12 @@ async function ouvrirSession(code) {
       console.warn('[ouverture] le bootstrap a echoue, repli sur login —',
                    (e && (e.message || e)), '| transport:', !!(e && e.transport), e);
     }
-    if (boot && boot.success && boot.role) return { ident: boot, boot };   // cas normal
+    if (boot && boot.success && boot.role) { _cnxNotee = 'sans'; return { ident: boot, boot }; }   // cas normal
     if (boot) console.warn('[ouverture] bootstrap sans identite exploitable — repli sur login. Reponse :',
                            JSON.stringify({success: boot.success, role: boot.role, error: boot.error}));
     // Repli : GAS pas encore redeploye, ou bootstrap indisponible.
     const ident = await api({action:'login', code});
+    _cnxNotee = 'sans';
     return { ident, boot: (boot && boot.success) ? boot : null };
   } finally { _sessionEnCours = false; }
 }
@@ -2814,12 +2833,12 @@ async function ouvrirSession(code) {
    ne ralentit rien. Changer de personne : les placements en attente partent d'abord, au nom
    de celle qui les a posés. */
 function _comiteOuvrir(data, redemander) {
-  return ComiteQui.ouvrir(data && data.comite, { redemander: redemander, avant: async function () {
+  return ComiteQui.ouvrir(data && data.comite, { redemander: redemander, apres: function () { _annoncerMembre(true); }, avant: async function () {
     for (let i = 0; i < 3 && (_batchFlushing || Object.keys(_batchPending).length); i++) { if (await flushBatch() === false) break; }
     if (!_batchFlushing && !Object.keys(_batchPending).length) return true;
     showToast('Des placements attendent encore d\'être enregistrés : réessayez dans un instant', 'error');
     return false;
-  } });
+  } }).then(function (q) { _annoncerMembre(false); return q; });
 }
 
 let _ouvertureFaite = false;   // une ouverture reussie interdit d'en relancer une

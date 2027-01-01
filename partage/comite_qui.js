@@ -10,7 +10,7 @@
    retaper le code redemande. Pages : admin.html et staff.html. */
 (function (w) {
   'use strict';
-  var CLE = 'comiteQui', liste = [], choix = '', avant = null, pastille = null;
+  var CLE = 'comiteQui', liste = [], choix = '', avant = null, apres = null, pastille = null;
   function propre(l) {
     return (Array.isArray(l) ? l : []).map(function (x) { return String(x == null ? '' : x).trim().toUpperCase(); })
       .filter(function (x, i, t) { return /^[A-Z]{2,4}$/.test(x) && t.indexOf(x) === i; });
@@ -101,14 +101,16 @@
     if (m === actuel()) return true;
     if (avant) { var pret = false; try { pret = await avant(); } catch (e) {} if (pret === false) return false; }
     poser(m);
+    if (apres) { try { apres(m); } catch (e) {} }
     return true;
   }
 
   w.ComiteQui = {
     /* l : la liste du serveur. o.redemander : code retapé → on repose la question.
-       o.avant : fonction (async) appelée avant un changement ; false = on ne change pas. */
+       o.avant : fonction (async) appelée avant un changement ; false = on ne change pas.
+       o.apres : fonction appelée après un changement (01/01/2027, statistiques d'usage). */
     ouvrir: function (l, o) {
-      o = o || {}; liste = propre(l); avant = o.avant || null;
+      o = o || {}; liste = propre(l); avant = o.avant || null; apres = o.apres || null;
       choix = o.redemander ? '' : lu();
       if (!liste.length) return Promise.resolve('');
       if (actuel()) { peindre(); return Promise.resolve(actuel()); }

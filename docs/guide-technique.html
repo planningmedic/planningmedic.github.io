@@ -2440,6 +2440,12 @@ dans <code>CONFIG / COMITE_MEMBRES</code>, servie par <code>config_admin</code>,
 (<code>_comiteMembre_</code>) : <code>user.membre</code>, et l'auteur « comité (AB) » dans TRACES. Les fiches de
 placements sont écrites par suite d'un même membre (<code>_journalEcrireLots_</code>). C'est une déclaration, pas un
 contrôle d'accès. Changer de personne envoie d'abord les placements en attente. Banc : <code>banc_comite_qui.js</code>.</p>
+<p><b>Statistiques d'usage par membre du comité (01/01/2027).</b> Les initiales vont dans la colonne INITIALES des
+lignes admin de CONNEXIONS : avec <code>login</code> si elles sont déjà choisies, sinon par <code>comiteAnnonce</code>
+(admin, equipe.gs), qui complète la dernière ouverture du jour sans initiales. <code>getStatsUsage</code> rend
+<code>comite</code> (des jours, jamais un nombre) ; avant la première ouverture signée, il lit les modifications signées
+de TRACES. Les lignes admin restent hors des actifs de la semaine (<code>statsRecalculer</code>).
+Banc : <code>banc_stats_comite.js</code>.</p>
 <p><b>Voyant « Vue équipe » (25/12/2026).</b> Il compare au planning publié ce que dit le classeur
 (<code>config_admin.placements</code>, <code>_placementsEnregistres_</code>, à partir d'il y a 14 jours) et ce que le poste
 vient de poser ; un clic donne la liste. Un placement gardé par le navigateur est oublié dès que le classeur ne le

@@ -1,7 +1,7 @@
 // ⚠️ RÈGLE (détecteur de dérive dépôt↔Apps Script) : incrémenter cette version
 // à CHAQUE push de ce fichier. Le diagnostic (admin → Maintenance) compare la
 // version déployée ici avec celle du dépôt et signale toute recopie oubliée.
-const GAS_VERSION_PORTAIL = '2026-12-30.2';   // (30/12/2026) .2 : listLiberalJour rend aussi les patients lib signalés · (20/12/2026) .1 fiches mémo de réanimation ouvertes à tout utilisateur connecté (choix « Situations cliniques de réa » de la tuile Fiches pratiques) · (19/12/2026) .1 getFichesMemo, fichier lu dans un dossier Drive à part
+const GAS_VERSION_PORTAIL = '2027-01-01.1';   // (01/01/2027) .1 : statistiques d'usage — une ligne par membre du comité · (30/12/2026) .2 : listLiberalJour rend aussi les patients lib signalés · (20/12/2026) .1 fiches mémo de réanimation ouvertes à tout utilisateur connecté (choix « Situations cliniques de réa » de la tuile Fiches pratiques) · (19/12/2026) .1 getFichesMemo, fichier lu dans un dossier Drive à part
 
 /**
  * portail.gs — actions du PORTAIL équipe (index.html).
@@ -2251,6 +2251,13 @@ function getStatsUsage(user) {
     }
   }
   const joursAdmin = {}, joursPaie = {};
+  /* (01/01/2027) UNE LIGNE PAR MEMBRE DU COMITÉ : les jours où ses initiales ont été choisies à
+     l'ouverture (colonne INITIALES des lignes admin). Des dates, jamais un nombre. Liste :
+     CONFIG / COMITE_MEMBRES ; vide = la page garde la ligne unique du code. */
+  const membres = (typeof _comiteMembres_ === 'function') ? _comiteMembres_() : [];
+  const joursMembre = {};
+  membres.forEach(function (m) { joursMembre[m] = {}; });
+  let premierNomme = '';
   let friseDepuis = '';
   const fb = ss.getSheetByName('CONNEXIONS');
   if (fb && fb.getLastRow() > 1) {
@@ -2261,8 +2268,13 @@ function getStatsUsage(user) {
       const h = d[r][0];
       if (!h || typeof h.getFullYear !== 'function') continue;
       if (!friseDepuis || _jour(h) < friseDepuis) friseDepuis = _jour(h);
-      if (h < limite) continue;
       const role = String(d[r][3] || '').trim().toLowerCase();
+      const membre = role === 'admin' ? String(d[r][2] || '').trim() : '';
+      if (membre && joursMembre[membre]) {
+        joursMembre[membre][_jour(h)] = 1;
+        if (!premierNomme || _jour(h) < premierNomme) premierNomme = _jour(h);
+      }
+      if (h < limite) continue;
       if (role === 'admin') { joursAdmin[_jour(h)] = 1; continue; }
       if (role === 'paie')  { joursPaie[_jour(h)] = 1; continue; }
       if (role !== 'mar') continue;
@@ -2279,7 +2291,29 @@ function getStatsUsage(user) {
   paie.j = Object.keys(joursPaie).sort();
   if (paie.j.length && paie.j[paie.j.length - 1] > paie.d) paie.d = paie.j[paie.j.length - 1];
 
-  return { success: true, origine: STATS_ORIGINE, effectif: gens.length,
+  /* Avant la première ouverture signée, TRACES dit qui a MODIFIÉ quelque chose (« comité (AB) »,
+     depuis le 25/12/2026). Lu seulement tant que la frise remonte avant cette ouverture. */
+  const debutFrise = new Date(); debutFrise.setDate(debutFrise.getDate() - 27);
+  if (membres.length && (!premierNomme || premierNomme > _jour(debutFrise))) {
+    const ft = ss.getSheetByName('TRACES');
+    if (ft && ft.getLastRow() > 1) {
+      ft.getRange(2, 1, ft.getLastRow() - 1, 8).getValues().forEach(function (l) {
+        const p = /^comité \(([A-Z]{2,4})\)/.exec(String(l[7] || ''));
+        if (!p || !joursMembre[p[1]]) return;
+        const j = _jour(l[0]).slice(0, 10);
+        if (/^\d{4}-\d\d-\d\d$/.test(j) && (!premierNomme || j <= premierNomme)) joursMembre[p[1]][j] = 1;
+      });
+    }
+  }
+  const depuisFrise = _jour(debutFrise);
+  let comiteDepuis = '';
+  const comite = membres.map(function (m) {
+    const t = Object.keys(joursMembre[m]).sort();
+    if (t.length && (!comiteDepuis || t[0] < comiteDepuis)) comiteDepuis = t[0];
+    return { i: m, d: t.length ? t[t.length - 1] : '', j: t.filter(function (x) { return x >= depuisFrise; }) };
+  });
+
+  return { success: true, comite: comite, comite_depuis: comiteDepuis, origine: STATS_ORIGINE, effectif: gens.length,
            semaines: semaines, heures: heures, medecins: gens, admin: admin, paie: paie,
            roles: roles, actions: actions, frise_depuis: friseDepuis };
 }

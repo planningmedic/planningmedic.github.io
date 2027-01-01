@@ -144,6 +144,10 @@ tr:last-child td { border-bottom:none; }
 .av.jamais { background:var(--amber-soft); color:var(--amber); }
 /* (25/11/2026) Ligne du code d'administration : couleur à elle, hors des groupes. */
 .av.adm    { background:var(--viol-soft);  color:var(--viol); font-size:9.5px; }
+/* (01/01/2027) Un membre du comité : même violet ; ouvertures sans initiales : gris. */
+.av.adm.qui { font-size:11px; }
+.av.sansnom { background:var(--surface-2); color:var(--ink-3); font-size:9.5px; }
+.lig .rien.neutre { color:var(--ink-4); }
 /* (01/12/2026) Ligne des secrétaires (planning des absences) : rose, hors des groupes. */
 .av.sec    { background:color-mix(in srgb, var(--rose) 13%, transparent); color:var(--rose); font-size:9.5px; }
 td:first-child { width:1%; white-space:nowrap; }
@@ -572,6 +576,7 @@ function tableau(){
    Code partagé : la ligne dit « le code », pas une personne. */
 function ligneAdmin(J, depuis){
   const A = D.admin; if(!A) return '';
+  if(D.comite && D.comite.length) return lignesComite(J, depuis, A);
   const vus = {}; (A.j || []).forEach(function(x){ vus[x] = 1; });
   const frise = !A.d ? '<span class="rien">aucune connexion</span>'
     : '<div class="fr">' + J.map(function(x){
@@ -584,6 +589,39 @@ function ligneAdmin(J, depuis){
        + '<div class="lig" title="Admin — ' + esc(libDerniere(A)) + '">'
        + '<span class="av adm">ADM</span>' + frise
        + '<span class="q">' + (loin ? esc(libDerniere(A)) : '') + '</span></div></div>';
+}
+/* (01/01/2027) Une ligne par membre du comité : les jours où ses initiales ont été choisies à
+   l'ouverture de l'admin (jusqu'à la mise en service : les jours où il a modifié quelque chose).
+   Déclaratif. Jours seulement, aucun décompte. Les jours où le code a servi sans que personne ne
+   soit identifié restent sur une ligne à part, qui disparaît quand il n'y en a plus. */
+function lignesComite(J, depuis, A){
+  const debut = D.comite_depuis || '', connus = {};
+  const frise = function(vus, hors){
+    return '<div class="fr">' + J.map(function(x){
+      if(vus[x.iso]) return '<i style="background:var(--viol)"></i>';
+      if(hors && x.iso < hors) return '<i class="hors"></i>';   // on ne savait pas qui : inconnu, pas absent
+      return x.we ? '<i class="we"></i>' : '<i></i>';
+    }).join('') + '</div>';
+  };
+  const gens = D.comite.slice().sort(function(a,b){
+    return a.d !== b.d ? (a.d > b.d ? -1 : 1) : String(a.i).localeCompare(String(b.i)); });
+  const h = gens.map(function(m){
+    const vus = {}; (m.j || []).forEach(function(x){ vus[x] = 1; connus[x] = 1; });
+    const loin = m.d && joursDepuis(m.d) >= 28;
+    return '<div class="lig" title="' + esc(m.i) + ' — ' + esc(m.d ? libDerniere(m) : 'pas encore vu') + '">'
+         + '<span class="av adm qui">' + esc(m.i) + '</span>'
+         + (m.d ? frise(vus, debut) : '<span class="rien neutre">pas encore vu</span>')
+         + '<span class="q">' + (loin ? esc(libDerniere(m)) : '') + '</span></div>';
+  }).join('');
+  const sans = (A.j || []).filter(function(x){ return !connus[x]; });
+  let s = '';
+  if(sans.length){
+    const vus = {}; sans.forEach(function(x){ vus[x] = 1; });
+    const avant = debut && sans.every(function(x){ return x < debut; });
+    s = '<div class="lig" title="Ouvertures sans initiales"><span class="av sansnom">ADM</span>' + frise(vus, depuis)
+      + '<span class="q">sans initiales' + (avant ? ' (avant le ' + frDate(debut) + ')' : '') + '</span></div>';
+  }
+  return '<div class="grp"><div class="grp-t">Comité — code d\'administration</div>' + h + s + '</div>';
 }
 /* (01/12/2026) Les secrétaires du planning des absences, à part des médecins :
    même dessin que la ligne du code d'administration, en rose. Code partagé

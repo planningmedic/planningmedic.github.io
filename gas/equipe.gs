@@ -4,7 +4,7 @@
    quelles : aucune ligne de logique modifiée, seulement déplacée. Le routeur et
    ses aides (checkCode, _deny, _error, doGet/doPost) restent dans Indispos.gs.
    Un seul espace global dans Apps Script : rien à importer. */
-const GAS_VERSION_EQUIPE = '2026-12-31.1';   // (31/12/2026) .1 : la liste des médecins porte le changement de quotité en cours d'année · (29/12/2026) .1 : getAdminBootstrap rend la semaine type des vacances scolaires · (25/12/2026) .2 : la tuile de saisie apparaît après le staff vacances · (25/12/2026) .1 : la connexion du comité rend la liste de ses membres · (08/12/2026) .1 : action pousserEchanges — copie des échanges demandée par la page après un geste, sans l'attendre · (07/12/2026) .1 : action envoyerNotif — notification libre depuis la page Maintenance (titre, message, destinataires, page ouverte), bannière + cloche · (29/11/2026) .1 : mail du code d'accès pendant la campagne — indisponibilités et souhaits, plus « congés » (les vacances ne se déclarent pas là) · (27/11/2026) .1 : action declinerBourse (bourse, offre réservée) · (26/11/2026) .1 : action paieModeEmploi (page Maintenance) · (25/11/2026) .3 : action republierPlanning (page Maintenance) · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse) · (25/11/2026) .1 : le bootstrap du comité porte la semaine type des salles (sallesType) · (20/11/2026) _droitResponsable_ : opérations annuelles réservées au responsable · (18/11/2026) action miroirSyncMaintenant (page Maintenance) · (17/11/2026) getMedecins : champ horsEffectif (colonne HORS_EFFECTIF) pour la bande de présence · (11/11/2026) action annulerEchange · (02/11/2026) commentaire : identifiants d'exemple fictifs · (01/11/2026) outils de maintenance réservés à la tuile `maintenance` · (27/10/2026) ordreMc renvoyé au login et au bootstrap
+const GAS_VERSION_EQUIPE = '2027-01-01.1';   // (01/01/2027) .1 : comiteAnnonce, initiales du comité dans CONNEXIONS · (31/12/2026) .1 : la liste des médecins porte le changement de quotité en cours d'année · (29/12/2026) .1 : getAdminBootstrap rend la semaine type des vacances scolaires · (25/12/2026) .2 : la tuile de saisie apparaît après le staff vacances · (25/12/2026) .1 : la connexion du comité rend la liste de ses membres · (08/12/2026) .1 : action pousserEchanges — copie des échanges demandée par la page après un geste, sans l'attendre · (07/12/2026) .1 : action envoyerNotif — notification libre depuis la page Maintenance (titre, message, destinataires, page ouverte), bannière + cloche · (29/11/2026) .1 : mail du code d'accès pendant la campagne — indisponibilités et souhaits, plus « congés » (les vacances ne se déclarent pas là) · (27/11/2026) .1 : action declinerBourse (bourse, offre réservée) · (26/11/2026) .1 : action paieModeEmploi (page Maintenance) · (25/11/2026) .3 : action republierPlanning (page Maintenance) · (25/11/2026) .2 : actions de la bourse aux gardes (deposerBourse, prendreBourse, retirerBourse) · (25/11/2026) .1 : le bootstrap du comité porte la semaine type des salles (sallesType) · (20/11/2026) _droitResponsable_ : opérations annuelles réservées au responsable · (18/11/2026) action miroirSyncMaintenant (page Maintenance) · (17/11/2026) getMedecins : champ horsEffectif (colonne HORS_EFFECTIF) pour la bande de présence · (11/11/2026) action annulerEchange · (02/11/2026) commentaire : identifiants d'exemple fictifs · (01/11/2026) outils de maintenance réservés à la tuile `maintenance` · (27/10/2026) ordreMc renvoyé au login et au bootstrap
 
 // ── Sonde : les interrupteurs des mails sont-ils cohérents ? ──
 function _sondeInterrupteursMails_(check, R, info) {
@@ -32,7 +32,8 @@ function logConnexion(user) {
       sheet.setColumnWidth(1, 160); sheet.setColumnWidth(2, 200);
     }
     const maintenant = new Date();
-    sheet.appendRow([maintenant, user.name || '', user.initials || '', user.role || '']);
+    /* (01/01/2027) Comité : les initiales choisies à l'ouverture, quand la page les a déjà. */
+    sheet.appendRow([maintenant, user.name || '', user.initials || user.membre || '', user.role || '']);
 
     /* Compteurs qui NE dépendent pas des lignes brutes : ils sont incrémentés
        ici, une fois, et ne sont jamais recalculés. */
@@ -50,6 +51,37 @@ function logConnexion(user) {
   } catch(e) {
     Logger.log('logConnexion error: ' + e.message);
   }
+}
+
+/* (01/01/2027) QUI, AU COMITÉ, A OUVERT L'ADMIN ? Demande du responsable pour les statistiques
+   d'usage. L'ouverture est souvent notée AVANT le choix des initiales : la page les envoie alors
+   ici. On complète la dernière ouverture du jour restée sans initiales ; s'il n'y en a pas
+   (changement de personne), une ligne est ajoutée si ce membre n'a pas encore la sienne aujourd'hui.
+   Aucun compteur n'est touché : ce n'est pas une connexion de plus. */
+function _act_comiteAnnonce(R) {
+  const { user } = R;
+  if (user.role !== 'admin') return _deny();
+  const rendre = function (note) {
+    return ContentService.createTextOutput(JSON.stringify({ success: true, note: note })).setMimeType(ContentService.MimeType.JSON);
+  };
+  if (!user.membre) return rendre(false);
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONNEXIONS');
+  if (!sh) return rendre(false);
+  const maintenant = new Date(), auj = _statsJour_(maintenant);
+  const fin = sh.getLastRow(), debut = Math.max(2, fin - 499);
+  const d = fin >= 2 ? sh.getRange(debut, 1, fin - debut + 1, 4).getValues() : [];
+  let deja = false;
+  for (let i = d.length - 1; i >= 0; i--) {
+    const h = d[i][0];
+    if (!h || typeof h.getFullYear !== 'function') continue;
+    if (_statsJour_(h) < auj) break;
+    if (String(d[i][3]).trim().toLowerCase() !== 'admin') continue;
+    const ini = String(d[i][2] || '').trim();
+    if (!ini) { sh.getRange(debut + i, 3, 1, 1).setValue(user.membre); return rendre(true); }
+    if (ini === user.membre) deja = true;
+  }
+  if (!deja) sh.appendRow([maintenant, '', user.membre, 'admin']);
+  return rendre(!deja);
 }
 
 // ── GÉNÉRATION CODE ACCÈS ─────────────────────────────────────────────
