@@ -1,11 +1,13 @@
 /* ═══ HABILLAGE DE NOËL DE L'ACCUEIL (26/11/2026, v2 le 30/11/2026) ═══════════
-   Du 1er décembre au 6 janvier inclus, tout seul. Le reste de l'année : rien.
+   Du 1er décembre à la veille de la rentrée, tout seul : il disparaît le premier
+   lundi qui suit le 1er janvier (4 janvier 2027, 3 janvier 2028 — décision du
+   01/01/2027, avant : le 7 janvier). Le reste de l'année : rien.
    Version du 26/11 : chapeau et neige sur le logo, congère sur « Prochaine
    garde », neige qui tombe. Ajouts validés sur maquette le 30/11/2026 :
    1. neige en trois plans (fond fin et lent, devant gros et rapide), quelques
       cristaux à six branches qui tournent, vent doux qui change de sens ;
    2. neige qui s'accumule sur le haut des tuiles, de plus en plus épaisse du
-      1er au 25 décembre, puis stable jusqu'au 6 janvier ;
+      1er au 25 décembre, puis stable jusqu'à la fin ;
    3. guirlande lumineuse sous l'en-tête les 24 et 25 décembre ; quelques
       feux d'artifice le 31 décembre à partir de 18 h et le 1er janvier ;
    4. hors de l'accueil ou appli en arrière-plan : l'animation s'arrête
@@ -22,7 +24,9 @@
   function actif(d) {
     d = d || new Date();
     var m = d.getMonth() + 1, j = d.getDate();
-    return m === 12 || (m === 1 && j <= 6);
+    if (m === 12) return true;
+    /* Janvier : le dernier lundi passé (aujourd'hui compris) est-il le 2 ou après ? Alors c'est la rentrée. */
+    return m === 1 && j - (d.getDay() + 6) % 7 < 2;
   }
   /* Épaisseur de la neige sur les tuiles : 0 le 1er décembre, 1 le 25 et après. */
   function cumul(d) {

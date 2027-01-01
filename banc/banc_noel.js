@@ -1,10 +1,11 @@
 /* ═══ BANC — L'HABILLAGE DE NOËL DE L'ACCUEIL (26/11/2026, v2.1.0) ═══════════
-   partage/noel.js : du 1er décembre au 6 janvier, neige qui tombe sur
+   partage/noel.js : du 1er décembre à la veille de la rentrée, neige qui tombe sur
    l'accueil, chapeau de Noël et neige sur le logo, congère sur la carte
    « Prochaine garde ». Le reste de l'année : rien.
 
    CE QUI EST PROUVÉ
-   1. Les dates : actif du 01/12 au 06/01 inclus, jamais le 30/11 ni le 07/01.
+   1. Les dates : actif du 01/12 à la veille du premier lundi qui suit le
+      1er janvier (dernier jour : 03/01/2027), jamais le 30/11 ni la rentrée.
    2. Le module seul : hors période, aucune trace (ni classe, ni style, ni
       décor) ; en période, les trois décors et la neige, posés une seule fois
       même si on relance ; tout est inerte au toucher et caché aux lecteurs
@@ -52,8 +53,12 @@ function fauxPinceau(win) {
     V('30 novembre : non', a('2026-11-30') === false);
     V('1er décembre : oui', a('2026-12-01') === true);
     V('25 et 31 décembre : oui', a('2026-12-25') && a('2026-12-31'));
-    V('1er et 6 janvier : oui', a('2027-01-01') && a('2027-01-06'));
-    V('7 janvier : non', a('2027-01-07') === false);
+    V('du 1er au dimanche 3 janvier 2027 : oui', a('2027-01-01') && a('2027-01-02') && a('2027-01-03'));
+    V('lundi 4 janvier 2027, rentrée : non, dès minuit et jusqu\'à la fin du mois',
+      w.Noel.actif(new w.Date('2027-01-04T00:00:00')) === false
+      && Array.from({ length: 28 }, (_, i) => i + 4).every(j => a('2027-01-' + String(j).padStart(2, '0')) === false));
+    V('janvier 2028 : oui le dimanche 2, non le lundi 3', a('2028-01-02') && a('2028-01-03') === false);
+    V('1er janvier qui tombe un lundi (2029) : encore là, parti le lundi 8', a('2029-01-01') && a('2029-01-07') && a('2029-01-08') === false);
     V('en juin : non', a('2027-06-15') === false);
     const D = (s, h) => new w.Date(s + 'T' + (h || '10') + ':00:00');
     V('neige sur les tuiles : rien le 1er, moitié le 13, pleine le 25 et en janvier',

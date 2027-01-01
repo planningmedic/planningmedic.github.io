@@ -422,6 +422,8 @@ console.log('\n═══ 5. L\'écran : le bandeau, puis la file au clic ══�
     const commune = { annees:[an, an+1].map(function(y, k){
       return { annee:y, groupes:rep.annees[k].groupes, periodes:rep.annees[k].periodes }; }) };
     dansLaPage("MY_ORDRE_VAC=null; MY_ID='MOI'; try{sessionStorage.removeItem(OV_CLE);}catch(e){}");
+    /* (01/01/2027) Dernière année générée = l'an passé, pour que le prochain staff soit « an » quelle que soit la date du jour. */
+    dansLaPage('PHASE_TP={actif:true,annee:' + (an - 1) + ',annees:[' + (an - 1) + ']};');
     let appels = 0;
     w.fetch = async () => { appels++; return { ok:true, json: async () => ({ success:false }) }; };
     V('elle se reconnaît dans la copie et affiche le bandeau',

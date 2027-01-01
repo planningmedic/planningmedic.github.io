@@ -123,7 +123,8 @@ function planning(statuts, feries) {
   V('RG → case neutre (pas une garde)', !/\b(g|g2|h18)\b/.test(cas(`${MOI}-02`).className), cas(`${MOI}-02`).className);
   V("aujourd'hui est entouré", cas(AUJ_ISO).classList.contains('auj'));
   if (AUJ_ISO > `${AN}-01-10`) V('une garde passée est pâlie', cas(`${AN}-01-10`).classList.contains('passe') && cas(`${AN}-01-10`).classList.contains('g'));
-  V('le mois en cours compte ses gardes (G + G2, pas les 18 h)', /2 G/.test($('#mga-' + MOI + ' .mga-mh').textContent), $('#mga-' + MOI + ' .mga-mh').textContent);
+  /* (01/01/2027) En janvier, la garde du 10 janvier du jeu de données tombe dans le mois en cours : 3 au lieu de 2. */
+  V('le mois en cours compte ses gardes (G + G2, pas les 18 h)', new RegExp((MOIS === 1 ? 3 : 2) + ' G').test($('#mga-' + MOI + ' .mga-mh').textContent), $('#mga-' + MOI + ' .mga-mh').textContent);
   V('jour férié sans garde → liseré rouge (jf)', cas(`${MOI}-11`).classList.contains('jf'), cas(`${MOI}-11`).className);
   V('jour férié de garde → garde ET liseré', cas(`${MOI}-03`).classList.contains('g2') && cas(`${MOI}-03`).classList.contains('jf'), cas(`${MOI}-03`).className);
   V('le férié se dit au toucher (« Férié · Mater »)', cas(`${MOI}-03`).getAttribute('title') === 'Férié · Mater' && cas(`${MOI}-11`).getAttribute('title') === 'Férié', [cas(`${MOI}-03`).getAttribute('title'), cas(`${MOI}-11`).getAttribute('title')]);
