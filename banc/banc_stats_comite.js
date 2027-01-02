@@ -98,15 +98,15 @@ function page(don) {
   const d = page({ admin: { d: iso(0), j: [iso(20), iso(8), iso(2), iso(1)] }, comite_depuis: iso(8),
     comite: [{ i: 'EF', d: '', j: [] }, { i: 'AB', d: iso(2), j: [iso(8), iso(2)] }, { i: 'CD', d: iso(1), j: [iso(1)] }] });
   const L = [...d.querySelectorAll('.lig')].slice(1), nom = l => l.querySelector('.av').textContent, viol = l => [...l.querySelectorAll('.fr i')].map((c, i) => /--viol/.test(c.getAttribute('style') || '') ? 27 - i : -1).filter(x => x >= 0);
-  V('une ligne par membre, du plus récent au plus ancien, jamais vu en dernier, puis ADM', L.map(nom).join() === 'CD,AB,EF,ADM', L.map(nom));
+  V('une ligne par membre, du plus récent au plus ancien, jamais vu en dernier', L.map(nom).join() === 'CD,AB,EF', L.map(nom));
   V('les bons jours allumés', viol(L[0]).join() === '1' && viol(L[1]).join() === '8,2', [viol(L[0]), viol(L[1])]);
   V('avant le premier jour connu : pointillés, pas une absence', L[1].querySelectorAll('.hors').length === 19, L[1].querySelectorAll('.hors').length);
   V('« pas encore vu »', /pas encore vu/.test(L[2].textContent) && !L[2].querySelector('.fr'));
-  V('ADM ne garde que les jours où personne n\'est identifié', viol(L[3]).join() === '20' && /sans initiales \(avant le/.test(L[3].textContent), L[3].textContent);
+  V('les jours d\'avant le premier jour signé ne donnent aucune ligne ADM', !/ADM|sans initiales/.test(d.body.textContent));
   const e = page({ admin: { d: iso(1), j: [iso(1)] }, comite_depuis: iso(1), comite: [{ i: 'AB', d: iso(1), j: [iso(1)] }] });
   V('tous les jours identifiés : la ligne ADM disparaît', !/ADM/.test(e.body.textContent));
   const f = page({ admin: { d: iso(0), j: [iso(3), iso(0)] }, comite_depuis: iso(3), comite: [{ i: 'AB', d: iso(3), j: [iso(3)] }] });
-  V('ouverture récente sans initiales : ADM revient, sans « avant le »', /sans initiales$/.test([...f.querySelectorAll('.lig')].pop().textContent.trim()));
+  V('ouverture récente sans initiales : ADM revient, pour ce seul jour', /sans initiales$/.test([...f.querySelectorAll('.lig')].pop().textContent.trim()) && [...f.querySelectorAll('.lig')].pop().querySelectorAll('i[style]').length === 1);
   const g = page({ admin: { d: iso(1), j: [iso(1)] }, comite: [] });
   V('ancien serveur ou liste vide : la ligne unique, comme avant', /Code d'administration/.test(g.body.textContent) && /ADM/.test(g.body.textContent));
 }

@@ -613,13 +613,12 @@ function lignesComite(J, depuis, A){
          + (m.d ? frise(vus, debut) : '<span class="rien neutre">pas encore vu</span>')
          + '<span class="q">' + (loin ? esc(libDerniere(m)) : '') + '</span></div>';
   }).join('');
-  const sans = (A.j || []).filter(function(x){ return !connus[x]; });
+  const sans = (A.j || []).filter(function(x){ return !connus[x] && x >= debut; });   // (02/01/2027) rien d'avant le premier jour signé : on ne savait pas qui
   let s = '';
   if(sans.length){
     const vus = {}; sans.forEach(function(x){ vus[x] = 1; });
-    const avant = debut && sans.every(function(x){ return x < debut; });
-    s = '<div class="lig" title="Ouvertures sans initiales"><span class="av sansnom">ADM</span>' + frise(vus, depuis)
-      + '<span class="q">sans initiales' + (avant ? ' (avant le ' + frDate(debut) + ')' : '') + '</span></div>';
+    s = '<div class="lig" title="Ouvertures sans initiales"><span class="av sansnom">ADM</span>' + frise(vus, debut || depuis)
+      + '<span class="q">sans initiales</span></div>';
   }
   return '<div class="grp"><div class="grp-t">Comité — code d\'administration</div>' + h + s + '</div>';
 }
