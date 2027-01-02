@@ -665,6 +665,9 @@ html[data-theme="dark"] .r1-tag { background: #F8FAFC; color: #0F172A; }
   .jb-feuille-fond{position:fixed;inset:0;z-index:450;background:rgba(13,17,23,.45);display:flex;flex-direction:column;justify-content:flex-end}
   .jb-feuille-fond[hidden]{display:none}
   .jb-feuille{background:var(--white);border-radius:18px 18px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-height:80vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+  /* (02/01/2027) Les lignes ne rétrécissent JAMAIS : feuille plus haute que l'écran = on fait défiler. Sans cela,
+     une ligne aux pastilles sur deux rangs était ramenée à 46 px et débordait sur la suivante (capture du responsable). */
+  .jb-feuille>*{flex-shrink:0}
   .jb-feuille-tete{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .jb-feuille-tete h2{margin:0;font-weight:800;font-size:19px;color:var(--ink)}
   .jb-feuille-tete button{min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--ink-2);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
@@ -674,6 +677,14 @@ html[data-theme="dark"] .r1-tag { background: #F8FAFC; color: #0F172A; }
   .jb-pil{height:30px;padding:0 10px;border-radius:15px;background:var(--jb-iade-fond);color:var(--jb-iade);border:1px solid var(--jb-iade-trait);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:5px}
   .jb-pil small,.jb-fl em{font-style:normal;font-weight:600;font-size:12px;color:var(--jb-iade-2)}
   .jb-fl em{color:var(--ink-3)}
+  /* (02/01/2027) « Équipe IADE » allégée : les salles sous le nom du secteur, des pastilles sans contour et plus serrées. */
+  .jb-equipe{gap:0}
+  .jb-equipe .jb-fl{grid-template-columns:112px minmax(0,1fr);gap:8px;min-height:42px;padding:7px 0}
+  .jb-equipe .jb-fl>div:first-child{overflow-wrap:anywhere}
+  .jb-equipe .jb-fl>div+div{gap:5px}
+  .jb-equipe .jb-fl em{display:block;margin-top:1px;line-height:1.3}
+  .jb-equipe .jb-pil{height:27px;padding:0 9px;border-color:transparent;gap:4px}
+  .jb-equipe .jb-feuille-pied{margin-top:10px}
   .jb-feuille-pied{font-weight:600;font-size:12px;color:var(--ink-3)}
   .jb-h2{margin:14px 4px 0;font-weight:800;font-size:17px;color:var(--ink)}
   .jb-h2 span{font-weight:600;font-size:14px;color:var(--ink-3)}
@@ -3300,16 +3311,18 @@ function _iadeLigne(ds, s) {
   return '<button type="button" class="jb-iade" aria-label="IADE du secteur '+esc(s.label)+'" onclick="ouvrirIade(\''+esc(s.code)+'\')"><span>IADE : '
     + l.map(x => esc(x.i)).join(' · ') + '</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>';
 }
-function _iadePil(x) {
+/* `court` (toute l'équipe) : « péd. », et la journée de 9 h 22 réservée à la feuille du secteur. */
+function _iadePil(x, court) {
   const o = (x && typeof x === 'object') ? x : { i: x };
-  const t = o.p ? 'pédiatrie' : (o.h ? o.h : (o.l ? 'journée de 9 h 22' : ''));
+  const t = o.p ? (court ? 'péd.' : 'pédiatrie') : (o.h ? o.h : (o.l && !court ? 'journée de 9 h 22' : ''));
   return '<span class="jb-pil">'+esc(o.i)+(t ? '<small>'+esc(t)+'</small>' : '')+'</span>';
 }
 function ouvrirIade(code) {
   const jd = allDaysFlat[currentDayIdx], j = jd ? _iadeDuJour(jd.date) : null;
   if (!j) return;
   const ligne = (lab, liste, note) => _iadeListe(liste).length
-    ? '<div class="jb-fl"><div>'+esc(lab)+'</div><div>'+_iadeListe(liste).map(_iadePil).join('')+(note ? '<em>'+esc(note)+'</em>' : '')+'</div></div>' : '';
+    ? '<div class="jb-fl"><div>'+esc(lab)+(note && !sect ? '<em>'+esc(note)+'</em>' : '')+'</div><div>'
+      +_iadeListe(liste).map(x => _iadePil(x, !sect)).join('')+(note && sect ? '<em>'+esc(note)+'</em>' : '')+'</div></div>' : '';
   const precision = c => [(j.sal && j.sal[c]) ? 'salles : '+j.sal[c] : '', (j.note && j.note[c]) || ''].filter(Boolean).join(' — ');
   const sect = code ? SECTORS_DEF.find(x => x.code === code) : null;
   let titre = 'Équipe IADE du jour', corps = '';
@@ -3318,7 +3331,7 @@ function ouvrirIade(code) {
     const connus = SECTORS_DEF.filter(x => x.code !== 'CS').map(x => x.code);
     Object.keys(j.s || {}).sort((a, b) => (connus.indexOf(a) < 0 ? 99 : connus.indexOf(a)) - (connus.indexOf(b) < 0 ? 99 : connus.indexOf(b)))
       .forEach(c => { const d = SECTORS_DEF.find(x => x.code === c); corps += ligne((d && (d.court || d.label)) || c, j.s[c], precision(c)); });
-    corps += ligne('Horaires du soir', j.soir);
+    corps += ligne('Soir', j.soir);
   }
   corps += ligne('Garde de jour', j.garde) + ligne('Nuit', j.nuit) + ligne('Astreinte de jour', j.astj) + ligne('Astreinte de nuit', j.ast);
   let f = document.getElementById('iadeFeuille');
@@ -3326,7 +3339,7 @@ function ouvrirIade(code) {
     f.addEventListener('click', e => { if (e.target === f) fermerIade(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !f.hidden) fermerIade(); });
     document.body.appendChild(f); }
-  f.innerHTML = '<div class="jb-feuille" role="dialog" aria-modal="true" aria-label="'+esc(titre)+'"><div class="jb-feuille-tete"><h2>'+esc(titre)+'</h2>'
+  f.innerHTML = '<div class="jb-feuille'+(sect ? '' : ' jb-equipe')+'" role="dialog" aria-modal="true" aria-label="'+esc(titre)+'"><div class="jb-feuille-tete"><h2>'+esc(titre)+'</h2>'
     + '<button type="button" id="iadeFermer" onclick="fermerIade()">Fermer</button></div>'+corps
     + '<div class="jb-feuille-pied">Indicatif : lu sur la feuille de planning des IADE.</div></div>';
   _iadeRetour = document.activeElement;

@@ -243,8 +243,11 @@ const aimant = (C, init) => [...C.querySelectorAll('.jb-aim')].filter(a => a.fir
     C.querySelector('.jb-iade-tous').click();
     V('« Équipe IADE » : toute l\'équipe, secteurs dans l\'ordre du portail, puis soir, nuit, astreinte',
       txt(F().querySelector('h2')) === 'Équipe IADE du jour' && JSON.stringify(lignes()) === JSON.stringify(
-        ['ViscéralZPjournée de 9 h 22ZCpédiatriesalles : 2 (1Ado)', 'OrthoZLQA9h / 18h22', 'RIZEECT', 'Horaires du soirZD11h30', 'NuitZN', 'Astreinte de nuitZA']), lignes());
-    V('le secteur sans MAR n\'apparaît que là', /RIZEECT/.test(lignes().join('|')));
+        ['Viscéralsalles : 2 (1Ado)ZPZCpéd.', 'OrthoZLQA9h / 18h22', 'RIECTZE', 'SoirZD11h30', 'NuitZN', 'Astreinte de nuitZA']), lignes());
+    V('le secteur sans MAR n\'apparaît que là', /RIECTZE/.test(lignes().join('|')));
+    // (02/01/2027) Capture du responsable : 11 lignes, la feuille dépassait l'écran et les lignes à deux rangs étaient écrasées.
+    V('les lignes de la feuille ne rétrécissent jamais (sinon elles se chevauchent)', /\.jb-feuille>\*\{flex-shrink:0\}/.test(lire('planning.html')) && [...F().querySelector('.jb-feuille').children].includes(F().querySelector('.jb-fl')));
+    V('toute l\'équipe : présentation allégée, pas celle d\'un secteur', F().querySelector('.jb-feuille').classList.contains('jb-equipe'));
     F().click();
     V('toucher le fond gris referme', F().hidden === true);
     C.querySelector('.jb-iade-tous').click();
