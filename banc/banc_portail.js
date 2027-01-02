@@ -196,7 +196,8 @@ function fenetre(opts) {
     // (09/12/2026) 13 → 14 : onglet Consultations, planning d'une année voisine (jours de bloc ou trimestre à cheval), lu sans le modifier.
     // (30/12/2026) 14 → 15 : export Excel de la première semaine, consultations LIB d'endo de l'année d'avant (v2.57.2).
     // (30/12/2026) 15 → 16 : export des MAR référents, numéros du service (clé annuaire, v2.60.0).
-    V('ses 16 lectures du miroir sont intactes', (page.match(/miroirRead\(/g) || []).length === 16, (page.match(/miroirRead\(/g) || []).length);
+    // (02/01/2027) 16 → 18 : mise à jour automatique de la page ouverte (fiche du comité, planning publié ; v2.66.0).
+    V('ses 18 lectures du miroir sont intactes', (page.match(/miroirRead\(/g) || []).length === 18, (page.match(/miroirRead\(/g) || []).length);
     V('le dépôt au journal (_journalDeposer) utilise toujours MIROIR_URL', /fetch\(MIROIR_URL \+ '\/ecrire'/.test(page));
   }
   console.log('\n═══ Thème et _authErr dans le socle (brique 2) ═══');

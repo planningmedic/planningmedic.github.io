@@ -54,7 +54,7 @@ function poste(S, qui, csvac) {
   ctx._enregistrerNotes = items => { S.ctx.__i = items; S.ctx.__q = qui; S.ev('savePlanningNotesBatch(__i, __q)'); ctx._PLAN_NOTES = JSON.parse(JSON.stringify(S.ev('loadPlanningNotes()'))); return Promise.resolve(true); };
   vm.runInContext('function _notesPlanning() { return window._PLAN_NOTES; }', ctx);
   vm.runInContext(BLOC, ctx);
-  ['_csLibSecteur', 'closeConsult', 'reopenConsult'].forEach(n => vm.runInContext(fonctionAdm(n), ctx));
+  ['_csLibSecteur', '_poserLocal', 'closeConsult', 'reopenConsult'].forEach(n => vm.runInContext(fonctionAdm(n), ctx));
   ctx.CSVAC = csvac;
   return { ctx, libres, ev: e => vm.runInContext(e, ctx), etat: (t, d, h, n) => { ctx.__a = [t, d, h, n || 0]; return vm.runInContext('_csEtat(...__a)', ctx).etat; } };
 }

@@ -2211,13 +2211,39 @@ function loadLocalEdits() {
     }
   } catch(e) { _localOverrides = {}; _localVides = {}; _localLib = {}; }
 }
+/* (02/01/2027) VOIR LES PLACEMENTS DES COLLÈGUES. Défaut vu à l'usage : un placement enregistré par un
+   membre du comité, pas encore publié, restait invisible chez les autres (seul le voyant le comptait),
+   et une page déjà ouverte ne se mettait jamais à jour. Désormais ce que dit le classeur et que le
+   planning publié ne montre pas encore entre dans _localOverrides, donc dans tous les calculs :
+     o.c[demi] = vient d'un collègue : jamais gardé par ce navigateur ;
+     o.s[demi] = valeur que le classeur a confirmée : elle suit le classeur sans attendre 10 min.
+   Un geste fait ICI passe par _poserLocal, qui efface ces deux marques : il redevient le nôtre. */
+function _poserLocal(date, marId, demi, valeur) {
+  const dd = _localOverrides[date] = _localOverrides[date] || {}, o = dd[marId] = dd[marId] || { am: null, pm: null };
+  o[demi] = valeur; o.h = Date.now();
+  if (o.c) delete o.c[demi];
+  if (o.s) delete o.s[demi];
+  return o;
+}
+function _duCollegue(o, demi) { return !!(o && o[demi] != null && o.c && o.c[demi]); }
+function _aMoi(o) { return !!o && ['am','pm'].some(k => o[k] != null && !_duCollegue(o, k)); }
+function _overridesAMoi() {
+  const out = {};
+  Object.keys(_localOverrides).forEach(d => Object.keys(_localOverrides[d] || {}).forEach(id => {
+    const o = _localOverrides[d][id]; if (!_aMoi(o)) return;
+    const x = { am: _duCollegue(o, 'am') ? null : o.am, pm: _duCollegue(o, 'pm') ? null : o.pm };
+    if (o.h != null) x.h = o.h;
+    (out[d] = out[d] || {})[id] = x;
+  }));
+  return out;
+}
 function saveLocalEdits() {
   try {
     const vides = {};
     Object.keys(_localVides).forEach(d => { if (_localVides[d] && _localVides[d].size) vides[d] = Array.from(_localVides[d]); });
     const lib = {};
     Object.keys(_localLib).forEach(d => { if (_localLib[d] && _localLib[d].size) lib[d] = Array.from(_localLib[d]); });
-    localStorage.setItem(_editsKey(), JSON.stringify({ overrides: _localOverrides, vides, lib }));
+    localStorage.setItem(_editsKey(), JSON.stringify({ overrides: _overridesAMoi(), vides, lib }));
   } catch(e) {}
 }
 /* (25/12/2026) LE CLASSEUR FAIT FOI. Un placement gardé par CE navigateur ne vaut que le temps
@@ -2245,9 +2271,10 @@ function _oublierPerimes(idx) {
     const dd = _localOverrides[date];
     Object.keys(dd).forEach(marId => {
       const ov = dd[marId], att = attente[date + '|' + marId]; if (!ov) return;
-      if ((Number(ov.h) || 0) > S.t - _PUB_MARGE) return;
+      const recent = (Number(ov.h) || 0) > S.t - _PUB_MARGE;
       const s = (S.jours[date] || {})[marId], loc = idx[date];
       ['am','pm'].forEach((half, k) => {
+        if (recent && !(ov.s && ov.s[half] != null && ov.s[half] === ov[half])) return;   // geste d'ici que le classeur n'a pas encore confirmé
         if (ov[half] == null || (att && att[half === 'am' ? 'morning' : 'afternoon'] != null)) return;
         if (date < S.depuis || !s || _normPoste(s[k]) !== _normPoste(ov[half]) || (loc && _placementCaduc(_casePubliee(loc, marId)))) { ov[half] = null; changed = true; }
       });
@@ -2256,6 +2283,40 @@ function _oublierPerimes(idx) {
     if (!Object.keys(dd).length) { delete _localOverrides[date]; changed = true; }
   });
   return changed;
+}
+/* Ce que le classeur dit et que le planning publié ne montre pas encore (voir _poserLocal). */
+function _adopterCollegues(idx) {
+  const S = _placementsServeur(); if (!S) return;
+  const attente = _batchAll();
+  Object.keys(S.jours).forEach(date => {
+    const loc = idx[date]; if (!loc) return;
+    Object.keys(S.jours[date]).forEach(id => {
+      const s = S.jours[date][id], e = _casePubliee(loc, id), att = attente[date + '|' + id];
+      ['am','pm'].forEach((demi, k) => {
+        const val = s[k]; if (!val || (att && att[k ? 'afternoon' : 'morning'] != null)) return;
+        let o = (_localOverrides[date] || {})[id];
+        const L = _localLib[date], libIci = !!(L && L.has(id + '|' + demi)), lib = _libDemi(s, k);
+        if (o && o[demi] != null) {   // déjà là : le classeur confirme
+          if (_normPoste(o[demi]) === _normPoste(val) && (_duCollegue(o, demi) || libIci === lib)) (o.s = o.s || {})[demi] = o[demi];
+          if (!_duCollegue(o, demi)) return;
+        } else {
+          if (!_placementDiffere(e, k, val, s[2])) return;
+          const dd = _localOverrides[date] = _localOverrides[date] || {}; o = dd[id] = dd[id] || { am: null, pm: null };
+          o[demi] = val; (o.c = o.c || {})[demi] = 1; (o.s = o.s || {})[demi] = val;
+          if (_colleguesVus) o.h = Date.now();   // arrivé page ouverte : une publication d'avant ne le couvre pas
+        }
+        if (lib !== libIci) { const E = _localLib[date] = _localLib[date] || new Set(); if (lib) E.add(id + '|' + demi); else E.delete(id + '|' + demi); }
+      });
+    });
+  });
+  _colleguesVus = true;
+}
+let _colleguesVus = false;
+/* L'étiquette LIB est une par jour au classeur : elle vaut pour la consultation, ou pour la vacation d'endo l'après-midi. */
+function _libDemi(s, k) {
+  if (!s[2]) return false;
+  const j = v => String(v || '').split('+').map(x => x.trim()), pm = j(s[1]), vac = pm.includes('END') && !pm.includes('CS-END');
+  return k ? vac || pm.some(x => x.startsWith('CS-')) : !vac && j(s[0]).some(x => x.startsWith('CS-'));
 }
 // Supprime un override dès que le planning publié (DATA) le reflète déjà : la case
 // redevient normale (initiales, plus de vert). Ne touche jamais un override que DATA ne
@@ -2266,6 +2327,7 @@ function reconcileOverrides() {
   DATA.months.forEach(mo => (mo.days||[]).forEach((day, i) => { if (day && day.date) idx[day.date] = {mo, i}; }));
   const norm = v => String(v||'').split('+').map(x=>x.trim()).filter(Boolean).sort().join('+');
   let changed = _oublierPerimes(idx);
+  const _S = _placementsServeur();
   Object.keys(_localOverrides).forEach(date => {
     const loc = idx[date], dd = _localOverrides[date];
     Object.keys(dd).forEach(marId => {
@@ -2279,6 +2341,10 @@ function reconcileOverrides() {
           if (entry) dataVal = half==='am' ? (entry.morning||'') : (entry.afternoon||'');
         }
         const ovN = norm(ov[half]), dvN = norm(dataVal);
+        /* (02/01/2027) Remis comme au publié, mais le classeur dit encore autre chose (notre geste y arrive) :
+           on le garde, sinon le placement d'avant reviendrait à l'écran. _oublierPerimes le retire au besoin. */
+        const _sv = _S && ((_S.jours[date] || {})[marId] || [])[half === 'am' ? 0 : 1];
+        if (_sv && norm(_sv) !== ovN && ovN !== '') return;
         const removal = (ov[half]==='VOLANT' || ov[half]==='VIDE');
         /* (26/11/2026) La consultation libérale se lit AUSSI sur l'étiquette LIB, pas seulement sur
            la case : un MAR placé en consultation normale alors que le planning publié (pas encore
@@ -2296,6 +2362,7 @@ function reconcileOverrides() {
     });
     if (dd && !Object.keys(dd).length) { delete _localOverrides[date]; changed=true; }
   });
+  _adopterCollegues(idx);
   if (changed) saveLocalEdits();
 }
 function resetLocalEdits() {
@@ -2320,6 +2387,14 @@ function _pubDerniere() { try { return Number(localStorage.getItem(_pubCle())) |
 /* Une publication partie d'ici couvre ce qui a été posé avant elle, tant que le planning
    affiché a été lu avant qu'elle ait eu le temps d'arriver. */
 function _pubCouvre(h) { const p = _pubDerniere(); return p > 0 && h <= p && _dataA < p + _PUB_MARGE; }
+/* Un placement dit-il autre chose que la case publiée ? e = case publiée, k = 0 matin, 1 après-midi. */
+function _placementDiffere(e, k, val, lib) {
+  if (!val || _placementCaduc(e)) return false;
+  const pub = String((k ? e.afternoon : e.morning) || ''); if (pub === 'V') return false;   // demi-journée de vacances
+  const v = _normPoste(val), p = _normPoste(pub);
+  const libChange = v === p && v.split('+').some(x => x.startsWith('CS-') || (k && x === 'END')) && !!lib !== !!e.lib;   // consultation passée en libérale, ou l'inverse
+  return !((v === p && !libChange) || ((v === 'VOLANT' || v === 'VIDE') && (p === '' || p === 'VOLANT')));
+}
 function _ecartsPublication() {
   const out = {};
   if (!DATA || !DATA.months) return [];
@@ -2327,11 +2402,8 @@ function _ecartsPublication() {
   DATA.months.forEach(mo => (mo.days||[]).forEach((day, i) => { if (day && day.date) idx[day.date] = {mo, i}; }));
   const voir = (date, id, k, val, lib) => {
     if (!val || !idx[date]) return;
-    const e = _casePubliee(idx[date], id); if (_placementCaduc(e)) return;
-    const pub = String((k ? e.afternoon : e.morning) || ''); if (pub === 'V') return;   // demi-journée de vacances
-    const v = _normPoste(val), p = _normPoste(pub);
-    const libChange = v === p && v.split('+').some(x => x.startsWith('CS-') || (k && x === 'END')) && !!lib !== !!e.lib;   // consultation passée en libérale, ou l'inverse
-    if ((v === p && !libChange) || ((v === 'VOLANT' || v === 'VIDE') && (p === '' || p === 'VOLANT'))) return;
+    if (!_placementDiffere(_casePubliee(idx[date], id), k, val, lib)) return;
+    const v = _normPoste(val);
     const c = date + '|' + id; (out[c] = out[c] || { date, id, am: null, pm: null })[k ? 'pm' : 'am'] = v;
   };
   const S = _placementsServeur();
@@ -4444,6 +4516,7 @@ async function initDashboard() {
     try { majBandeauCloture(); } catch(e) {}
   })();
   await mainLoads;
+  if (!_majMinuteur) _majMinuteur = setInterval(majCollegues, MAJ_AUTO_MS);
   // Le bootstrap sait deja si l'annee suivante est publiee : le bandeau peut donc
   // etre juste des la 1re passe, sans attendre la detection differee de 3 s.
   if (_boot && typeof _boot.anneeSuivante === 'boolean') nextYearAvailable = _boot.anneeSuivante;
@@ -4462,6 +4535,46 @@ async function initDashboard() {
      compteur de courrier arrive par le miroir. La liste des messages reste
      chargee au clic sur l'enveloppe. */
 }
+
+/* (02/01/2027) LA PAGE OUVERTE SUIT LE TRAVAIL DES AUTRES : chaque minute si elle est visible, et au
+   retour dessus. Lectures de la copie rapide seulement (aucune écriture, aucun appel à Apps Script),
+   sans barre de chargement ; la grille n'est redessinée que si quelque chose a changé. La fiche du
+   comité chaque fois ; le planning publié (plus lourd) quand elle a bougé, puis toutes les 5 min.
+   Juste après un geste d'ici, on ne relit pas le planning : la copie a 1 à 3 min 30 de retard. */
+const MAJ_AUTO_MS = 60000, MAJ_PLANNING_MS = 300000, MAJ_RETARD_COPIE = 240000;
+let _majEnCours = false, _majVu = Date.now(), _majPlanning = Date.now(), _majRelire = 0;
+async function majCollegues() {
+  if (_majEnCours || document.visibilityState === 'hidden' || !ADMIN_CODE || !DATA || ADMIN_YEAR_READONLY) return false;
+  _majEnCours = true; _majVu = Date.now();
+  const annee = ADMIN_YEAR, doc = DATA; let bouge = false;
+  try {
+    const m = await miroirRead(['config_admin'], ADMIN_CODE);
+    const cfg = m && m.success && m.data && m.data.config_admin;
+    if (!cfg || typeof cfg.t !== 'number') return false;
+    const avant = _MIROIR_CFG || {};
+    if (!(avant.t >= cfg.t)) {
+      bouge = ['placements', 'notes', 'posesSecteurs'].some(c => JSON.stringify(c === 'placements' ? (avant[c] || {}).jours : avant[c]) !== JSON.stringify(c === 'placements' ? (cfg[c] || {}).jours : cfg[c]));
+      _MIROIR_CFG = cfg; _majRelire = 3;   // le planning publié peut arriver un peu après la fiche
+      if (cfg.notes && typeof cfg.notes === 'object' && cfg.t > _tsNotes + MAJ_AUTO_MS) window._PLAN_NOTES = cfg.notes;
+      chargerPosesSecteurs(true);
+    }
+    const calme = Date.now() - Math.max(_tsEcriturePlanning, _pubDerniere()) > MAJ_RETARD_COPIE;
+    if (calme && (_majRelire > 0 || Date.now() - _majPlanning > MAJ_PLANNING_MS)) {
+      const cle = 'planning_' + annee, p = await miroirRead([cle], ADMIN_CODE), neuf = p && p.success && p.data && p.data[cle];
+      if (neuf && neuf.months && DATA === doc && ADMIN_YEAR === annee) {
+        _majPlanning = _dataA = Date.now(); if (_majRelire) _majRelire--;
+        if (JSON.stringify(neuf) !== JSON.stringify(DATA)) { DATA = neuf; bouge = true; }
+      }
+    }
+    if (!DATA || ADMIN_YEAR !== annee) return false;   // année changée pendant la lecture : rien à redessiner ici
+    if (bouge) renderWeek(); else pubRecompute();
+    if (_pendingChanges > 0 && !_batchTotal() && !_jSuiviTimer && DATA !== doc && !_ecartsPublication().length) { _pendingChanges = 0; renderPublishBtn(); pubRecompute(); }   // publié par un collègue
+    return bouge;
+  } catch (e) { console.warn('[mise à jour automatique]', e && e.message); return false; }
+  finally { _majEnCours = false; }
+}
+let _majMinuteur = null;   // armé à la fin de l'ouverture (initDashboard), jamais avant le code d'accès
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - _majVu > 10000) majCollegues(); });
 
 // ── STATUS ─────────────────────────────────────────────────────────────
 async function loadStatusBar(pre) {
@@ -5612,11 +5725,14 @@ function _notesPlanning() {
   if (window._PLAN_NOTES && typeof window._PLAN_NOTES === 'object') return window._PLAN_NOTES;
   return (DATA && DATA.notes && typeof DATA.notes === 'object') ? DATA.notes : {};
 }
+let _tsNotes = 0;   // (02/01/2027) dernière note écrite d'ici : la mise à jour automatique attend une copie plus récente
 async function _enregistrerNotes(items, avant) {
+  _tsNotes = Date.now();
   try {
     const r = await api({ action: 'savePlanningNotes', items: items });
     if (!r || !r.success) throw new Error((r && r.error) || 'refus du serveur');
     if (r.notes && typeof r.notes === 'object') window._PLAN_NOTES = r.notes;   // la lecture du serveur fait foi
+    _tsNotes = Date.now();
     renderWeek();
     return true;
   } catch (e) {
@@ -5675,17 +5791,18 @@ function _poseSecteurTag(date, per, id, code) {
   const quand = p.h.slice(8, 10) + '/' + p.h.slice(5, 7) + ' à ' + p.h.slice(11, 13) + ' h ' + p.h.slice(14, 16);
   return '<span class="cs-par" title="Posé par le secteur ' + _escHtml(p.secteur) + ' (' + _escHtml(p.ini) + ') le ' + quand + '">' + _escHtml(p.secteur) + '·' + _escHtml(p.ini) + '</span>';
 }
-function chargerPosesSecteurs() {
+function chargerPosesSecteurs(pageOuverte) {
   /* Servies par la copie rapide (config_admin) : AUCUN appel à Apps Script à l'ouverture. */
   const lu = _MIROIR_CFG && _MIROIR_CFG.posesSecteurs;
   if (!Array.isArray(lu)) return;
   _POSES_SECT = lu;
+  if (pageOuverte) { _arbAfficher(_MIROIR_CFG.suiviSecteurs); return; }   // (02/01/2027) étiquettes et arbitrages seulement : aucun geste en cours n'est touché
   let vu = ''; try { vu = localStorage.getItem(_POSES_VUES) || ''; } catch (e) {}
   const nouv = _POSES_SECT.filter(p => p.h > vu), retirees = [];
   nouv.forEach(p => {
     if (!p.mar) return;
     const o = _localOverrides[p.date] && _localOverrides[p.date][p.mar];
-    if (o && o[p.per] != null && String(o[p.per]) !== p.apres) {
+    if (o && !_duCollegue(o, p.per) && o[p.per] != null && String(o[p.per]) !== p.apres) {
       retirees.push(p); o[p.per] = null;
       if (o.am == null && o.pm == null) delete _localOverrides[p.date][p.mar];
     }
@@ -6076,9 +6193,7 @@ function pcAppliquer() {
   ov.querySelector('#pcOui').onclick = async () => {
     ov.remove();
     ops.poses.forEach(p => {
-      if (!_localOverrides[p.date]) _localOverrides[p.date] = {};
-      if (!_localOverrides[p.date][p.id]) _localOverrides[p.date][p.id] = { am: null, pm: null };
-      _localOverrides[p.date][p.id][p.per] = p.valeur; _localOverrides[p.date][p.id].h = Date.now();
+      _poserLocal(p.date, p.id, p.per, p.valeur);
       if (!_localLib[p.date]) _localLib[p.date] = new Set();
       if (p.lib) _localLib[p.date].add(p.id + '|' + p.per); else _localLib[p.date].delete(p.id + '|' + p.per);
       queueOverride(p.date, p.id, p.per, p.valeur, p.lib ? 'LIB' : 'Comité — pilotage des consultations');
@@ -6847,9 +6962,6 @@ async function placeMAR(marId, marInit, mode) {
   const {sector, date, slotKey} = ctx;
 
   // 1. Stocker dans _localOverrides (couche locale persistante dans la session)
-  if (!_localOverrides[date]) _localOverrides[date] = {};
-  if (!_localOverrides[date][marId]) _localOverrides[date][marId] = {am:null, pm:null};
-
   // Pose PAR DÉFAUT = DÉPLACEMENT : value = sector → l'application des overrides retire le MAR
   // de tout autre secteur/consultation ce demi-jour, puis le pose ici (un seul endroit).
   // Mode 'add' (bouton « ＋ aussi ») = DOUBLE POSTE volontaire : on garde ses autres postes
@@ -6861,7 +6973,7 @@ async function placeMAR(marId, marInit, mode) {
     const extra = [...new Set(cur.filter(s => s && s !== sector))];
     if (extra.length) value = extra.concat(sector).join('+');
   }
-  _localOverrides[date][marId][slotKey] = value; _localOverrides[date][marId].h = Date.now();   // (25/12/2026) quand : voir _oublierPerimes
+  _poserLocal(date, marId, slotKey, value);
   // Consult libérale endo : affectée via le marqueur « LIB » (ctx.lib) → on la marque localement
   // (chip violet) et on l'enregistre avec le tag LIB. Toute autre pose la démarque.
   if (!_localLib[date]) _localLib[date] = new Set();
@@ -6940,9 +7052,7 @@ function closeConsult(type, date, slotKey) {
   // 2) libérer le(s) MAR qui faisai(en)t cette consult (override VOLANT, persiste)
   const occ = (window._csOccupants && window._csOccupants[`${date}|${type}|${slotKey}`]) || [];
   occ.forEach(marId => {
-    if (!_localOverrides[date]) _localOverrides[date] = {};
-    if (!_localOverrides[date][marId]) _localOverrides[date][marId] = {am:null, pm:null};
-    _localOverrides[date][marId][slotKey] = 'VOLANT'; _localOverrides[date][marId].h = Date.now();
+    _poserLocal(date, marId, slotKey, 'VOLANT');
   });
   occ.forEach(marId => _saveOverrideBg(marId, date, slotKey, 'consult fermée'));
   /* (29/12/2026) La fermeture est notée au serveur, pour tout le comité. Une consultation tenue par le
@@ -11419,7 +11529,7 @@ function renderPublishBtn() {
 }
 // Semaines ISO touchées pendant la session (overrides de placement + cases laissées vides).
 function _semainesModifiees() {
-  const dates = new Set([...Object.keys(_localOverrides || {}), ...Object.keys(_localVides || {})]);
+  const dates = new Set([...Object.keys(_overridesAMoi()), ...Object.keys(_localVides || {})]);
   const nums = new Set();
   // Cle = LUNDI (voir _lundiDe) : le numero ISO seul confondait deux semaines.
   dates.forEach(d => { if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) nums.add(_lundiDe(d)); });

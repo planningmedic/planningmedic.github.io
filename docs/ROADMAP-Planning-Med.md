@@ -715,6 +715,13 @@ les cases valant exactement `CL`.
 
 ## Journal récent
 
+- **02/01/2027** — **À plusieurs sur la page du comité** (v2.66.0). Signalé à l'usage : « j'ai fait ça tel jour »,
+  « non, je ne le vois pas ». Les placements enregistrés d'un collègue, pas encore publiés, entrent dans la grille
+  (`_adopterCollegues`) ; une page ouverte relit la copie rapide chaque minute et au retour dessus
+  (`majCollegues`) : lectures seulement, aucune écriture, aucun appel à Apps Script. Annule le « laissé tel quel »
+  du 29/11. Reste : le délai de la copie (1 à 3 min 30), et le dernier geste l'emporte. **Étape 2, après la clôture**,
+  si le responsable confirme : une ligne directe entre pages du comité (Durable Object, 1 à 2 s).
+
 - **25/12/2026** — **Voyant « Vue équipe » refait** (v2.51.1) : comparé au classeur, dit quoi publier, oublie les
   restes périmés du navigateur. **Banc allégé** : les scénarios de génération ne repartent que si ce qu'ils lisent
   a changé. Reste ouvert : la liste des scénarios de l'ancienne recherche à retirer, à faire valider ; leur
